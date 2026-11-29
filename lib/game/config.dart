@@ -32,13 +32,15 @@ class GameConfig {
   // 참고: Merge Mansion · Gossip Harbor 등 — 에너지 1 ≈ 코인 1, 코인은 칸 · 보관함 · 강화에 쓴다.
 
   /// 아이템 가치 (코인 인플레이션의 기준, D-029): 단계마다 ×2.2 → 두 개를 합치면 가치 ×1.1.
-  /// 뒤에 열리는 체인일수록 단계당 가치가 크다 (꽃 · 간식 1, 찻잎 3, 별가루 8).
+  /// 뒤에 열리는 체인일수록 단계당 가치가 크다 (꽃 · 간식 1.6, 찻잎 3, 별가루 5).
+  /// D-130: 예전 1 · 3 · 8 은 같은 에너지로 찻잎 3배 · 별가루 8배를 벌어 꽃 · 간식이 쓸모없어 보였다
+  /// → 꽃 · 간식을 올리고 별가루를 내려 1.9배 · 3.1배로. 시뮬: 재단장 D30 3회 · D365 16회로 진행 속도는 같음.
   static const double valueGrowth = 2.2;
   static const Map<Chain, double> chainValue = {
-    Chain.flower: 1,
-    Chain.snack: 1,
+    Chain.flower: 1.6,
+    Chain.snack: 1.6,
     Chain.tea: 3,
-    Chain.stardust: 8,
+    Chain.stardust: 5,
   };
   static double valueOf(Chain c, int level) =>
       chainValue[c]! *
