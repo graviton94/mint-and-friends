@@ -90,15 +90,75 @@ typedef CloudWrite = Future<void> Function(
   GameState game,
 );
 
+/// 클라우드 문서 하나 읽기 · 조건부 쓰기 (테스트에서 가짜로 바꿔 끼운다).
+abstract class CloudStore {
+  /// 문서 전체 (data · stamp …). 없으면 null.
+  Future<Map<String, dynamic>?> read(String id);
+
+  /// 지금 문서의 stamp 가 [expect] 와 같을 때만(문서가 없으면 그냥) 쓴다.
+  /// 다르면 쓰지 않고 지금 문서를 [ForeignWrite] 로 돌려준다.
+  Future<ForeignWrite?> write(
+    String id,
+    Map<String, dynamic> doc, {
+    required String? expect,
+  });
+}
+
+/// 실제 Firestore users/{uid}.
+class FirestoreCloudStore implements CloudStore {
+  DocumentReference<Map<String, dynamic>> _doc(String id) =>
+      FirebaseFirestore.instance.collection('users').doc(id);
+
+  @override
+  Future<Map<String, dynamic>?> read(String id) async {
+    // 연결이 막히면 Firestore 는 오래 기다린다: 제한 시간 뒤에는 실패로 보고 나중에 다시.
+    // 서버에서만 읽는다 (오프라인 캐시는 이 기기가 예전에 올린 것이라 더 새 진행을 덮어쓸 수 있다)
+    final snap = await _doc(id)
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 12));
+    return snap.data();
+  }
+
+  @override
+  Future<ForeignWrite?> write(
+    String id,
+    Map<String, dynamic> doc, {
+    required String? expect,
+  }) {
+    // 트랜잭션 안에서는 예외를 던지지 않고 결과로 돌려받는다 (플랫폼마다 예외 전달이 달라서)
+    return FirebaseFirestore.instance
+        .runTransaction<ForeignWrite?>((tx) async {
+          final snap = await tx.get(_doc(id));
+          final cur = snap.data()?['stamp'] as String?;
+          if (snap.exists && cur != expect) {
+            return ForeignWrite(snap.data()?['data'] as String?, cur);
+          }
+          tx.set(_doc(id), {
+            ...doc,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          return null;
+        })
+        .timeout(const Duration(seconds: 20));
+  }
+}
+
 /// 기기 저장(SharedPreferences, Google 백업 대상) + 클라우드 저장(Firestore users/{uid}).
 class SaveService extends ChangeNotifier {
   static const _key = 'save_v3';
   static const _ownerKey = 'save_owner';
   static const Duration cloudInterval = Duration(seconds: 60);
 
-  SaveService(this._prefs, {CloudFetch? fetch, CloudWrite? write})
-    : _fetchOverride = fetch,
-      _writeOverride = write;
+  SaveService(
+    this._prefs, {
+    CloudFetch? fetch,
+    CloudWrite? write,
+    CloudStore? store,
+  }) : _fetchOverride = fetch,
+       _writeOverride = write,
+       _store = store; // ignore: prefer_initializing_formals
+  final CloudStore? _store;
+  static final CloudStore _firestore = FirestoreCloudStore();
   final SharedPreferences _prefs;
   SharedPreferences get prefs => _prefs;
   final CloudFetch? _fetchOverride;
@@ -176,18 +236,10 @@ class SaveService extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 클라우드
 
-  DocumentReference<Map<String, dynamic>> _doc(String id) =>
-      FirebaseFirestore.instance.collection('users').doc(id);
-
   Future<Map<String, dynamic>?> _fetchCloud(String id) async {
     final f = _fetchOverride;
     if (f != null) return f(id);
-    // 연결이 막히면 Firestore 는 오래 기다린다: 제한 시간 뒤에는 실패로 보고 나중에 다시.
-    // 서버에서만 읽는다 (오프라인 캐시는 이 기기가 예전에 올린 것이라 더 새 진행을 덮어쓸 수 있다)
-    final snap = await _doc(id)
-        .get(const GetOptions(source: Source.server))
-        .timeout(const Duration(seconds: 12));
-    final data = snap.data();
+    final data = await (_store ?? _firestore).read(id);
     _stamp = data?['stamp'] as String?;
     final raw = data?['data'] as String?;
     if (raw == null) return null;
@@ -201,24 +253,19 @@ class SaveService extends ChangeNotifier {
     // 트랜잭션은 오프라인이면 실패한다 → 기기에만 저장하고 연결되면 다시.
     final stamp =
         '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
-    await FirebaseFirestore.instance
-        .runTransaction((tx) async {
-          final snap = await tx.get(_doc(id));
-          final cur = snap.data()?['stamp'] as String?;
-          if (snap.exists && cur != _stamp) {
-            throw ForeignWrite(snap.data()?['data'] as String?, cur);
-          }
-          tx.set(_doc(id), {
-            'data': json,
-            'level': game.level,
-            'area': game.currentArea,
-            'progress': game.progressScore,
-            'updatedAt': FieldValue.serverTimestamp(),
-            'schema': GameState.saveVersion,
-            'stamp': stamp,
-          });
-        })
-        .timeout(const Duration(seconds: 20));
+    final foreign = await (_store ?? _firestore).write(
+      id,
+      {
+        'data': json,
+        'level': game.level,
+        'area': game.currentArea,
+        'progress': game.progressScore,
+        'schema': GameState.saveVersion,
+        'stamp': stamp,
+      },
+      expect: _stamp,
+    );
+    if (foreign != null) throw foreign;
     _stamp = stamp;
   }
 

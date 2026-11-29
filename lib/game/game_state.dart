@@ -1572,6 +1572,7 @@ class GameState extends ChangeNotifier {
     _rollPlayDay();
     if (_playDay != day0) _expireMail();
     _passDaily();
+    currentEvent; // 달이 바뀌었으면 지난 이벤트 정산 (화면보다 먼저, 틱에서)
     // 예전 보관함에 남은 아이템은 판에 빈칸이 생기는 대로 꺼낸다 (D-140: 보관함 창이 없어 보이지 않았다)
     if (storageUsed > 0 && _emptyCell != null) _drainStorage();
     // 날이 바뀌어 한도가 다시 차거나 친구가 새로 오면 부탁을 채운다
@@ -2970,6 +2971,8 @@ class GameState extends ChangeNotifier {
           reward: reward,
           at: now,
         ),
+        // 화면을 그리는 중(이 getter)에 불릴 수 있어 여기서는 알리지 않는다 (틱이 알린다)
+        notify: false,
       );
     }
     _trace('eventSettle', '$id ${reward.toJson()}');
@@ -3619,7 +3622,7 @@ class GameState extends ChangeNotifier {
 
   int get unreadMail => mail.where((m) => !m.claimed).length;
 
-  void addMail(Mail m) {
+  void addMail(Mail m, {bool notify = true}) {
     if (mail.any((x) => x.id == m.id)) return;
     mail.insert(0, m);
     _events.add(MailEvent(m));
@@ -3629,7 +3632,7 @@ class GameState extends ChangeNotifier {
       if (i < 0) break;
       mail.removeAt(i);
     }
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   /// 쪽지 열기 · 보상 받기. 받은 보상을 돌려준다.
