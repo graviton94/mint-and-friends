@@ -2607,11 +2607,17 @@ class GameState extends ChangeNotifier {
     if (!letterLevels.containsKey(lv)) return;
     final last = lastLetterAt;
     if (pendingLetters.isNotEmpty ||
-        (last != null && now.difference(last) < letterGap)) {
+        (last != null && !_letterGapPassed(last))) {
       if (!pendingLetters.contains('$id:$lv')) pendingLetters.add('$id:$lv');
       return;
     }
     _sendLetter(id, lv);
+  }
+
+  /// 간격이 지났는지. 기기 시계를 되돌려 마지막 편지가 '미래'면 지난 것으로 본다 (편지가 멈추지 않게).
+  bool _letterGapPassed(DateTime last) {
+    final d = now.difference(last);
+    return d.isNegative || d >= letterGap;
   }
 
   void _sendLetter(String id, int lv) {
@@ -2635,7 +2641,7 @@ class GameState extends ChangeNotifier {
   void _deliverPendingLetter() {
     if (pendingLetters.isEmpty) return;
     final last = lastLetterAt;
-    if (last != null && now.difference(last) < letterGap) return;
+    if (last != null && !_letterGapPassed(last)) return;
     final p = pendingLetters.removeAt(0).split(':');
     _sendLetter(p[0], int.parse(p[1]));
   }
@@ -4078,7 +4084,7 @@ class GameState extends ChangeNotifier {
       if (badges.isNotEmpty) 'badges': badges.toList(),
       if (diaryFound.isNotEmpty) 'diary': diaryFound.toList()..sort(),
       if (storyIntroSeen) 'storyIntro': true,
-      if (pendingLetters.isNotEmpty) 'letterQ': pendingLetters,
+      if (pendingLetters.isNotEmpty) 'letterQ': pendingLetters.toList(),
       'letterAt': lastLetterAt?.millisecondsSinceEpoch,
       if (episodeFriend != null) 'epF': episodeFriend,
       if (episodeStep > 0) 'epS': episodeStep,
@@ -4194,7 +4200,8 @@ class GameState extends ChangeNotifier {
   }
 
   bool loadJson(Map<String, dynamic> j) {
-    final backup = toJson();
+    // 되돌릴 사본은 깊은 복사 (toJson 이 살아 있는 목록 · 맵을 그대로 담으면, 불러오다 실패했을 때 사본까지 지워진다)
+    final backup = jsonDecode(jsonEncode(toJson())) as Map<String, dynamic>;
     try {
       return _loadJson(j);
     } catch (e) {

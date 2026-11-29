@@ -9,6 +9,7 @@ import 'icon_text.dart';
 /// ① 문장이 끝나면(. ! ? … 。 ！ ？) 줄을 바꾼다.
 /// ② 한 문장이 한 줄을 넘으면 낱말 단위로 줄 길이를 고르게 나눈다 (마지막 줄에 '거야.' 한 낱말만 넘어가지 않게).
 /// 빈칸이 없는 일본어 문장은 ①만 (낱말 묶음 줄바꿈은 L10n 이 이미 한다).
+/// 계산이 빗나가 한 줄을 넘어도 한국어 낱말 가운데서 끊기지 않게 낱말 묶음(glue)은 켜 둔다.
 class ProseText extends StatelessWidget {
   const ProseText(
     this.text, {
@@ -29,15 +30,21 @@ class ProseText extends StatelessWidget {
       final laid = c.maxWidth.isFinite
           ? proseLayout(text, st, c.maxWidth, scaler)
           : splitSentences(text);
-      return IconText(laid, style: st, textAlign: textAlign, glue: false);
+      return IconText(laid, style: st, textAlign: textAlign);
     },
   );
 }
 
 /// ① 문장 끝 뒤 빈칸을 줄바꿈으로. 'Lv.3' · '2.5' 처럼 빈칸 없는 점은 그대로.
+/// 다음 말이 소문자 · 숫자로 이어지면('is… next', 'Lv. 3', '¡pop! al') 한 문장으로 본다.
+/// 일본어(。！？)는 빈칸이 없어도 문장 끝에서 바꾼다. 「…。」と 처럼 따옴표 안 끝은 그대로.
 String splitSentences(String s) => s
     .replaceAllMapped(
-      RegExp(r'([.!?…。！？]+["”’」』)）]?)[ \t]+(?=\S)'),
+      RegExp(r'([.!?…]+["”’」』)）]?)[ \t]+(?=[^\s\p{Ll}\d])', unicode: true),
+      (m) => '${m[1]}\n',
+    )
+    .replaceAllMapped(
+      RegExp(r'([。！？]+)[ \t]*(?=[^\s」』）。！？])'),
       (m) => '${m[1]}\n',
     )
     .replaceAll(RegExp(r'\n{3,}'), '\n\n');
@@ -53,8 +60,8 @@ String proseLayout(
   double width(String t) {
     final tp = TextPainter(
       text: TextSpan(
-        // 아이콘 토큰은 글자 하나 남짓 폭으로 잰다
-        text: t.replaceAll(RegExp(r'\[\[[a-z_0-9:]+\]\]'), '■'),
+        // 아이콘 토큰은 넉넉하게 글자 둘 폭으로 잰다 (실제 그림은 글자 하나 반쯤)
+        text: t.replaceAll(RegExp(r'\[\[[a-z_0-9:]+\]\]'), '■■'),
         style: style,
       ),
       textDirection: TextDirection.ltr,
@@ -76,8 +83,68 @@ String proseLayout(
   return out.join('\n');
 }
 
+/// 뒷말을 꾸미는 한 글자 낱말(잘 못 해서 · 꼭 같이 · 한 번): 줄 끝에 두지 않는다.
+/// '심던 날 · 잃었을 때'처럼 앞말에 붙는 한 글자는 해당하지 않는다.
+const _modifiers = {
+  '잘',
+  '못',
+  '안',
+  '꼭',
+  '더',
+  '또',
+  '좀',
+  '참',
+  '한',
+  '두',
+  '세',
+  '네',
+  '새',
+  '첫',
+  '각',
+  '매',
+  '이',
+  '그',
+  '저',
+  '온',
+  '딱',
+  '푹',
+  '쭉',
+  '확',
+  '늘',
+  '곧',
+  '막',
+  '다',
+};
+bool _dangles(String w) => _modifiers.contains(w);
+
+/// 위에서부터 [cap] 폭까지 채우는 나눔.
+List<String> _greedy(
+  List<String> words,
+  List<double> w,
+  double space,
+  double cap,
+) {
+  final g = <String>[];
+  var cur = <String>[];
+  var cw = 0.0;
+  for (var k = 0; k < words.length; k++) {
+    final add = cur.isEmpty ? w[k] : cw + space + w[k];
+    if (cur.isNotEmpty && add > cap) {
+      g.add(cur.join(' '));
+      cur = [];
+      cw = w[k];
+    } else {
+      cw = add;
+    }
+    cur.add(words[k]);
+  }
+  g.add(cur.join(' '));
+  return g;
+}
+
 /// 낱말들을 폭 [limit] 안의 가장 적은 줄 수로, 줄 길이가 고르게 나눈다 (동적 계획법).
 /// 마지막 줄에 낱말 하나만 남는 나눔은 피한다.
+/// 낱말이 아주 많거나(긴 공지) 한 낱말이 폭보다 넓으면 그냥 위에서부터 채운다.
 List<String> _balance(
   List<String> words,
   double Function(String) width,
@@ -86,62 +153,59 @@ List<String> _balance(
   final n = words.length;
   final space = width('a b') - width('ab');
   final w = [for (final x in words) width(x)];
-  double span(int i, int j) {
-    var t = 0.0;
-    for (var k = i; k < j; k++) {
-      t += w[k];
-    }
-    return t + space * (j - i - 1);
+  if (n > 60 || w.any((x) => x > limit)) {
+    return _greedy(words, w, space, limit);
   }
+  final pre = List<double>.filled(n + 1, 0);
+  for (var k = 0; k < n; k++) {
+    pre[k + 1] = pre[k] + w[k];
+  }
+  double span(int i, int j) => pre[j] - pre[i] + space * (j - i - 1);
 
-  // 가장 적은 줄 수부터 차례로: 그 줄 수에서 '가장 긴 줄'이 가장 짧은 나눔
-  for (var lines = 1; lines <= n; lines++) {
-    // best[k][i] = 앞 i 낱말을 k 줄로 나눌 때 가장 긴 줄 폭 (불가능하면 무한)
-    final inf = double.infinity;
-    final best = List.generate(lines + 1, (_) => List.filled(n + 1, inf));
-    final cut = List.generate(lines + 1, (_) => List.filled(n + 1, -1));
-    best[0][0] = 0;
-    for (var k = 1; k <= lines; k++) {
-      for (var i = 1; i <= n; i++) {
-        for (var j = k - 1; j < i; j++) {
-          if (best[k - 1][j] == inf) continue;
-          final sw = span(j, i);
-          if (sw > limit) continue;
-          // 마지막 줄이 낱말 하나면 크게 손해 (다른 나눔이 있으면 그쪽)
-          final orphan = k == lines && i == n && i - j == 1 && n > 2;
-          final cost = max(best[k - 1][j], sw) + (orphan ? limit : 0);
-          if (cost < best[k][i]) {
-            best[k][i] = cost;
-            cut[k][i] = j;
-          }
+  // 줄 수 = 위에서부터 채울 때의 줄 수 (가장 적은 줄 수). 그 줄 수에서 '가장 긴 줄'이 가장 짧은 나눔
+  final lines = _greedy(words, w, space, limit).length;
+  const inf = double.infinity;
+  final best = List.generate(lines + 1, (_) => List.filled(n + 1, inf));
+  final cut = List.generate(lines + 1, (_) => List.filled(n + 1, -1));
+  best[0][0] = 0;
+  for (var k = 1; k <= lines; k++) {
+    for (var i = 1; i <= n; i++) {
+      for (var j = i - 1; j >= k - 1; j--) {
+        final sw = span(j, i);
+        if (sw > limit) break;
+        if (best[k - 1][j] == inf) continue;
+        // 마지막 줄이 낱말 하나면 크게 손해 (다른 나눔이 있으면 그쪽)
+        final orphan = k == lines && i == n && i - j == 1 && n > 2;
+        // 줄이 '잘 · 꼭 · 한' 같은 한 글자 낱말로 끝나면 뒷말과 떨어져 어색하다
+        final dangle = i < n && _dangles(words[i - 1]);
+        final cost =
+            max(best[k - 1][j], sw) +
+            (orphan ? limit : 0) +
+            (dangle ? limit * 0.2 : 0);
+        if (cost < best[k][i]) {
+          best[k][i] = cost;
+          cut[k][i] = j;
         }
       }
     }
-    if (best[lines][n] == inf) continue;
-    // 고르게 나눈 결과의 가장 긴 줄보다 조금 넉넉하게 위에서부터 채워 본다:
-    // 같은 줄 수이고 마지막 줄이 낱말 하나가 아니면, 윗줄이 긴 쪽이 읽기 자연스럽다.
-    if (lines > 1) {
-      final cap = min(limit, best[lines][n] * 1.12);
-      final g = <String>[];
-      var cur = <String>[];
-      for (final x in words) {
-        if (cur.isNotEmpty && width([...cur, x].join(' ')) > cap) {
-          g.add(cur.join(' '));
-          cur = [];
-        }
-        cur.add(x);
-      }
-      g.add(cur.join(' '));
-      if (g.length == lines && (n <= 2 || cur.length > 1)) return g;
-    }
-    final out = <String>[];
-    var i = n;
-    for (var k = lines; k >= 1; k--) {
-      final j = cut[k][i];
-      out.insert(0, words.sublist(j, i).join(' '));
-      i = j;
-    }
-    return out;
   }
-  return [words.join(' ')];
+  if (best[lines][n] == inf) return _greedy(words, w, space, limit);
+  // 고르게 나눈 결과의 가장 긴 줄보다 조금 넉넉하게 위에서부터 채워 본다:
+  // 같은 줄 수이고 마지막 줄이 낱말 하나가 아니면, 윗줄이 긴 쪽이 읽기 자연스럽다.
+  if (lines > 1) {
+    final g = _greedy(words, w, space, min(limit, best[lines][n] * 1.12));
+    if (g.length == lines &&
+        (n <= 2 || g.last.contains(' ')) &&
+        !g.take(g.length - 1).any((l) => _dangles(l.split(' ').last))) {
+      return g;
+    }
+  }
+  final out = <String>[];
+  var i = n;
+  for (var k = lines; k >= 1; k--) {
+    final j = cut[k][i];
+    out.insert(0, words.sublist(j, i).join(' '));
+    i = j;
+  }
+  return out;
 }

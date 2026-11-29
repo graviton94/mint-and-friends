@@ -1357,11 +1357,11 @@ class Gems {
 /// 7일 출석: 빠진 날이 있어도 처음으로 돌아가지 않고 이어서 받는다 (힐링 장르 관례).
 /// 한 주 무료 다이아 35개 = 하루 5개 (바이블 §6.1 목표 5~10).
 /// 코인은 정원 수입을 따라간다 (D-126): 2일차 = 시간당 수입 1시간치, 5일차 = 3시간치.
-/// 수입이 아주 적은 초반에는 예전 레벨식(40 + 20·레벨)이 바닥.
+/// 수입이 아주 적은 초반에는 예전 레벨식(2일차 40 + 20·레벨, 5일차 그 2배)이 바닥.
 class CheckIn {
   static const int days = 7;
-  static int coins(int level, double incomePerHour, double hours) =>
-      _nice(max((40 + 20 * level) * hours / 2, incomePerHour * hours));
+  static int coins(int level, double incomePerHour, double hours, int mult) =>
+      _nice(max((40 + 20 * level) * mult.toDouble(), incomePerHour * hours));
 
   /// 위에서 두 자리만 남겨 읽기 쉬운 수로 (1,234 → 1,200).
   static int _nice(double v) {
@@ -1376,10 +1376,10 @@ class CheckIn {
   static Reward reward(int day, int level, [double incomePerHour = 0]) =>
       switch (day) {
         0 => const Reward(energy: 20),
-        1 => Reward(coins: coins(level, incomePerHour, 1)),
+        1 => Reward(coins: coins(level, incomePerHour, 1, 1)),
         2 => const Reward(gems: 5),
         3 => const Reward(energy: 40),
-        4 => Reward(coins: coins(level, incomePerHour, 3)),
+        4 => Reward(coins: coins(level, incomePerHour, 3, 2)),
         5 => const Reward(gems: 10),
         _ => const Reward(gems: 20, energy: 50),
       };

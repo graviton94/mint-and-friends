@@ -25,6 +25,14 @@ Future<void> showEventSheet(
 }) {
   final def = game.currentEvent;
   if (def == null) return Future.value();
+  // 이벤트 첫 열기: 1막 이야기 먼저 (D-122)
+  if (!game.eventStorySeen.contains('${def.id}:0')) {
+    return showEventStory(context, game, def, 0).then((_) {
+      if (context.mounted) {
+        return showEventSheet(context, billing, game, watchAd: watchAd);
+      }
+    });
+  }
   Analytics.instance.log('event_open', {
     'event': def.id,
     'step': game.eventStep,
@@ -33,14 +41,6 @@ Future<void> showEventSheet(
   });
   if (!game.hasEventPass) {
     Analytics.instance.offerView(Offers.eventPass, 'event');
-  }
-  // 이벤트 첫 열기: 1막 이야기 먼저 (D-122)
-  if (!game.eventStorySeen.contains('${def.id}:0')) {
-    return showEventStory(context, game, def, 0).then((_) {
-      if (context.mounted) {
-        return showEventSheet(context, billing, game, watchAd: watchAd);
-      }
-    });
   }
   return showGameSheet(
     context,

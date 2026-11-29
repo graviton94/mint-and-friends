@@ -154,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     game.addListener(_checkNewTips);
     game.addListener(_syncTutorial);
     _loadTutorial();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _catchUpEventStory());
   }
 
   @override
@@ -311,7 +312,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (def != null && (step == 10 || step == 20)) {
           final act = step == 10 ? 1 : 2;
           if (!game.eventStorySeen.contains('${def.id}:$act')) {
-            _whenIdle(() => showEventStory(context, game, def, act));
+            _whenIdle(() {
+              if (!game.eventStorySeen.contains('${def.id}:$act')) {
+                showEventStory(context, game, def, act);
+              }
+            });
           }
         }
         TopToast.celebrate(
@@ -427,8 +432,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 다른 창(레벨업 · 새 구역 흐름)이 없을 때 한 번 실행 (최대 1분 기다림).
-  void _whenIdle(VoidCallback f, [int tries = 0]) {
+  /// 다른 창(레벨업 · 새 구역 흐름 · 열린 시트)이 없을 때 한 번 실행.
+  /// 창이 오래 열려 있어도 버리지 않고, 닫힌 뒤에 보여 준다 (이야기 장면이 사라지지 않게).
+  void _whenIdle(VoidCallback f) {
     Future.delayed(const Duration(milliseconds: 2500), () {
       if (!mounted) return;
       final busy =
@@ -436,9 +442,26 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _levelDialogOpen ||
           _levelUps.isNotEmpty ||
           (ModalRoute.of(context)?.isCurrent == false);
-      if (busy && tries < 24) return _whenIdle(f, tries + 1);
-      if (!busy) f();
+      if (busy) return _whenIdle(f);
+      f();
     });
+  }
+
+  /// 이벤트 2 · 3막을 놓쳤으면(앱을 껐다 켬 등) 다시 보여 준다.
+  void _catchUpEventStory() {
+    final def = game.currentEvent;
+    if (def == null) return;
+    for (final (act, step) in [(1, 10), (2, 20)]) {
+      if (game.eventStep >= step &&
+          !game.eventStorySeen.contains('${def.id}:$act')) {
+        _whenIdle(() {
+          if (!game.eventStorySeen.contains('${def.id}:$act')) {
+            showEventStory(context, game, def, act);
+          }
+        });
+        return;
+      }
+    }
   }
 
   void _toast(String msg) {

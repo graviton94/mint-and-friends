@@ -92,11 +92,16 @@ Future<void> showDiaryPage(
           DiaryPaper(page: page),
           if (found) ...[
             const SizedBox(height: 10),
-            IconText(
-              '${tr('diary.reward')}  [[energy]] +${GameState.diaryReward(page).energy}'
-              '${GameState.diaryReward(page).gems > 0 ? '  [[diamond]] +${GameState.diaryReward(page).gems}' : ''}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
+            // 보상 줄은 한 줄로 (숫자만 다음 줄로 넘어가지 않게)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: IconText(
+                '${tr('diary.reward')}  [[energy]] +${GameState.diaryReward(page).energy}'
+                '${GameState.diaryReward(page).gems > 0 ? '  [[diamond]] +${GameState.diaryReward(page).gems}' : ''}',
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
+              ),
             ),
           ],
         ],

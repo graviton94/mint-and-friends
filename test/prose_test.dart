@@ -115,4 +115,48 @@ void main() {
       expect(bad, isEmpty);
     });
   }
+
+  test('긴 문단 · 폭보다 넓은 낱말도 빨리 끝난다', () {
+    const st = TextStyle(fontSize: 15);
+    final long = List.filled(250, '정원을 가꾸는').join(' ');
+    final sw = Stopwatch()..start();
+    proseLayout(long, st, 250, TextScaler.noScaling);
+    proseLayout(
+      '$long https://example.com/${'a' * 80} 끝',
+      st,
+      250,
+      TextScaler.noScaling,
+    );
+    expect(sw.elapsedMilliseconds, lessThan(1500));
+  });
+  test('문장 나누기: 소문자 · 숫자로 이어지면 한 문장, 일본어는 빈칸 없이도 나눈다', () {
+    expect(
+      splitSentences('It is… next to you. Thanks!'),
+      'It is… next to you.\nThanks!',
+    );
+    expect(splitSentences('Reach Lv. 3 now'), 'Reach Lv. 3 now');
+    expect(splitSentences('完成！鼻はどんぐり。ありがとう'), '完成！\n鼻はどんぐり。\nありがとう');
+    expect(splitSentences('「ありがとう。」と言った'), '「ありがとう。」と言った');
+  });
+  testWidgets('꾸미는 한 글자(잘 · 꼭 · 한)로 줄이 끝나지 않는다', (tester) async {
+    await tester.runAsync(
+      () async => (FontLoader(
+        'Jua',
+      )..addFont(rootBundle.load('assets/fonts/Jua.ttf'))).load(),
+    );
+    final st = appFontStyle(const TextStyle(fontSize: 15, height: 1.5));
+    for (final w in [200.0, 220.0]) {
+      final laid = proseLayout(
+        '사실 나는 수영을 잘 못 해서 연습 중이야.',
+        st,
+        w,
+        TextScaler.noScaling,
+      );
+      expect(
+        laid.split('\n').any((l) => l.endsWith(' 잘')),
+        isFalse,
+        reason: laid,
+      );
+    }
+  });
 }

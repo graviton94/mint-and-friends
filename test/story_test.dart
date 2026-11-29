@@ -57,6 +57,29 @@ void main() {
     expect(g.mail.map((m) => m.id), contains('story-dubu-10'));
   });
 
+  test('편지 대기열: 저장 · 실패한 불러오기 뒤에도 남고, 시계를 되돌려도 멈추지 않는다', () {
+    final g = make()
+      ..coins = 1e30
+      ..level = 60;
+    g.friends.add('dubu');
+    g.deliveries['dubu'] = 10000;
+    for (var n = 0; n < 20 && g.friendLevel('dubu') < 10; n++) {
+      g.levelFriend('dubu');
+    }
+    expect(g.pendingLetters, ['dubu:5', 'dubu:10']);
+    // 저장본을 다시 불러와도 그대로
+    g.loadJson(g.toJson());
+    expect(g.pendingLetters, ['dubu:5', 'dubu:10']);
+    // 망가진 저장본: 되돌려도 대기열이 남는다
+    final bad = g.toJson()..['board'] = 'broken';
+    g.loadJson(bad);
+    expect(g.pendingLetters, ['dubu:5', 'dubu:10']);
+    // 마지막 편지가 '미래'(시계를 되돌림)여도 다음 편지가 온다
+    g.lastLetterAt = now.add(const Duration(days: 30));
+    g.tick(1);
+    expect(g.mail.map((m) => m.id), contains('story-dubu-5'));
+  });
+
   test('에피소드: 같은 친구 부탁 3번이면 완성 + 에너지, 친구마다 한 번', () {
     final g = make();
     g.episodeFriend = 'kwak';

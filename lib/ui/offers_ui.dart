@@ -90,13 +90,18 @@ class OfferCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // 남은 시간은 한 줄 통째로 (좁으면 줄이고, 시간이 다음 줄로 넘어가 잘리지 않게)
                     if (timer != null)
-                      IconText(
-                        '[[timer]] $timer',
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFFC0442C),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: IconText(
+                          '[[timer]] $timer',
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFFC0442C),
+                          ),
                         ),
                       ),
                   ],
