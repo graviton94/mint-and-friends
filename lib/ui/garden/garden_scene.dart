@@ -13,7 +13,6 @@ import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
 import '../widgets/icon_text.dart';
-import '../widgets/frame_box.dart';
 
 /// 위쪽 정원 씬.
 ///
@@ -1311,37 +1310,82 @@ class _Bubble extends StatelessWidget {
   const _Bubble({required this.text});
   final String text;
 
+  static const double _tail = 9;
+
+  // 몸통과 꼬리를 한 덩어리로 그린다 (D-134: 꼬리 그림을 따로 붙이면 작은 크기에서
+  // 외곽선 굵기 · 회색 띠가 몸통과 어긋나 꼬리가 떨어져 보였다)
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [_box(), if (Art.frame('speech_tail').available) _tail()],
-  );
-
-  // 말풍선 꼬리: 몸통 아래 가운데에 따로 붙인다 (몸통은 9조각으로 늘리고 꼬리는 그대로, D-092)
-  Widget _tail() => Transform.translate(
-    // 꼬리 윗변을 몸통 아래 외곽선 윗선에 딱 맞춘다: 외곽선만 덮고(꼬리 색 = 그늘 띠 색)
-    // 그늘 띠 안으로는 들어가지 않게 (꼬리 옆 외곽선이 몸통 외곽선에서 바로 이어진다)
-    offset: const Offset(0, -2.2),
-    child: ArtImage(Art.frame('speech_tail'), size: 18),
-  );
-
-  Widget _box() => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-    decoration: FrameBox.decorationFor(
-      'speech',
-      BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)],
+  Widget build(BuildContext context) => CustomPaint(
+    painter: const _SpeechPainter(tail: _tail),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 9 + _tail),
+      child: IconText(
+        text,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 13, color: Color(0xFF3A3A3A)),
       ),
-      corner: 14,
-    ),
-    child: IconText(
-      text,
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 13, color: Color(0xFF3A3A3A)),
     ),
   );
+}
+
+/// 친구 말풍선: 둥근 몸통 + 아래 가운데 꼬리, 갈색 외곽선 하나로 이어진다. 아래쪽에 옅은 그늘 띠.
+class _SpeechPainter extends CustomPainter {
+  const _SpeechPainter({required this.tail});
+  final double tail;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const inset = 1.6;
+    final h = size.height - tail;
+    final body = RRect.fromLTRBR(
+      inset,
+      inset,
+      size.width - inset,
+      h,
+      const Radius.circular(13),
+    );
+    final cx = size.width / 2;
+    final tw = tail * 0.95;
+    final tailPath = Path()
+      ..moveTo(cx - tw, h - 2)
+      ..quadraticBezierTo(
+        cx - tw * 0.25,
+        h + tail * 0.35,
+        cx,
+        size.height - inset,
+      )
+      ..quadraticBezierTo(cx + tw * 0.25, h + tail * 0.35, cx + tw, h - 2)
+      ..close();
+    final shape = Path.combine(
+      PathOperation.union,
+      Path()..addRRect(body),
+      tailPath,
+    );
+    canvas.drawPath(
+      shape.shift(const Offset(0, 2)),
+      Paint()..color = const Color(0x2A000000),
+    );
+    canvas.drawPath(shape, Paint()..color = const Color(0xFFFFFDF8));
+    // 아래쪽 그늘 띠 (몸통 아래 20%, 꼬리까지 이어서)
+    canvas.save();
+    canvas.clipPath(shape);
+    canvas.drawRect(
+      Rect.fromLTRB(0, h - (h * 0.2).clamp(4.0, 8.0), size.width, size.height),
+      Paint()..color = const Color(0xFFECE9E3),
+    );
+    canvas.restore();
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..color = const Color(0xFF5A3A22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SpeechPainter o) => o.tail != tail;
 }
 
 /// L3 오버레이에서 쓰는 구역 이름표.
