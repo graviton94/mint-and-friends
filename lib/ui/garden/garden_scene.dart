@@ -1136,19 +1136,29 @@ class _GardenSceneState extends State<GardenScene>
       // 홈 화면 정원 창(부탁 말풍선이 뜨는 곳)에서는 잡담 말풍선을 띄우지 않는다 (크게 보기에서만)
       if (widget.onOrderTap != null) continue;
       final p = Offset(gx(wk.pos.dx, s.width), wk.pos.dy * s.height);
+      // 창 테두리 · 둥근 모서리에 잘리지 않게 안쪽으로 여유를 둔다 (D-077)
+      final left = (p.dx - 90)
+          .clamp(visible.left + 16, max(visible.left + 16, visible.right - 196))
+          .toDouble();
+      // 말풍선 아래 끝(꼬리 끝)을 친구 머리 바로 위에 (D-135: 예전엔 머리보다 한참 위에 떴다)
+      final head = p.dy - unit * GardenScene.friendK * 0.98;
       out.add(
         Positioned(
-          // 창 테두리 · 둥근 모서리에 잘리지 않게 안쪽으로 여유를 둔다 (D-077)
-          left: (p.dx - 90).clamp(
-            visible.left + 16,
-            max(visible.left + 16, visible.right - 196),
-          ),
-          top: (p.dy - unit * GardenScene.friendK * 1.8).clamp(
-            visible.top + 16,
-            max(visible.top + 16, visible.bottom - 76),
-          ),
+          left: left,
+          bottom:
+              s.height -
+              head
+                  .clamp(
+                    visible.top + 70,
+                    max(visible.top + 70, visible.bottom - 8),
+                  )
+                  .toDouble(),
           width: 180,
-          child: _Bubble(text: '${friendName(e.key)}: ${wk.say}'),
+          child: _Bubble(
+            text: '${friendName(e.key)}: ${wk.say}',
+            // 말풍선이 가장자리에서 밀려도 꼬리는 말하는 친구를 가리킨다
+            tailX: p.dx - left,
+          ),
         ),
       );
     }
@@ -1307,8 +1317,11 @@ class _Shadow extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text});
+  const _Bubble({required this.text, this.tailX});
   final String text;
+
+  /// 꼬리 끝의 가로 위치 (말풍선 왼쪽에서 px). 없으면 가운데.
+  final double? tailX;
 
   static const double _tail = 9;
 
@@ -1316,7 +1329,7 @@ class _Bubble extends StatelessWidget {
   // 외곽선 굵기 · 회색 띠가 몸통과 어긋나 꼬리가 떨어져 보였다)
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _SpeechPainter(tail: _tail),
+    painter: _SpeechPainter(tail: _tail, tailX: tailX),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(14, 9, 14, 9 + _tail),
       child: IconText(
@@ -1330,8 +1343,9 @@ class _Bubble extends StatelessWidget {
 
 /// 친구 말풍선: 둥근 몸통 + 아래 가운데 꼬리, 갈색 외곽선 하나로 이어진다. 아래쪽에 옅은 그늘 띠.
 class _SpeechPainter extends CustomPainter {
-  const _SpeechPainter({required this.tail});
+  const _SpeechPainter({required this.tail, this.tailX});
   final double tail;
+  final double? tailX;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1344,8 +1358,9 @@ class _SpeechPainter extends CustomPainter {
       h,
       const Radius.circular(13),
     );
-    final cx = size.width / 2;
     final tw = tail * 0.95;
+    // 둥근 모서리 안쪽에서만 움직인다
+    final cx = (tailX ?? size.width / 2).clamp(14 + tw, size.width - 14 - tw);
     final tailPath = Path()
       ..moveTo(cx - tw, h - 2)
       ..quadraticBezierTo(
@@ -1385,7 +1400,7 @@ class _SpeechPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SpeechPainter o) => o.tail != tail;
+  bool shouldRepaint(_SpeechPainter o) => o.tail != tail || o.tailX != tailX;
 }
 
 /// L3 오버레이에서 쓰는 구역 이름표.
