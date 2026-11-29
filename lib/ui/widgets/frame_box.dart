@@ -197,12 +197,9 @@ class GameDialog extends StatelessWidget {
                 if (banner == 'gold')
                   Positioned(
                     top: -150,
-                    child: IgnorePointer(
-                      child: _Pop(
-                        delay: 0.15,
-                        // 코드로 그린 꽃가루 (그림 확대 시 가장자리 노이즈 없음, D-097)
-                        child: const ConfettiBurst(width: 230),
-                      ),
+                    // 코드로 그린 꽃가루: 폭죽처럼 터져 화면 넓게 흩어진 뒤 하늘하늘 내려온다 (D-133)
+                    child: const IgnorePointer(
+                      child: ConfettiBurst(width: 230),
                     ),
                   ),
                 if (emblem != null && Art.frame(emblem!).available)
@@ -639,9 +636,9 @@ class _Ribbon extends StatelessWidget {
 
 /// 팝업 장식이 톡 튀어나오는 등장 (크기 0.4 → 1, 살짝 튕김).
 class _Pop extends StatelessWidget {
-  const _Pop({required this.child, this.delay = 0});
+  const _Pop({required this.child});
   final Widget child;
-  final double delay; // 0~1 (전체 600ms 중 늦게 시작할 비율)
+  static const double delay = 0;
 
   @override
   Widget build(BuildContext context) {
