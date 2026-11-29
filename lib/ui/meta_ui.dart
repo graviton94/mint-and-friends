@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/reward_popup.dart';
@@ -110,11 +112,33 @@ class _AchRow extends StatelessWidget {
                 Row(
                   children: [
                     // 업적 이름은 자르지 않고 줄인다 ('합치기···' · 'Merge Mas···' 이던 것)
+                    // 두 줄까지 낱말 단위로, 낱말 하나가 칸보다 길면 한 줄로 줄인다 (자르지도, 낱말 중간에서 끊지도 않게)
                     Flexible(
-                      child: Text(
-                        tr('ach.${def.id}'),
-                        maxLines: 2,
-                        style: const TextStyle(fontSize: 16, height: 1.2),
+                      child: LayoutBuilder(
+                        builder: (context, c) {
+                          const st = TextStyle(fontSize: 16, height: 1.2);
+                          final name = tr('ach.${def.id}');
+                          final style = DefaultTextStyle.of(context).style
+                              .merge(st);
+                          final longest = name
+                              .split(' ')
+                              .map(
+                                (w) => (TextPainter(
+                                  text: TextSpan(text: w, style: style),
+                                  textDirection: TextDirection.ltr,
+                                  textScaler: MediaQuery.textScalerOf(context),
+                                )..layout()).width,
+                              )
+                              .fold(0.0, max);
+                          if (longest <= c.maxWidth) {
+                            return IconText(name, maxLines: 2, style: st);
+                          }
+                          return FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(name, maxLines: 1, style: st),
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(width: 6),
