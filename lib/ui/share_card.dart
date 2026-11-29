@@ -381,7 +381,7 @@ class ShareCard {
 
     // 숫자 칩: 레벨 · 놓은 장식 · 친구
     var placed = 0;
-    for (var i = 0; i < Garden.areas.length; i++) {
+    for (final i in Garden.firstAreas(game.currentArea)) {
       for (var j = 0; j < Garden.areaAt(i).decor.length; j++) {
         if (game.isPlaced(i, j)) placed++;
       }

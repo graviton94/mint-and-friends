@@ -1018,8 +1018,8 @@ class GameState extends ChangeNotifier {
   /// 강화가 열린 뒤부터 (튜토리얼 첫 몇 분에는 안 보이게).
   bool landmarkOpen(int area) =>
       isUnlocked(Feature.upgrades) &&
-      area < Landmarks.ids.length &&
-      area <= currentArea;
+      area <= currentArea &&
+      Landmarks.idOf(area) != null;
 
   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).
   double landmarkCost(int area) =>
@@ -1157,7 +1157,7 @@ class GameState extends ChangeNotifier {
   /// 가진 시즌 장식 수 (모든 구역 · 시즌).
   int get seasonPiecesOwned {
     var n = 0;
-    for (var a = 0; a < Garden.areas.length; a++) {
+    for (final a in Garden.firstAreas(currentArea)) {
       for (final st in Garden.seasonStyles.keys) {
         n += seasonSetOwned(a, st);
       }
@@ -1211,7 +1211,7 @@ class GameState extends ChangeNotifier {
 
   int get completedSeasonSets {
     var n = 0;
-    for (var a = 0; a < Garden.areas.length; a++) {
+    for (final a in Garden.firstAreas(currentArea)) {
       for (final st in Garden.seasonStyles.keys) {
         if (seasonSetComplete(a, st)) n++;
       }
@@ -2452,6 +2452,9 @@ class GameState extends ChangeNotifier {
     }
     if (placed.length >= Garden.slotsPerArea) {
       currentArea++;
+      Garden.visited = Garden.sequence(currentArea)
+          .take(currentArea + 1)
+          .toList();
       placed = {};
       _openMilestone('area:$currentArea');
       _findDiary(area);
@@ -2759,7 +2762,7 @@ class GameState extends ChangeNotifier {
   };
 
   int get _nextDecorStars {
-    final area = min(currentArea, Garden.areas.length - 1);
+    final area = min(currentArea, DecorSets.areas - 1);
     var best = 0;
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       if (placed.contains(i)) continue;
@@ -4038,6 +4041,7 @@ class GameState extends ChangeNotifier {
       'ads': {for (final e in adsToday.entries) e.key.name: e.value},
       'hi': {for (final e in highest.entries) e.key.name: e.value},
       'area': currentArea,
+      'areaIds': Garden.sequence(currentArea).take(currentArea + 1).toList(),
       'bSeen': basketsSeen.toList(),
       'placed': placed.toList(),
       'basket': basket,
@@ -4332,6 +4336,17 @@ class GameState extends ChangeNotifier {
       highest[c] = (hi[c.name] as num?)?.toInt() ?? 1;
     }
     currentArea = (j['area'] as num?)?.toInt() ?? 0;
+    // 지나온 구역 순서 (D-128). 예전 저장본은 이야기 구역 없이 순환하던 그대로.
+    final ids = [for (final x in (j['areaIds'] as List? ?? [])) x as String];
+    Garden.visited =
+        (ids.isEmpty
+                ? Garden.legacySequence(currentArea)
+                : Garden.sequence(
+                    currentArea,
+                    from: ids.take(currentArea + 1).toList(),
+                  ))
+            .take(currentArea + 1)
+            .toList();
     _basketsSeen = j['bSeen'] == null
         ? null
         : {for (final b in j['bSeen'] as List) (b as num).toInt()};

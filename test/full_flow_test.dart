@@ -263,7 +263,12 @@ void main() {
     // 7구역(순환)까지 넘어가도 문제없다
     expect(g.currentArea, greaterThanOrEqualTo(6), reason: '120일 안에 6구역을 못 끝냄');
     expect(Garden.areaAt(g.currentArea).decor.length, Garden.slotsPerArea);
-    expect(g.friends.length, Friends.all.length, reason: '새 친구가 다 오지 않음');
+    // 원격으로 아직 열지 않은 이야기 구역(7장 과수원)의 친구는 빼고 (D-128)
+    final reachable = [
+      for (final f in Friends.all)
+        if (!Garden.hiddenFriend(f.id)) f,
+    ];
+    expect(g.friends.length, reachable.length, reason: '새 친구가 다 오지 않음');
     expect(stuckDays, 0, reason: '하루 종일 부탁을 하나도 못 들어준 날이 있음');
     for (final f in [
       'checkIn',

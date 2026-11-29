@@ -294,7 +294,7 @@ class Art {
 
   /// 정원 랜드마크 그림 (D-048): 구역 · 레벨 → 그 레벨의 그림 단계. 레벨 0 이면 1단계(미리보기용).
   static ArtRef landmark(int area, int lv) => ArtRef(
-    'assets/art/landmarks/${Landmarks.ids[area % Landmarks.ids.length]}_${Landmarks.stageOf(max(1, lv))}.webp',
+    'assets/art/landmarks/${Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length]}_${Landmarks.stageOf(max(1, lv))}.webp',
     '',
   );
 

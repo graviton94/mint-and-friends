@@ -43,6 +43,12 @@ class Tuning {
   /// 친구 한 명의 하루 별 부탁 기본 횟수 (테스트 중 원격으로 조정).
   static int orderQuotaPerFriend = 4;
 
+  /// 7장 사과 과수원을 여는가 (D-128, 원격 area_orchard_open 1 = 열림).
+  static bool orchardOpen = false;
+
+  /// 7장 초대장을 보내기 시작하는가 (원격 area_orchard_invite 1).
+  static bool orchardInvite = false;
+
   /// 서버 키 → (최소, 최대, 적용).
   static final Map<String, (num, num, void Function(num))> keys = {
     'energy_regen_seconds': (60, 600, (v) => energyRegenSeconds = v.toDouble()),
@@ -61,6 +67,8 @@ class Tuning {
     'min_version_code': (0, 1e9, (v) => minVersionCode = v.toInt()),
     'latest_version_code': (0, 1e9, (v) => latestVersionCode = v.toInt()),
     'order_quota_per_friend': (2, 12, (v) => orderQuotaPerFriend = v.toInt()),
+    'area_orchard_open': (0, 1, (v) => orchardOpen = v >= 1),
+    'area_orchard_invite': (0, 1, (v) => orchardInvite = v >= 1),
   };
 
   /// 기본값 표 (Remote Config 콘솔에 넣을 값과 같다).
@@ -81,6 +89,8 @@ class Tuning {
     'min_version_code': 0,
     'latest_version_code': 0,
     'order_quota_per_friend': 4,
+    'area_orchard_open': 0,
+    'area_orchard_invite': 0,
   };
 
   /// 서버 값 하나 적용. 범위 밖이면 false.

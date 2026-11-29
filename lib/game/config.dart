@@ -887,6 +887,8 @@ class Friends {
     // 5 · 6구역 친구 (그림이 들어오면 그 구역과 함께 열린다)
     FriendDef('bogeul', '🦦', FriendBuff.orderCoins, 0.01),
     FriendDef('pposong', '🐧', FriendBuff.energyRegen, 0.004),
+    // 7장 과수원 (정원사 캐모마일)
+    FriendDef('monggeul', '🐑', FriendBuff.starBonus, 0.007),
   ];
 
   /// 처음부터 있던 친구 (그림 걱정 없이 도감에 보인다).
@@ -1075,6 +1077,25 @@ class Garden {
       landmarkX: 0.5,
       landmarkY: 0.58,
     ),
+    // 7장 사과 과수원 (D-128): 원격 area_orchard_open 으로 연다. 파이 식탁을 놓으면 캐모마일이 온다.
+    AreaDef(
+      'orchard',
+      '🍎',
+      0xFFBEE3F5,
+      0xFFB5D98A,
+      [
+        DecorDef('pie_table', '🥧', 0.50, 0.56, bringsFriend: 'monggeul'),
+        DecorDef('apple_crates', '🍎', 0.38, 0.44),
+        DecorDef('beehive', '🐝', 0.18, 0.60),
+        DecorDef('apple_tree', '🌳', 0.22, 0.40),
+        DecorDef('cider_press', '🧃', 0.57, 0.42),
+        DecorDef('scarecrow', '🧑‍🌾', 0.70, 0.56),
+        DecorDef('wheelbarrow', '🛒', 0.60, 0.78),
+        DecorDef('swing', '🪢', 0.26, 0.82),
+      ],
+      landmarkX: 0.42,
+      landmarkY: 0.74,
+    ),
   ];
 
   static const int coreAreas = 4;
@@ -1085,17 +1106,79 @@ class Garden {
   /// 이 장식의 이 디자인 그림이 있는지 (Art.init 이 바꿔 낀다).
   static bool Function(DecorDef d, int style) styleReady = (_, _) => true;
 
+  /// 원격 설정으로 여는 이야기 구역 (D-128). 열리기 전엔 순환에도 끼지 않는다.
+  static const Set<String> storyAreas = {'orchard'};
+  static bool Function(AreaDef a) storyOpen = (a) =>
+      !storyAreas.contains(a.id) || Tuning.orchardOpen;
+
+  /// 아직 열지 않은 이야기 구역의 친구 (도감에서도 숨겨 둔다: 7장의 재회가 깜짝이 되게).
+  static bool hiddenFriend(String id) => areas.any(
+    (a) =>
+        storyAreas.contains(a.id) &&
+        !storyOpen(a) &&
+        a.decor.any((d) => d.bringsFriend == id),
+  );
+
   /// 지금 열 수 있는 구역들 (순환은 이 목록 기준).
   static List<AreaDef> get live => [
     for (final a in areas)
-      if (ready(a)) a,
+      if (ready(a) && storyOpen(a)) a,
   ];
 
-  /// 정해진 구역 이후로는 순환하며 무한 진행 (새 친구 없음).
+  /// 지나온 구역 id (0 ~ 지금 구역). 저장본마다 고정해서, 새 이야기 구역이 열려도
+  /// 이미 꾸민 구역이 다른 구역으로 바뀌지 않는다 (D-128). GameState 가 불러올 때 · 구역을 넘길 때 채운다.
+  static List<String> visited = [];
+
+  /// 0 ~ [upTo] 번째 구역 id. [visited] 다음은 '덜 가 본 구역 먼저, 같으면 목록 순서'
+  /// (새 구역은 바로 다음에, 나머지는 예전처럼 순서대로 순환).
+  static List<String> sequence(
+    int upTo, {
+    List<String>? from,
+    List<AreaDef>? among,
+  }) {
+    final seq = [...(from ?? visited)];
+    final l = among ?? live;
+    while (seq.length <= upTo) {
+      AreaDef? best;
+      var bestN = 1 << 30;
+      for (final a in l) {
+        final n = seq.where((id) => id == a.id).length;
+        if (n < bestN) {
+          best = a;
+          bestN = n;
+        }
+      }
+      seq.add(best!.id);
+    }
+    return seq;
+  }
+
+  /// 예전 저장본(구역 순서 없음): 이야기 구역 없이 순환하던 그대로 다시 세운다.
+  static List<String> legacySequence(int upTo) => sequence(
+    upTo,
+    from: const [],
+    among: [
+      for (final a in areas)
+        if (ready(a) && !storyAreas.contains(a.id)) a,
+    ],
+  );
+
+  /// 0 ~ [upTo] 중 처음 가는 구역(순환 회차가 아닌)의 번호.
+  static List<int> firstAreas(int upTo) => [
+    for (var a = 0; a <= upTo; a++)
+      if (areaAt(a).round == 1) a,
+  ];
+
+  static AreaDef byId(String id) =>
+      areas.firstWhere((a) => a.id == id, orElse: () => areas.first);
+
+  /// [index] 번째 구역. 두 번째로 오는 구역부터는 순환 회차(새 친구 없음).
   static AreaDef areaAt(int index) {
-    final list = live;
-    final base = list[index % list.length];
-    if (index < list.length) return base;
+    final seq = sequence(index);
+    final id = seq[index];
+    final base = byId(id);
+    final round = seq.take(index + 1).where((x) => x == id).length;
+    if (round == 1) return base;
     final decor = [
       for (final d in base.decor) DecorDef(d.id, d.emoji, d.x, d.y),
     ];
@@ -1105,7 +1188,7 @@ class Garden {
       base.sky,
       base.ground,
       decor,
-      round: index ~/ list.length + 1,
+      round: round,
       walk: base.walk,
       water: base.water,
       landmarkX: base.landmarkX,
@@ -1207,6 +1290,23 @@ class Landmarks {
     'icepalace',
   ];
   static const int maxLevel = 50;
+
+  /// 구역 id → 랜드마크 (D-128: 구역 순서가 저장본마다 달라질 수 있어 id 로 찾는다).
+  static const Map<String, String> byArea = {
+    'yard': 'windmill',
+    'pond': 'waterwheel',
+    'greenhouse': 'flowerclock',
+    'starry_hill': 'observatory',
+    'seaside': 'sailship',
+    'snow_village': 'icepalace',
+    'orchard': 'barn',
+  };
+
+  /// [area] 번째 구역의 랜드마크 (처음 가는 구역만, 순환 회차는 없음).
+  static String? idOf(int area) {
+    final a = Garden.areaAt(area);
+    return a.round == 1 ? byArea[a.id] : null;
+  }
 
   /// 그림 단계가 바뀌는 레벨 (1단계 · 2 · 3 · 4).
   static const List<int> stageAt = [1, 10, 20, 30];

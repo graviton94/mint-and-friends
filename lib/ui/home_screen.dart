@@ -369,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           if (!mounted) return;
           setState(() => _viewArea = game.currentArea);
           // 새 구역 열림 축하 (D-083)
-          if (game.currentArea < Garden.areas.length) {
+          if (Garden.areaAt(game.currentArea).round == 1) {
             await showNewAreaDialog(context, game, game.currentArea);
             if (!mounted) return;
           }
@@ -406,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             art: ArtImage(Art.landmark(area, level), size: 64),
             title: tr(level == 1 ? 'landmark.built' : 'landmark.grew', {
               'name': tr(
-                'landmark.${Landmarks.ids[area % Landmarks.ids.length]}',
+                'landmark.${Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length]}',
               ),
             }),
             sub: tr('landmark.charmMax', {

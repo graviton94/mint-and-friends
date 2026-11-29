@@ -213,7 +213,7 @@ class _GardenSceneState extends State<GardenScene>
   /// 이 구역에 세운 랜드마크 그림 (안 세웠거나 그림이 없으면 null).
   ArtRef? get _landmarkArt {
     final lv = game.landmarkLevel(widget.area);
-    if (lv <= 0 || widget.area >= Landmarks.ids.length) return null;
+    if (lv <= 0 || Landmarks.idOf(widget.area) == null) return null;
     final a = Art.landmark(widget.area, lv);
     return a.available ? a : null;
   }

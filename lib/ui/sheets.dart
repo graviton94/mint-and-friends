@@ -137,7 +137,7 @@ Future<void> _upgradesSheet(
 
 /// 랜드마크를 세울 수 있고 그림이 있는 구역들.
 List<int> landmarkAreas(GameState game) => [
-  for (var a = 0; a < Landmarks.ids.length; a++)
+  for (var a = 0; a <= game.currentArea; a++)
     if (game.landmarkOpen(a) && Art.landmark(a, 1).available) a,
 ];
 
@@ -151,7 +151,8 @@ class LandmarkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final lv = game.landmarkLevel(area);
     final maxed = lv >= Landmarks.maxLevel;
-    final id = Landmarks.ids[area];
+    final id =
+        Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length];
     final now = Landmarks.charm(lv), next = Landmarks.charm(lv + 1);
     final nextStage = Landmarks.stageAt.where((s) => s > lv).firstOrNull;
     var bulk = 0;
@@ -280,7 +281,9 @@ Future<void> showLandmarkSheet(
   context,
   game,
   () => SheetFrame(
-    title: tr('landmark.${Landmarks.ids[area]}'),
+    title: tr(
+      'landmark.${Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length]}',
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1411,7 +1414,8 @@ Future<void> showCollectionSheet(
           crossAxisSpacing: 8,
           children: [
             for (final (i, f) in Friends.all.indexed)
-              if (i < Friends.coreCount || Art.friend(f).available)
+              if ((i < Friends.coreCount || Art.friend(f).available) &&
+                  (game.friends.contains(f.id) || !Garden.hiddenFriend(f.id)))
                 _FriendCard(game: game, def: f),
           ],
         ),
@@ -1429,7 +1433,7 @@ Future<void> showCollectionSheet(
             style: const TextStyle(fontSize: 13, color: Colors.black54),
           ),
           const SizedBox(height: 6),
-          for (var a = 0; a <= game.currentArea && a < Garden.areas.length; a++)
+          for (final a in Garden.firstAreas(game.currentArea))
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
@@ -2168,7 +2172,7 @@ Future<void> _shopSheet(
 List<Widget> _bigSets(BuildContext context, GameState game) {
   final out = <Widget>[];
   // 특별 디자인: 지금 구역부터 거꾸로, 아직 안 산 자리가 있는 첫 구역
-  for (var a = min(game.currentArea, Garden.areas.length - 1); a >= 0; a--) {
+  for (final a in Garden.firstAreas(game.currentArea).reversed) {
     final missing = game.specialSetMissing(a);
     if (missing.length < 2) continue;
     final cost = game.specialSetGems(a);
