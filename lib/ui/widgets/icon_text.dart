@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
 import '../../game/config.dart';
+import 'prose_text.dart';
 
 /// 문구 속 아이콘 토큰을 그림으로 바꿔 그리는 Text.
 ///
@@ -18,7 +19,13 @@ class IconText extends StatelessWidget {
     this.maxLines,
     this.iconScale = 1.25,
     this.glue = true,
+    this.prose = true,
   });
+
+  /// 여러 줄이 될 수 있는 글(maxLines 없음)은 글 줄바꿈 규칙으로 미리 나눈다 (D-139):
+  /// 문장마다 줄바꿈 · 고른 줄 길이 · 마지막 줄 외톨이 낱말 · 꾸미는 말로 끝나는 줄 방지.
+  /// 이미 나눈 글(ProseText)은 끈다.
+  final bool prose;
 
   /// 한국어 낱말 묶기(줄바꿈 금지 문자). 줄을 미리 계산해 둔 글(ProseText)은 끈다.
   final bool glue;
@@ -107,6 +114,42 @@ class IconText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (prose && maxLines == null && text.contains(' ') && text.length > 8) {
+      return LayoutBuilder(
+        builder: (context, c) {
+          if (!c.maxWidth.isFinite) return _build(context, text);
+          // 그리는 글꼴과 똑같이 잰다 (Text.rich 는 DefaultTextStyle 에 style 을 덧씌워 그린다)
+          final st = DefaultTextStyle.of(context).style.merge(style);
+          final scaler = MediaQuery.textScalerOf(context);
+          // 보통 줄바꿈으로 몇 줄이 되는지: 그보다 줄이 늘면 칸이 넘칠 수 있어 줄 수는 그대로 두고 고르게만
+          final natural = (TextPainter(
+            text: TextSpan(
+              text: keepWords(text.replaceAll(_token, '■■')),
+              style: st,
+            ),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout(maxWidth: c.maxWidth)).computeLineMetrics().length;
+          var laid = proseLayout(text, st, c.maxWidth, scaler, margin: 0.9);
+          if ('\n'.allMatches(laid).length + 1 > natural) {
+            laid = proseLayout(
+              text,
+              st,
+              c.maxWidth,
+              scaler,
+              compact: true,
+              margin: 0.9,
+            );
+            if ('\n'.allMatches(laid).length + 1 > natural) laid = text;
+          }
+          return _build(context, laid);
+        },
+      );
+    }
+    return _build(context, text);
+  }
+
+  Widget _build(BuildContext context, String text) {
     final base = DefaultTextStyle.of(context).style.merge(style);
     final size = (base.fontSize ?? 14) * iconScale;
     final spans = <InlineSpan>[];

@@ -12,6 +12,7 @@ import '../services/billing_service.dart';
 import '../i18n/names.dart';
 import 'sheets.dart' show boostIcon;
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 
 /// 결제 묶음 카드 (D-110, D-115 단순하게): 그림 + 제목 + 리본 딱지, 받는 것은 큰 아이콘 칸, 아래 가격.
@@ -78,30 +79,20 @@ class OfferCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 19,
-                          color: Color(0xFF5A3A22),
-                        ),
+                    FitLine(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        color: Color(0xFF5A3A22),
                       ),
                     ),
                     // 남은 시간은 한 줄 통째로 (좁으면 줄이고, 시간이 다음 줄로 넘어가 잘리지 않게)
                     if (timer != null)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: IconText(
-                          '[[timer]] $timer',
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFFC0442C),
-                          ),
+                      FitLine(
+                        '[[timer]] $timer',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFFC0442C),
                         ),
                       ),
                   ],
@@ -130,15 +121,11 @@ class OfferCard extends StatelessWidget {
                         children: [
                           ArtImage(items[k].$1, size: 32),
                           const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              items[k].$2,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: Color(0xFF5A3A22),
-                              ),
+                          FitLine(
+                            items[k].$2,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: Color(0xFF5A3A22),
                             ),
                           ),
                         ],
@@ -156,17 +143,13 @@ class OfferCard extends StatelessWidget {
               'button_green',
             ),
             onPressed: can ? () => billing.buyOffer(id) : null,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: IconText(
-                !enabled && disabledLabel != null
-                    ? disabledLabel!
-                    : billing.purchasing
-                    ? tr('shop.connecting')
-                    : price,
-                maxLines: 1,
-                style: const TextStyle(fontSize: 17),
-              ),
+            child: FitLine(
+              !enabled && disabledLabel != null
+                  ? disabledLabel!
+                  : billing.purchasing
+                  ? tr('shop.connecting')
+                  : price,
+              style: const TextStyle(fontSize: 17),
             ),
           ),
         ],

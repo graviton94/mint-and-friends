@@ -20,6 +20,7 @@ import 'offers_ui.dart';
 import 'renew_ui.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/reward_popup.dart';
@@ -183,7 +184,7 @@ class LandmarkRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  FitLine(
                     lv == 0
                         ? tr('landmark.$id')
                         : '${tr('landmark.$id')}  Lv.$lv',
@@ -202,7 +203,7 @@ class LandmarkRow extends StatelessWidget {
                     ),
                   ),
                   if (nextStage != null)
-                    IconText(
+                    FitLine(
                       tr('landmark.nextLook', {'n': nextStage}),
                       style: const TextStyle(
                         fontSize: 12,
@@ -338,22 +339,17 @@ class _FriendLevelRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  FitLine(
                     '${friendName(def.id)}  Lv.$lv',
                     style: const TextStyle(fontSize: 17),
                   ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: IconText(
-                      maxed
-                          ? buffText(def, lv)
-                          : '${lv == 0 ? tr('book.noEffect') : buffText(def, lv)} → ${buffText(def, lv + 1)}',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF5E6B5E),
-                      ),
+                  FitLine(
+                    maxed
+                        ? buffText(def, lv)
+                        : '${lv == 0 ? tr('book.noEffect') : buffText(def, lv)} → ${buffText(def, lv + 1)}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF5E6B5E),
                     ),
                   ),
                   IconText(
@@ -493,7 +489,7 @@ class _UpgradeRow extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
+                          child: FitLine(
                             Upgrades.autoLines.contains(t)
                                 ? '${upgradeTitle(t)}  Lv.$lv/${game.autoCap}'
                                 : '${upgradeTitle(t)}  Lv.$lv',
@@ -514,16 +510,11 @@ class _UpgradeRow extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: IconText(
-                        upgradeLine(t, lv, maxed: maxed),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF5E6B5E),
-                        ),
+                    FitLine(
+                      upgradeLine(t, lv, maxed: maxed),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF5E6B5E),
                       ),
                     ),
                     // 다음 ×2 고비까지 (생산력 4종, D-048)
@@ -677,15 +668,7 @@ class _DecorRow extends StatelessWidget {
           Art.decor(d, style: game.styleOf(game.currentArea, slot)),
           size: 40,
         ),
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            decorName(d),
-            maxLines: 1,
-            style: const TextStyle(fontSize: 17),
-          ),
-        ),
+        title: FitLine(decorName(d), style: const TextStyle(fontSize: 17)),
         subtitle: newFriend
             ? IconText(
                 tr('decor.bringsFriend', {
@@ -815,16 +798,13 @@ Future<void> showStyleSheet(
                   TopToast.show(context, tr('style.noGems'));
                 }
               },
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: IconText(
-                  tr('style.seasonSet', {
-                    'season': tr('style.$season'),
-                    'n': setSlots.length,
-                    'cost': Garden.seasonSetGems,
-                  }),
-                  style: const TextStyle(fontSize: 16),
-                ),
+              child: FitLine(
+                tr('style.seasonSet', {
+                  'season': tr('style.$season'),
+                  'n': setSlots.length,
+                  'cost': Garden.seasonSetGems,
+                }),
+                style: const TextStyle(fontSize: 16),
               ),
             ),
           ),
@@ -897,15 +877,11 @@ class _SetEffectBox extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: IconText(
-                '${done ? '[[check]] ' : ''}$label  +${setEffectText(e, v).split('+').last}',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  color: done ? Palette.primary : ink,
-                ),
+            child: FitLine(
+              '${done ? '[[check]] ' : ''}$label  +${setEffectText(e, v).split('+').last}',
+              style: TextStyle(
+                fontSize: 14.5,
+                color: done ? Palette.primary : ink,
               ),
             ),
           ),
@@ -1123,16 +1099,11 @@ class _StyleCard extends StatelessWidget {
             height: 20,
             child: effect == null
                 ? null
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: IconText(
-                      owned ? '[[check]] $effect' : effect,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: owned
-                            ? Palette.primary
-                            : const Color(0xFF8A7656),
-                      ),
+                : FitLine(
+                    owned ? '[[check]] $effect' : effect,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: owned ? Palette.primary : const Color(0xFF8A7656),
                     ),
                   ),
           ),
@@ -1208,22 +1179,31 @@ Future<void> showOutfitSheet(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 옷이 늘어나면 3개씩 줄을 나눈다 (카드가 작아지지 않게)
-        for (final r in _rowsOf3<OutfitDef?>([
-          null,
-          ...Art.outfitsFor(def),
-        ])) ...[
-          Row(
-            children: [
-              for (final o in r)
-                Expanded(
-                  child: _OutfitCard(game: game, def: def, outfit: o),
-                ),
-              for (var k = r.length; k < 3; k++) const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ],
+        // 옷이 늘어나면 3개씩(좁은 폰은 2개씩) 줄을 나눈다 (카드 · 이름이 작아지지 않게)
+        LayoutBuilder(
+          builder: (context, c) {
+            final per = c.maxWidth < 330 ? 2 : 3;
+            final all = <OutfitDef?>[null, ...Art.outfitsFor(def)];
+            return Column(
+              children: [
+                for (var i = 0; i < all.length; i += per) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final o in all.skip(i).take(per))
+                        Expanded(
+                          child: _OutfitCard(game: game, def: def, outfit: o),
+                        ),
+                      for (var k = all.skip(i).take(per).length; k < per; k++)
+                        const Spacer(),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            );
+          },
+        ),
         IconText(
           tr('outfit.note'),
           textAlign: TextAlign.center,
@@ -1233,10 +1213,6 @@ Future<void> showOutfitSheet(
     ),
   ),
 );
-
-List<List<T>> _rowsOf3<T>(List<T> xs) => [
-  for (var i = 0; i < xs.length; i += 3) xs.sublist(i, min(i + 3, xs.length)),
-];
 
 class _OutfitCard extends StatelessWidget {
   const _OutfitCard({
@@ -1283,13 +1259,15 @@ class _OutfitCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // 의상 이름은 한 줄 (좁은 칸: 길면 줄여서, D-106)
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              id == null ? tr('outfit.basic') : tr(outfit!.key),
-              maxLines: 1,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF6B5638)),
+          // 의상 이름은 두 줄까지 (길면 줄여서, 너무 작아지지 않게 D-139)
+          FitLine(
+            id == null ? tr('outfit.basic') : tr(outfit!.key),
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.15,
+              color: Color(0xFF6B5638),
             ),
           ),
           const SizedBox(height: 4),
@@ -1329,8 +1307,12 @@ class _OutfitCard extends StatelessWidget {
                       TopToast.show(context, tr('style.noGems'));
                     }
                   },
-            child: FittedBox(
-              child: IconText(label, style: const TextStyle(fontSize: 15)),
+            // 버튼 글자도 두 줄까지 ('Exclusivo del paquete' 가 너무 작아지던 것)
+            child: FitLine(
+              label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, height: 1.1),
             ),
           ),
         ],
@@ -1461,15 +1443,12 @@ Future<void> showCollectionSheet(
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: IconText(
-                              game.seasonSetComplete(a, st)
-                                  ? '[[check]]${tr('style.$st')}'
-                                  : '${tr('style.$st')} ${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
-                              iconScale: 1.0,
-                              style: const TextStyle(fontSize: 13),
-                            ),
+                          child: FitLine(
+                            game.seasonSetComplete(a, st)
+                                ? '[[check]]${tr('style.$st')}'
+                                : '${tr('style.$st')} ${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
+                            iconScale: 1.0,
+                            style: const TextStyle(fontSize: 13),
                           ),
                         ),
                       ),
@@ -1564,8 +1543,10 @@ class _FriendCard extends StatelessWidget {
                       ),
                     ),
                   ] else
-                    IconText(
+                    // 카드 높이가 정해져 있어 두 줄까지 (넘치면 조금 줄인다)
+                    FitLine(
                       tr('book.invite'),
+                      maxLines: 2,
                       style: const TextStyle(
                         fontSize: 12,
                         color: Color(0xFF8A8A7A),
@@ -2157,7 +2138,7 @@ Future<void> _shopSheet(
           // 청약철회 안내 (전자상거래법 제17조 제6항: 제한 사유를 미리 알린다, D-067). 맨 아래로 (D-109)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: IconText(
+            child: ProseText(
               tr('shop.refundNote'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 11.5, color: Colors.black45),
@@ -2473,16 +2454,10 @@ class _ShopCard extends StatelessWidget {
                 child: Center(child: ArtImage(icon, size: 58)),
               ),
               const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: IconText(
-                  title,
-                  maxLines: 1,
-                  style: const TextStyle(fontSize: 15),
-                ),
-              ),
-              SizedBox(
-                height: noteChip ? 22 : 18,
+              FitLine.oneLine(title, style: const TextStyle(fontSize: 15)),
+              // 설명은 두 줄까지 (아래 빈 자리를 쓴다, 한 줄에 줄이면 너무 작아졌다 D-139)
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: noteChip ? 22 : 18),
                 child: note == null
                     ? null
                     : noteChip
@@ -2493,27 +2468,22 @@ class _ShopCard extends StatelessWidget {
                           color: const Color(0xFFE0533D),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: IconText(
-                            note!,
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.white,
-                            ),
+                        child: FitLine.oneLine(
+                          note!,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
                           ),
                         ),
                       )
-                    : FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: IconText(
-                          note!,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF8A7660),
-                          ),
+                    : FitLine(
+                        note!,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.15,
+                          color: Color(0xFF8A7660),
                         ),
                       ),
               ),
@@ -2543,14 +2513,7 @@ class _ShopCard extends StatelessWidget {
                           }
                         }
                       : onTap,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: IconText(
-                      button,
-                      maxLines: 1,
-                      style: const TextStyle(fontSize: 15),
-                    ),
-                  ),
+                  child: FitLine(button, style: const TextStyle(fontSize: 15)),
                 ),
               ),
             ],
@@ -2579,15 +2542,12 @@ class _ShopCard extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          sticker!.$1,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1,
-                            color: Colors.white,
-                          ),
+                      FitLine(
+                        sticker!.$1,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1,
+                          color: Colors.white,
                         ),
                       ),
                       Text(
@@ -2711,16 +2671,11 @@ class StarterCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // 제목은 한 줄 (긴 언어는 글자를 줄여서, 낱말 중간에서 줄이 바뀌지 않게)
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: IconText(
-                                tr('starter.title'),
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  color: Color(0xFF6B3A10),
-                                ),
+                            FitLine(
+                              tr('starter.title'),
+                              style: const TextStyle(
+                                fontSize: 22,
+                                color: Color(0xFF6B3A10),
                               ),
                             ),
                             IconText(
@@ -2789,17 +2744,18 @@ class StarterCard extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            ArtImage(Art.icon(icon), size: 38),
+                            // 좁은 폰에서 칸이 낮아지면 그림이 줄어든다 (넘치지 않게)
+                            Flexible(
+                              child: FittedBox(
+                                child: ArtImage(Art.icon(icon), size: 38),
+                              ),
+                            ),
                             const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: IconText(
-                                label,
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: Color(0xFF4A3A22),
-                                ),
+                            FitLine.oneLine(
+                              label,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: Color(0xFF4A3A22),
                               ),
                             ),
                           ],
@@ -2965,19 +2921,14 @@ class PassCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: IconText(
-                                IconText.plain(tr('shop.adFree')),
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  color: Color(0xFF2F5E1E),
-                                ),
+                            FitLine(
+                              IconText.plain(tr('shop.adFree')),
+                              style: const TextStyle(
+                                fontSize: 22,
+                                color: Color(0xFF2F5E1E),
                               ),
                             ),
-                            IconText(
+                            FitLine(
                               subscribed
                                   ? tr('shop.active')
                                   : tr('pass.card.hook'),
@@ -3020,15 +2971,11 @@ class PassCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: IconText(
-                                  label,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: Color(0xFF2F4A22),
-                                  ),
+                              child: FitLine.oneLine(
+                                label,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: Color(0xFF2F4A22),
                                 ),
                               ),
                             ),
@@ -3289,35 +3236,29 @@ class _BoostRow extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: IconText(
-                  top,
-                  iconScale: 1.1,
-                  style: TextStyle(
-                    fontSize: 17,
-                    height: 1.1,
-                    color: onTap == null
-                        ? const Color(0xFF4F5E3C) // 비활성: 진한 회녹색
-                        : light
-                        ? Colors.white
-                        : null,
-                  ),
+              FitLine(
+                top,
+                iconScale: 1.1,
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.1,
+                  color: onTap == null
+                      ? const Color(0xFF4F5E3C) // 비활성: 진한 회녹색
+                      : light
+                      ? Colors.white
+                      : null,
                 ),
               ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  bottom,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.2,
-                    color: onTap == null
-                        ? const Color(0xFF4F5E3C)
-                        : light
-                        ? const Color(0xF2FFFFFF)
-                        : const Color(0xFF4A3A22),
-                  ),
+              FitLine(
+                bottom,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.2,
+                  color: onTap == null
+                      ? const Color(0xFF4F5E3C)
+                      : light
+                      ? const Color(0xF2FFFFFF)
+                      : const Color(0xFF4A3A22),
                 ),
               ),
             ],
@@ -3347,7 +3288,7 @@ class _BoostRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconText(
+                    FitLine(
                       tr('boost.${kind.name}'),
                       style: const TextStyle(fontSize: 17),
                     ),
@@ -3461,14 +3402,9 @@ class _ShopHeader extends StatelessWidget {
           const SizedBox(width: 6),
         ],
         Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: IconText(
-              text,
-              maxLines: 1,
-              style: const TextStyle(fontSize: 18, color: Color(0xFF5A3A22)),
-            ),
+          child: FitLine(
+            text,
+            style: const TextStyle(fontSize: 18, color: Color(0xFF5A3A22)),
           ),
         ),
         const SizedBox(width: 8),
@@ -3573,14 +3509,9 @@ class _PassSlimRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: IconText(
-                  tr('shop.active'),
-                  maxLines: 1,
-                  style: const TextStyle(fontSize: 16, color: Palette.primary),
-                ),
+              FitLine(
+                tr('shop.active'),
+                style: const TextStyle(fontSize: 16, color: Palette.primary),
               ),
               IconText(
                 subscribed
@@ -3681,9 +3612,9 @@ class _ShopRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconText(title, style: const TextStyle(fontSize: 17)),
+                FitLine(title, style: const TextStyle(fontSize: 17)),
                 if (note != null)
-                  IconText(
+                  FitLine(
                     note!,
                     style: const TextStyle(
                       fontSize: 13.5,
@@ -3804,6 +3735,7 @@ Future<void> showSettingsSheet(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   label: SizedBox(
                     width: double.infinity,
+                    // 칩 안에서는 LayoutBuilder 를 쓸 수 없다 (칩이 크기를 미리 재므로) → 그냥 줄이기
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -3921,13 +3853,9 @@ class SheetFrame extends StatelessWidget {
                     : Row(
                         children: [
                           Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: IconText(
-                                title,
-                                style: const TextStyle(fontSize: 21),
-                              ),
+                            child: FitLine(
+                              title,
+                              style: const TextStyle(fontSize: 21),
                             ),
                           ),
                           for (final w in wallet) ...[
@@ -4046,32 +3974,38 @@ Future<void> showPassSheet(
     });
   }
 
-  Widget row(String icon, String label, String value, {bool done = false}) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
-        ),
-        child: Row(
-          children: [
-            ArtImage(IconText.resolve(icon), size: 30),
-            const SizedBox(width: 10),
-            Expanded(
-              child: IconText(label, style: const TextStyle(fontSize: 15)),
+  Widget row(
+    String icon,
+    String label,
+    String value, {
+    bool done = false,
+  }) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+    ),
+    child: Row(
+      children: [
+        ArtImage(IconText.resolve(icon), size: 30),
+        const SizedBox(width: 10),
+        Expanded(child: FitLine(label, style: const TextStyle(fontSize: 15))),
+        const SizedBox(width: 6),
+        // 오른쪽 값도 칸에 맞게 (좁은 폰에서 왼쪽 이름이 밀려 나지 않게)
+        Flexible(
+          child: FitLine.oneLine(
+            done ? '[[check]] $value' : value,
+            style: TextStyle(
+              fontSize: 15,
+              color: done ? Palette.primary : const Color(0xFF6B5A44),
             ),
-            IconText(
-              done ? '[[check]] $value' : value,
-              style: TextStyle(
-                fontSize: 15,
-                color: done ? Palette.primary : const Color(0xFF6B5A44),
-              ),
-            ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
   String left(AdKind k) => tr('pass.left', {
     'n': game.adsLeft(k),
     'max': GameConfig.adDailyCap[k] ?? 0,
@@ -4211,10 +4145,10 @@ class PassValueTable extends StatelessWidget {
           children: [
             ArtImage(IconText.resolve(t.$1), size: 30),
             const SizedBox(height: 2),
-            IconText(
+            // 줄 수 제한 없이 (스페인어는 세 줄이 되기도 한다, 자르지 않게)
+            FitLine(
               t.$2,
               textAlign: TextAlign.center,
-              maxLines: 2,
               style: const TextStyle(
                 fontSize: 11.5,
                 height: 1.15,
@@ -4286,9 +4220,27 @@ class PassValueTable extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [for (final t in tiles) tile(t)],
+        // 좁은 폰(320dp)에서는 2 × 2 로 (한 줄 4칸이면 글씨가 너무 작아졌다, D-139)
+        LayoutBuilder(
+          builder: (context, c) => c.maxWidth < 330
+              ? Column(
+                  children: [
+                    for (var r = 0; r < tiles.length; r += 2)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final t in tiles.skip(r).take(2)) tile(t),
+                          ],
+                        ),
+                      ),
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [for (final t in tiles) tile(t)],
+                ),
         ),
         const SizedBox(height: 4),
         IconText(

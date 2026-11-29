@@ -46,7 +46,7 @@ void main() {
               .toList();
       const style = TextStyle(fontSize: 15, height: 1.5);
       final bad = <String>[];
-      for (final width in [250.0, 300.0, 340.0]) {
+      for (final width in [190.0, 210.0, 230.0, 250.0, 300.0, 340.0]) {
         for (final e in all) {
           final text = tr(e.key);
           final laid = proseLayout(

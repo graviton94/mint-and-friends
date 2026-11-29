@@ -657,7 +657,15 @@ void main() {
       // 내 카드는 '추가 · 초대' 탭에
       await tester.tap(find.textContaining('social.tabAdd'));
       await tester.pumpAndSettle();
-      expect(find.text('민트'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().replaceAll(RegExp('[\u200b\u2060]'), '') ==
+                  '민트',
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.textContaining('social.tabFriends'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.textContaining('social.giftShort'));

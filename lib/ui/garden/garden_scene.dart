@@ -1603,8 +1603,9 @@ class _OrderBubble extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // 바구니는 아이템 왼쪽 위에 작은 딱지로 겹쳐 (묶음이 한가운데 오게)
+                // 전달할 때는 글자('전달!')에 자리를 더 준다 (좁은 폰에서 글씨가 너무 작아지던 것, D-139)
                 SizedBox(
-                  width: h * (basket != null ? 0.86 : 0.74),
+                  width: h * (ready ? 0.56 : (basket != null ? 0.86 : 0.74)),
                   height: h * 0.8,
                   child: Stack(
                     clipBehavior: Clip.none,
@@ -1612,9 +1613,9 @@ class _OrderBubble extends StatelessWidget {
                       Positioned(
                         right: 0,
                         bottom: 0,
-                        child: ArtImage(item, size: h * 0.74),
+                        child: ArtImage(item, size: h * (ready ? 0.56 : 0.74)),
                       ),
-                      if (basket != null)
+                      if (basket != null && !ready)
                         Positioned(
                           left: 0,
                           top: 0,

@@ -13,6 +13,7 @@ import 'sheets.dart';
 import 'story_ui.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/reward_popup.dart';
 
@@ -227,7 +228,6 @@ class _Quests extends StatelessWidget {
                 Expanded(
                   child: IconText(
                     tr('event.quest.${k.name}', {'n': EventPass.target[k]}),
-                    maxLines: 1,
                     style: const TextStyle(fontSize: 14),
                   ),
                 ),
@@ -288,7 +288,8 @@ class _PassBuy extends StatelessWidget {
     final outfit = Art.outfitArt(Friends.byId(def.friend), def.outfit);
     Widget tile(ArtRef art, String text) => Expanded(
       child: Container(
-        height: 62,
+        constraints: const BoxConstraints(minHeight: 62),
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(14),
@@ -298,13 +299,10 @@ class _PassBuy extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             ArtImage(art, size: 30),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                text,
-                maxLines: 1,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF5A3A22)),
-              ),
+            FitLine(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF5A3A22)),
             ),
           ],
         ),
@@ -329,19 +327,32 @@ class _PassBuy extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tr('event.passTitle'),
-                        style: const TextStyle(
-                          fontSize: 19,
-                          color: Color(0xFF5A3A22),
-                        ),
+                // 좁으면 딱지를 제목 위로 (제목이 너무 작아지지 않게, D-139)
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final title = FitLine.oneLine(
+                      tr('event.passTitle'),
+                      style: const TextStyle(
+                        fontSize: 19,
+                        color: Color(0xFF5A3A22),
                       ),
-                    ),
-                    TagRibbon(tr('event.passTag'), tone: TagTone.gold),
-                  ],
+                    );
+                    final tag = TagRibbon(
+                      tr('event.passTag'),
+                      tone: TagTone.gold,
+                    );
+                    return c.maxWidth < 200
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [tag, const SizedBox(height: 2), title],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(child: title),
+                              tag,
+                            ],
+                          );
+                  },
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -620,26 +631,42 @@ class _RewardCell extends StatelessWidget {
           children: [
             Opacity(
               opacity: claimed ? 0.4 : 1,
-              child: Row(
-                children: [
-                  ArtImage(art, size: big ? 44 : 34),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: IconText(
-                        label,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF5A3A22),
+              // 이름이 길면(장식 · 의상 · 배지) 그림 위 · 이름 아래로 칸 너비를 다 쓴다 (D-139)
+              child: IconText.plain(label).runes.length > 7
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ArtImage(art, size: 28),
+                        const SizedBox(height: 2),
+                        FitLine(
+                          label,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.05,
+                            color: Color(0xFF5A3A22),
+                          ),
                         ),
-                      ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        ArtImage(art, size: big ? 44 : 34),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: FitLine(
+                            label,
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.1,
+                              color: Color(0xFF5A3A22),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
             // 자물쇠 · 체크는 오른쪽 위 모서리에 (가운데에 두면 좁은 폰에서 '+1.63K' 위로 겹쳤다)
             if (claimed)

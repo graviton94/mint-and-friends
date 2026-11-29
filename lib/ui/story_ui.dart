@@ -9,6 +9,7 @@ import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
 import 'sheets.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 
@@ -100,15 +101,11 @@ Future<void> showDiaryPage(
           if (found) ...[
             const SizedBox(height: 10),
             // 보상 줄은 한 줄로 (숫자만 다음 줄로 넘어가지 않게)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: IconText(
-                '${tr('diary.reward')}  [[energy]] +${GameState.diaryReward(page).energy}'
-                '${GameState.diaryReward(page).gems > 0 ? '  [[diamond]] +${GameState.diaryReward(page).gems}' : ''}',
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
-              ),
+            FitLine(
+              '${tr('diary.reward')}  [[energy]] +${GameState.diaryReward(page).energy}'
+              '${GameState.diaryReward(page).gems > 0 ? '  [[diamond]] +${GameState.diaryReward(page).gems}' : ''}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
             ),
           ],
         ],
@@ -172,12 +169,10 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
+                          child: FitLine(
                             game.diaryFound.contains(i)
                                 ? tr('diary.p$i.t')
                                 : tr('diary.locked'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 16,
                               color: game.diaryFound.contains(i)

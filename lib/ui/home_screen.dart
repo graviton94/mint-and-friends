@@ -2764,7 +2764,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final more = activeBoosts.length > 1
           ? ' +${activeBoosts.length - 1}'
           : '';
-      return '${tr('boost.${k.name}')} ${_shortLeft(game.boostLeft(k))}$more';
+      // 이름 대신 시계 그림 + 남은 시간 (좁은 칸에서 글자가 너무 작아지지 않게, D-139)
+      return '[[timer]] ${_shortLeft(game.boostLeft(k))}$more';
     }
 
     return Padding(
@@ -2778,7 +2779,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               label: tr('menu.decorate'),
               sub: nextCost == null
                   ? '[[check]]'
-                  : '[[star]]${game.stars} / $nextCost',
+                  // 다음 장식 값만 (가진 별은 위 칸에 있다, 좁은 칸에서 글씨가 작아지지 않게 D-139)
+                  : '[[star]] ${fmt(nextCost.toDouble())}',
               badge: canDecorate || game.designDotAny,
               onTap: () {
                 sfx(Sfx.open);
@@ -3222,46 +3224,55 @@ class _BarTile extends StatelessWidget {
                 ),
               ],
             ),
-            padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
-            child: Row(
-              children: [
-                ArtImage(Art.icon(icon), size: 36),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 16,
-                            height: 1.15,
-                            color: ink,
-                          ),
-                        ),
-                      ),
-                      if (sub != null)
+            padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+            // 좁은 폰에서는 그림을 줄여 글자 자리를 남긴다 (D-139)
+            // 아주 좁은 폰(320dp)에서는 둘째 줄을 빼고 그림을 줄여 이름을 읽을 수 있게
+            child: LayoutBuilder(
+              builder: (context, c) => Row(
+                children: [
+                  ArtImage(
+                    Art.icon(icon),
+                    size: c.maxWidth < 110
+                        ? 22
+                        : (c.maxWidth * 0.24).clamp(24.0, 36.0),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: IconText(
-                            sub!,
-                            iconScale: 1.0,
+                          child: Text(
+                            label,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 16,
                               height: 1.15,
-                              color: ink.withValues(alpha: 0.85),
+                              color: ink,
                             ),
                           ),
                         ),
-                    ],
+                        if (sub != null && c.maxWidth >= 110)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: IconText(
+                              sub!,
+                              iconScale: 1.0,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.15,
+                                color: ink.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (badge) const Positioned(right: -4, top: -4, child: RedDot()),

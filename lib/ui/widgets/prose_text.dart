@@ -30,7 +30,7 @@ class ProseText extends StatelessWidget {
       final laid = c.maxWidth.isFinite
           ? proseLayout(text, st, c.maxWidth, scaler)
           : splitSentences(text);
-      return IconText(laid, style: st, textAlign: textAlign);
+      return IconText(laid, style: st, textAlign: textAlign, prose: false);
     },
   );
 }
@@ -54,9 +54,11 @@ String proseLayout(
   String s,
   TextStyle style,
   double maxWidth,
-  TextScaler scaler,
-) {
-  final limit = maxWidth * 0.96; // 글자 계산 오차 여유
+  TextScaler scaler, {
+  bool compact = false,
+  double margin = 0.96,
+}) {
+  final limit = maxWidth * margin; // 글자 계산 오차 여유
   double width(String t) {
     final tp = TextPainter(
       text: TextSpan(
@@ -72,13 +74,14 @@ String proseLayout(
   }
 
   final out = <String>[];
-  for (final line in splitSentences(s).split('\n')) {
+  // compact: 줄 수를 늘리지 않는다 (높이가 정해진 칸 · 짧은 안내). 문장 나누기 · 한 줄 더 쓰기를 하지 않는다
+  for (final line in (compact ? s : splitSentences(s)).split('\n')) {
     final words = line.split(' ').where((w) => w.isNotEmpty).toList();
     if (words.length < 3 || width(line) <= limit) {
       out.add(line);
       continue;
     }
-    out.add(_balance(words, width, limit).join('\n'));
+    out.add(_balance(words, width, limit, compact: compact).join('\n'));
   }
   return out.join('\n');
 }
@@ -169,8 +172,9 @@ List<String> _greedy(
 List<String> _balance(
   List<String> words,
   double Function(String) width,
-  double limit,
-) {
+  double limit, {
+  bool compact = false,
+}) {
   final n = words.length;
   final space = width('a b') - width('ab');
   final w = [for (final x in words) width(x)];
@@ -191,7 +195,7 @@ List<String> _balance(
   final lines = _greedy(words, w, space, limit).length;
   final first = _solve(words, w, space, limit, lines, span);
   if (first == null) return _greedy(words, w, space, limit);
-  if (bad(first) && lines < n) {
+  if (!compact && bad(first) && lines < n) {
     final more = _solve(words, w, space, limit, lines + 1, span);
     if (more != null && !bad(more)) return more;
   }

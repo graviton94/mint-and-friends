@@ -11,7 +11,11 @@ import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
+import 'package:mint_and_friends/game/event_pass.dart';
+import 'package:mint_and_friends/ui/event_ui.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
+import 'package:mint_and_friends/ui/renew_ui.dart';
+import 'package:mint_and_friends/ui/story_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,6 +80,15 @@ void main() {
           accountSection: () => const SizedBox(),
         ),
         'pass': (c, g, b) => showPassSheet(c, g),
+        'seeds': (c, g, b) => showSeedSheet(c, g),
+        'diary': (c, g, b) => showDiarySheet(c, g),
+        'event': (c, g, b) {
+          EventPass.debugEvent = EventPass.events.first;
+          for (final a in [0, 1, 2]) {
+            g.eventStorySeen.add('${EventPass.events.first.id}:$a');
+          }
+          showEventSheet(c, b, g);
+        },
       };
 
   Future<void> loadFonts() async {
@@ -103,6 +116,40 @@ void main() {
       if (ro is! RenderParagraph || !ro.hasSize || !ro.attached) continue;
       final text = ro.text.toPlainText(includeSemanticsLabels: false);
       if (text.length < 2) continue;
+      // (D-139) 글자가 잘려 '…'로 끝남: 한 줄 제한을 넘었다
+      if (ro.didExceedMaxLines) {
+        out.add('잘림: «${text.length > 24 ? text.substring(0, 24) : text}»');
+      }
+      // (D-139) 칸에 맞추려고(FittedBox) 너무 작게 줄어듦: 원래 크기 × 줄인 비율이 9 미만이면 못 읽는다
+      {
+        RenderObject? r = ro.parent;
+        double? k;
+        for (var d = 0; r != null && d < 8; d++, r = r.parent) {
+          if (r is RenderFittedBox) {
+            // 글자가 이 상자 안에서 실제로 몇 배로 줄어 그려지는지
+            final child = r.child;
+            if (child is RenderBox && child.hasSize && child.size.width > 0) {
+              k = min(1.0, r.size.width / child.size.width);
+            }
+            break;
+          }
+        }
+        final style =
+            ro.text.style ??
+            (ro.text is TextSpan
+                ? (ro.text as TextSpan).children
+                      ?.whereType<TextSpan>()
+                      .map((t) => t.style)
+                      .nonNulls
+                      .firstOrNull
+                : null);
+        final fs = style?.fontSize ?? 14;
+        if (k != null && fs * k < 9 && text.trim().length > 1) {
+          out.add(
+            '너무 작음(${(fs * k).toStringAsFixed(1)}px): «${text.length > 24 ? text.substring(0, 24) : text}»',
+          );
+        }
+      }
       // 글자마다 상자의 위치로 줄이 바뀐 자리를 찾는다
       final starts = <int>[];
       double? lastTop;
@@ -131,10 +178,12 @@ void main() {
         // 줄 앞 글자: 사이의 폭 없는 기호를 건너 실제 앞 글자, 사이에 '줄 바꾸지 않음'이 있었는지
         var k = i - 1;
         var glued = false;
+        // 줄 바로 앞의 기호가 결정한다 (U+200B '여기서 바꿔도 됨'이 가장 가까우면 묶이지 않은 것)
+        var seen = false;
         while (k > 0 &&
             (text.codeUnitAt(k) == 0x2060 || text.codeUnitAt(k) == 0x200B)) {
-          if (text.codeUnitAt(k) == 0x2060) glued = true;
-          if (text.codeUnitAt(k) == 0x200B) glued = false;
+          if (!seen) glued = text.codeUnitAt(k) == 0x2060;
+          seen = true;
           k--;
         }
         final a = glued ? 0x2060 : text.codeUnitAt(k);
@@ -146,6 +195,10 @@ void main() {
             b == 0xFFFC)
           continue;
         String why = '';
+        // (D-139) 줄이 문장부호로 시작 ('…あずけます|。')
+        if ('。、！？）」』.,!?)'.contains(String.fromCharCode(b))) {
+          why = '문장부호로 시작';
+        }
         if (latin(a) && latin(b)) why = '낱말 중간';
         if (hangul(a) && hangul(b)) why = '한글 낱말 중간';
         if (a == 0x2060 || b == 0x2060) why = '말 덩어리 중간';
@@ -156,6 +209,26 @@ void main() {
           );
           out.add(
             '$why: «${s.replaceAll('\u2060', '').replaceAll('\n', '⏎')}» (${clean.length}자)',
+          );
+        }
+      }
+      // (D-139) 띄어쓰기 있는 글의 마지막 줄이 짧은 낱말 하나뿐 ('남겨 / 주세요.')
+      {
+        final tail = text
+            .substring(starts.last)
+            .replaceAll('\u2060', '')
+            .trim();
+        final before = text.substring(0, starts.last);
+        final word = tail.split('').where((ch) => !punct.contains(ch)).join();
+        if (!before.endsWith('\n') &&
+            before.trim().contains(' ') &&
+            !tail.contains(' ') &&
+            word.runes.length >= 2 &&
+            word.runes.length <= 4 &&
+            word.runes.any(hangul)) {
+          out.add(
+            '외톨이 낱말: «…${before.length > 16 ? before.substring(before.length - 16) : before}⏎$tail»'
+                .replaceAll('\n', '⏎'),
           );
         }
       }
@@ -177,7 +250,12 @@ void main() {
   }
 
   // 흔한 폰 크기 (D-108): 360×640dp(작은 안드로이드) · 360×800 · 393×852(요즘 폰)
-  const sizes = {'360x640': Size(360, 640), '393x852': Size(393, 852)};
+  // (D-139) 320dp(아주 작은 폰)도 점검
+  const sizes = {
+    '320x640': Size(320, 640),
+    '360x640': Size(360, 640),
+    '393x852': Size(393, 852),
+  };
   for (final lang in ['ko', 'en', 'ja', 'es']) {
     for (final sz in sizes.entries) {
       testWidgets('줄바꿈 점검: $lang ${sz.key}', (tester) async {

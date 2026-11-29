@@ -18,6 +18,7 @@ import 'share_flow.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/top_toast.dart';
 
@@ -731,9 +732,8 @@ class _MyCard extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
+                      child: FitLine.oneLine(
                         me.name,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 18),
                       ),
                     ),
@@ -754,15 +754,12 @@ class _MyCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: _Plaque(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            FriendCode.display(me.code),
-                            style: const TextStyle(
-                              fontSize: 19,
-                              letterSpacing: 1.5,
-                              color: Color(0xFF5C402C),
-                            ),
+                        child: FitLine(
+                          FriendCode.display(me.code),
+                          style: const TextStyle(
+                            fontSize: 19,
+                            letterSpacing: 1.5,
+                            color: Color(0xFF5C402C),
                           ),
                         ),
                       ),
@@ -846,25 +843,9 @@ class _FriendRow extends StatelessWidget {
                 children: [
                   // 이름은 한 줄을 다 쓰고(좁은 폰에서도 보이게) 칸에 맞게 줄인다,
                   // 레벨은 구역 이름 줄로 (D-138: 320폭에서 레벨 칩이 이름 자리를 다 차지했다)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      p.name,
-                      maxLines: 1,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
+                  FitLine(p.name, style: const TextStyle(fontSize: 16)),
                   const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: IconText(
-                      areaName(Garden.areaAt(p.area)),
-                      maxLines: 1,
-                      style: _sub,
-                    ),
-                  ),
+                  FitLine(areaName(Garden.areaAt(p.area)), style: _sub),
                   if (p.score > 0)
                     IconText(
                       tr('social.scoreLine', {
@@ -942,9 +923,8 @@ class _RecRow extends StatelessWidget {
                   _LevelChip(level: profile.level),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: Text(
+                    child: FitLine.oneLine(
                       profile.name,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 15),
                     ),
                   ),
@@ -1099,14 +1079,11 @@ class _RoundButton extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: onTap == null ? Colors.black38 : const Color(0xFF5C402C),
-              ),
+          FitLine(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: onTap == null ? Colors.black38 : const Color(0xFF5C402C),
             ),
           ),
         ],
@@ -1434,9 +1411,8 @@ class _InviteCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: FitLine.oneLine(
                       f.profile.name,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 15),
                     ),
                   ),

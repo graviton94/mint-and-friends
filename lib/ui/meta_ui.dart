@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/reward_popup.dart';
@@ -15,6 +13,7 @@ import '../services/audio_service.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/sprout_scrollbar.dart';
@@ -109,55 +108,15 @@ class _AchRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    // 업적 이름은 자르지 않고 줄인다 ('합치기···' · 'Merge Mas···' 이던 것)
-                    // 두 줄까지 낱말 단위로, 낱말 하나가 칸보다 길면 한 줄로 줄인다 (자르지도, 낱말 중간에서 끊지도 않게)
-                    Flexible(
-                      child: LayoutBuilder(
-                        builder: (context, c) {
-                          const st = TextStyle(fontSize: 16, height: 1.2);
-                          final name = tr('ach.${def.id}');
-                          final style = DefaultTextStyle.of(context).style
-                              .merge(st);
-                          final longest = name
-                              .split(' ')
-                              .map(
-                                (w) => (TextPainter(
-                                  text: TextSpan(text: w, style: style),
-                                  textDirection: TextDirection.ltr,
-                                  textScaler: MediaQuery.textScalerOf(context),
-                                )..layout()).width,
-                              )
-                              .fold(0.0, max);
-                          if (longest <= c.maxWidth) {
-                            return IconText(name, maxLines: 2, style: st);
-                          }
-                          return FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(name, maxLines: 1, style: st),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      def.endless
-                          ? tr('ach.lv', {'n': claimed})
-                          : tr('ach.tier', {
-                              'a': claimed,
-                              'b': def.tiers.length,
-                            }),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black45,
-                      ),
-                    ),
-                  ],
+                // 업적 이름은 칸 전체를 쓴다 (단계 표시는 설명 줄 끝으로 옮김, D-139):
+                // 좁은 폰 · 긴 언어에서 이름이 잘리거나 너무 작아지던 것
+                FitLine(
+                  tr('ach.${def.id}'),
+                  maxLines: 2,
+                  style: const TextStyle(fontSize: 16, height: 1.2),
                 ),
                 IconText(
-                  tr('ach.${def.id}.desc', {'n': fmt(target.toDouble())}),
+                  '${tr('ach.${def.id}.desc', {'n': fmt(target.toDouble())})} · ${def.endless ? tr('ach.lv', {'n': claimed}) : tr('ach.tier', {'a': claimed, 'b': def.tiers.length})}',
                   style: const TextStyle(
                     fontSize: 13,
                     color: Color(0xFF6B5A44),
@@ -467,10 +426,9 @@ class _MailRow extends StatelessWidget {
                             ),
                           ),
                         Flexible(
-                          child: Text(
+                          child: FitLine.oneLine(
                             // 보낸 이 · 언제 왔는지 (D-125)
                             '${mailFrom(mail)} · ${mailAgo(mail.at, game.now)}',
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.black45,
@@ -874,13 +832,10 @@ class _CheckInTile extends StatelessWidget {
           Opacity(
             opacity: claimed ? 0.45 : 1,
             // 보상은 한 줄로: 길면 칸 너비에 맞춰 줄인다 (칸 높이는 모두 같게)
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: IconText(
-                rewardText(r),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15),
-              ),
+            child: FitLine.oneLine(
+              rewardText(r),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15),
             ),
           ),
           if (claimed) ...[
