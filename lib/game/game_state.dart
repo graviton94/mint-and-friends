@@ -2710,6 +2710,17 @@ class GameState extends ChangeNotifier {
         !eventStorySeen.contains('reunion:7');
   }
 
+  /// 첫 이야기 장면을 봤다 (메뉴의 '일기'가 바로 생기게 알린다).
+  void markIntroSeen() {
+    if (storyIntroSeen) return;
+    storyIntroSeen = true;
+    notifyListeners();
+  }
+
+  void markEventStorySeen(String key) {
+    if (eventStorySeen.add(key)) notifyListeners();
+  }
+
   void markReunionSeen() {
     if (eventStorySeen.add('reunion:7')) {
       _trace('reunion', '7');

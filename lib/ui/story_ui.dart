@@ -426,7 +426,7 @@ Future<void> showStoryScene(
 
 /// 첫 만남 (D-122): 튜토리얼이 끝나면 민트가 찢어진 일기 조각을 보여 준다.
 Future<void> showStoryIntro(BuildContext context, GameState game) {
-  game.storyIntroSeen = true;
+  game.markIntroSeen();
   sfx(Sfx.unlock);
   return showStoryScene(
     context,
@@ -488,7 +488,7 @@ Future<void> showEventStory(
   EventDef def,
   int act,
 ) {
-  game.eventStorySeen.add('${def.id}:$act');
+  game.markEventStorySeen('${def.id}:$act');
   final outfit = Art.outfitArt(Friends.byId(def.friend), def.outfit);
   return showStoryScene(
     context,
