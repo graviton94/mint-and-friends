@@ -826,35 +826,44 @@ class _FriendRow extends StatelessWidget {
         decoration: _card(sent ? const Color(0xFFFAF6EC) : Colors.white),
         child: Row(
           children: [
-            _Avatar(id: safeAvatar(p.avatar), size: 50),
-            const SizedBox(width: 10),
+            // 레벨은 얼굴 아래에 겹쳐 (이름 · 구역 줄은 좁은 폰에서도 넉넉하게, D-138)
+            SizedBox(
+              width: 54,
+              height: 60,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  _Avatar(id: safeAvatar(p.avatar), size: 50),
+                  Positioned(bottom: 0, child: _LevelChip(level: p.level)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      _LevelChip(level: p.level),
-                      const SizedBox(width: 6),
-                      // 이름은 자르지 않고 칸에 맞게 줄인다 ('하늘…' 대신 '하늘정원')
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            p.name,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                        ),
-                      ),
-                    ],
+                  // 이름은 한 줄을 다 쓰고(좁은 폰에서도 보이게) 칸에 맞게 줄인다,
+                  // 레벨은 구역 이름 줄로 (D-138: 320폭에서 레벨 칩이 이름 자리를 다 차지했다)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      p.name,
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 16),
+                    ),
                   ),
                   const SizedBox(height: 2),
-                  IconText(
-                    areaName(Garden.areaAt(p.area)),
-                    maxLines: 1,
-                    style: _sub,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: IconText(
+                      areaName(Garden.areaAt(p.area)),
+                      maxLines: 1,
+                      style: _sub,
+                    ),
                   ),
                   if (p.score > 0)
                     IconText(

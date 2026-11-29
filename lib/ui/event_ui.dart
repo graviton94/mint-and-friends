@@ -641,21 +641,18 @@ class _RewardCell extends StatelessWidget {
                 ],
               ),
             ),
+            // 자물쇠 · 체크는 오른쪽 위 모서리에 (가운데에 두면 좁은 폰에서 '+1.63K' 위로 겹쳤다)
             if (claimed)
               Positioned(
-                right: -2,
-                top: 0,
-                bottom: 0,
-                child: Center(child: ArtImage(Art.icon('check'), size: 24)),
+                right: -8,
+                top: -8,
+                child: ArtImage(Art.icon('check'), size: 22),
               ),
             if (locked)
               Positioned(
-                right: -2,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: ArtImage(Art.icon('event_gold_lock'), size: 22),
-                ),
+                right: -8,
+                top: -8,
+                child: ArtImage(Art.icon('event_gold_lock'), size: 20),
               ),
             if (can) const Positioned(right: -10, top: -6, child: RedDot()),
           ],

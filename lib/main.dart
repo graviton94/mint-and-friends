@@ -30,6 +30,7 @@ import 'ui/sheets.dart';
 import 'ui/social_ui.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/icon_text.dart';
+import 'ui/widgets/prose_text.dart';
 import 'ui/widgets/frame_box.dart';
 import 'services/analytics_service.dart';
 import 'services/crash_service.dart';
@@ -412,7 +413,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
             children: [
               ArtImage(Art.mint('sorry'), size: 110),
               const SizedBox(height: 8),
-              IconText(
+              ProseText(
                 tr(game.gems < 0 ? 'refund.bodyDebt' : 'refund.body', {
                   'n': -game.gems,
                 }),

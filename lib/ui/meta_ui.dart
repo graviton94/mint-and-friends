@@ -109,11 +109,12 @@ class _AchRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    // 업적 이름은 자르지 않고 줄인다 ('합치기···' · 'Merge Mas···' 이던 것)
                     Flexible(
                       child: Text(
                         tr('ach.${def.id}'),
-                        style: const TextStyle(fontSize: 16),
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        style: const TextStyle(fontSize: 16, height: 1.2),
                       ),
                     ),
                     const SizedBox(width: 6),

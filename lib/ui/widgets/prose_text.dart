@@ -183,8 +183,30 @@ List<String> _balance(
   }
   double span(int i, int j) => pre[j] - pre[i] + space * (j - i - 1);
 
-  // 줄 수 = 위에서부터 채울 때의 줄 수 (가장 적은 줄 수). 그 줄 수에서 '가장 긴 줄'이 가장 짧은 나눔
+  // 줄 수 = 위에서부터 채울 때의 줄 수 (가장 적은 줄 수). 그 줄 수로 꾸미는 말이 줄 끝에 남거나
+  // 마지막 줄이 낱말 하나뿐이면 한 줄 더 써서 다시 나눈다 (D-138: '당신은 이 / 정원을').
+  bool bad(List<String> ls) =>
+      (n > 2 && !ls.last.contains(' ')) ||
+      ls.take(ls.length - 1).any((l) => _dangles(l.split(' ').last));
   final lines = _greedy(words, w, space, limit).length;
+  final first = _solve(words, w, space, limit, lines, span);
+  if (first == null) return _greedy(words, w, space, limit);
+  if (bad(first) && lines < n) {
+    final more = _solve(words, w, space, limit, lines + 1, span);
+    if (more != null && !bad(more)) return more;
+  }
+  return first;
+}
+
+List<String>? _solve(
+  List<String> words,
+  List<double> w,
+  double space,
+  double limit,
+  int lines,
+  double Function(int, int) span,
+) {
+  final n = words.length;
   const inf = double.infinity;
   final best = List.generate(lines + 1, (_) => List.filled(n + 1, inf));
   final cut = List.generate(lines + 1, (_) => List.filled(n + 1, -1));
@@ -197,7 +219,7 @@ List<String> _balance(
         if (best[k - 1][j] == inf) continue;
         // 마지막 줄이 낱말 하나면 크게 손해 (다른 나눔이 있으면 그쪽)
         final orphan = k == lines && i == n && i - j == 1 && n > 2;
-        // 줄이 '잘 · 꼭 · 한' 같은 한 글자 낱말로 끝나면 뒷말과 떨어져 어색하다
+        // 줄이 '잘 · 꼭 · 한' 같은 꾸미는 말로 끝나면 뒷말과 떨어져 어색하다
         final dangle = i < n && _dangles(words[i - 1]);
         final cost =
             max(best[k - 1][j], sw) +
@@ -210,7 +232,7 @@ List<String> _balance(
       }
     }
   }
-  if (best[lines][n] == inf) return _greedy(words, w, space, limit);
+  if (best[lines][n] == inf) return null;
   // 고르게 나눈 결과의 가장 긴 줄보다 조금 넉넉하게 위에서부터 채워 본다:
   // 같은 줄 수이고 마지막 줄이 낱말 하나가 아니면, 윗줄이 긴 쪽이 읽기 자연스럽다.
   if (lines > 1) {
