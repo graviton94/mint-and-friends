@@ -164,6 +164,9 @@ class Art {
       if (decorStyle(d, s).available) s,
   ];
 
+  /// 이야기 큰 그림 (장 일러스트 ch1 ~ · 특별 장면 reunion_7 …). 들어오기 전엔 없음.
+  static ArtRef story(String name) => ArtRef('assets/art/story/$name.webp', '');
+
   static ArtRef areaBackground(AreaDef a) =>
       ArtRef('assets/art/areas/${a.id}_bg.webp', '');
 

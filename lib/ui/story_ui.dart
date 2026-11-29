@@ -53,7 +53,7 @@ class DiaryPaper extends StatelessWidget {
             color: Color(0xFF5E4A36),
           ),
         ),
-        if (page == GameState.diaryPages - 1) ...[
+        if (page == GameState.part1Last || page >= GameState.mapPage) ...[
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
@@ -87,7 +87,11 @@ Future<void> showDiaryPage(
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ArtImage(_diaryIcon, size: 64),
+          // 장 일러스트가 들어왔으면 큰 그림, 아니면 일기장 아이콘
+          if (Art.story('ch${page + 1}').available)
+            StoryPicture(Art.story('ch${page + 1}'))
+          else
+            ArtImage(_diaryIcon, size: 64),
           const SizedBox(height: 8),
           DiaryPaper(page: page),
           if (found) ...[
@@ -124,13 +128,17 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
               child: Text(
                 tr('diary.count', {
                   'n': game.diaryFound.length,
-                  'all': GameState.diaryPages,
+                  'all': game.diaryPageCount,
                 }),
                 style: const TextStyle(fontSize: 15, color: Color(0xFF8A7660)),
               ),
             ),
             const SizedBox(height: 10),
-            for (var i = 0; i < GameState.diaryPages; i++)
+            if (game.hasSeedMap) ...[
+              _SeedMapBox(game: game),
+              const SizedBox(height: 10),
+            ],
+            for (var i = 0; i < game.diaryPageCount; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: GestureDetector(
@@ -191,6 +199,122 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
       ),
     );
 
+/// 이야기 큰 그림 (가로 3:2, 둥근 모서리).
+class StoryPicture extends StatelessWidget {
+  const StoryPicture(this.art, {super.key});
+  final ArtRef art;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(14),
+    child: AspectRatio(
+      aspectRatio: 3 / 2,
+      child: Image.asset(art.path, fit: BoxFit.cover),
+    ),
+  );
+}
+
+/// 씨앗 지도 (7장 ~): 빈 지도 + 조각 다섯 칸. 그림이 오기 전엔 점선 칸.
+class _SeedMapBox extends StatelessWidget {
+  const _SeedMapBox({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = game.seedMapPieces;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8E6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD9BE8F), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              ArtImage(
+                Art.icon('seed_map').available
+                    ? Art.icon('seed_map')
+                    : Art.icon('letter'),
+                size: 30,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr('diary.map'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF5A3A22),
+                  ),
+                ),
+              ),
+              Text(
+                tr('diary.mapCount', {'n': n}),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8A7660)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var i = 1; i <= 5; i++) ...[
+                if (i > 1) const SizedBox(width: 6),
+                Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: i <= n
+                            ? const Color(0xFFFFFDF4)
+                            : const Color(0xFFF1EBDD),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFD9BE8F),
+                          width: 1.5,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: i <= n && Art.icon('seed_map_$i').available
+                          ? ArtImage(Art.icon('seed_map_$i'), size: 40)
+                          : Text(
+                              '?',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                color: Color(0xFFC9B89A),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 7장 재회 (D-128): 과수원에 처음 들어오면 민트와 캐모마일의 짧은 대화 네 마디.
+Future<void> showReunionScene(BuildContext context, GameState game) async {
+  game.markReunionSeen();
+  sfx(Sfx.unlock);
+  final scene = Art.story('reunion_7');
+  for (var i = 0; i < 4; i++) {
+    if (!context.mounted) return;
+    final speaker = i == 0 ? 'bori' : 'monggeul';
+    await showStoryScene(
+      context,
+      title: i == 0 ? tr('story.reunion.t') : friendName(speaker),
+      art: Art.friend(Friends.byId(speaker), happy: true),
+      text: tr('story.reunion.$i'),
+      button: tr(i < 3 ? 'story.next' : 'common.ok'),
+      picture: i == 0 && scene.available ? scene : null,
+    );
+  }
+}
+
 /// 이야기 한 장면 창: 친구 그림 + 말풍선처럼 한두 줄 + 버튼 (첫 만남 · 에피소드 · 이벤트 이야기 공용).
 Future<void> showStoryScene(
   BuildContext context, {
@@ -200,6 +324,7 @@ Future<void> showStoryScene(
   String? button,
   String? reward,
   Widget? extra,
+  ArtRef? picture,
 }) => showDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
@@ -209,7 +334,11 @@ Future<void> showStoryScene(
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ArtImage(art, size: 110),
+        // 특별 장면 그림이 있으면 그 그림, 아니면 친구 그림
+        if (picture != null)
+          StoryPicture(picture)
+        else
+          ArtImage(art, size: 110),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -279,7 +408,7 @@ Future<void> showStoryIntro(BuildContext context, GameState game) {
           Text(
             tr('diary.count', {
               'n': game.diaryFound.length,
-              'all': GameState.diaryPages,
+              'all': game.diaryPageCount,
             }),
             style: const TextStyle(fontSize: 15, color: Color(0xFF8A7660)),
           ),

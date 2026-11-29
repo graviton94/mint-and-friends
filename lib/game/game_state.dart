@@ -1561,6 +1561,7 @@ class GameState extends ChangeNotifier {
     _fillOrders();
     _maybeFriendGift();
     _deliverPendingLetter();
+    _maybeOrchardInvite();
     _earn(incomePerSec * idleMult * dt);
     _sampleEarn(dt);
     _regenEnergy(dt);
@@ -2533,22 +2534,64 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 이야기 (D-119)
 
-  /// 일기 페이지 수 (구역 수만큼).
-  static const int diaryPages = 6;
+  /// 일기 페이지 = 구역 (처음 가는 구역 하나에 한 장, D-128: 구역 id 로 찾는다).
+  static const List<String> diaryAreas = [
+    'yard',
+    'pond',
+    'greenhouse',
+    'starry_hill',
+    'seaside',
+    'snow_village',
+    'orchard',
+  ];
 
-  /// 페이지 선물 (D-120): 에너지 30, 마지막 장만 다이아 30. 다이아로 주면 시뮬에서 D30 무료 다이아가
+  /// 1부 마지막 장 (눈꽃 마을).
+  static const int part1Last = 5;
+
+  /// 7장(과수원) 일기: 빈 씨앗 지도를 받는다.
+  static const int mapPage = 6;
+
+  /// 지금 열린 일기 페이지 수 (원격으로 아직 열지 않은 이야기 구역의 장은 빼고).
+  static int get diaryPages => diaryAreas
+      .where(
+        (id) =>
+            !Garden.storyAreas.contains(id) ||
+            Garden.storyOpen(Garden.byId(id)),
+      )
+      .length;
+
+  /// 일기장에 보여 줄 페이지 수 (이미 찾은 장은 원격으로 닫혀도 보인다).
+  int get diaryPageCount =>
+      max(diaryPages, diaryFound.isEmpty ? 0 : diaryFound.reduce(max) + 1);
+
+  /// [area] 번째 구역의 일기 페이지 (순환 회차 · 일기가 없는 구역이면 null).
+  static int? diaryPageOf(int area) {
+    final a = Garden.areaAt(area);
+    if (a.round != 1) return null;
+    final i = diaryAreas.indexOf(a.id);
+    return i < 0 ? null : i;
+  }
+
+  /// 페이지 선물 (D-120): 에너지 30, 1부 마지막 장은 다이아 30, 7장(빈 지도)은 다이아 10. 다이아로 주면 시뮬에서 D30 무료 다이아가
   /// +43%(10/50) · +25%(5/30) 늘어 첫 결제 동기를 깎았다 → 이야기 선물은 에너지로.
-  static Reward diaryReward(int page) => page == diaryPages - 1
+  static Reward diaryReward(int page) => page == part1Last
       ? const Reward(gems: 30, energy: 30)
+      : page == mapPage
+      ? const Reward(gems: 10, energy: 30)
       : const Reward(energy: 30);
 
+  /// 씨앗 지도를 받았는가 (7장). 조각은 8 ~ 11장에서 (아직 없음).
+  bool get hasSeedMap => diaryFound.contains(mapPage);
+  int get seedMapPieces => 0;
+
   void _findDiary(int area) {
-    if (area < 0 || area >= diaryPages || !diaryFound.add(area)) return;
-    _applyReward(diaryReward(area));
-    _trace('diary', '$area');
-    _events.add(DiaryEvent(area));
-    // 마지막 장: 정원사 캐모마일의 예고 편지 (7구역 과수원 업데이트로 이어진다)
-    if (area == diaryPages - 1) {
+    final page = diaryPageOf(area);
+    if (page == null || !diaryFound.add(page)) return;
+    _applyReward(diaryReward(page));
+    _trace('diary', '$page');
+    _events.add(DiaryEvent(page));
+    // 1부 마지막 장: 정원사 캐모마일의 예고 편지 (7구역 과수원 업데이트로 이어진다)
+    if (page == part1Last) {
       addMail(
         Mail(
           id: 'story-teaser',
@@ -2638,6 +2681,40 @@ class GameState extends ChangeNotifier {
       ),
     );
     _trace('letter', '$id,$lv');
+  }
+
+  /// 7장 초대장 (D-128): 원격으로 초대(또는 열기)를 켜면, 1부를 다 읽은 사람에게 한 번.
+  void _maybeOrchardInvite() {
+    if (!(Tuning.orchardInvite || Tuning.orchardOpen)) return;
+    if (!diaryFound.contains(part1Last)) return;
+    if (!eventStorySeen.add('invite:7')) return;
+    addMail(
+      Mail(
+        id: 'story-invite7',
+        kind: MailKind.notice,
+        from: 'gardener',
+        titleKey: 'story.invite7Title',
+        bodyKey: 'story.invite7',
+        reward: const Reward(energy: 30),
+        at: now,
+      ),
+    );
+    _trace('invite', '7');
+  }
+
+  /// 과수원에 처음 들어왔고 재회 장면을 아직 안 봤는가.
+  bool get needsReunion {
+    final a = Garden.areaAt(currentArea);
+    return a.id == 'orchard' &&
+        a.round == 1 &&
+        !eventStorySeen.contains('reunion:7');
+  }
+
+  void markReunionSeen() {
+    if (eventStorySeen.add('reunion:7')) {
+      _trace('reunion', '7');
+      notifyListeners();
+    }
   }
 
   /// 틱마다: 기다리는 편지가 있고 간격이 지났으면 한 통.
@@ -4493,12 +4570,14 @@ class GameState extends ChangeNotifier {
       ..clear()
       ..addAll(strs('evStory'));
     // 이야기가 생기기 전에 이미 끝낸 구역의 페이지는 조용히 채워 둔다 (선물 없이, 일기장에서 읽을 수 있게)
-    for (
-      var a = 0;
-      a < (renewCount > 1 ? diaryPages : min(currentArea, diaryPages));
-      a++
-    ) {
-      diaryFound.add(a);
+    if (renewCount > 1) {
+      for (var p = 0; p <= part1Last; p++) {
+        diaryFound.add(p);
+      }
+    }
+    for (final a in Garden.firstAreas(currentArea - 1)) {
+      final p = diaryPageOf(a);
+      if (p != null && p <= part1Last) diaryFound.add(p);
     }
     boughtPacks
       ..clear()

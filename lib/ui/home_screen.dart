@@ -154,7 +154,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     game.addListener(_checkNewTips);
     game.addListener(_syncTutorial);
     _loadTutorial();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _catchUpEventStory());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _catchUpEventStory();
+      _catchUpReunion();
+    });
   }
 
   @override
@@ -373,6 +376,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             await showNewAreaDialog(context, game, game.currentArea);
             if (!mounted) return;
           }
+          _catchUpReunion();
           _areaFlow = false;
           if (area == 0 && game.showStarterOffer()) {
             await Future.delayed(const Duration(milliseconds: 600));
@@ -444,6 +448,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           (ModalRoute.of(context)?.isCurrent == false);
       if (busy) return _whenIdle(f);
       f();
+    });
+  }
+
+  /// 7장 과수원에 들어와 있고 재회 장면을 아직 안 봤으면 (구역을 넘긴 직후 · 앱을 켰을 때).
+  void _catchUpReunion() {
+    if (!game.needsReunion) return;
+    _whenIdle(() {
+      if (game.needsReunion) showReunionScene(context, game);
     });
   }
 

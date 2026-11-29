@@ -3,11 +3,18 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/tuning.dart';
 
 /// D-119: 정원사 일기(구역 완성마다 한 장) · 친구 사연 편지(레벨 3 · 5 · 10).
 void main() {
   var now = DateTime(2026, 11, 28, 12);
-  setUp(() => now = DateTime(2026, 11, 28, 12));
+  final readyBefore = Garden.ready;
+  setUp(() {
+    now = DateTime(2026, 11, 28, 12);
+    Garden.ready = (_) => true; // 6구역 그림이 다 들어온 앱과 같게
+    Garden.visited = [];
+  });
+  tearDown(() => Garden.ready = readyBefore);
   GameState make() => GameState(random: Random(1), clock: () => now);
 
   test('구역을 완성하면 그 구역의 일기 한 장 + 다이아, 같은 장은 한 번만', () {
@@ -114,5 +121,53 @@ void main() {
     }
     expect(g.diaryFound, contains(5));
     expect(g.mail.any((m) => m.id == 'story-teaser'), isTrue);
+  });
+
+  test('7장: 초대장(원격) → 과수원 재회 → 빈 지도 일기 + 다이아 10', () {
+    Tuning.orchardOpen = false;
+    Tuning.orchardInvite = false;
+    final g = make()
+      ..currentArea = 6
+      ..level = 99
+      ..stars = 1 << 30;
+    g.diaryFound.addAll([0, 1, 2, 3, 4, 5]);
+    g.tick(1);
+    expect(g.mail.any((m) => m.id == 'story-invite7'), isFalse);
+    Tuning.orchardInvite = true;
+    g.tick(1);
+    expect(g.mail.where((m) => m.id == 'story-invite7').length, 1);
+    g.tick(1);
+    expect(g.mail.where((m) => m.id == 'story-invite7').length, 1);
+    // 닫혀 있을 때 저장한 두 바퀴째(6번째 = 앞마당)는 그대로, 그다음이 과수원
+    final saved = (make()..currentArea = 6).toJson();
+    Tuning.orchardOpen = true;
+    Garden.visited = [];
+    make().loadJson(saved);
+    expect(Garden.areaAt(6).id, 'yard');
+    expect(Garden.areaAt(7).id, 'orchard');
+    // 처음 가는 사람: 6구역(눈꽃 마을)을 끝내면 바로 과수원
+    Garden.visited = [];
+    final h = make()
+      ..currentArea = 5
+      ..level = 99
+      ..stars = 1 << 30;
+    for (var i = 0; i < Garden.slotsPerArea; i++) {
+      h.placeDecor(i);
+    }
+    expect(h.currentArea, 6);
+    expect(Garden.areaAt(6).id, 'orchard');
+    expect(h.needsReunion, isTrue);
+    h.markReunionSeen();
+    expect(h.needsReunion, isFalse);
+    final gems = h.gems;
+    for (var i = 0; i < Garden.slotsPerArea; i++) {
+      h.placeDecor(i);
+    }
+    expect(h.friends, contains('monggeul'));
+    expect(h.diaryFound, contains(GameState.mapPage));
+    expect(h.hasSeedMap, isTrue);
+    expect(h.gems, greaterThanOrEqualTo(gems + 10));
+    Tuning.orchardOpen = false;
+    Tuning.orchardInvite = false;
   });
 }

@@ -83,8 +83,8 @@ String proseLayout(
   return out.join('\n');
 }
 
-/// 뒷말을 꾸미는 한 글자 낱말(잘 못 해서 · 꼭 같이 · 한 번): 줄 끝에 두지 않는다.
-/// '심던 날 · 잃었을 때'처럼 앞말에 붙는 한 글자는 해당하지 않는다.
+/// 뒷말을 꾸미는 말로 줄이 끝나면 어색하다: 한 글자 꾸밈말(잘 못 해서 · 꼭 같이 · 한 번 · 빈 지도 · 알 수)과
+/// '…의'(모두의 꽃 · 정원사의 일기). '심던 날 · 잃었을 때'처럼 앞말에 붙는 한 글자는 해당하지 않는다.
 const _modifiers = {
   '잘',
   '못',
@@ -114,8 +114,23 @@ const _modifiers = {
   '곧',
   '막',
   '다',
+  '빈',
+  '큰',
+  '알',
+  '할',
+  '볼',
+  '갈',
+  '될',
+  '올',
+  '줄',
+  '쓸',
+  '살',
+  '먹',
+  '찾을',
+  '피울',
 };
-bool _dangles(String w) => _modifiers.contains(w);
+bool _dangles(String w) =>
+    _modifiers.contains(w) || (w.length >= 2 && w.endsWith('의'));
 
 /// 위에서부터 [cap] 폭까지 채우는 나눔.
 List<String> _greedy(
