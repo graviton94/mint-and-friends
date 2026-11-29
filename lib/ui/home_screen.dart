@@ -32,6 +32,7 @@ import 'tutorial.dart';
 import '../game/tuning.dart';
 import '../services/analytics_service.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/top_toast.dart';
 import 'widgets/reward_popup.dart';
@@ -2584,7 +2585,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       return card(
         GestureDetector(
           onTap: () => setState(() => _selected = cheap),
-          child: IconText(
+          child: ProseText(
             tr('board.stuckPick'),
             style: const TextStyle(fontSize: 14, color: Color(0xFFB0640A)),
           ),

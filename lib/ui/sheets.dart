@@ -21,6 +21,7 @@ import 'renew_ui.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/prose_text.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/sprout_scrollbar.dart';
 
@@ -1806,7 +1807,7 @@ Future<void> showStorageSheet(
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: IconText(
+          child: ProseText(
             tr('storage.body'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14, color: Colors.black54),

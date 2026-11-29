@@ -7,6 +7,7 @@ import '../game/config.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart' show framedButton;
 import 'widgets/icon_text.dart';
+import 'widgets/prose_text.dart';
 
 /// 튜토리얼 한 단계를 그리는 덮개.
 ///
@@ -253,7 +254,7 @@ class _Bubble extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                   ],
-                  IconText(
+                  ProseText(
                     _lines(text),
                     textAlign: TextAlign.center,
                     style: const TextStyle(

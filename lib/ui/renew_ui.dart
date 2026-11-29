@@ -435,16 +435,14 @@ class _PerkRow extends StatelessWidget {
                     '${tr('seeds.${def.perk.name}')}  Lv.$lv',
                     style: const TextStyle(fontSize: 16),
                   ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: IconText(
-                      tr('seeds.${def.perk.name}.desc'),
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF5E6B5E),
-                      ),
+                  // 설명이 길면 두 줄로 (한 줄에 억지로 줄여 넣으면 글씨가 너무 작아졌다)
+                  IconText(
+                    tr('seeds.${def.perk.name}.desc'),
+                    maxLines: 2,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      height: 1.3,
+                      color: Color(0xFF5E6B5E),
                     ),
                   ),
                 ],

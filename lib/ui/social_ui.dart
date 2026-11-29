@@ -836,11 +836,16 @@ class _FriendRow extends StatelessWidget {
                     children: [
                       _LevelChip(level: p.level),
                       const SizedBox(width: 6),
+                      // 이름은 자르지 않고 칸에 맞게 줄인다 ('하늘…' 대신 '하늘정원')
                       Flexible(
-                        child: Text(
-                          p.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            p.name,
+                            maxLines: 1,
+                            style: const TextStyle(fontSize: 16),
+                          ),
                         ),
                       ),
                     ],
