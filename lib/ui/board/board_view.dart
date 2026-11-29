@@ -608,7 +608,7 @@ class ItemTile extends StatelessWidget {
         _Wiggle(
           amount: wiggle,
           child: Opacity(
-            opacity: bubble ? 0.75 : 1,
+            opacity: bubble ? 0.92 : 1,
             child: ArtImage(
               Art.item(item.chain, item.level),
               size: size * 0.66,
@@ -617,8 +617,9 @@ class ItemTile extends StatelessWidget {
         ),
         if (bubble)
           Art.bubble.available
+              // 방울 그림이 거의 불투명해서 안의 아이템이 안 보였다 → 반쯤 비치게 (D-132)
               ? Opacity(
-                  opacity: 0.85,
+                  opacity: 0.5,
                   child: ArtImage(Art.bubble, size: size * 0.92),
                 )
               : Container(

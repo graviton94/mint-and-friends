@@ -1676,7 +1676,29 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       builder: (ctx) => GameDialog(
         title: IconText(tr('bubble.title'), textAlign: TextAlign.center),
         content: PopupHero(
-          art: ArtImage(Art.bubble, size: 84),
+          // 비눗방울 안의 아이템이 보이게: 아이템 위에 반투명 방울 (D-132)
+          art: game.board[cell] == null
+              ? ArtImage(Art.bubble, size: 84)
+              : SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ArtImage(
+                        Art.item(
+                          game.board[cell]!.chain,
+                          game.board[cell]!.level,
+                        ),
+                        size: 62,
+                      ),
+                      Opacity(
+                        opacity: 0.55,
+                        child: ArtImage(Art.bubble, size: 96),
+                      ),
+                    ],
+                  ),
+                ),
           big: game.board[cell] == null
               ? ''
               : itemName(
