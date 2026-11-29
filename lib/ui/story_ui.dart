@@ -89,7 +89,10 @@ Future<void> showDiaryPage(
         children: [
           // 장 일러스트가 들어왔으면 큰 그림, 아니면 일기장 아이콘
           if (Art.story('ch${page + 1}').available)
-            StoryPicture(Art.story('ch${page + 1}'))
+            StoryPicture(
+              Art.story('ch${page + 1}'),
+              memory: page <= GameState.part1Last,
+            )
           else
             ArtImage(_diaryIcon, size: 64),
           const SizedBox(height: 8),
@@ -185,7 +188,9 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
                         ),
                         ArtImage(
                           game.diaryFound.contains(i)
-                              ? Art.icon('letter')
+                              ? (Art.icon('diary_page').available
+                                    ? Art.icon('diary_page')
+                                    : Art.icon('letter'))
                               : Art.lock,
                           size: 26,
                         ),
@@ -200,18 +205,54 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
     );
 
 /// 이야기 큰 그림 (가로 3:2, 둥근 모서리).
+/// [memory]: 1부 일기 그림은 정원사의 '지난 기억'이라, 빛바랜 사진처럼 종이 테두리 · 살짝 바랜 색 · 기울기.
 class StoryPicture extends StatelessWidget {
-  const StoryPicture(this.art, {super.key});
+  const StoryPicture(this.art, {super.key, this.memory = false});
   final ArtRef art;
+  final bool memory;
+
+  // 따뜻하게 살짝 바랜 색 (원본 70% + 세피아 30%)
+  static const List<double> _faded = [
+    0.82, 0.20, 0.05, 0, 0, //
+    0.10, 0.84, 0.05, 0, 0, //
+    0.08, 0.15, 0.62, 0, 8, //
+    0, 0, 0, 1, 0,
+  ];
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(14),
-    child: AspectRatio(
+  Widget build(BuildContext context) {
+    final pic = AspectRatio(
       aspectRatio: 3 / 2,
       child: Image.asset(art.path, fit: BoxFit.cover),
-    ),
-  );
+    );
+    if (!memory) {
+      return ClipRRect(borderRadius: BorderRadius.circular(14), child: pic);
+    }
+    return Transform.rotate(
+      angle: -0.025,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 22),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFBF0),
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 8,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: ColorFiltered(
+            colorFilter: const ColorFilter.matrix(_faded),
+            child: pic,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// 씨앗 지도 (7장 ~): 빈 지도 + 조각 다섯 칸. 그림이 오기 전엔 점선 칸.

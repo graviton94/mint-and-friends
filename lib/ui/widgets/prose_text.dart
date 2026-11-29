@@ -128,6 +128,9 @@ const _modifiers = {
   '먹',
   '찾을',
   '피울',
+  '가꿀',
+  '심을',
+  '만날',
 };
 bool _dangles(String w) =>
     _modifiers.contains(w) || (w.length >= 2 && w.endsWith('의'));

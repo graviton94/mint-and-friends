@@ -92,6 +92,7 @@ flutter:
     - assets/art/souvenirs/
     - assets/art/events/
     - assets/art/badges/
+    - assets/art/story/
     - assets/audio/
   fonts:
     - family: Jua
