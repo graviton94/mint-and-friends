@@ -96,7 +96,9 @@ class Tuning {
   /// 서버 값 하나 적용. 범위 밖이면 false.
   static bool apply(String key, num value) {
     final k = keys[key];
-    if (k == null || value < k.$1 || value > k.$2) return false;
+    if (k == null || !value.isFinite || value < k.$1 || value > k.$2) {
+      return false;
+    }
     k.$3(value);
     return true;
   }

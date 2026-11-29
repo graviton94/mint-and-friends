@@ -1,0 +1,117 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/event_pass.dart';
+import 'package:mint_and_friends/game/game_state.dart';
+
+/// 기능 점검(D-140)에서 고친 것들이 다시 깨지지 않게.
+void main() {
+  late DateTime now;
+  GameState make() => GameState(random: Random(7), clock: () => now);
+  setUp(() {
+    EventPass.debugEvent = null;
+    now = DateTime(2027, 1, 20, 12);
+  });
+
+  test('달이 바뀌면 받지 않은 이벤트 보상(패스 포함)을 챙겨 준다', () {
+    final g = make();
+    expect(g.currentEvent?.id, 'onsen');
+    g.eventStep = EventPass.steps; // 끝까지 갔지만 하나도 안 받음
+    g.grantEventPass();
+    final gems0 = g.gems;
+    now = DateTime(2027, 2, 1, 9);
+    expect(g.currentEvent?.id, 'cocoa');
+    expect(g.eventStep, 0);
+    // 재화는 쪽지로, 의상 · 기념품은 바로
+    final m = g.mail.where((m) => m.id == 'event-left-onsen').single;
+    expect(m.reward.gems, greaterThan(0));
+    expect(g.ownedOutfits, contains('bori:onsen'));
+    expect(g.souvenirs, contains('onsen'));
+    g.claimMail(m.id);
+    expect(g.gems, greaterThan(gems0));
+    // 두 번 챙기지 않는다
+    now = DateTime(2027, 2, 2, 9);
+    g.currentEvent;
+    expect(g.mail.where((m) => m.id.startsWith('event-left')).length, 1);
+  });
+
+  test('마지막 이벤트가 끝난 뒤에도 남은 보상을 받는다', () {
+    now = DateTime(2027, 3, 10, 12);
+    final g = make();
+    expect(g.currentEvent?.id, 'bloom');
+    g.eventStep = 3;
+    now = DateTime(2027, 4, 2, 12);
+    expect(g.currentEvent, isNull);
+    expect(g.mail.any((m) => m.id == 'event-left-bloom'), isTrue);
+  });
+
+  test('이벤트 패스 환불: 패스와 받은 프리미엄 다이아를 되돌린다', () {
+    final g = make();
+    g.currentEvent;
+    g.eventStep = 5;
+    g.grantEventPass();
+    final before = g.gems;
+    final r = g.claimEventStep(0, premium: true)!;
+    final got = g.rewardAmount(r);
+    expect(g.gems, before + got);
+    expect(g.revokePurchase('o1', Offers.eventPass, 0), isTrue);
+    expect(g.hasEventPass, isFalse);
+    expect(g.gems, before);
+  });
+
+  test('에너지 묶음 환불: 다이아 · 에너지 · 부스트를 되돌린다', () {
+    final g = make();
+    final e0 = g.energy, g0 = g.gems;
+    g.grantEnergyBundle();
+    expect(g.revokePurchase('o2', Offers.energy, EnergyBundle.gems), isTrue);
+    expect(g.gems, g0);
+    expect(g.energy, e0);
+    expect(g.boostTokens[BoostKind.energy] ?? 0, 0);
+  });
+
+  test('재단장해도 아직 끝내지 않은 구역의 일기는 열리지 않는다', () {
+    final g = make();
+    g.renewCount = 2;
+    g.diaryFound.addAll([0, 1, 2, 3, 4, 5]); // 예전 버전이 채운 것
+    final g2 = make()..loadJson(g.toJson());
+    expect(g2.currentArea, 0);
+    expect(g2.diaryFound.where((p) => p <= 5), isEmpty);
+  });
+
+  test('팔기 · 되돌리기를 반복해도 시간당 수입이 부풀지 않는다', () {
+    final g = make();
+    final cell = g.unlockedCells.first;
+    g.board[cell] = Item(999, Chain.flower, 12);
+    for (var i = 0; i < 30; i++) {
+      g.sell(cell);
+      g.undoSell();
+    }
+    for (var i = 0; i < 400; i++) {
+      g.tick(1);
+    }
+    final fresh = make();
+    fresh.board[cell] = Item(999, Chain.flower, 12);
+    for (var i = 0; i < 400; i++) {
+      fresh.tick(1);
+    }
+    expect(g.earnRate, closeTo(fresh.earnRate, fresh.earnRate * 0.05 + 1));
+  });
+
+  test('짧게 나갔다 와도 에너지는 그만큼 찬다', () {
+    final g = make();
+    g.energy = 0;
+    g.tick(1);
+    now = now.add(const Duration(seconds: 50));
+    expect(g.computeOffline(), isNull);
+    expect(g.energyProgress, greaterThan(0));
+  });
+
+  test('장터: 고른 상품이 바뀌었으면 사지 않는다', () {
+    final g = make();
+    final o = g.offers.first;
+    final other = g.offers.last;
+    expect(g.buyOffer(0, expect: other), BuyResult.sold);
+    expect(o.sold, isFalse);
+  });
+}

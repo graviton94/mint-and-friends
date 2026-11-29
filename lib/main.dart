@@ -10,7 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'art/art.dart';
 import 'ui/widgets/reward_popup.dart';
-import 'game/config.dart' show Starter, Offers, EnergyBundle, MilestoneBundle;
+import 'game/config.dart'
+    show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy;
 import 'game/format.dart';
 import 'game/game_state.dart';
 import 'i18n/l10n.dart';
@@ -203,6 +204,12 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
           const Reward(gems: Starter.gems, energy: Starter.energy),
           tr('reward.purchase'),
         );
+      } else {
+        // 이미 받은 패키지가 또 결제됐다(기기 두 대 등): 돈만 나가지 않게 같은 값의 다이아로 (D-140)
+        final n = game.grantGemsInstead(Starter.gems * 2);
+        save.saveLocal(game);
+        save.upload(game);
+        _celebrate(Reward(gems: n), tr('reward.purchase'));
       }
     };
     // 반복 환불 계정은 결제를 막는다 (D-068)
@@ -260,7 +267,9 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     widget.billing.onOffer = (id) {
       final Reward r;
       if (id == Offers.piggy) {
-        r = Reward(gems: game.grantPiggy());
+        final n = game.grantPiggy();
+        // 저금통이 비어 있었으면(다른 기기에서 이미 깸 등) 정해진 값의 다이아로 (D-140)
+        r = Reward(gems: n > 0 ? n : game.grantGemsInstead(Piggy.minBreak));
       } else if (id == Offers.eventPass) {
         game.grantEventPass();
         r = Reward(gems: game.lastPurchaseGems);
@@ -287,6 +296,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       sub: tr('reward.adFree'),
     );
     auth.addListener(_onAuthChanged);
+    save.onCloudLoaded = _onCloudLoaded;
     _start();
     DevLog.instance.record(game, 'start');
     // 새 버전으로 처음 열었으면 업데이트 안내 쪽지 (바뀐 점 + 작은 선물)
@@ -308,6 +318,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onAuthChanged();
       _offerOffline();
+      unawaited(auth.upgradeLocalGuest());
     });
   }
 
@@ -565,6 +576,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       DevLog.instance.record(game, 'start');
       _offerOffline();
       _refreshSocial();
+      unawaited(auth.upgradeLocalGuest());
       // 오래 켜 둔 앱도 새 버전을 알 수 있게 (30분에 한 번)
       // 원격 설정(최신 버전 코드 등)도 다시 받아 둔다 (Firebase 쪽에서 1시간에 한 번으로 제한)
       if (UpdateService.instance.checkDue) {
@@ -575,56 +587,79 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     }
   }
 
+  /// 저장을 통째로 바꿔 불러온 횟수 (열려 있던 방치 보상 창이 다른 저장에 보상을 더하지 않게).
+  int _loadGen = 0;
+  BuildContext? _offlineDialog;
+
+  /// 다른 기기 · 클라우드 저장으로 바꿔 불러왔다: 그 저장 기준으로 방치 보상을 다시 (D-140).
+  void _onCloudLoaded() {
+    _loadGen++;
+    final d = _offlineDialog;
+    _offlineDialog = null;
+    if (d != null && d.mounted) Navigator.pop(d);
+    _offerOffline();
+  }
+
   Future<void> _offerOffline() async {
     if (!auth.signedIn) return;
     final reward = game.computeOffline();
     final ctx = _navKey.currentContext;
     if (reward == null || ctx == null) return;
+    // 기본 보상은 바로 넣고 저장한다 (창이 떠 있는 동안 앱이 꺼져도 잃지 않게, D-140).
+    // 광고 두 배는 같은 만큼을 한 번 더.
+    game.grantOffline(reward);
+    save.saveLocal(game);
+    final gen = _loadGen;
     final adFree = widget.billing.adFree;
     var adBusy = false;
     final doubled = await showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
-      builder: (ctx) => GameDialog(
-        banner: 'gold',
-        title: IconText(
-          tr('offline.hello.${Random().nextInt(3)}'),
-          textAlign: TextAlign.center,
-        ),
-        content: PopupHero(
-          art: GlowHalo(child: ArtImage(Art.icon('moon'), size: 84)),
-          big: '[[coin]]${fmt(reward.coins)}',
-          note: tr('offline.time', {'time': fmtDuration(reward.away)}),
-        ),
-        actions: [
-          DialogAdButton(
-            label: tr('reward.times', {'n': 2}),
-            sub: '[[coin]]${fmt(reward.coins * 2)}',
-            adFree: adFree,
-            onTap: () async {
-              // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
-              if (adBusy) return;
-              adBusy = true;
-              final ok = await widget.ads.showRewarded();
-              adBusy = false;
-              if (!ctx.mounted) return;
-              if (ok) {
-                Navigator.pop(ctx, true);
-              } else {
-                TopToast.show(ctx, tr('toast.adLoading'));
-                Analytics.instance.adUnavailable();
-              }
-            },
+      builder: (ctx) {
+        _offlineDialog = ctx;
+        return GameDialog(
+          banner: 'gold',
+          title: IconText(
+            tr('offline.hello.${Random().nextInt(3)}'),
+            textAlign: TextAlign.center,
           ),
-          DialogPlainButton(
-            label: '${tr('offline.take')}  [[coin]]${fmt(reward.coins)}',
-            onTap: () => Navigator.pop(ctx, false),
+          content: PopupHero(
+            art: GlowHalo(child: ArtImage(Art.icon('moon'), size: 84)),
+            big: '[[coin]]${fmt(reward.coins)}',
+            note: tr('offline.time', {'time': fmtDuration(reward.away)}),
           ),
-        ],
-      ),
+          actions: [
+            DialogAdButton(
+              label: tr('reward.times', {'n': 2}),
+              sub: '[[coin]]${fmt(reward.coins * 2)}',
+              adFree: adFree,
+              onTap: () async {
+                // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
+                if (adBusy) return;
+                adBusy = true;
+                final ok = await widget.ads.showRewarded();
+                adBusy = false;
+                if (!ctx.mounted) return;
+                if (ok) {
+                  Navigator.pop(ctx, true);
+                } else {
+                  TopToast.show(ctx, tr('toast.adLoading'));
+                  Analytics.instance.adUnavailable();
+                }
+              },
+            ),
+            DialogPlainButton(
+              label: '${tr('offline.take')}  [[coin]]${fmt(reward.coins)}',
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+          ],
+        );
+      },
     );
+    _offlineDialog = null;
+    if (gen != _loadGen) return; // 그 사이 다른 저장을 불러왔다
     final x2 = doubled == true; // 광고는 창 안에서 이미 봤다
-    game.grantOffline(reward, doubled: x2);
+    if (x2) game.grantOffline(reward);
     save.saveLocal(game);
     _celebrate(
       Reward(coins: (reward.coins * (x2 ? 2 : 1)).round()),
@@ -650,17 +685,20 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _guard(Future<void> Function() f) async {
+  /// 로그인 · 계정 작업. 끝까지 됐으면 true (실패 · 취소면 false, 안내는 여기서).
+  Future<bool> _guard(Future<void> Function() f) async {
     try {
       await f();
+      return true;
     } on AuthException catch (e) {
-      if (e.code == 'cancelled') return;
+      if (e.code == 'cancelled') return false;
       final ctx = _navKey.currentContext;
       if (e.code != 'already_linked' && ctx != null && ctx.mounted) {
         await showLoginFailed(ctx, auth, 'link', e);
       } else {
         _snack(e.code);
       }
+      return false;
     }
   }
 
@@ -684,7 +722,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       }
       return;
     }
-    await _guard(auth.signOut);
+    if (!await _guard(auth.signOut)) return;
     save.detach();
     await save.clearLocal();
     _attachedUid = null;
@@ -713,8 +751,13 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     );
     if (ok != true || !sheetCtx.mounted) return;
     Navigator.of(sheetCtx).pop();
-    await _guard(auth.deleteAccount);
+    // 지우는 동안 자동 업로드가 계정을 되살리지 않게 먼저 떼고, 실패하면 다시 붙인다 (D-140)
     save.detach();
+    _attachedUid = null;
+    if (!await _guard(auth.deleteAccount)) {
+      _onAuthChanged();
+      return;
+    }
     await save.clearLocal();
     _attachedUid = null;
     _resetGame();

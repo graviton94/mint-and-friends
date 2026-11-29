@@ -162,6 +162,23 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// 기기 전용 게스트(처음 시작 때 연결이 안 됐던)를 클라우드 게스트로 올린다 (D-140).
+  /// 성공하면 로그인 상태가 바뀌고, 저장 연결이 기기 진행을 클라우드에 올린다. 조용히 실패.
+  Future<void> upgradeLocalGuest() async {
+    if (!_localGuest || _parked || user != null) return;
+    if (Analytics.instance.isTestDevice) return;
+    if (!firebaseEnabled || Firebase.apps.isEmpty) return;
+    try {
+      await FirebaseAuth.instance.signInAnonymously().timeout(
+        const Duration(seconds: 10),
+      );
+      _localGuest = false;
+      (await SharedPreferences.getInstance()).remove(_localGuestKey);
+      lastGuestError = null;
+      notifyListeners();
+    } catch (_) {}
+  }
+
   /// 실패 사유를 짧게: 어느 쪽이 거절했고 코드가 무엇인지 (myhomes 와 같은 방식).
   static String _reason(Object e) => switch (e) {
     FirebaseFunctionsException() => 'server ${e.code}',

@@ -1157,7 +1157,8 @@ class GameState extends ChangeNotifier {
   /// 가진 시즌 장식 수 (모든 구역 · 시즌).
   int get seasonPiecesOwned {
     var n = 0;
-    for (final a in Garden.firstAreas(currentArea)) {
+    // 순환 회차 구역에서 산 계절 장식도 화면에 적힌 대로 매력에 더한다 (D-140)
+    for (var a = 0; a <= currentArea; a++) {
       for (final st in Garden.seasonStyles.keys) {
         n += seasonSetOwned(a, st);
       }
@@ -1211,7 +1212,8 @@ class GameState extends ChangeNotifier {
 
   int get completedSeasonSets {
     var n = 0;
-    for (final a in Garden.firstAreas(currentArea)) {
+    // 순환 회차 구역에서 산 계절 장식도 화면에 적힌 대로 매력에 더한다 (D-140)
+    for (var a = 0; a <= currentArea; a++) {
       for (final st in Garden.seasonStyles.keys) {
         if (seasonSetComplete(a, st)) n++;
       }
@@ -1464,6 +1466,17 @@ class GameState extends ChangeNotifier {
 
   /// 보관함 창은 없어지고 판 맨 아랫줄 보관 칸으로 합쳐졌다 (D-017).
   /// 보관함에 있던 아이템은 판 빈칸으로 꺼내고, 코인으로 산 보관함 칸 수만큼 보관 칸을 무료로 연다.
+  void _drainStorage() {
+    for (var i = 0; i < storage.length; i++) {
+      final it = storage[i];
+      if (it == null) continue;
+      final cell = _emptyCell;
+      if (cell == null) return;
+      board[cell] = it;
+      storage[i] = null;
+    }
+  }
+
   void _migrateStorage() {
     final bought = storage.length - Storage.startSlots;
     if (bought > 0) {
@@ -1483,6 +1496,8 @@ class GameState extends ChangeNotifier {
         board[cell] = it;
       }
     }
+    // 남은 아이템은 잃지 않게 그대로 두고, 틱마다 빈칸이 생기면 꺼낸다 ([_drainStorage]).
+    // (보관 칸 무료 개방은 최대 6칸이라 다시 세어도 더 열리지 않는다)
     storage = [
       ...keep,
       ...List<Item?>.filled(max(0, Storage.startSlots - keep.length), null),
@@ -1557,6 +1572,8 @@ class GameState extends ChangeNotifier {
     _rollPlayDay();
     if (_playDay != day0) _expireMail();
     _passDaily();
+    // 예전 보관함에 남은 아이템은 판에 빈칸이 생기는 대로 꺼낸다 (D-140: 보관함 창이 없어 보이지 않았다)
+    if (storageUsed > 0 && _emptyCell != null) _drainStorage();
     // 날이 바뀌어 한도가 다시 차거나 친구가 새로 오면 부탁을 채운다
     _fillOrders();
     _maybeFriendGift();
@@ -1573,8 +1590,9 @@ class GameState extends ChangeNotifier {
       autoMergeProgress += dt;
       if (autoMergeProgress >= ami) {
         final p = nextAutoMergePair;
-        if (p != null && (p.$1 == holdCell || p.$2 == holdCell)) {
-          autoMergeProgress = ami; // 손에 든 아이템은 놓을 때까지 기다린다
+        if (p != null && holdCell != null) {
+          // 끄는 중에는 기다린다: 든 칸뿐 아니라 놓으려는 칸도 바뀌지 않게 (D-140)
+          autoMergeProgress = ami;
         } else {
           autoMergeProgress = 0;
           autoMergeOnce();
@@ -2062,6 +2080,7 @@ class GameState extends ChangeNotifier {
     final s = _lastSale!;
     coins -= s.price;
     lifetimeCoins -= s.price;
+    _winCoins = max(0, _winCoins - s.price); // 수입 측정도 되돌린다 (D-140)
     board[s.cell] = s.item;
     _lastSale = null;
     // 팔기 · 되돌리기 반복으로 업적 기록이 쌓이지 않게 함께 되돌린다
@@ -2743,7 +2762,17 @@ class GameState extends ChangeNotifier {
   EventDef? get currentEvent {
     final dbg = EventPass.debugEvent;
     final def = dbg ?? EventPass.at(now.year, now.month);
-    if (def == null || (dbg == null && !EventPass.ready(def))) return null;
+    final open = def != null && (dbg != null || EventPass.ready(def));
+    // 지난 이벤트 정산: 다른 이벤트가 열렸거나, 그 이벤트 달이 지났을 때만
+    final was = eventId == null ? null : EventPass.byId(eventId!);
+    final ended =
+        was == null ||
+        DateTime(was.year, was.month + 1).isBefore(now) ||
+        DateTime(was.year, was.month + 1) == now;
+    if (eventId != null && ((open && eventId != def.id) || (!open && ended))) {
+      _settleEvent();
+    }
+    if (!open) return null;
     if (eventId != def.id) {
       eventId = def.id;
       eventStep = 0;
@@ -2878,6 +2907,82 @@ class GameState extends ChangeNotifier {
         stars += n;
       case RewardKind.gems:
         gems += n;
+      case RewardKind.boostCoins ||
+          RewardKind.boostEnergy ||
+          RewardKind.boostLucky ||
+          RewardKind.badge ||
+          RewardKind.finale:
+        _grantEventItem(def, r, n, premium);
+    }
+    _trace('eventClaim', '${def.id} $i ${premium ? 'P' : 'F'}');
+    notifyListeners();
+    return r;
+  }
+
+  /// 이벤트가 끝났다: 받지 않은 칸 보상을 모두 챙겨 준다 (D-140).
+  /// 재화는 쪽지 한 통으로, 부스트 · 배지 · 의상 · 기념품은 바로.
+  void _settleEvent() {
+    final id = eventId ?? '';
+    final old = EventPass.byId(id);
+    final pass = eventPasses.contains(id);
+    var coins = 0, energyN = 0, starsN = 0, gemsN = 0;
+    if (old != null) {
+      for (final premium in [false, true]) {
+        if (premium && !pass) continue;
+        final claimed = premium ? eventClaimedPrem : eventClaimedFree;
+        final list = premium ? EventPass.premium : EventPass.free;
+        for (var i = 0; i < eventStep && i < list.length; i++) {
+          if (!claimed.add(i)) continue;
+          final r = list[i];
+          final n = rewardAmount(r);
+          switch (r.kind) {
+            case RewardKind.energy:
+              energyN += n;
+            case RewardKind.coins:
+              coins += n;
+            case RewardKind.stars:
+              starsN += n;
+            case RewardKind.gems:
+              gemsN += n;
+            case RewardKind.boostCoins ||
+                RewardKind.boostEnergy ||
+                RewardKind.boostLucky ||
+                RewardKind.badge ||
+                RewardKind.finale:
+              _grantEventItem(old, r, n, premium);
+          }
+        }
+      }
+    }
+    final reward = Reward(
+      coins: coins,
+      energy: energyN,
+      stars: starsN,
+      gems: gemsN,
+    );
+    if (!reward.isEmpty) {
+      addMail(
+        Mail(
+          id: 'event-left-$id',
+          kind: MailKind.notice,
+          from: 'team',
+          titleKey: 'mail.eventLeft',
+          reward: reward,
+          at: now,
+        ),
+      );
+    }
+    _trace('eventSettle', '$id ${reward.toJson()}');
+    eventId = null;
+    eventStep = 0;
+    eventDay = '';
+    eventClaimedFree.clear();
+    eventClaimedPrem.clear();
+  }
+
+  /// 재화가 아닌 칸 보상 (부스트 · 배지 · 마지막 보상).
+  void _grantEventItem(EventDef def, StepReward r, int n, bool premium) {
+    switch (r.kind) {
       case RewardKind.boostCoins:
         boostTokens[BoostKind.coins] = (boostTokens[BoostKind.coins] ?? 0) + n;
       case RewardKind.boostEnergy:
@@ -2895,10 +3000,12 @@ class GameState extends ChangeNotifier {
         } else if (def.effect != null) {
           effects.add(def.effect!);
         }
+      case RewardKind.energy ||
+          RewardKind.coins ||
+          RewardKind.stars ||
+          RewardKind.gems:
+        break;
     }
-    _trace('eventClaim', '${def.id} $i ${premium ? 'P' : 'F'}');
-    notifyListeners();
-    return r;
   }
 
   /// 결제 완료 → 이달 패스. 이벤트가 이미 끝났으면 같은 값의 다이아로.
@@ -3336,8 +3443,14 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
-  BuyResult buyOffer(int i, {bool adWatched = false}) {
+  /// 판에 빈칸이 있는지.
+  bool get hasEmptyCell => _emptyCell != null;
+
+  /// [expect]: 화면에서 고른 그 상품 (그 사이 날이 바뀌어 목록이 새로 바뀌었으면 사지 않는다, D-140).
+  BuyResult buyOffer(int i, {bool adWatched = false, ShopOffer? expect}) {
+    if (i < 0 || i >= offers.length) return BuyResult.sold;
     final o = offers[i];
+    if (expect != null && !identical(o, expect)) return BuyResult.sold;
     if (o.sold) return BuyResult.sold;
     if (o.kind == 4 && !adWatched) return BuyResult.needAd;
     if (o.kind == 3 ? gems < o.price : (o.kind != 4 && coins < o.price)) {
@@ -3395,6 +3508,42 @@ class GameState extends ChangeNotifier {
         }
       }
       gems -= gemsGiven > 0 ? gemsGiven : Starter.gems;
+    } else if (product == Offers.eventPass && gemsGiven == 0) {
+      // 이달 패스 회수 (D-140): 받은 프리미엄 다이아 · 부스트 · 의상도
+      final id = eventId;
+      if (id != null && eventPasses.remove(id)) {
+        final def = EventPass.byId(id);
+        for (final i in eventClaimedPrem) {
+          if (i >= EventPass.premium.length) continue;
+          final r = EventPass.premium[i];
+          final n = rewardAmount(r);
+          switch (r.kind) {
+            case RewardKind.gems:
+              gems -= n;
+            case RewardKind.boostCoins:
+              _takeBoost(BoostKind.coins, n);
+            case RewardKind.boostEnergy:
+              _takeBoost(BoostKind.energy, n);
+            case RewardKind.boostLucky:
+              _takeBoost(BoostKind.lucky, n);
+            case RewardKind.finale when def != null:
+              final o = '${def.friend}:${def.outfit}';
+              ownedOutfits.remove(o);
+              if (outfits[def.friend] == def.outfit) outfits.remove(def.friend);
+            default:
+              break;
+          }
+        }
+        eventClaimedPrem.clear();
+      }
+    } else if (product == Offers.energy) {
+      gems -= gemsGiven > 0 ? gemsGiven : EnergyBundle.gems;
+      energy = max(0, energy - EnergyBundle.energy);
+      _takeBoost(BoostKind.energy, EnergyBundle.boost.inMinutes);
+    } else if (product == Offers.milestone) {
+      gems -= gemsGiven > 0 ? gemsGiven : MilestoneBundle.gems;
+      energy = max(0, energy - MilestoneBundle.energy);
+      _takeBoost(BoostKind.coins, MilestoneBundle.boost.inMinutes);
     } else {
       final p = Gems.pack(product);
       gems -= gemsGiven > 0 ? gemsGiven : (p?.gems ?? 0);
@@ -3402,6 +3551,16 @@ class GameState extends ChangeNotifier {
     _trace('revoke', '$product $orderId');
     notifyListeners();
     return true;
+  }
+
+  /// 부스트 남은 분 줄이기 (환불 회수).
+  void _takeBoost(BoostKind k, int minutes) {
+    final left = (boostTokens[k] ?? 0) - minutes;
+    if (left > 0) {
+      boostTokens[k] = left;
+    } else {
+      boostTokens.remove(k);
+    }
   }
 
   int grantGemPack(GemPack p) {
@@ -3839,6 +3998,15 @@ class GameState extends ChangeNotifier {
     return got;
   }
 
+  /// 결제는 됐는데 줄 것이 없을 때(이미 받음 · 빈 저금통): 같은 값의 다이아.
+  int grantGemsInstead(int n) {
+    gems += n;
+    lastPurchaseGems = n;
+    _trace('gemsInstead', '$n');
+    notifyListeners();
+    return n;
+  }
+
   /// 에너지 묶음: 오늘 아직 안 샀으면 살 수 있다.
   bool get energyBundleAvailable =>
       piggyOpen && energyBundleDay != _dayKey(now);
@@ -4044,10 +4212,12 @@ class GameState extends ChangeNotifier {
       _clockFloor = null;
     }
     var away = t.difference(from);
-    if (away < const Duration(minutes: 1)) return null;
+    if (away <= Duration.zero) return null;
+    // 짧게 나갔다 와도(광고 등) 에너지 · 바구니는 그 시간만큼 찬다 (D-140)
     _rechargeBaskets(away.inMilliseconds / 1000);
     _regenEnergy(away.inMilliseconds / 1000); // 에너지는 오프라인 상한 없이 찬다 (최대치까지)
     lastSeen = t;
+    if (away < const Duration(minutes: 1)) return null;
     // 잠깐 나갔다 온 것은 보상 없음 (최소 시간), 길수록 효율이 줄어든다 (감쇄)
     if (away < GameConfig.offlineMinAway) return null;
     if (away > offlineCap) away = offlineCap;
@@ -4581,15 +4751,16 @@ class GameState extends ChangeNotifier {
       ..clear()
       ..addAll(strs('evStory'));
     // 이야기가 생기기 전에 이미 끝낸 구역의 페이지는 조용히 채워 둔다 (선물 없이, 일기장에서 읽을 수 있게)
-    if (renewCount > 1) {
-      for (var p = 0; p <= part1Last; p++) {
-        diaryFound.add(p);
-      }
-    }
+    // (D-140) 예전에는 재단장 한 번이면 1부 전체를 채웠다. 재단장은 정원을 그대로 두므로
+    // 아직 끝내지 않은 구역의 페이지는 다시 뺀다 → 그 구역을 끝낼 때 페이지 · 선물이 제대로 온다.
+    final done = <int>{};
     for (final a in Garden.firstAreas(currentArea - 1)) {
       final p = diaryPageOf(a);
-      if (p != null && p <= part1Last) diaryFound.add(p);
+      if (p != null && p <= part1Last) done.add(p);
     }
+    diaryFound
+      ..removeWhere((p) => p <= part1Last && !done.contains(p))
+      ..addAll(done);
     boughtPacks
       ..clear()
       ..addAll([for (final x in (j['packs'] as List? ?? const [])) '$x']);

@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart'
+    show SystemNavigator, SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -79,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   int _toastId = 0;
   late int _viewArea;
   int? _selected;
+  DateTime? _backAt;
   final List<LevelUpEvent> _levelUps = [];
   bool _levelDialogOpen = false;
 
@@ -213,11 +215,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
         // 체인의 마지막 단계(전설 아이템)를 처음 만들었다: 자랑 카드
         if (level >= Chains.maxLevel(chain)) {
-          Future.delayed(const Duration(milliseconds: 1200), () {
-            if (mounted) {
-              showShareDialog(context, game, ShareKind.legendary, chain: chain);
-            }
-          });
+          // 레벨업 등 다른 창과 겹치지 않게 (D-140)
+          _whenIdle(
+            () => showShareDialog(
+              context,
+              game,
+              ShareKind.legendary,
+              chain: chain,
+            ),
+            delay: const Duration(milliseconds: 1200),
+          );
         }
       case MaxMergeEvent(:final payout):
         sfx(Sfx.mergeBig);
@@ -246,9 +253,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (!game.ordersDoneToday) _allDoneShown = false;
         if (game.ordersDoneToday && !_allDoneShown) {
           _allDoneShown = true;
-          Future.delayed(const Duration(milliseconds: 900), () {
-            if (mounted) _allDoneDialog();
-          });
+          _whenIdle(_allDoneDialog, delay: const Duration(milliseconds: 900));
         }
       case DecorPlacedEvent(:final area, :final slot):
         sfx(Sfx.place);
@@ -359,9 +364,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case SeasonSetEvent(:final area, :final style):
         sfx(Sfx.levelup);
         setState(() => _viewArea = area);
-        Future.delayed(const Duration(milliseconds: 600), () {
-          if (mounted) _seasonSetDialog(area, style);
-        });
+        _whenIdle(
+          () => _seasonSetDialog(area, style),
+          delay: const Duration(milliseconds: 600),
+        );
       case AreaCompletedEvent(:final area):
         _areaFlow = true;
         haptic(Haptic.big);
@@ -439,15 +445,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 다른 창(레벨업 · 새 구역 흐름 · 열린 시트)이 없을 때 한 번 실행.
   /// 창이 오래 열려 있어도 버리지 않고, 닫힌 뒤에 보여 준다 (이야기 장면이 사라지지 않게).
-  void _whenIdle(VoidCallback f) {
-    Future.delayed(const Duration(milliseconds: 2500), () {
+  void _whenIdle(
+    VoidCallback f, {
+    Duration delay = const Duration(milliseconds: 2500),
+  }) {
+    Future.delayed(delay, () {
       if (!mounted) return;
       final busy =
           _areaFlow ||
           _levelDialogOpen ||
           _levelUps.isNotEmpty ||
           (ModalRoute.of(context)?.isCurrent == false);
-      if (busy) return _whenIdle(f);
+      if (busy) return _whenIdle(f, delay: const Duration(milliseconds: 800));
       f();
     });
   }
@@ -478,6 +487,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   void _toast(String msg) {
+    if (!mounted) return; // 기다리는 동안 화면이 사라졌으면 (로그아웃 등)
     final t = _Toast(_toastId++, msg);
     setState(() {
       _toasts.add(t);
@@ -1192,7 +1202,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         ),
       ),
     );
-    if (pick == null) return;
+    if (pick == null || !mounted) return;
     if (game.giftMaxItem(cell, pick)) setState(() => _selected = null);
   }
 
@@ -1563,7 +1573,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     if (game.buyVault(cell)) {
       sfx(Sfx.unlock);
     } else {
@@ -1875,15 +1885,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     // 하루 첫 접속: 튜토리얼이 끝난 플레이어에게 출석판을 띄운다
     if (step == _tutDone && game.level >= 2 && game.checkInReady) {
-      Future.delayed(const Duration(milliseconds: 1200), () {
-        if (mounted && game.checkInReady) showCheckInSheet(context, game);
-      });
+      // 방치 보상 창 등이 닫힌 뒤에 (D-140)
+      _whenIdle(() {
+        if (game.checkInReady) showCheckInSheet(context, game);
+      }, delay: const Duration(milliseconds: 1200));
     }
     // 패키지로 받은 기간제 패스: 사흘 전 · 하루 전 · 끝난 날 한 번씩 (출석판과 겹치지 않게 다음 접속으로)
     else if (step == _tutDone && game.passNoticeDue != null) {
-      Future.delayed(const Duration(milliseconds: 1500), () {
-        if (mounted) _passNotice();
-      });
+      _whenIdle(_passNotice, delay: const Duration(milliseconds: 1500));
     }
     // 레이아웃이 끝난 뒤 위치를 다시 잰다
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2098,107 +2107,135 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   @override
   Widget build(BuildContext context) {
     final extra = widget.extraListenable;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Palette.bgTop, Palette.bgBottom],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+    // 뒤로 가기 (D-140): 고른 아이템이 있으면 먼저 내려놓고, 아니면 한 번 더 눌러야 나간다
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_selected != null) {
+          setState(() => _selected = null);
+          return;
+        }
+        final now = DateTime.now();
+        final last = _backAt;
+        if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+          SystemNavigator.pop();
+          return;
+        }
+        _backAt = now;
+        TopToast.show(context, tr('toast.backExit'));
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Palette.bgTop, Palette.bgBottom],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([
-                game,
-                widget.ads,
-                widget.billing,
-                L10n.instance,
-                ?extra,
-              ]),
-              builder: (context, _) {
-                final sel = _selected;
-                if (sel != null &&
-                    (game.board[sel] == null || game.board[sel]!.isBubble))
-                  _selected = null;
-                if (_viewArea > game.currentArea) _viewArea = game.currentArea;
-                return LayoutBuilder(
-                  builder: (context, c) {
-                    // 정원 창은 배경 비율(1.5:1) 그대로가 목표, 판은 폭에 맞춘다 (칸 최대 58dp).
-                    // 높이가 모자라면 정원 → 판 순서로 줄인다.
-                    final w = c.maxWidth;
-                    final h = c.maxHeight;
-                    const gap = 8.0;
-                    const fixed = _hudH + _controlsH + gap * 3;
-                    final boardIdeal = min(w - 20, 58.0 * GameConfig.cols + 10);
-                    final natural = (w - 20) / GardenScene.aspect;
-                    final gardenH = (h - fixed - boardIdeal)
-                        .clamp(min(120.0, natural), natural)
-                        .toDouble();
-                    final boardW = min(
-                      boardIdeal,
-                      (h - fixed - gardenH) * GameConfig.cols / GameConfig.rows,
-                    );
-                    return Stack(
-                      key: _kStack,
-                      children: [
-                        Column(
-                          children: [
-                            SizedBox(height: _hudH, child: _topBar()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: SizedBox(
-                                key: _kOrders,
-                                height: gardenH,
-                                child: _gardenWindow(),
-                              ),
-                            ),
-                            Expanded(
-                              child: Center(
+            child: SafeArea(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([
+                  game,
+                  widget.ads,
+                  widget.billing,
+                  L10n.instance,
+                  ?extra,
+                ]),
+                builder: (context, _) {
+                  final sel = _selected;
+                  if (sel != null &&
+                      (game.board[sel] == null || game.board[sel]!.isBubble))
+                    _selected = null;
+                  if (_viewArea > game.currentArea)
+                    _viewArea = game.currentArea;
+                  return LayoutBuilder(
+                    builder: (context, c) {
+                      // 정원 창은 배경 비율(1.5:1) 그대로가 목표, 판은 폭에 맞춘다 (칸 최대 58dp).
+                      // 높이가 모자라면 정원 → 판 순서로 줄인다.
+                      final w = c.maxWidth;
+                      final h = c.maxHeight;
+                      const gap = 8.0;
+                      const fixed = _hudH + _controlsH + gap * 3;
+                      final boardIdeal = min(
+                        w - 20,
+                        58.0 * GameConfig.cols + 10,
+                      );
+                      final natural = (w - 20) / GardenScene.aspect;
+                      final gardenH = (h - fixed - boardIdeal)
+                          .clamp(min(120.0, natural), natural)
+                          .toDouble();
+                      final boardW = min(
+                        boardIdeal,
+                        (h - fixed - gardenH) *
+                            GameConfig.cols /
+                            GameConfig.rows,
+                      );
+                      return Stack(
+                        key: _kStack,
+                        children: [
+                          Column(
+                            children: [
+                              SizedBox(height: _hudH, child: _topBar()),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 child: SizedBox(
-                                  key: _kBoard,
-                                  width: boardW,
-                                  child: BoardView(
-                                    game: game,
-                                    selected: _selected,
-                                    onSelect: (c) =>
-                                        setState(() => _selected = c),
-                                    onLockedTap: _onLockedCell,
-                                    onBubbleTap: _onBubble,
-                                    floating: _floatingInfo(),
+                                  key: _kOrders,
+                                  height: gardenH,
+                                  child: _gardenWindow(),
+                                ),
+                              ),
+                              Expanded(
+                                child: Center(
+                                  child: SizedBox(
+                                    key: _kBoard,
+                                    width: boardW,
+                                    child: BoardView(
+                                      game: game,
+                                      selected: _selected,
+                                      onSelect: (c) =>
+                                          setState(() => _selected = c),
+                                      onLockedTap: _onLockedCell,
+                                      onBubbleTap: _onBubble,
+                                      floating: _floatingInfo(),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            SizedBox(height: _controlsH, child: _controls()),
-                            const SizedBox(height: gap),
-                          ],
-                        ),
-                        // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
-                        Positioned(
-                          left: 16,
-                          right: 16,
-                          top: _hudH + 6,
-                          child: IgnorePointer(
-                            child: Column(
-                              children: [
-                                for (final t in _toasts)
-                                  _ToastView(key: ValueKey(t.id), text: t.text),
-                              ],
+                              SizedBox(height: _controlsH, child: _controls()),
+                              const SizedBox(height: gap),
+                            ],
+                          ),
+                          // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
+                          Positioned(
+                            left: 16,
+                            right: 16,
+                            top: _hudH + 6,
+                            child: IgnorePointer(
+                              child: Column(
+                                children: [
+                                  for (final t in _toasts)
+                                    _ToastView(
+                                      key: ValueKey(t.id),
+                                      text: t.text,
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        ?_tutorial,
-                        ?_featureTip,
-                      ],
-                    );
-                  },
-                );
-              },
+                          ?_tutorial,
+                          ?_featureTip,
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ),

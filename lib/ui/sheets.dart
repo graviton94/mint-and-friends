@@ -2132,7 +2132,14 @@ Future<void> _shopSheet(
           ]),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: billing.restore,
+            onPressed: () async {
+              final ok = await billing.restore();
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: IconText(tr('shop.restoreFail'))),
+                );
+              }
+            },
             child: IconText(tr('shop.restore')),
           ),
           // 청약철회 안내 (전자상거래법 제17조 제6항: 제한 사유를 미리 알린다, D-067). 맨 아래로 (D-109)
@@ -2272,10 +2279,15 @@ Widget _offerCard(
     onTap: () async {
       var watched = false;
       if (o.kind == 4) {
+        // 광고를 보고 나서 판이 가득해 못 받는 일이 없게 먼저 확인 (D-140)
+        if (!game.hasEmptyCell) {
+          TopToast.show(context, tr('toast.boardFull'));
+          return;
+        }
         watched = await watchAd!(AdKind.market);
         if (!watched) return;
       }
-      if (game.buyOffer(index, adWatched: watched) == BuyResult.ok) {
+      if (game.buyOffer(index, adWatched: watched, expect: o) == BuyResult.ok) {
         sfx(Sfx.coin);
         if (context.mounted) {
           RewardPopup.show(

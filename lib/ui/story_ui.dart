@@ -333,12 +333,18 @@ class _SeedMapBox extends StatelessWidget {
 }
 
 /// 7장 재회 (D-128): 과수원에 처음 들어오면 민트와 캐모마일의 짧은 대화 네 마디.
+bool _reunionOpen = false;
+
 Future<void> showReunionScene(BuildContext context, GameState game) async {
-  game.markReunionSeen();
+  if (_reunionOpen) return;
+  _reunionOpen = true;
   sfx(Sfx.unlock);
   final scene = Art.story('reunion_7');
   for (var i = 0; i < 4; i++) {
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      _reunionOpen = false;
+      return;
+    }
     final speaker = i == 0 ? 'bori' : 'monggeul';
     await showStoryScene(
       context,
@@ -349,6 +355,9 @@ Future<void> showReunionScene(BuildContext context, GameState game) async {
       picture: i == 0 && scene.available ? scene : null,
     );
   }
+  // 끝까지 본 뒤에 표시한다: 중간에 앱이 꺼지면 다음에 처음부터 다시 (D-140)
+  _reunionOpen = false;
+  if (context.mounted) game.markReunionSeen();
 }
 
 /// 이야기 한 장면 창: 친구 그림 + 말풍선처럼 한두 줄 + 버튼 (첫 만남 · 에피소드 · 이벤트 이야기 공용).

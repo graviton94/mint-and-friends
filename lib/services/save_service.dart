@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -14,7 +15,18 @@ class SaveSummary {
   final int area;
   final double progress;
   final DateTime? savedAt;
-  const SaveSummary(this.level, this.area, this.progress, this.savedAt);
+
+  /// 결제 · 다이아 (막 시작했어도 결제했으면 덮어쓰면 안 된다, D-140).
+  final int purchases;
+  final int gems;
+  const SaveSummary(
+    this.level,
+    this.area,
+    this.progress,
+    this.savedAt, {
+    this.purchases = 0,
+    this.gems = 0,
+  });
 
   static SaveSummary of(Map<String, dynamic> j) {
     final level = (j['level'] as num?)?.toInt() ?? 1;
@@ -26,11 +38,14 @@ class SaveSummary {
       area,
       level * 1e6 + (area * 8 + placed) * 1e3,
       saved == null ? null : DateTime.fromMillisecondsSinceEpoch(saved),
+      purchases: (j['buys'] as num?)?.toInt() ?? 0,
+      gems: (j['gems'] as num?)?.toInt() ?? 0,
     );
   }
 
-  /// 막 시작한 게임인지 (덮어써도 아깝지 않은지).
-  bool get isFresh => level <= 1 && area == 0 && progress < 1e6 + 1e3;
+  /// 막 시작한 게임인지 (덮어써도 아깝지 않은지). 결제했으면 아님 (그때는 묻는다).
+  bool get isFresh =>
+      level <= 1 && area == 0 && progress < 1e6 + 1e3 && purchases == 0;
 }
 
 enum SyncDecision { uploadLocal, useCloud, ask }
@@ -57,6 +72,13 @@ SyncDecision decideSync({
 }
 
 enum SyncStatus { local, syncing, synced, error }
+
+/// 클라우드가 우리가 마지막으로 읽거나 쓴 뒤 다른 기기에서 바뀌었다 (D-140).
+class ForeignWrite implements Exception {
+  ForeignWrite(this.raw, this.stamp);
+  final String? raw;
+  final String? stamp;
+}
 
 /// 클라우드 읽기 (테스트에서 바꿔 끼운다).
 typedef CloudFetch = Future<Map<String, dynamic>?> Function(String uid);
@@ -92,6 +114,22 @@ class SaveService extends ChangeNotifier {
   String? _pendingUid;
   bool get attaching => _pendingUid != null;
 
+  /// 클라우드 문서의 쓰기 표 (우리가 마지막으로 읽거나 쓴 것). 다르면 다른 기기가 쓴 것.
+  String? _stamp;
+
+  /// 마지막 동기화 때의 진행 · 결제 수 (그 뒤 이 기기에서 실제로 한 것이 있는지 보려고).
+  double _syncedProgress = 0;
+  int _syncedPurchases = 0;
+  Future<bool> Function(SaveSummary local, SaveSummary cloud)? _ask;
+
+  /// 다른 기기의 진행으로 바꿔 불러왔을 때 (방치 보상 다시 계산 등).
+  VoidCallback? onCloudLoaded;
+
+  void _markSynced(GameState game) {
+    _syncedProgress = game.progressScore.toDouble();
+    _syncedPurchases = game.purchaseCount;
+  }
+
   String? get localOwner => _prefs.getString(_ownerKey);
 
   /// 마지막으로 기기에 저장된 시각 (저장된 값 그대로. toJson 은 지금 시각을 찍으므로 쓰지 않는다).
@@ -113,11 +151,16 @@ class SaveService extends ChangeNotifier {
   bool loadLocal(GameState game) {
     final raw = _prefs.getString(_key);
     if (raw == null) return false;
+    var ok = false;
     try {
-      return game.load(raw);
-    } catch (_) {
-      return false;
+      ok = game.load(raw);
+    } catch (_) {}
+    if (!ok) {
+      // 읽지 못한 저장은 새 게임이 덮어쓰기 전에 따로 남기고 알린다 (D-140: 문의 때 되살릴 수 있게)
+      _prefs.setString('${_key}_bad', raw);
+      CrashService.issue('save_unreadable', {'len': '${raw.length}'});
     }
+    return ok;
   }
 
   void saveLocal(GameState game) {
@@ -140,8 +183,12 @@ class SaveService extends ChangeNotifier {
     final f = _fetchOverride;
     if (f != null) return f(id);
     // 연결이 막히면 Firestore 는 오래 기다린다: 제한 시간 뒤에는 실패로 보고 나중에 다시.
-    final snap = await _doc(id).get().timeout(const Duration(seconds: 12));
+    // 서버에서만 읽는다 (오프라인 캐시는 이 기기가 예전에 올린 것이라 더 새 진행을 덮어쓸 수 있다)
+    final snap = await _doc(id)
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 12));
     final data = snap.data();
+    _stamp = data?['stamp'] as String?;
     final raw = data?['data'] as String?;
     if (raw == null) return null;
     return jsonDecode(raw) as Map<String, dynamic>;
@@ -150,18 +197,64 @@ class SaveService extends ChangeNotifier {
   Future<void> _writeCloud(String id, String json, GameState game) async {
     final w = _writeOverride;
     if (w != null) return w(id, json, game);
-    await _doc(id)
-        .set({
-          'data': json,
-          'level': game.level,
-          'area': game.currentArea,
-          'progress': game.progressScore,
-          'updatedAt': FieldValue.serverTimestamp(),
-          'schema': GameState.saveVersion,
+    // 쓰기 전에 서버 문서를 다시 읽어, 그 사이 다른 기기가 썼으면 덮어쓰지 않는다 (D-140).
+    // 트랜잭션은 오프라인이면 실패한다 → 기기에만 저장하고 연결되면 다시.
+    final stamp =
+        '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
+    await FirebaseFirestore.instance
+        .runTransaction((tx) async {
+          final snap = await tx.get(_doc(id));
+          final cur = snap.data()?['stamp'] as String?;
+          if (snap.exists && cur != _stamp) {
+            throw ForeignWrite(snap.data()?['data'] as String?, cur);
+          }
+          tx.set(_doc(id), {
+            'data': json,
+            'level': game.level,
+            'area': game.currentArea,
+            'progress': game.progressScore,
+            'updatedAt': FieldValue.serverTimestamp(),
+            'schema': GameState.saveVersion,
+            'stamp': stamp,
+          });
         })
-        .timeout(
-          const Duration(seconds: 20),
-        ); // 오프라인이면 끝나지 않는다 (쓰기는 Firestore 가 대기열에 둔다)
+        .timeout(const Duration(seconds: 20));
+    _stamp = stamp;
+  }
+
+  /// 다른 기기가 클라우드를 바꿨다: 이 기기에서 그 뒤 한 것이 없으면 조용히 클라우드를,
+  /// 있으면 어느 쪽을 쓸지 묻는다. 고른 쪽을 클라우드 · 기기에 맞춘다.
+  Future<void> _resolveForeign(
+    String id,
+    GameState game,
+    ForeignWrite f,
+  ) async {
+    final raw = f.raw;
+    if (raw == null) {
+      _stamp = f.stamp;
+      await _writeCloud(id, game.encode(), game);
+      return;
+    }
+    final cloudJson = jsonDecode(raw) as Map<String, dynamic>;
+    final local = SaveSummary.of(game.toJson());
+    final cloud = SaveSummary.of(cloudJson);
+    final changedHere =
+        game.progressScore > _syncedProgress ||
+        game.purchaseCount > _syncedPurchases;
+    final ask = _ask;
+    final useCloud = !changedHere || ask == null || await ask(local, cloud);
+    if (uid != id) return; // 묻는 동안 로그아웃 등
+    _stamp = f.stamp;
+    if (useCloud) {
+      if (!game.loadJson(cloudJson)) {
+        throw StateError('cloud save could not be loaded');
+      }
+      _prefs.setString(_key, game.encode());
+      _prefs.setString(_ownerKey, id);
+      onCloudLoaded?.call();
+    } else {
+      await _writeCloud(id, game.encode(), game);
+    }
   }
 
   /// 로그인 직후 호출. 충돌이면 [askUser] 로 물어본다 (true = 클라우드 사용).
@@ -179,13 +272,21 @@ class SaveService extends ChangeNotifier {
     _timer?.cancel();
     _timer = null;
     _pendingUid = newUid;
+    _ask = askUser;
     uid = null; // 결정 전에는 어디에도 올리지 않는다
     status = SyncStatus.syncing;
     notifyListeners();
     try {
       final cloudJson = await _fetchCloud(newUid);
       final l = SaveSummary.of(game.toJson());
-      final local = SaveSummary(l.level, l.area, l.progress, savedAt);
+      final local = SaveSummary(
+        l.level,
+        l.area,
+        l.progress,
+        savedAt,
+        purchases: l.purchases,
+        gems: l.gems,
+      );
       final cloud = cloudJson == null ? null : SaveSummary.of(cloudJson);
       var decision = decideSync(
         local: local,
@@ -208,6 +309,8 @@ class SaveService extends ChangeNotifier {
         saveLocal(game);
         status = SyncStatus.synced;
         lastCloudSave = DateTime.now();
+        _markSynced(game);
+        onCloudLoaded?.call();
       } else {
         _pendingUid = null;
         uid = newUid;
@@ -229,6 +332,7 @@ class SaveService extends ChangeNotifier {
   }
 
   void detach() {
+    _stamp = null;
     _timer?.cancel();
     _timer = null;
     _pendingUid = null;
@@ -261,7 +365,12 @@ class SaveService extends ChangeNotifier {
       final json = game.encode();
       _prefs.setString(_key, json);
       _prefs.setString(_ownerKey, id);
-      await _writeCloud(id, json, game);
+      try {
+        await _writeCloud(id, json, game);
+      } on ForeignWrite catch (f) {
+        await _resolveForeign(id, game, f);
+      }
+      _markSynced(game);
       lastCloudSave = DateTime.now();
       status = SyncStatus.synced;
       return true;

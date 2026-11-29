@@ -15,11 +15,12 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['data', 'level', 'area', 'progress', 'updatedAt', 'schema'])
+        && request.resource.data.keys().hasOnly(['data', 'level', 'area', 'progress', 'updatedAt', 'schema', 'stamp'])
         && request.resource.data.data is string
         && request.resource.data.data.size() < 500000
         && request.resource.data.level is int
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (!('stamp' in request.resource.data) || request.resource.data.stamp is string);
       // 삭제는 Cloud Function(deleteAccount)이 관리자 권한으로만 한다
       allow delete: if false;
 

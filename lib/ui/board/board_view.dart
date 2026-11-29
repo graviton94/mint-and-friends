@@ -324,7 +324,14 @@ class _BoardViewState extends State<BoardView> {
     );
   }
 
-  Widget _floatingAt(Widget child, double cell, double pad) {
+  Widget _floatingAt(Widget card, double cell, double pad) {
+    // 카드 몸통을 눌러도 밑의 칸이 눌리거나 끌리지 않게 (D-140)
+    final child = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      onPanStart: (_) {},
+      child: card,
+    );
     final sel = widget.selected;
     const h = 52.0;
     if (sel == null) {

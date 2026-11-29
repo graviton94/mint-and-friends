@@ -535,7 +535,20 @@ Future<bool> askSaveConflict(
   SaveSummary local,
   SaveSummary cloud,
 ) async {
-  final r = await showDialog<bool>(
+  // 뒤로 가기로 닫히면 고를 때까지 다시 묻는다 (D-140: 예전에는 클라우드로 정해져 기기 진행이 사라졌다)
+  bool? r;
+  while (r == null && context.mounted) {
+    r = await _askSaveConflictOnce(context, local, cloud);
+  }
+  return r ?? true;
+}
+
+Future<bool?> _askSaveConflictOnce(
+  BuildContext context,
+  SaveSummary local,
+  SaveSummary cloud,
+) {
+  return showDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => GameDialog(
@@ -557,7 +570,6 @@ Future<bool> askSaveConflict(
       ],
     ),
   );
-  return r ?? true;
 }
 
 /// 로그인 실패: 짧은 안내 창 + 우리에게 기록 (어느 로그인 · 어떤 오류 · 진단). 확인을 누른 것도 남긴다.

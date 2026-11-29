@@ -10,6 +10,7 @@ import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 
 /// 새 버전 알림 창 (D-049): 업데이트 → 게임하는 동안 뒤에서 받는다 · 나중에 → 하루 뒤 다시.
+/// 어떻게 닫든(X · 바깥 · 뒤로 · 스토어 열기) 다음 안내는 하루 뒤 (D-140: 예전에는 X 만 미뤄 30분마다 다시 떴다).
 Future<void> showUpdatePrompt(BuildContext context, {bool store = false}) =>
     showDialog<void>(
       context: context,
@@ -62,7 +63,7 @@ Future<void> showUpdatePrompt(BuildContext context, {bool store = false}) =>
           ),
         ],
       ),
-    );
+    ).whenComplete(UpdateService.instance.snooze);
 
 bool _updateReadyOpen = false;
 

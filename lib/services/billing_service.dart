@@ -131,7 +131,14 @@ class BillingService extends ChangeNotifier {
     available = await _iap.isAvailable();
     if (!available) return;
 
-    _sub = _iap.purchaseStream.listen(_onPurchases, onError: (_) {});
+    _sub = _iap.purchaseStream.listen(
+      _onPurchases,
+      onError: (_) {
+        // 결제 흐름이 끊기면 '연결 중' 에서 멈추지 않게
+        purchasing = false;
+        notifyListeners();
+      },
+    );
 
     final resp = await _iap.queryProductDetails({
       kRemoveAdsProductId,
@@ -374,7 +381,16 @@ class BillingService extends ChangeNotifier {
     }
   }
 
-  Future<void> restore() => _iap.restorePurchases();
+  /// 구매 복원. 스토어를 못 쓰면 false (조용히 끝내지 않고 안내할 수 있게).
+  Future<bool> restore() async {
+    if (!available || _sub == null) return false;
+    try {
+      await _iap.restorePurchases();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   void dispose() {
