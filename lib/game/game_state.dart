@@ -1408,7 +1408,7 @@ class GameState extends ChangeNotifier {
       xp -= xpToNext;
       level++;
       final c = Leveling.levelUpCoins(level);
-      _earn(c);
+      _earn(c, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
       stars += Leveling.levelUpStars;
       gems += Gems.levelUp;
       final gotEnergy = Leveling.levelUpEnergy(level, energy);
@@ -1641,6 +1641,8 @@ class GameState extends ChangeNotifier {
   }
 
   /// 플레이하는 동안 실제로 버는 코인 속도 (시간당, 5분 창의 지수 평균. 오프라인 보상은 빼고).
+  /// D-145: 플레이로 번 것만 (방치 · 부탁 · 합치기 · 팔기 · 발견 · 친구 탭). 코인 꾸러미 · 광고 주머니 ·
+  /// 손님 · 레벨업 보너스를 세면 한 번에 몇십 배로 튀어, 친구 선물이 '6시간치'로 나왔다.
   /// 랜드마크처럼 '지금 수입 × 시간' 으로 값이 정해지는 것의 기준 (D-048).
   double earnRate = 0;
   double _winCoins = 0, _winSec = 0;
@@ -3163,7 +3165,7 @@ class GameState extends ChangeNotifier {
     if (!visitorVisible) return null;
     final c = visitorCoins(withAd: withAd);
     final s = withAd ? GameConfig.visitorAdStars : 0;
-    _earn(c);
+    _earn(c, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
     stars += s;
     visitorUntil = null;
     _bump(Stat.visitors);
@@ -3289,7 +3291,7 @@ class GameState extends ChangeNotifier {
   /// 에너지 · 다이아는 그대로 (다이아는 유료 재화라 늘리지 않는다).
   Reward achievementReward(AchievementDef d, int tier) {
     final r = d.rewardFor(tier);
-    final minutes = min(25, 4 + 2 * tier);
+    final minutes = min(25, 4 + 2 * tier) * GameConfig.incomeRewardScale;
     final c = max(r.coins.toDouble(), hourlyIncome * minutes / 60);
     final decor = Garden.decorCost(currentArea, 0).toDouble();
     final st = r.stars <= 0
@@ -3772,7 +3774,10 @@ class GameState extends ChangeNotifier {
         ? Reward(
             coins: max(
               (20 + level * 5) * (1 + _rng.nextInt(2)),
-              (hourlyIncome * (0.25 + 0.25 * _rng.nextDouble())).round(),
+              (hourlyIncome *
+                      (0.25 + 0.25 * _rng.nextDouble()) *
+                      GameConfig.incomeRewardScale)
+                  .round(),
             ),
           )
         // 별은 지금 구역의 가장 싼 장식 값의 12% (구역이 뒤일수록 장식이 비싸져 같이 늘어난다, D-087)
@@ -4103,7 +4108,7 @@ class GameState extends ChangeNotifier {
 
   bool buyCoinPack(int i) {
     if (!_spendGems(Gems.coinPacks[i].$1, 'coin_pack_$i')) return false;
-    _earn(coinPackAmount(i));
+    _earn(coinPackAmount(i), live: false); // 산 코인은 플레이 수입이 아니다 (D-145)
     _trace('coinPack', '$i');
     notifyListeners();
     return true;
@@ -4198,7 +4203,7 @@ class GameState extends ChangeNotifier {
 
   double grantCoinBag() {
     final amount = coinBagAmount;
-    _earn(amount);
+    _earn(amount, live: false); // 광고 보너스는 플레이 수입 측정에서 뺀다 (D-145)
     coinBagReadyAt = now.add(GameConfig.coinBagCooldown);
     notifyListeners();
     return amount;

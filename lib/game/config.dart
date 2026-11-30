@@ -47,6 +47,10 @@ class GameConfig {
       pow(valueGrowth, level + Chains.levelOffset(c) - 1) *
       Tuning.coinScale;
 
+  /// 지금 수입에 맞춰 주는 보상(업적 코인 · 친구 선물 코인)의 배율 (D-145).
+  /// 수입 측정에서 산 코인 · 광고 보너스를 빼면서(튀지 않게) 초반 진행 속도를 예전과 맞추는 값.
+  static const double incomeRewardScale = 1.5;
+
   /// 판 위 아이템 1개의 초당 방치 수익: 시간당 가치 1배.
   static double incomeOf(Chain c, int level) => valueOf(c, level) / 3600;
 
