@@ -67,8 +67,8 @@ class UpdateService extends ChangeNotifier {
       DateTime.now().difference(_lastCheck!) > const Duration(minutes: 30);
 
   /// 새 버전이 있는지 본다. 필수 업데이트면 바로 전체 화면 업데이트를 시작한다.
-  /// Play 가 아직 새 버전을 모르면(배포 직후 하루 정도 늦는 일이 흔하다) 원격 설정
-  /// latest_version_code 로 판단해 스토어 페이지를 열게 한다.
+  /// Play 가 새 버전을 알려 줄 때만 묻는다. Play 확인 자체가 안 될 때만 원격 설정
+  /// latest_version_code 로 판단해 스토어 페이지를 연다 (D-153).
   Future<UpdateAsk> check({required int myVersionCode}) async {
     if (!_supported) return UpdateAsk.none;
     _lastCheck = DateTime.now();
@@ -111,8 +111,10 @@ class UpdateService extends ChangeNotifier {
             : UpdateAsk.inApp;
       }
     }
-    // Play 가 아직 모르거나 확인에 실패: 원격 설정의 최신 버전이 더 높으면 스토어로
-    if (Tuning.latestVersionCode > myVersionCode) {
+    // Play 확인에 실패했을 때만(Play 서비스 없음 등) 원격 설정의 최신 버전으로 스토어를 연다.
+    // Play 가 '업데이트 없음'이라고 답하면 그 말을 믿는다 (D-153: 올린 직후 Play 가 아직 처리 중인데
+    // 원격 설정 번호만 보고 알림을 띄워, 눌러도 스토어에 새 버전이 없었다)
+    if (r == null && Tuning.latestVersionCode > myVersionCode) {
       availableVersion = Tuning.latestVersionCode;
       return await _snoozed(availableVersion)
           ? UpdateAsk.none
