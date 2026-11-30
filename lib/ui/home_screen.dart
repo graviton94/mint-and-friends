@@ -2952,6 +2952,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   // 다음 장식 값만 (가진 별은 위 칸에 있다, 좁은 칸에서 글씨가 작아지지 않게 D-139)
                   : '[[star]] ${fmt(nextCost.toDouble())}',
               badge: canDecorate || game.designDotAny,
+              fill: nextCost == null || nextCost <= 0
+                  ? null
+                  : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
               onTap: () {
                 sfx(Sfx.open);
                 setState(() => _viewArea = game.currentArea);
@@ -3355,12 +3358,16 @@ class _BarTile extends StatelessWidget {
     required this.onTap,
     this.sub,
     this.badge = false,
+    this.fill,
   });
   final String icon;
   final String label;
   final String? sub;
   final VoidCallback? onTap;
   final bool badge;
+
+  /// 배경이 왼쪽부터 차오르는 정도 (0~1, null 이면 없음). 꾸미기: 다음 장식까지 모은 별 (D-148).
+  final double? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -3394,52 +3401,70 @@ class _BarTile extends StatelessWidget {
                 ),
               ],
             ),
-            padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
             // 좁은 폰에서는 그림을 줄여 글자 자리를 남긴다 (D-139)
             // 아주 좁은 폰(320dp)에서는 둘째 줄을 빼고 그림을 줄여 이름을 읽을 수 있게
-            child: LayoutBuilder(
-              builder: (context, c) => Row(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15.5),
+              child: Stack(
                 children: [
-                  ArtImage(
-                    Art.icon(icon),
-                    size: c.maxWidth < 110
-                        ? 22
-                        : (c.maxWidth * 0.24).clamp(24.0, 36.0),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 16,
-                              height: 1.15,
-                              color: ink,
+                  // 차오름은 테두리 안쪽에만 (D-148)
+                  if (fill != null)
+                    Positioned.fill(
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: fill,
+                        child: const ColoredBox(color: Color(0x4D80C95A)),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+                    child: LayoutBuilder(
+                      builder: (context, c) => Row(
+                        children: [
+                          ArtImage(
+                            Art.icon(icon),
+                            size: c.maxWidth < 110
+                                ? 22
+                                : (c.maxWidth * 0.24).clamp(24.0, 36.0),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      height: 1.15,
+                                      color: ink,
+                                    ),
+                                  ),
+                                ),
+                                // 둘째 줄(별 가격 · 상점 안내)은 아주 좁을 때만 뺀다 (D-147: 110 이면 360~393dp 폰에서도 사라졌다)
+                                if (sub != null && c.maxWidth >= 76)
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: IconText(
+                                      sub!,
+                                      iconScale: 1.0,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        height: 1.15,
+                                        color: ink.withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                        ),
-                        // 둘째 줄(별 가격 · 상점 안내)은 아주 좁을 때만 뺀다 (D-147: 110 이면 360~393dp 폰에서도 사라졌다)
-                        if (sub != null && c.maxWidth >= 76)
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: IconText(
-                              sub!,
-                              iconScale: 1.0,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.15,
-                                color: ink.withValues(alpha: 0.85),
-                              ),
-                            ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
