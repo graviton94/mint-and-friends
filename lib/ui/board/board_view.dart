@@ -521,9 +521,13 @@ class _BoardViewState extends State<BoardView> {
 
   void _onTap(int? i) {
     if (i == null) return widget.onSelect(null);
-    if (!game.canTake(i)) return widget.onLockedTap(i);
     final it = game.board[i];
-    if (it == null) return widget.onSelect(null);
+    // 잠긴 칸 · 빈칸 · 비눗방울을 눌러도 고른 아이템 창은 닫는다 (D-141)
+    if (!game.canTake(i) || it == null || it.isBubble) {
+      if (widget.selected != null) widget.onSelect(null);
+    }
+    if (!game.canTake(i)) return widget.onLockedTap(i);
+    if (it == null) return;
     if (it.isBubble) return widget.onBubbleTap(i);
     widget.onSelect(widget.selected == i ? null : i);
   }

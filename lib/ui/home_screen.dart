@@ -2195,14 +2195,22 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                                   child: SizedBox(
                                     key: _kBoard,
                                     width: boardW,
-                                    child: BoardView(
-                                      game: game,
-                                      selected: _selected,
-                                      onSelect: (c) =>
-                                          setState(() => _selected = c),
-                                      onLockedTap: _onLockedCell,
-                                      onBubbleTap: _onBubble,
-                                      floating: _floatingInfo(),
+                                    // 판 밖(정원 · 위아래 버튼 등)을 누르면 판매 창을 닫는다 (D-141)
+                                    child: TapRegion(
+                                      onTapOutside: (_) {
+                                        if (_selected != null) {
+                                          setState(() => _selected = null);
+                                        }
+                                      },
+                                      child: BoardView(
+                                        game: game,
+                                        selected: _selected,
+                                        onSelect: (c) =>
+                                            setState(() => _selected = c),
+                                        onLockedTap: _onLockedCell,
+                                        onBubbleTap: _onBubble,
+                                        floating: _floatingInfo(),
+                                      ),
                                     ),
                                   ),
                                 ),
