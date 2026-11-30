@@ -123,4 +123,24 @@ void main() {
     g.upgrades[Upgrades.powerOf(Chain.flower)] = 20;
     expect(g.sellPrice(it), greaterThan(before));
   });
+
+  test('이야기 중인 친구는 오늘 별 부탁이 끝나도 부탁을 계속한다 (D-149)', () {
+    final g = make();
+    g.currentArea = 1;
+    g.friends.addAll(['dubu', 'kwak', 'nabi']);
+    for (final f in g.friends) {
+      g.starOrdersUsed[f] = g.starOrderLimit(f);
+    }
+    g.episodeFriend = 'kwak';
+    g.orders.clear();
+    g.fillOrdersForTest();
+    expect(g.orders.map((o) => o.friendId), contains('kwak'));
+    final o = g.orders.firstWhere((o) => o.friendId == 'kwak');
+    expect(g.orderGivesStars(o), isFalse); // 별은 한도대로, 코인만
+    // 이야기가 끝나면 다시 한도대로
+    g.episodeFriend = null;
+    g.orders.clear();
+    g.fillOrdersForTest();
+    expect(g.orders.where((o) => o.friendId == 'kwak'), isEmpty);
+  });
 }

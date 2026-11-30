@@ -1544,10 +1544,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           note: allDone
               ? tr('quota.allNote', {
                   'name': friendName(friendId),
+                  'max': game.starOrderLimit(friendId),
                   'n': OrderQuota.perAd,
                 })
               : tr('quota.note', {
                   'name': friendName(friendId),
+                  'max': game.starOrderLimit(friendId),
                   'n': OrderQuota.perAd,
                 }),
         ),

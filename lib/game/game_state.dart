@@ -1456,6 +1456,9 @@ class GameState extends ChangeNotifier {
               if (!busy.contains(f)) f,
           ];
     final base = free.isEmpty ? pool : free;
+    // 이야기 중인 친구가 쉬는 중이 아니면 먼저 (이야기가 끊기지 않게, D-149)
+    final ep = episodeFriend;
+    if (ep != null && rested.contains(ep)) return ep;
     final left = [
       for (final f in base)
         if (starOrdersLeft(f) > 0) f,
@@ -2160,11 +2163,14 @@ class GameState extends ChangeNotifier {
   List<String> get _askers {
     final pool = friends.toList()..sort();
     if (!quotaActive) return pool;
+    final ep = episodeFriend;
     return [
       for (final f in pool)
         if (starOrdersLeft(f) -
-                orders.where((o) => o.friendId == f && !o.cleanup).length >
-            0)
+                    orders.where((o) => o.friendId == f && !o.cleanup).length >
+                0 ||
+            // 이야기 중인 친구는 오늘 별 부탁이 끝나도 (코인) 부탁을 계속한다 (D-149: 이야기가 다음 날까지 멈췄다)
+            (f == ep && !orders.any((o) => o.friendId == f)))
           f,
     ];
   }
@@ -2185,7 +2191,10 @@ class GameState extends ChangeNotifier {
     );
     if (quotaActive) {
       orders.removeWhere(
-        (o) => !canDeliverOrder(o) && starOrdersLeft(o.friendId) <= 0,
+        (o) =>
+            !canDeliverOrder(o) &&
+            starOrdersLeft(o.friendId) <= 0 &&
+            o.friendId != episodeFriend,
       );
     }
     // 친구 한 명당 부탁 하나 (정원에서 친구 머리 위 말풍선 하나)
