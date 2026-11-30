@@ -25,7 +25,10 @@ class RewardPopup {
     Duration stay = const Duration(milliseconds: 2800),
   }) {
     if (r.isEmpty && art == null) return;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final overlay =
+        Overlay.maybeOf(context, rootOverlay: true) ??
+        // 앱 맨 위 내비게이터의 context 로 부르면 그 안의 오버레이를 찾지 못한다 (D-142: 결제 · 방치 보상 창이 안 떴다)
+        Navigator.maybeOf(context, rootNavigator: true)?.overlay;
     if (overlay == null) return;
     _live?.remove();
     sfx(Sfx.coin);

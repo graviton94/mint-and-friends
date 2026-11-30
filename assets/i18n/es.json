@@ -1467,7 +1467,7 @@
   "event.story.bloom.2": "¡Picnic terminado bajo una lluvia de pétalos! Llegó la primavera.",
   "event.storyTitle": "Historia del evento",
   "patch.1.0.25": "• El secreto de la jardinera: la historia empieza con una página rota del diario\n• Episodios de amigos: 10 historias cortas en tres pedidos\n• Los eventos mensuales ahora tienen una historia en tres actos\n• El diario de la jardinera ya tiene ilustraciones\n• Flores y dulces dan un 60% más\n\n¡Te enviamos energía como regalo de actualización!",
-  "patch.1.0.26": "• El precio de venta ahora va con tus ingresos (el valor por hora de cada casilla)\n• Los bocadillos aparecen justo encima de quien habla\n• En móviles pequeños el texto ya no se corta ni queda diminuto\n• Los premios que no reclamaste del evento del mes pasado llegan por correo\n• Tu progreso se guarda de forma más segura si juegas en varios dispositivos\n• Pulsa atrás dos veces para cerrar el juego\n\n¡Te enviamos energía como regalo!",
+  "patch.1.0.26": "• Vuelven los avisos de premio por ganancias offline y compras\n• El precio de venta ahora va con tus ingresos (el valor por hora de cada casilla)\n• Los bocadillos aparecen justo encima de quien habla\n• En móviles pequeños el texto ya no se corta ni queda diminuto\n• Los premios que no reclamaste del evento del mes pasado llegan por correo\n• Tu progreso se guarda de forma más segura si juegas en varios dispositivos\n• Pulsa atrás dos veces para cerrar el juego\n\n¡Te enviamos energía como regalo!",
   "time.now": "ahora",
   "time.min": "hace {n} min",
   "time.hour": "hace {n} h",

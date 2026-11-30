@@ -74,6 +74,10 @@ report('결제 깔때기 (상점 → 노출 → 시도 → 성공)', ['eventName
            'shop_open', 'offer_view', 'starter_view', 'iap_begin', 'iap_cancel', 'iap_error', 'iap_purchase']}}})
 report('묶음 노출 (어디서 · 무엇)', ['customEvent:id', 'customEvent:from'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'offer_view'}}})
+report('로그인 실패 이유 (취소 포함)', ['customEvent:via', 'customEvent:code'], ['eventCount', 'totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'login_fail'}}})
+report('튜토리얼 단계별 도달', ['customEvent:step'], ['totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'tutorial_step'}}})
 report('광고 자리별 시청', ['customEvent:kind'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'ad_reward'}}},
        order={'metric': {'metricName': 'eventCount'}, 'desc': True})

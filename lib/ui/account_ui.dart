@@ -61,6 +61,8 @@ class _LoginScreenState extends State<LoginScreen> {
       await f();
       unawaited(Analytics.instance.funnel('login_ok', {'method': which}));
     } on AuthException catch (e) {
+      // 누르고 성공하지 못한 이유 (취소 포함, D-142: 주간 지표에서 7명이 멈춘 까닭을 보려고)
+      Analytics.instance.log('login_fail', {'via': which, 'code': e.code});
       if (e.code != 'cancelled' && mounted) {
         sfx(Sfx.error);
         setState(() {
