@@ -3364,7 +3364,8 @@ class _BarTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (sub != null && c.maxWidth >= 110)
+                        // 둘째 줄(별 가격 · 상점 안내)은 아주 좁을 때만 뺀다 (D-147: 110 이면 360~393dp 폰에서도 사라졌다)
+                        if (sub != null && c.maxWidth >= 76)
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
