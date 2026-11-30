@@ -245,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case OrderDeliveredEvent(
         :final friendId,
         :final stars,
+        :final coins,
         :final affectionUp,
         :final xp,
       ):
@@ -252,16 +253,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _tutorialEvent(e);
         final done = game.quotaActive && game.starOrdersLeft(friendId) == 0;
         final thanks = stars > 0
+            // 받은 코인도 보여 준다 (D-146: 판에서 빠진 수입보다 많이 받았다는 게 보이게)
             ? tr('toast.thanks', {
                 'emoji': friendToken(friendId),
+                'coins': fmt(coins),
                 'stars': stars,
               })
-            : tr('toast.thanksCoins', {'emoji': friendToken(friendId)});
+            : tr('toast.thanksCoins', {
+                'emoji': friendToken(friendId),
+                'coins': fmt(coins),
+              });
         final heart = affectionUp ? tr('toast.affectionUp') : '';
         final quota = done && stars > 0
             ? tr('toast.quotaDone', {'name': friendName(friendId)})
             : '';
-        _toast('$thanks  [[xp]]+$xp$heart$quota');
+        // 한 줄 알림에 다 붙이면 글씨가 너무 작아지고, 줄바꿈한 '오늘 끝' 문구는 잘려 안 보였다 (D-146)
+        _toast('$thanks  [[xp]]+$xp');
+        if (heart.isNotEmpty) _toast(heart.trim());
+        if (quota.isNotEmpty) _toast(quota.trim());
         // 오늘 부탁이 모두 끝나면 한 번만 알려 준다 (이후엔 정원의 작은 아이콘)
         if (!game.ordersDoneToday) _allDoneShown = false;
         if (game.ordersDoneToday && !_allDoneShown) {
@@ -2473,6 +2482,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               const SizedBox(height: 10),
               IconText(
                 tr('order.reward', {
+                  'coins': fmt(game.orderCoins(o)),
                   'stars': game.orderGivesStars(o) ? o.stars : 0,
                   'xp': Leveling.xpForOrder(game.relLevel(o.chain, o.level)),
                 }),
