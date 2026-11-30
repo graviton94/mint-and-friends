@@ -35,6 +35,7 @@ import '../services/analytics_service.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
 import 'widgets/reward_popup.dart';
 
@@ -1008,52 +1009,67 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     ),
                   ),
           );
-          return GameDialog(
-            title: IconText(tr('energy.title'), textAlign: TextAlign.center),
-            content: bundle
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      hero,
-                      const SizedBox(height: 10),
-                      ListenableBuilder(
-                        listenable: widget.billing,
-                        builder: (_, _) => energyBundleCard(widget.billing),
-                      ),
-                    ],
-                  )
-                : hero,
-            actionsAlignment: MainAxisAlignment.center,
-            onClose: () => Navigator.pop(ctx, false),
-            actions: [
-              if (canAd)
-                DialogAdButton(
-                  label: tr('energy.watch', {'n': Tuning.energyAdAmount}),
-                  sub: tr('energy.left', {'n': game.adsLeft(AdKind.energy)}),
-                  adFree: adFree,
-                  onTap: () => Navigator.pop(ctx, true),
-                ),
-              if (!full)
-                FilledButton(
-                  style: framedButton(
-                    FilledButton.styleFrom(minimumSize: const Size(120, 48)),
-                    'button_green',
+          // 바구니를 누르다 뜬 창: 잠깐 누름을 받지 않는다 (D-143)
+          return TapGuard(
+            child: GameDialog(
+              title: IconText(tr('energy.title'), textAlign: TextAlign.center),
+              content: bundle
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        hero,
+                        const SizedBox(height: 10),
+                        ListenableBuilder(
+                          listenable: widget.billing,
+                          builder: (_, _) => energyBundleCard(widget.billing),
+                        ),
+                      ],
+                    )
+                  : hero,
+              actionsAlignment: MainAxisAlignment.center,
+              onClose: () => Navigator.pop(ctx, false),
+              actions: [
+                if (!full)
+                  FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(minimumSize: const Size(120, 48)),
+                      'button_green',
+                    ),
+                    onPressed: () => Navigator.pop(ctx, 'gems'),
+                    child: IconText(
+                      tr('energy.gems', {
+                        'n': Gems.refillEnergy,
+                        'cost': game.refillCost,
+                      }),
+                      style: const TextStyle(fontSize: 16),
+                    ),
                   ),
-                  onPressed: () => Navigator.pop(ctx, 'gems'),
-                  child: IconText(
-                    tr('energy.gems', {
-                      'n': Gems.refillEnergy,
-                      'cost': game.refillCost,
-                    }),
-                    style: const TextStyle(fontSize: 16),
+                // 광고(무료)는 맨 아래: 엄지가 닿기 쉬운 자리 (D-143)
+                if (canAd)
+                  DialogAdButton(
+                    label: tr('energy.watch', {'n': Tuning.energyAdAmount}),
+                    sub: tr('energy.left', {'n': game.adsLeft(AdKind.energy)}),
+                    adFree: adFree,
+                    onTap: () => Navigator.pop(ctx, true),
                   ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       ),
     );
     if (watch == 'gems') {
+      if (!mounted) return;
+      // 다이아를 쓰기 전에 한 번 확인 (D-143)
+      if (game.gems >= game.refillCost &&
+          !await confirmPurchase(
+            context,
+            art: Art.icon('energy'),
+            title: tr('shop.refillShort', {'n': Gems.refillEnergy}),
+            price: '[[diamond]] ${game.refillCost}',
+          )) {
+        return;
+      }
       if (!mounted) return;
       if (game.buyEnergyRefill()) {
         RewardPopup.show(
@@ -1750,6 +1766,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final it = game.board[cell];
       if (it == null || !it.isBubble) return; // 사라졌으면 상점을 열 일이 아니다
       final need = game.bubbleGemCost(cell);
+      // 다이아를 쓰기 전에 한 번 확인 (D-143)
+      if (!mounted) return;
+      if (game.gems >= need &&
+          !await confirmPurchase(
+            context,
+            art: Art.item(it.chain, it.level),
+            title: itemName(Chains.item(it.chain, it.level)),
+            price: '[[diamond]] $need',
+          )) {
+        return;
+      }
+      if (!mounted) return;
       if (game.popBubbleWithGems(cell)) {
         sfx(Sfx.unlock);
         _showFreed(cell, tr('reward.bought'));
