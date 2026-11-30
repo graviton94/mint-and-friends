@@ -133,10 +133,7 @@ class FirestoreCloudStore implements CloudStore {
           if (snap.exists && cur != expect) {
             return ForeignWrite(snap.data()?['data'] as String?, cur);
           }
-          tx.set(_doc(id), {
-            ...doc,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
+          tx.set(_doc(id), {...doc, 'updatedAt': FieldValue.serverTimestamp()});
           return null;
         })
         .timeout(const Duration(seconds: 20));
@@ -253,18 +250,14 @@ class SaveService extends ChangeNotifier {
     // 트랜잭션은 오프라인이면 실패한다 → 기기에만 저장하고 연결되면 다시.
     final stamp =
         '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
-    final foreign = await (_store ?? _firestore).write(
-      id,
-      {
-        'data': json,
-        'level': game.level,
-        'area': game.currentArea,
-        'progress': game.progressScore,
-        'schema': GameState.saveVersion,
-        'stamp': stamp,
-      },
-      expect: _stamp,
-    );
+    final foreign = await (_store ?? _firestore).write(id, {
+      'data': json,
+      'level': game.level,
+      'area': game.currentArea,
+      'progress': game.progressScore,
+      'schema': GameState.saveVersion,
+      'stamp': stamp,
+    }, expect: _stamp);
     if (foreign != null) throw foreign;
     _stamp = stamp;
   }

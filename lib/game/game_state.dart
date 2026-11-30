@@ -2017,7 +2017,11 @@ class GameState extends ChangeNotifier {
     return true;
   }
 
-  double sellPrice(Item it) => GameConfig.sellValueOf(it.chain, it.level);
+  /// 판매 가격 (D-141): 그 아이템의 시간당 수입 1시간치 (칸에 보이는 '시간당' 값과 같다, 2배 부스트 제외).
+  /// 예전에는 기본 가치의 절반이라 강화 · 씨앗 배율이 빠져 수입과 동떨어졌다.
+  /// 부탁 보상(가치 2배 × 정원 배율까지)보다 늘 작아 '팔기 위해 만드는' 길은 부탁보다 못하다.
+  double sellPrice(Item it) =>
+      it.isBubble ? 0 : max(1, itemIncomePerSec(it) * 3600).toDouble();
 
   /// 최고 단계 아이템인가 (친구에게 선물할 수 있다).
   bool isMaxItem(Item it) =>

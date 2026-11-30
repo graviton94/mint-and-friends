@@ -114,4 +114,13 @@ void main() {
     expect(g.buyOffer(0, expect: other), BuyResult.sold);
     expect(o.sold, isFalse);
   });
+
+  test('판매가 = 칸에 보이는 시간당 값, 강화가 오르면 같이 오른다 (D-141)', () {
+    final g = make();
+    final it = Item(1, Chain.flower, 11);
+    expect(g.sellPrice(it), closeTo(g.itemIncomePerHour(it), 1e-6));
+    final before = g.sellPrice(it);
+    g.upgrades[Upgrades.powerOf(Chain.flower)] = 20;
+    expect(g.sellPrice(it), greaterThan(before));
+  });
 }
