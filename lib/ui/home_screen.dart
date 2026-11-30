@@ -2046,6 +2046,36 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (_tut == 3 && e is OrderDeliveredEvent) _setTutorial(4);
   }
 
+  /// 전달하는 아이템이 판 칸에서 정원(친구) 쪽으로 날아간다 (D-152: 어느 아이템이 나가는지 보이게).
+  final List<_Flight> _flights = [];
+  int _flightId = 0;
+  void _flyToGarden(int cell) {
+    final it = cell >= 0 ? game.board[cell] : null;
+    final board = _rectOf(_kBoard);
+    final garden = _rectOf(_kGarden);
+    if (it == null || board == null || garden == null) return;
+    const pad = 5.0;
+    final size = (board.width - pad * 2) / GameConfig.cols;
+    final from =
+        board.topLeft +
+        Offset(
+          pad + (cell % GameConfig.cols + 0.5) * size,
+          pad + (cell ~/ GameConfig.cols + 0.5) * size,
+        );
+    final to = Offset(garden.center.dx, garden.top + garden.height * 0.45);
+    final f = _Flight(
+      _flightId++,
+      Art.item(it.chain, it.level),
+      from,
+      to,
+      size * 0.7,
+    );
+    setState(() => _flights.add(f));
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _flights.remove(f));
+    });
+  }
+
   /// 합칠 수 있는 같은 아이템 두 칸의 화면 위치 (튜토리얼 손장갑이 끌어 보이는 곳).
   (Offset, Offset)? _mergePair() {
     final board = _rectOf(_kBoard);
@@ -2302,6 +2332,33 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                               ],
                             ),
                           ),
+                          for (final f in _flights)
+                            TweenAnimationBuilder<double>(
+                              key: ValueKey('fly${f.id}'),
+                              tween: Tween(begin: 0, end: 1),
+                              duration: const Duration(milliseconds: 750),
+                              curve: Curves.easeInOutCubic,
+                              builder: (_, t, child) {
+                                final p = Offset.lerp(f.from, f.to, t)!;
+                                // 위로 살짝 포물선
+                                final lift =
+                                    -60 * (1 - (2 * t - 1) * (2 * t - 1));
+                                final s = f.size * (1 - 0.35 * t);
+                                return Positioned(
+                                  left: p.dx - s / 2,
+                                  top: p.dy - s / 2 + lift,
+                                  width: s,
+                                  height: s,
+                                  child: IgnorePointer(
+                                    child: Opacity(
+                                      opacity: t < 0.8 ? 1 : (1 - t) * 5,
+                                      child: child,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: ArtImage(f.art, size: f.size),
+                            ),
                           ?_tutorial,
                           ?_featureTip,
                         ],
@@ -2523,6 +2580,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (i >= game.orders.length) return;
     final o = game.orders[i];
     if (game.canDeliver(i)) {
+      _flyToGarden(game.deliverCellOf(i));
       game.deliver(i);
     } else if (!game.orderGivesStars(o)) {
       _quotaDialog(o.friendId);
@@ -3981,3 +4039,11 @@ Widget _basketPage(int b) => Column(
     ),
   ],
 );
+
+class _Flight {
+  _Flight(this.id, this.art, this.from, this.to, this.size);
+  final int id;
+  final ArtRef art;
+  final Offset from, to;
+  final double size;
+}

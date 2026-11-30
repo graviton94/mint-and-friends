@@ -2356,6 +2356,19 @@ class GameState extends ChangeNotifier {
     (it) => it != null && !it.isBubble && it.chain == chain && it.level == lvl,
   );
 
+  /// 이 부탁을 전달하면 나갈 판 칸 (없으면 -1). 비눗방울은 빼고 (D-152).
+  int deliverCellOf(int orderIndex) {
+    if (orderIndex < 0 || orderIndex >= orders.length) return -1;
+    final o = orders[orderIndex];
+    return _findItem(o.chain, o.level);
+  }
+
+  /// 지금 전달할 수 있는 부탁이 가져갈 칸들 (판에서 살짝 반짝인다).
+  Set<int> get readyCells => {
+    for (var i = 0; i < orders.length; i++)
+      if (deliverCellOf(i) >= 0) deliverCellOf(i),
+  };
+
   bool canDeliver(int orderIndex) {
     if (orderIndex < 0 || orderIndex >= orders.length) return false;
     final o = orders[orderIndex];

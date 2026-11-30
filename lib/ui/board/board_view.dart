@@ -448,6 +448,7 @@ class _BoardViewState extends State<BoardView> {
     required double wiggle,
     required bool selected,
     required bool wanted,
+    bool ready = false,
   }) {
     final perHour = game.itemIncomePerHour(it);
     final secs = it.isBubble
@@ -461,6 +462,7 @@ class _BoardViewState extends State<BoardView> {
       wiggle,
       selected,
       wanted,
+      ready,
       secs,
       perHour,
     );
@@ -473,6 +475,7 @@ class _BoardViewState extends State<BoardView> {
       popKey: '${it.id}-${it.level}-${it.isBubble}',
       selected: selected,
       wanted: wanted,
+      ready: ready,
       now: game.now,
       perHour: perHour,
     );
@@ -482,6 +485,7 @@ class _BoardViewState extends State<BoardView> {
 
   List<Widget> _itemLayer(double cell, Offset Function(int) origin) {
     final wanted = {for (final o in game.orders) '${o.chain.index}-${o.level}'};
+    final ready = game.readyCells;
     // 곧 자동으로 합쳐질 두 칸: 차오를수록 흔들흔들 (D-099)
     final pair = game.autoMergeInterval == null ? null : game.nextAutoMergePair;
     final out = <Widget>[];
@@ -511,6 +515,7 @@ class _BoardViewState extends State<BoardView> {
             wanted:
                 !it.isBubble &&
                 wanted.contains('${it.chain.index}-${it.level}'),
+            ready: ready.contains(i),
           ),
         ),
       );
@@ -569,6 +574,7 @@ class ItemTile extends StatelessWidget {
     this.popKey,
     this.lifted = false,
     this.wanted = false,
+    this.ready = false,
     this.selected = false,
     this.now,
     this.perHour,
@@ -585,6 +591,9 @@ class ItemTile extends StatelessWidget {
   final String? popKey;
   final bool lifted;
   final bool wanted;
+
+  /// 전달할 수 있는 부탁이 가져갈 바로 그 아이템 (금빛으로 숨 쉬듯 반짝인다, D-152).
+  final bool ready;
   final bool selected;
   final DateTime? now;
 
@@ -594,6 +603,7 @@ class ItemTile extends StatelessWidget {
     final tile = Stack(
       alignment: Alignment.center,
       children: [
+        if (ready && !selected) _ReadyGlow(size: size),
         if (selected)
           Container(
             margin: EdgeInsets.all(size * 0.03),
@@ -1000,4 +1010,67 @@ class _WiggleState extends State<_Wiggle> with TickerProviderStateMixin {
       child: widget.child,
     );
   }
+}
+
+/// 전달할 아이템: 금빛 테두리가 천천히 밝아졌다 어두워진다.
+class _ReadyGlow extends StatefulWidget {
+  const _ReadyGlow({required this.size});
+  final double size;
+  @override
+  State<_ReadyGlow> createState() => _ReadyGlowState();
+}
+
+class _ReadyGlowState extends State<_ReadyGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final reduce = WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .disableAnimations;
+    if (reduce) {
+      _c.value = 0.7;
+    } else {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) {
+        final t = 0.35 + 0.65 * _c.value;
+        return Container(
+          margin: EdgeInsets.all(widget.size * 0.04),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.size * 0.2),
+            border: Border.all(
+              color: const Color(0xFFE9B528).withValues(alpha: t),
+              width: 3,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFFFD34D).withValues(alpha: 0.45 * t),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
