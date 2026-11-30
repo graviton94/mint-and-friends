@@ -2216,7 +2216,7 @@ class GameState extends ChangeNotifier {
   bool canDeliverOrder(Order o) => _findItem(o.chain, o.level) >= 0;
 
   /// 바구니 등급이 바뀐 뒤: 바구니가 더는 만들 수 없는 낮은 부탁(판에도 없음)은 같은 친구의 새 부탁으로,
-  /// 남는 부탁은 별을 지금 등급 기준으로 다시 매긴다 (재단장 뒤 낮은 부탁이 판을 영영 막던 버그).
+  /// 남는 부탁은 별이 오를 때만 지금 등급 기준으로 다시 매긴다 (재단장 뒤 낮은 부탁이 판을 영영 막던 버그 · D-152).
   void _refreshOrdersForTier() {
     for (var i = 0; i < orders.length; i++) {
       final o = orders[i];
@@ -2236,8 +2236,10 @@ class GameState extends ChangeNotifier {
           cleanup: n.cleanup,
         );
       } else {
+        // 별은 올라갈 때만 다시 매긴다 (재단장으로 등급이 내려간 경우). 등급을 올렸다고 이미 받은
+        // 부탁의 별이 바로 깎이면 강화한 게 손해처럼 느껴진다 (D-152). 새 부탁부터 새 기준.
         final st = Garden.orderStars(relLevel(o.chain, o.level));
-        if (st != o.stars) {
+        if (st > o.stars) {
           orders[i] = o.withStars(st);
         }
       }

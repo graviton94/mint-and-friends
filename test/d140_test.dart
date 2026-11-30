@@ -143,4 +143,29 @@ void main() {
     g.fillOrdersForTest();
     expect(g.orders.where((o) => o.friendId == 'kwak'), isEmpty);
   });
+
+  test('바구니 등급을 올려도 이미 받은 부탁의 별은 그대로 (D-152)', () {
+    final g = make();
+    g.level = 40;
+    g.coins = 1e15;
+    g.currentArea = 2;
+    g.orders
+      ..clear()
+      ..add(
+        Order(
+          900,
+          'bori',
+          Chain.flower,
+          10,
+          Garden.orderStars(g.relLevel(Chain.flower, 10)),
+        ),
+      );
+    final before = {for (final o in g.orders) o.id: o.stars};
+    expect(before[900], greaterThan(1));
+    expect(g.buyUpgrade(UpgradeType.basketTier), isTrue);
+    for (final o in g.orders) {
+      if (before.containsKey(o.id)) expect(o.stars, before[o.id]);
+    }
+    expect(g.orders.any((o) => o.id == 900), isTrue);
+  });
 }

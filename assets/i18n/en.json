@@ -807,7 +807,7 @@
   "item.stardust.28": "Comet wings",
   "item.stardust.29": "Star chalice",
   "item.stardust.30": "Cosmic crown",
-  "upgrade.basketTier.desc": "Basket gives Lv{v}",
+  "upgrade.basketTier.desc": "Basket gives Lv{v} · requests step up",
   "upgrade.teaPower.desc": "[[coin]]/hour ×{v}",
   "upgrade.stardustPower.desc": "[[coin]]/hour ×{v}",
   "renew.title": "Garden renewal",
