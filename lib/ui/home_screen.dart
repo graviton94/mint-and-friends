@@ -185,13 +185,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _newMail.clear();
       if (list.isEmpty) return;
       sfx(Sfx.unlock);
+      // 누르면 쪽지로 (D-144): 한 통이면 그 쪽지, 여러 통이면 쪽지함
       if (list.length > 1) {
-        _toast(tr('toast.mailMany', {'n': list.length}));
+        _toast(
+          tr('toast.mailMany', {'n': list.length}),
+          onTap: () => showMailSheet(context, game),
+        );
         return;
       }
       final m = list.single;
       final friend = Friends.all.any((f) => f.id == m.from);
       _toast(
+        onTap: () {
+          // 이미 지워졌으면 쪽지함으로
+          if (game.mail.any((x) => x.id == m.id)) {
+            showMailDetail(context, game, m);
+          } else {
+            showMailSheet(context, game);
+          }
+        },
         m.id.startsWith('update-')
             ? tr('toast.mailUpdate')
             : m.kind == MailKind.notice && m.from == 'team'
@@ -487,14 +499,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  void _toast(String msg) {
+  void _toast(String msg, {VoidCallback? onTap}) {
     if (!mounted) return; // 기다리는 동안 화면이 사라졌으면 (로그아웃 등)
-    final t = _Toast(_toastId++, msg);
+    final t = _Toast(_toastId++, msg, onTap: onTap);
     setState(() {
       _toasts.add(t);
       if (_toasts.length > 3) _toasts.removeAt(0);
     });
-    Future.delayed(const Duration(milliseconds: 2600), () {
+    // 누를 수 있는 알림은 조금 더 오래 둔다
+    Future.delayed(Duration(milliseconds: onTap == null ? 2600 : 4500), () {
       if (mounted) setState(() => _toasts.remove(t));
     });
   }
@@ -2252,16 +2265,30 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                             left: 16,
                             right: 16,
                             top: _hudH + 6,
-                            child: IgnorePointer(
-                              child: Column(
-                                children: [
-                                  for (final t in _toasts)
-                                    _ToastView(
+                            // 누를 수 있는 알림(쪽지 도착 등)만 누름을 받는다 (D-144)
+                            child: Column(
+                              children: [
+                                for (final t in _toasts)
+                                  if (t.onTap == null)
+                                    IgnorePointer(
                                       key: ValueKey(t.id),
-                                      text: t.text,
+                                      child: _ToastView(text: t.text),
+                                    )
+                                  else
+                                    GestureDetector(
+                                      key: ValueKey(t.id),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        setState(() => _toasts.remove(t));
+                                        sfx(Sfx.tap);
+                                        t.onTap!();
+                                      },
+                                      child: _ToastView(
+                                        text: t.text,
+                                        tappable: true,
+                                      ),
                                     ),
-                                ],
-                              ),
+                              ],
                             ),
                           ),
                           ?_tutorial,
@@ -3615,12 +3642,16 @@ class _IconButton extends StatelessWidget {
 class _Toast {
   final int id;
   final String text;
-  _Toast(this.id, this.text);
+
+  /// 누르면 갈 곳 (쪽지 도착 → 그 쪽지). 없으면 누름이 통과한다.
+  final VoidCallback? onTap;
+  _Toast(this.id, this.text, {this.onTap});
 }
 
 class _ToastView extends StatelessWidget {
-  const _ToastView({super.key, required this.text});
+  const _ToastView({required this.text, this.tappable = false});
   final String text;
+  final bool tappable;
 
   @override
   Widget build(BuildContext context) {
@@ -3654,12 +3685,27 @@ class _ToastView extends StatelessWidget {
         // 알림은 한 줄 (문구를 짧게 쓴다: 한국어 약 20자 안). 넘치면 조금만 줄인다
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: IconText(
-            text,
-            maxLines: 1,
-            textAlign: TextAlign.center,
-            iconScale: 1.15,
-            style: const TextStyle(color: Color(0xFF3A2E22), fontSize: 16),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconText(
+                text,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                iconScale: 1.15,
+                style: const TextStyle(color: Color(0xFF3A2E22), fontSize: 16),
+              ),
+              // 누를 수 있는 알림은 화살표로 알린다
+              if (tappable)
+                const Padding(
+                  padding: EdgeInsets.only(left: 4),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF7A5230),
+                    size: 22,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
