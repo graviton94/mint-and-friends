@@ -477,13 +477,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               'p': (Upgrades.tierStepLucky * 100 * -level).round(),
             }),
           ),
-          UpgradeType.income => (
-            tr('upgrade.milestoneHit', {
-              'name': upgradeTitle(type),
-              'x': '×1.1',
-            }),
-            tr('upgrade.milestoneSub', {'lv': level}),
-          ),
           UpgradeType.offlineCap => (
             tr('upgrade.milestoneHit', {
               'name': upgradeTitle(type),
@@ -501,7 +494,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _ => (
             tr('upgrade.milestoneHit', {
               'name': upgradeTitle(type),
-              'x': '×1.35',
+              'x': '×1.26',
             }),
             tr('upgrade.milestoneSub', {'lv': level}),
           ),

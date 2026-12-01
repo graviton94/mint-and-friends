@@ -815,7 +815,6 @@ class Upgrades {
     UpgradeType.snackPower ||
     UpgradeType.teaPower ||
     UpgradeType.stardustPower ||
-    UpgradeType.income ||
     UpgradeType.flowerSpark ||
     UpgradeType.snackSpark ||
     UpgradeType.teaSpark ||
@@ -824,9 +823,10 @@ class Upgrades {
     _ => null,
   };
 
-  /// 체인별 생산력 (D-151): 단계당 +5%, 10단계마다 ×1.32 (= 2^(1/2.5), 예전 25단계마다 ×2 와 50 · 100단계에서 같다).
+  /// 체인별 생산력 (D-151): 단계당 +4%, 10단계마다 ×1.26. 예전(+5% · 25단계마다 ×2)보다 계단이 자주 오지만
+  /// 중반(30~60단계) 값은 비슷하게 (10단계 ×1.32 는 시뮬에서 재단장이 30% 빨라졌다).
   static double chainPower(int lv) =>
-      (1 + 0.05 * lv) * pow(1.3195, lv ~/ 10).toDouble();
+      (1 + 0.04 * lv) * pow(1.26, lv ~/ 10).toDouble();
 
   static UpgradeType powerOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerPower,
@@ -844,9 +844,7 @@ class Upgrades {
   }
 
   /// 전체 수익 배율: 단계당 +3%.
-  /// 전체 수익 (D-151): 단계당 +2.5%, 10단계마다 ×1.04 (50단계에서 예전 +3% 와 비슷).
-  static double incomeMultiplier(int lv) =>
-      (1 + 0.025 * lv) * pow(1.04, lv ~/ 10).toDouble();
+  static double incomeMultiplier(int lv) => 1 + 0.03 * lv;
 
   /// 자동 합치기 간격: 30초에서 단계마다 조금씩 (60단계 약 6초).
   static double? autoMergeInterval(int lv) =>
