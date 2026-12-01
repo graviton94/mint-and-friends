@@ -427,13 +427,13 @@ void main() {
     expect(Upgrades.incomeMultiplier(0), 1);
     expect(
       Upgrades.incomeMultiplier(10),
-      closeTo(1.25 * 1.1, 1e-9),
-    ); // D-151: 10단계마다 ×1.1
+      closeTo(1.25 * 1.04, 1e-9),
+    ); // D-151: 10단계마다 ×1.04
     expect(Upgrades.of(UpgradeType.income).maxLevel, Upgrades.endless);
     expect(
       Upgrades.chainPower(20),
-      closeTo(1.8 * 1.35 * 1.35, 1e-9),
-    ); // D-151: 10단계마다 ×1.35
+      closeTo(2.0 * 1.3195 * 1.3195, 1e-9),
+    ); // D-151: 10단계마다 ×1.32
     final d = Upgrades.of(UpgradeType.flowerPower);
     // 효과 증가율 / 가격 증가율이 계속 줄어든다
     double eff(int l) =>

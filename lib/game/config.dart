@@ -732,36 +732,40 @@ class Upgrades {
       UpgradeType.flowerSpark,
       'item:flower:6',
       50,
-      800,
-      1.3,
+      1500,
+      1.45,
       gateStart: GameConfig.specialMinLevel,
+      gateStep: 1.5,
     ),
     UpgradeDef(
       UpgradeType.snackSpark,
       'item:snack:6',
       50,
-      1000,
-      1.3,
+      2000,
+      1.45,
       feature: Feature.snack,
       gateStart: GameConfig.specialMinLevel,
+      gateStep: 1.5,
     ),
     UpgradeDef(
       UpgradeType.teaSpark,
       'item:tea:6',
       50,
-      8000,
-      1.3,
+      15000,
+      1.45,
       unlockCost: 40000,
       gateStart: 12,
+      gateStep: 1.5,
     ),
     UpgradeDef(
       UpgradeType.stardustSpark,
       'item:stardust:6',
       50,
-      30000,
-      1.3,
+      60000,
+      1.45,
       unlockCost: 300000,
       gateStart: 17,
+      gateStep: 1.5,
     ),
   ];
 
@@ -770,8 +774,8 @@ class Upgrades {
   /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫 (합 1 = 예전 한 칸 값).
   static const List<double> tierStepShare = [0.08, 0.12, 0.16, 0.24, 0.40];
 
-  /// 계단마다 바구니에서 한 단계 높게 나올 확률 +12%p (1~4계단).
-  static const double tierStepLucky = 0.12;
+  /// 계단마다 바구니에서 한 단계 높게 나올 확률 +5%p (1~4계단).
+  static const double tierStepLucky = 0.05;
 
   static UpgradeType sparkOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerSpark,
@@ -819,9 +823,9 @@ class Upgrades {
     _ => null,
   };
 
-  /// 체인별 생산력 (D-151): 단계당 +4%, 10단계마다 ×1.35 (예전 +5% · 25단계마다 ×2 와 50 · 100단계에서 비슷).
+  /// 체인별 생산력 (D-151): 단계당 +5%, 10단계마다 ×1.32 (= 2^(1/2.5), 예전 25단계마다 ×2 와 50 · 100단계에서 같다).
   static double chainPower(int lv) =>
-      (1 + 0.04 * lv) * pow(1.35, lv ~/ 10).toDouble();
+      (1 + 0.05 * lv) * pow(1.3195, lv ~/ 10).toDouble();
 
   static UpgradeType powerOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerPower,
@@ -839,9 +843,9 @@ class Upgrades {
   }
 
   /// 전체 수익 배율: 단계당 +3%.
-  /// 전체 수익 (D-151): 단계당 +2.5%, 10단계마다 ×1.1.
+  /// 전체 수익 (D-151): 단계당 +2.5%, 10단계마다 ×1.04 (50단계에서 예전 +3% 와 비슷).
   static double incomeMultiplier(int lv) =>
-      (1 + 0.025 * lv) * pow(1.1, lv ~/ 10).toDouble();
+      (1 + 0.025 * lv) * pow(1.04, lv ~/ 10).toDouble();
 
   /// 자동 합치기 간격: 30초에서 단계마다 조금씩 (60단계 약 6초).
   static double? autoMergeInterval(int lv) =>
