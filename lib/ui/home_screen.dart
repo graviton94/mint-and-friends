@@ -469,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case UpgradeMilestoneEvent(:final type, :final level):
         sfx(Sfx.levelup);
-        // 계단 (D-151): 바구니 등급 계단은 level 이 음수(-계단)
+        // 보너스 (D-151): 바구니 등급업 칸은 level 이 음수(-칸)
         final (title, sub) = switch (type) {
           UpgradeType.basketTier when level < 0 => (
             tr('upgrade.basketStep', {'n': -level}),
@@ -488,7 +488,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           UpgradeType.snackSpark ||
           UpgradeType.teaSpark ||
           UpgradeType.stardustSpark => (
-            tr('upgrade.milestoneHit', {'name': upgradeTitle(type), 'x': ''}),
+            tr('upgrade.sparkHit', {'name': upgradeTitle(type)}),
             tr('upgrade.sparkStepSub', {'lv': level}),
           ),
           _ => (
