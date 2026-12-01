@@ -68,6 +68,13 @@ String upgradeValue(UpgradeType t, int lv) {
 
 /// 강화 한 줄 설명: '[[energy]]회복 150초 → 144초'.
 String upgradeLine(UpgradeType t, int lv, {bool maxed = false}) {
+  // 반짝 강화: 두 확률을 한 줄로 (화살표를 붙이면 두 줄로 끊겼다, D-151)
+  if (Upgrades.sparkOf(Chain.flower) == t ||
+      Upgrades.sparkOf(Chain.snack) == t ||
+      Upgrades.sparkOf(Chain.tea) == t ||
+      Upgrades.sparkOf(Chain.stardust) == t) {
+    return upgradeValue(t, lv);
+  }
   final head = tr('upgrade.${t.name}.short');
   final now = upgradeValue(t, lv);
   return maxed ? '$head $now' : '$head $now → ${upgradeValue(t, lv + 1)}';

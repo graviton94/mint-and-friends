@@ -1529,7 +1529,7 @@
   "upgrade.snackSpark.short": "プレゼント・にじ",
   "upgrade.teaSpark.short": "プレゼント・にじ",
   "upgrade.stardustSpark.short": "プレゼント・にじ",
-  "upgrade.spark.value": "{g}%・{r}%",
+  "upgrade.spark.value": "プレゼント{g}%・にじ{r}%",
   "upgrade.flowerSpark.desc": "プレゼント・にじのきらり {v}",
   "upgrade.snackSpark.desc": "プレゼント・にじのきらり {v}",
   "upgrade.teaSpark.desc": "プレゼント・にじのきらり {v}",

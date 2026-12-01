@@ -1529,7 +1529,7 @@
   "upgrade.snackSpark.short": "Regalo · Arcoíris",
   "upgrade.teaSpark.short": "Regalo · Arcoíris",
   "upgrade.stardustSpark.short": "Regalo · Arcoíris",
-  "upgrade.spark.value": "{g}% · {r}%",
+  "upgrade.spark.value": "Regalo {g}% · Arcoíris {r}%",
   "upgrade.flowerSpark.desc": "Destellos regalo · arcoíris {v}",
   "upgrade.snackSpark.desc": "Destellos regalo · arcoíris {v}",
   "upgrade.teaSpark.desc": "Destellos regalo · arcoíris {v}",

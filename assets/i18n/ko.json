@@ -1530,7 +1530,7 @@
   "upgrade.snackSpark.short": "선물 · 무지개",
   "upgrade.teaSpark.short": "선물 · 무지개",
   "upgrade.stardustSpark.short": "선물 · 무지개",
-  "upgrade.spark.value": "{g}% · {r}%",
+  "upgrade.spark.value": "선물 {g}% · 무지개 {r}%",
   "upgrade.flowerSpark.desc": "선물 · 무지개 반짝 {v}",
   "upgrade.snackSpark.desc": "선물 · 무지개 반짝 {v}",
   "upgrade.teaSpark.desc": "선물 · 무지개 반짝 {v}",

@@ -1529,7 +1529,7 @@
   "upgrade.snackSpark.short": "Gift · Rainbow",
   "upgrade.teaSpark.short": "Gift · Rainbow",
   "upgrade.stardustSpark.short": "Gift · Rainbow",
-  "upgrade.spark.value": "{g}% · {r}%",
+  "upgrade.spark.value": "Gift {g}% · Rainbow {r}%",
   "upgrade.flowerSpark.desc": "Gift · rainbow sparkle {v}",
   "upgrade.snackSpark.desc": "Gift · rainbow sparkle {v}",
   "upgrade.teaSpark.desc": "Gift · rainbow sparkle {v}",
