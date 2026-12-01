@@ -774,8 +774,8 @@ class Upgrades {
   /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫 (합 1 = 예전 한 칸 값).
   static const List<double> tierStepShare = [0.08, 0.12, 0.16, 0.24, 0.40];
 
-  /// 계단마다 바구니에서 한 단계 높게 나올 확률 +5%p (1~4계단).
-  static const double tierStepLucky = 0.05;
+  /// 계단마다 바구니에서 한 단계 높게 나올 확률 +2.5%p (1~4계단, 최대 10% = 예전 바구니 품질 줄 최대와 같다).
+  static const double tierStepLucky = 0.025;
 
   static UpgradeType sparkOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerSpark,
