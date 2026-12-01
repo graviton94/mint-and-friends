@@ -71,3 +71,4 @@ jobs:
         with:
           name: notify-probe
           path: probe/
+          retention-days: 3

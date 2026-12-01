@@ -121,6 +121,7 @@ jobs:
         with:
           name: MintAndFriends-aab
           path: out/*.aab
+          retention-days: 3
 
       - name: Draft release with the AAB
         env:

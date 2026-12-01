@@ -71,3 +71,4 @@ jobs:
         with:
           name: share-probe
           path: probe/
+          retention-days: 3

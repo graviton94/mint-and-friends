@@ -79,3 +79,4 @@ jobs:
         with:
           name: smoke-logcat
           path: smoke/
+          retention-days: 3
