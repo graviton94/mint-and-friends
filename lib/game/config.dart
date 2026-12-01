@@ -85,9 +85,9 @@ class GameConfig {
 
   /// 반짝 아이템 (D-150): 바구니에서 나올 확률 (강화 전 기본), 선물 보상 크기, 열리는 레벨.
   static const double specialGiftChance = 0.01;
-  static const double specialRainbowChance = 0.01;
+  static const double specialRainbowChance = 0.005;
   static const int specialGiftEnergy = 5;
-  static const double specialGiftHours = 0.25;
+  static const double specialGiftHours = 0.05;
   static const int specialMinLevel = 6;
   static const int bubbleMinFree = 4;
   static const Duration bubbleGap = Duration(minutes: 5);
