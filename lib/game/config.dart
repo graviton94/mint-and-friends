@@ -82,6 +82,13 @@ class GameConfig {
   /// 합칠 때 같은 아이템이 든 비눗방울이 생길 확률. 광고를 보면 꺼내서 가질 수 있다.
   /// 비눗방울: 합치기(4단계 이상) 3%, 판에 하나만, 빈칸이 4칸 이상일 때만, 5분에 한 번까지 (진행을 막지 않게).
   static const double bubbleChance = 0.03;
+
+  /// 반짝 아이템 (D-150): 바구니에서 나올 확률 (강화 전 기본), 선물 보상 크기, 열리는 레벨.
+  static const double specialGiftChance = 0.01;
+  static const double specialRainbowChance = 0.01;
+  static const int specialGiftEnergy = 5;
+  static const double specialGiftHours = 0.25;
+  static const int specialMinLevel = 6;
   static const int bubbleMinFree = 4;
   static const Duration bubbleGap = Duration(minutes: 5);
   static const Duration bubbleLife = Duration(seconds: 60);

@@ -1510,5 +1510,11 @@
   "ep.monggeul.0": "I want to bake a pie with the first apples and share it with friends. Will you help?",
   "ep.monggeul.1": "The dough is ready! Now let's slice the apples thin.",
   "ep.monggeul.2": "Something sweet is coming from the oven. Just a little longer!",
-  "ep.monggeul.3": "The pie is done! The biggest slice is yours, gardener."
+  "ep.monggeul.3": "The pie is done! The biggest slice is yours, gardener.",
+  "special.gift": "Gift sparkle! {r}",
+  "special.rainbow": "Rainbow! Up 2 levels",
+  "special.foundGift": "Gift sparkle item!",
+  "special.foundGift.sub": "Merge it to get a gift",
+  "special.foundRainbow": "Rainbow item!",
+  "special.foundRainbow.sub": "Merge it to jump up 2 levels"
 }

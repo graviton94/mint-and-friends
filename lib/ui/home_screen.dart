@@ -217,6 +217,26 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   void _onEvent(GameEvent e) {
     switch (e) {
+      // 반짝 아이템 (D-150)
+      case SpecialMergeEvent(:final reward, :final rainbow):
+        sfx(rainbow ? Sfx.mergeBig : Sfx.coin);
+        if (reward != null) {
+          _toast(tr('special.gift', {'r': rewardText(reward)}));
+        }
+        if (rainbow) _toast(tr('special.rainbow'));
+      case SpecialFoundEvent(:final cell, :final kind):
+        final it = game.board[cell];
+        if (it != null) {
+          sfx(Sfx.unlock);
+          TopToast.celebrate(
+            context,
+            art: ArtImage(Art.item(it.chain, it.level), size: 56),
+            title: tr(kind == 1 ? 'special.foundGift' : 'special.foundRainbow'),
+            sub: tr(
+              kind == 1 ? 'special.foundGift.sub' : 'special.foundRainbow.sub',
+            ),
+          );
+        }
       case DiscoveryEvent(:final chain, :final level, :final bonus):
         sfx(Sfx.coin);
         final d = Chains.item(chain, level);

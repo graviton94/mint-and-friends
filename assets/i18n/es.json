@@ -1510,5 +1510,11 @@
   "ep.monggeul.0": "Quiero hornear una tarta con las primeras manzanas y compartirla con mis amigos. ¿Me ayudas?",
   "ep.monggeul.1": "¡La masa está lista! Ahora, a cortar las manzanas bien finas.",
   "ep.monggeul.2": "Del horno sale un olor dulce. ¡Solo un poquito más!",
-  "ep.monggeul.3": "¡Tarta lista! El trozo más grande es para ti, jardinero."
+  "ep.monggeul.3": "¡Tarta lista! El trozo más grande es para ti, jardinero.",
+  "special.gift": "¡Destello de regalo! {r}",
+  "special.rainbow": "¡Arcoíris! Sube 2 niveles",
+  "special.foundGift": "¡Objeto con regalo!",
+  "special.foundGift.sub": "Combínalo para recibir un regalo",
+  "special.foundRainbow": "¡Objeto arcoíris!",
+  "special.foundRainbow.sub": "Combínalo para subir 2 niveles"
 }

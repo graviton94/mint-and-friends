@@ -1510,5 +1510,11 @@
   "ep.monggeul.0": "最初のりんごでパイを焼いて、みんなと分けたいんです。手伝ってくれますか？",
   "ep.monggeul.1": "生地ができました！次はりんごを薄く切りましょう。",
   "ep.monggeul.2": "オーブンから甘いにおいがしてきました。もう少し待ってくださいね！",
-  "ep.monggeul.3": "パイの完成！いちばん大きいひと切れは庭師さんのです。"
+  "ep.monggeul.3": "パイの完成！いちばん大きいひと切れは庭師さんのです。",
+  "special.gift": "プレゼントきらり！{r}",
+  "special.rainbow": "にじいろ！2段階アップ",
+  "special.foundGift": "プレゼントきらりアイテム！",
+  "special.foundGift.sub": "合成するとプレゼントがもらえるよ",
+  "special.foundRainbow": "にじいろアイテム！",
+  "special.foundRainbow.sub": "合成すると2段階アップするよ"
 }

@@ -1511,5 +1511,11 @@
   "ep.monggeul.0": "첫 사과로 파이를 구워 친구들과 나눠 먹고 싶어요. 도와줄래요?",
   "ep.monggeul.1": "반죽 완성! 이제 사과를 얇게 썰어요.",
   "ep.monggeul.2": "오븐에서 달콤한 냄새가 나요. 조금만 기다려요!",
-  "ep.monggeul.3": "파이 완성! 제일 큰 조각은 정원사님 거예요."
+  "ep.monggeul.3": "파이 완성! 제일 큰 조각은 정원사님 거예요.",
+  "special.gift": "선물 반짝! {r}",
+  "special.rainbow": "무지개! 2단계 위로",
+  "special.foundGift": "선물 반짝 아이템!",
+  "special.foundGift.sub": "합치면 선물이 나와요",
+  "special.foundRainbow": "무지개 아이템!",
+  "special.foundRainbow.sub": "합치면 2단계 위로 올라가요"
 }

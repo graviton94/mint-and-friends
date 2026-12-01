@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -458,6 +459,7 @@ class _BoardViewState extends State<BoardView> {
       it.chain,
       it.level,
       it.isBubble,
+      it.special,
       cell,
       wiggle,
       selected,
@@ -630,12 +632,25 @@ class ItemTile extends StatelessWidget {
           amount: wiggle,
           child: Opacity(
             opacity: bubble ? 0.92 : 1,
-            child: ArtImage(
-              Art.item(item.chain, item.level),
-              size: size * 0.66,
-            ),
+            child: item.special != 0 && !bubble
+                ? SpecialArt(
+                    kind: item.special,
+                    art: Art.item(item.chain, item.level),
+                    size: size * 0.66,
+                  )
+                : ArtImage(Art.item(item.chain, item.level), size: size * 0.66),
           ),
         ),
+        // 반짝 표시: 오른쪽 위 작은 그림 (선물 · 반짝)
+        if (item.special != 0 && !bubble)
+          Positioned(
+            right: size * 0.04,
+            top: size * 0.03,
+            child: ArtImage(
+              Art.icon(item.special == 1 ? 'free_gift' : 'sparkle'),
+              size: size * 0.3,
+            ),
+          ),
         if (bubble)
           Art.bubble.available
               // 방울 그림이 거의 불투명해서 안의 아이템이 안 보였다 → 반쯤 비치게 (D-132)
@@ -1073,4 +1088,75 @@ class _ReadyGlowState extends State<_ReadyGlow>
       },
     ),
   );
+}
+
+/// 반짝 아이템 그림 (D-150): 아이템 그림 윤곽을 따라 금빛(선물) · 무지개(2단 진화)로 빛난다.
+/// 칸 테두리가 아니라 그림 모양 그대로 (그림을 한 가지 색으로 칠해 조금 크게 · 흐리게 뒤에 깐다).
+class SpecialArt extends StatelessWidget {
+  const SpecialArt({
+    super.key,
+    required this.kind,
+    required this.art,
+    required this.size,
+  });
+  final int kind;
+  final ArtRef art;
+  final double size;
+
+  static const _rainbow = SweepGradient(
+    colors: [
+      Color(0xFFFF8A8A),
+      Color(0xFFFFD36E),
+      Color(0xFF8FE38A),
+      Color(0xFF7CC7FF),
+      Color(0xFFC59BFF),
+      Color(0xFFFF8A8A),
+    ],
+  );
+
+  Widget _silhouette(Color c) => ColorFiltered(
+    colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
+    child: ArtImage(art, size: size),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    Widget halo(double scale, double blur, double alpha) {
+      Widget sil = _silhouette(
+        kind == 1 ? const Color(0xFFFFC83D) : Colors.white,
+      );
+      if (kind == 2) {
+        sil = ShaderMask(
+          shaderCallback: (r) => _rainbow.createShader(r),
+          blendMode: BlendMode.srcATop,
+          child: sil,
+        );
+      }
+      return Opacity(
+        opacity: alpha,
+        child: Transform.scale(
+          scale: scale,
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+            child: sil,
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          // 넓고 흐린 빛 + 좁고 진한 윤곽
+          halo(1.22, size * 0.07, 0.75),
+          halo(1.09, size * 0.015, 1),
+          ArtImage(art, size: size),
+        ],
+      ),
+    );
+  }
 }

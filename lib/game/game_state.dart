@@ -19,10 +19,15 @@ class Item {
   /// 비눗방울 아이템이면 터지는 시각. 광고를 보면 꺼낼 수 있다. null 이면 보통 아이템.
   DateTime? bubbleUntil;
 
-  Item(this.id, this.chain, this.level, {this.bubbleUntil});
+  /// 반짝 아이템 (D-150): 0 보통 · 1 선물 반짝(합치면 랜덤 보상) · 2 무지개(합치면 2단계 위).
+  /// 합치면 효과를 한 번 쓰고 사라진다 (결과는 보통 아이템).
+  int special;
+
+  Item(this.id, this.chain, this.level, {this.bubbleUntil, this.special = 0});
 
   /// 같은 아이템을 새 번호로 (번호가 겹칠 때만, D-100).
-  Item withId(int newId) => Item(newId, chain, level, bubbleUntil: bubbleUntil);
+  Item withId(int newId) =>
+      Item(newId, chain, level, bubbleUntil: bubbleUntil, special: special);
 
   bool get isBubble => bubbleUntil != null;
   ItemDef get def => Chains.item(chain, level);
@@ -32,6 +37,7 @@ class Item {
     'c': chain.index,
     'l': level,
     if (bubbleUntil != null) 'b': bubbleUntil!.millisecondsSinceEpoch,
+    if (special != 0) 'x': special,
   };
 
   static Item fromJson(Map<String, dynamic> j) => Item(
@@ -41,6 +47,7 @@ class Item {
     bubbleUntil: j['b'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(j['b'] as int),
+    special: (j['x'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -193,6 +200,21 @@ class MergedEvent extends GameEvent {
   final int cell;
   final int level;
   MergedEvent(this.cell, this.level);
+}
+
+/// 반짝 아이템을 합쳤다 (D-150): 선물이면 [reward], 무지개면 [rainbow].
+class SpecialMergeEvent extends GameEvent {
+  final int cell;
+  final Reward? reward;
+  final bool rainbow;
+  SpecialMergeEvent(this.cell, {this.reward, this.rainbow = false});
+}
+
+/// 반짝 아이템이 처음 나왔다 (종류마다 한 번 안내).
+class SpecialFoundEvent extends GameEvent {
+  final int cell;
+  final int kind;
+  SpecialFoundEvent(this.cell, this.kind);
 }
 
 /// 바구니에서 한 단계 높은 아이템이 나왔다 (행운, D-080).
@@ -1757,6 +1779,9 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
+  @visibleForTesting
+  int? spawnForTest() => _spawnOne();
+
   int? _spawnOne({int? at}) {
     final cell = at ?? _emptyCell;
     if (cell == null) return null;
@@ -1773,11 +1798,72 @@ class GameState extends ChangeNotifier {
         debugAlwaysLucky || (!inTutorial && _rng.nextDouble() < luckyChance);
     if (lucky) lvl += 1;
     lvl = min(lvl, Chains.maxLevel(chain));
-    board[cell] = Item(_nextId++, chain, lvl);
+    // 반짝 아이템 (D-150): 바구니에서만, 튜토리얼 중에는 없음
+    var special = 0;
+    if (!inTutorial && level >= GameConfig.specialMinLevel) {
+      final r = _rng.nextDouble();
+      if (r < giftChance(chain)) {
+        special = 1;
+      } else if (r < giftChance(chain) + rainbowChance(chain)) {
+        special = 2;
+      }
+    }
+    board[cell] = Item(_nextId++, chain, lvl, special: special);
     if (lucky) _events.add(LuckySpawnEvent(cell));
+    if (special != 0 && specialSeen.add(special)) {
+      _events.add(SpecialFoundEvent(cell, special));
+    }
     _trace('spawn', '${chain.name},$lvl,$basket');
     _checkDiscovery(chain, lvl);
     return cell;
+  }
+
+  // ---------------------------------------------------------------- 반짝 아이템 (D-150)
+
+  /// 종류마다 처음 나왔을 때 한 번 안내했는지.
+  final Set<int> specialSeen = {};
+
+  /// 선물 반짝 보상에서 다이아를 받은 날 (하루 1개 상한).
+  String _giftGemDay = '';
+
+  double giftChance(Chain c) => GameConfig.specialGiftChance;
+  double rainbowChance(Chain c) => GameConfig.specialRainbowChance;
+
+  /// 선물 크기 배율 (코인 · 에너지에만, 별 · 다이아는 고정).
+  double giftSize(Chain c) => 1.0;
+
+  /// 선물 반짝 보상 하나: 코인 55% · 에너지 30% · 별 12% · 다이아 3% (다이아는 하루 1개).
+  Reward _specialGift(Chain c) {
+    final r = _rng.nextDouble();
+    final size = giftSize(c);
+    if (r < 0.03 && _giftGemDay != _dayKey(now)) {
+      _giftGemDay = _dayKey(now);
+      return const Reward(gems: 1);
+    }
+    if (r < 0.15) {
+      final cost = nextDecorCost ?? Garden.decorCost(currentArea, 0);
+      return Reward(stars: max(1, (cost * 0.02).round()));
+    }
+    if (r < 0.45) {
+      return Reward(energy: (GameConfig.specialGiftEnergy * size).round());
+    }
+    return Reward(
+      coins: max(
+        1,
+        (hourlyIncome * GameConfig.specialGiftHours * size).round(),
+      ),
+    );
+  }
+
+  /// 지금 구역에서 아직 안 놓은 장식 중 가장 싼 값 (없으면 null).
+  int? get nextDecorCost {
+    int? best;
+    for (var i = 0; i < Garden.slotsPerArea; i++) {
+      if (placed.contains(i)) continue;
+      final c = decorCost(i);
+      if (best == null || c < best) best = c;
+    }
+    return best;
   }
 
   void _checkDiscovery(Chain chain, int lvl) {
@@ -1821,7 +1907,18 @@ class GameState extends ChangeNotifier {
   }
 
   MoveResult _merge(int from, int to) {
+    final a = board[from]!;
     final b = board[to]!;
+    // 반짝 (D-150): 둘 중 하나라도 반짝이면 효과를 한 번 쓰고, 결과는 보통 아이템
+    final gift = a.special == 1 || b.special == 1;
+    final rainbow = a.special == 2 || b.special == 2;
+    b.special = 0;
+    if (gift) {
+      final r = _specialGift(b.chain);
+      _applyReward(r);
+      _bump(Stat.specials);
+      _events.add(SpecialMergeEvent(to, reward: r));
+    }
     totalMerges++;
     _bump(Stat.merges);
     _quest(QuestKind.merge);
@@ -1836,8 +1933,14 @@ class GameState extends ChangeNotifier {
       _gainXp(Leveling.xpForMerge(b.level));
       return MoveResult.maxMerged;
     }
-    b.level += 1;
-    _trace('merge', '${b.chain.name},${b.level - 1},${b.level}');
+    // 무지개: 2단계 위로 (최고 단계를 넘지 않게)
+    final up = rainbow ? min(2, Chains.maxLevel(b.chain) - b.level) : 1;
+    if (rainbow) {
+      _bump(Stat.specials);
+      _events.add(SpecialMergeEvent(to, rainbow: true));
+    }
+    b.level += up;
+    _trace('merge', '${b.chain.name},${b.level - up},${b.level}');
     _events.add(MergedEvent(to, b.level));
     _checkDiscovery(b.chain, b.level);
     _gainXp(Leveling.xpForMerge(b.level));
@@ -1904,6 +2007,8 @@ class GameState extends ChangeNotifier {
       if (GameConfig.isVault(i) || !isCellOpen(i)) continue;
       if (it == null ||
           it.isBubble ||
+          // 반짝 아이템은 직접 고르는 재미로 남긴다 (D-150)
+          it.special != 0 ||
           it.level >= Chains.maxLevel(it.chain) ||
           // 발견한 최고 단계 바로 아래까지만 (새 단계를 처음 만드는 발견은 손으로, D-072)
           it.level >= (highest[it.chain] ?? 1) ||
@@ -4410,6 +4515,8 @@ class GameState extends ChangeNotifier {
       'visitorNext': nextVisitorAt.millisecondsSinceEpoch,
       'merges': totalMerges,
       'stats': {for (final e in stats.entries) e.key.name: e.value},
+      if (specialSeen.isNotEmpty) 'spSeen': specialSeen.toList(),
+      if (_giftGemDay.isNotEmpty) 'spGemDay': _giftGemDay,
       'ach': achClaimed,
       'mail': [for (final m in mail) m.toJson()],
       if (_updateSeen > 0) 'updateSeen': _updateSeen,
@@ -4842,6 +4949,12 @@ class GameState extends ChangeNotifier {
     if (_maxSeen == null || lastSeen.isAfter(_maxSeen!)) _maxSeen = lastSeen;
     nextVisitorAt = ts('visitorNext') ?? now.add(GameConfig.visitorMinGap);
     totalMerges = (j['merges'] as num?)?.toInt() ?? 0;
+    specialSeen
+      ..clear()
+      ..addAll([
+        for (final x in (j['spSeen'] as List? ?? const [])) (x as num).toInt(),
+      ]);
+    _giftGemDay = j['spGemDay'] as String? ?? '';
     stats.clear();
     final savedStats = (j['stats'] as Map?)?.cast<String, dynamic>() ?? {};
     for (final k in Stat.values) {
