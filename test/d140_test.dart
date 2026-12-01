@@ -162,7 +162,10 @@ void main() {
       );
     final before = {for (final o in g.orders) o.id: o.stars};
     expect(before[900], greaterThan(1));
-    expect(g.buyUpgrade(UpgradeType.basketTier), isTrue);
+    // 다섯 번째 계단에서 등급이 오른다 (D-151)
+    for (var i = 0; i < 5; i++) {
+      expect(g.buyUpgrade(UpgradeType.basketTier), isTrue);
+    }
     for (final o in g.orders) {
       if (before.containsKey(o.id)) expect(o.stars, before[o.id]);
     }

@@ -516,6 +516,7 @@ class GameState extends ChangeNotifier {
       upgrades.remove(t);
     }
     upgrades[UpgradeType.basketTier] = perkLv(SeedPerk.startBasket);
+    basketStep = 0;
     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
     coins = lastRun * 0.01 * perkLv(SeedPerk.startCoins);
     runStartCoins = lifetimeCoins;
@@ -550,6 +551,10 @@ class GameState extends ChangeNotifier {
   /// 보관함 (길이 = 열린 칸 수, 빈 칸은 null).
   List<Item?> storage = List<Item?>.filled(Storage.startSlots, null);
   int _nextId = 1;
+
+  /// 바구니 등급 한 칸 안의 계단 (0~4, D-151). 다섯 번째 계단에서 등급이 오른다.
+  int basketStep = 0;
+
   final Map<UpgradeType, int> upgrades = {
     for (final u in UpgradeType.values) u: 0,
   };
@@ -1004,6 +1009,7 @@ class GameState extends ChangeNotifier {
   double get luckyChance =>
       GameConfig.luckySpawnChance +
       Upgrades.qualityChance(lv(UpgradeType.spawnLevel)) +
+      basketStep * Upgrades.tierStepLucky +
       buff(FriendBuff.lucky) +
       setBonus(SetEffect.lucky) +
       (boosted(BoostKind.lucky) ? Boosts.luckyBonus : 0);
@@ -1808,7 +1814,7 @@ class GameState extends ChangeNotifier {
     }
     if (!inTutorial &&
         level >= GameConfig.specialMinLevel &&
-        specialsToday < GameConfig.specialDailyMax) {
+        specialsToday < specialDailyMax) {
       final r = _rng.nextDouble();
       if (r < giftChance(chain)) {
         special = 1;
@@ -1839,11 +1845,21 @@ class GameState extends ChangeNotifier {
   int specialsToday = 0;
   String _specialDay = '';
 
-  double giftChance(Chain c) => GameConfig.specialGiftChance;
-  double rainbowChance(Chain c) => GameConfig.specialRainbowChance;
+  double giftChance(Chain c) =>
+      GameConfig.specialGiftChance +
+      Upgrades.sparkGift(lv(Upgrades.sparkOf(c)));
+  double rainbowChance(Chain c) =>
+      GameConfig.specialRainbowChance +
+      Upgrades.sparkRainbow(lv(Upgrades.sparkOf(c)));
 
   /// 선물 크기 배율 (코인 · 에너지에만, 별 · 다이아는 고정).
-  double giftSize(Chain c) => 1.0;
+  double giftSize(Chain c) => Upgrades.sparkSize(lv(Upgrades.sparkOf(c)));
+
+  /// 하루 상한: 기본 + 반짝 강화 계단 (체인 중 가장 높은 것).
+  int get specialDailyMax =>
+      GameConfig.specialDailyMax +
+      [for (final c in Chain.values) Upgrades.sparkCap(lv(Upgrades.sparkOf(c)))]
+          .reduce(max);
 
   /// 선물 반짝 보상 하나: 코인 55% · 에너지 30% · 별 12% · 다이아 3% (다이아는 하루 1개).
   Reward _specialGift(Chain c) {
@@ -3965,7 +3981,12 @@ class GameState extends ChangeNotifier {
   /// 등급을 올렸다고 다른 강화가 상대적으로 싸지지 않게 (눈덩이 방지).
   double upgradeCost(UpgradeType t) {
     final d = Upgrades.of(t);
-    return d.costAt(lv(t)) * (d.maxLevel == Upgrades.endless ? inflation : 1);
+    final step = t == UpgradeType.basketTier
+        ? Upgrades.tierStepShare[basketStep.clamp(0, 4)]
+        : 1.0;
+    return d.costAt(lv(t)) *
+        step *
+        (d.maxLevel == Upgrades.endless ? inflation : 1);
   }
 
   bool upgradeMaxed(UpgradeType t) => lv(t) >= Upgrades.of(t).maxLevel;
@@ -4003,6 +4024,14 @@ class GameState extends ChangeNotifier {
   bool _buyUpgradeOnce(UpgradeType t) {
     if (!canBuyUpgrade(t)) return false;
     coins -= upgradeCost(t);
+    // 바구니 등급 (D-151): 1~4계단은 확률만 오르고, 다섯 번째에 등급이 오른다
+    if (t == UpgradeType.basketTier && basketStep < 4) {
+      basketStep++;
+      _bump(Stat.upgradesBought);
+      _events.add(UpgradeMilestoneEvent(t, -basketStep));
+      return true;
+    }
+    if (t == UpgradeType.basketTier) basketStep = 0;
     upgrades[t] = lv(t) + 1;
     if (t == UpgradeType.basketTier) _refreshOrdersForTier();
     _bump(Stat.upgradesBought);
@@ -4445,6 +4474,8 @@ class GameState extends ChangeNotifier {
       'store': [for (final it in storage) it?.toJson()],
       'nextId': _nextId,
       'up': {for (final e in upgrades.entries) e.key.name: e.value},
+      if (basketStep > 0) 'bStep': basketStep,
+      'upg2': true,
       'am2': true,
       if (!autoSpawnOn) 'aso': false,
       'energy': energy,
@@ -4737,6 +4768,14 @@ class GameState extends ChangeNotifier {
         lv(UpgradeType.autoMerge),
       );
     }
+    // D-151: 오프라인 한도 10단계 → 40단계 (15분씩), 바구니 등급 계단
+    if (j['upg2'] != true) {
+      upgrades[UpgradeType.offlineCap] = min(
+        40,
+        lv(UpgradeType.offlineCap) * 4,
+      );
+    }
+    basketStep = ((j['bStep'] as num?)?.toInt() ?? 0).clamp(0, 4);
     autoSpawnOn = j['aso'] as bool? ?? true;
     energy = (j['energy'] as num?)?.toInt() ?? GameConfig.energyStart;
     energyProgress = (j['ep'] as num?)?.toDouble() ?? 0;

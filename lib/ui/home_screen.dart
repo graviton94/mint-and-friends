@@ -469,11 +469,48 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case UpgradeMilestoneEvent(:final type, :final level):
         sfx(Sfx.levelup);
+        // 계단 (D-151): 바구니 등급 계단은 level 이 음수(-계단)
+        final (title, sub) = switch (type) {
+          UpgradeType.basketTier when level < 0 => (
+            tr('upgrade.basketStep', {'n': -level}),
+            tr('upgrade.basketStepSub', {
+              'p': (Upgrades.tierStepLucky * 100 * -level).round(),
+            }),
+          ),
+          UpgradeType.income => (
+            tr('upgrade.milestoneHit', {
+              'name': upgradeTitle(type),
+              'x': '×1.1',
+            }),
+            tr('upgrade.milestoneSub', {'lv': level}),
+          ),
+          UpgradeType.offlineCap => (
+            tr('upgrade.milestoneHit', {
+              'name': upgradeTitle(type),
+              'x': upgradeValue(type, level),
+            }),
+            tr('upgrade.milestoneSub', {'lv': level}),
+          ),
+          UpgradeType.flowerSpark ||
+          UpgradeType.snackSpark ||
+          UpgradeType.teaSpark ||
+          UpgradeType.stardustSpark => (
+            tr('upgrade.milestoneHit', {'name': upgradeTitle(type), 'x': ''}),
+            tr('upgrade.sparkStepSub', {'lv': level}),
+          ),
+          _ => (
+            tr('upgrade.milestoneHit', {
+              'name': upgradeTitle(type),
+              'x': '×1.35',
+            }),
+            tr('upgrade.milestoneSub', {'lv': level}),
+          ),
+        };
         TopToast.celebrate(
           context,
           art: ArtImage(IconText.resolve(Upgrades.of(type).icon), size: 56),
-          title: tr('upgrade.milestoneHit', {'name': upgradeTitle(type)}),
-          sub: tr('upgrade.milestoneSub', {'lv': level}),
+          title: title.trim(),
+          sub: sub,
         );
       case EnergyEmptyEvent() ||
           AdRewardEvent() ||
@@ -565,7 +602,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               tr('levelUp.reward', {'coins': fmt(e.coins), 'energy': e.energy}),
               style: const TextStyle(fontSize: 20),
             ),
-            if (e.unlocked.any((f) => f != Feature.storage)) ...[
+            if (e.unlocked.any(
+              (f) => f != Feature.storage && f != Feature.spawnLevel,
+            )) ...[
               const SizedBox(height: 12),
               IconText(
                 tr('levelUp.unlocked'),
@@ -584,7 +623,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
     );
     // 새로 열린 기능마다 '잠금 해제!' 창 → 확인을 누르면 바로 그 기능 안내로 (D-060)
-    for (final f in e.unlocked.where((f) => f != Feature.storage)) {
+    for (final f in e.unlocked.where(
+      (f) => f != Feature.storage && f != Feature.spawnLevel,
+    )) {
       if (!mounted) break;
       await _showUnlock(f);
     }
@@ -654,7 +695,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Future<void> _startOnboarding(List<Feature> fs) async {
     final ids = [
       for (final f in fs)
-        if (f != Feature.storage) f.name,
+        if (f != Feature.storage && f != Feature.spawnLevel) f.name,
     ];
     if (ids.isEmpty) return;
     final seen = await _seenTips();

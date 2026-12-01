@@ -99,13 +99,15 @@ Future<void> _upgradesSheet(
         if (onRenew != null && RenewCard.visible(game))
           RenewCard(game: game, onOpen: onRenew),
         for (final u in Upgrades.all)
-          _UpgradeRow(
-            key: u.type == focus ? focusKey : null,
-            game: game,
-            def: u,
-            unit: unit,
-            focused: u.type == focus,
-          ),
+          // 바구니 품질은 바구니 등급 계단으로 합쳤다 (D-151, 예전에 산 단계 효과는 그대로 남는다)
+          if (u.type != UpgradeType.spawnLevel)
+            _UpgradeRow(
+              key: u.type == focus ? focusKey : null,
+              game: game,
+              def: u,
+              unit: unit,
+              focused: u.type == focus,
+            ),
         // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
         if (landmarkAreas(game).isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -517,31 +519,54 @@ class _UpgradeRow extends StatelessWidget {
                         color: Color(0xFF5E6B5E),
                       ),
                     ),
-                    // 다음 ×2 고비까지 (생산력 4종, D-048)
-                    if (every != null && !featureLocked) ...[
-                      const SizedBox(height: 4),
+                    // 바구니 등급 계단 (D-151): 다섯 번째 계단에서 등급이 오른다
+                    if (t == UpgradeType.basketTier && !maxed) ...[
+                      const SizedBox(height: 3),
+                      IconText(
+                        tr('upgrade.nextTier', {'n': 5 - game.basketStep}),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB0640A),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
                       Row(
                         children: [
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: LinearProgressIndicator(
-                                value: (lv % every) / every,
-                                minHeight: 8,
-                                backgroundColor: const Color(0xFFEDE3CC),
-                                color: const Color(0xFFF2B53A),
+                          for (var i = 0; i < 5; i++)
+                            Expanded(
+                              child: Container(
+                                height: 8,
+                                margin: EdgeInsets.only(right: i < 4 ? 3 : 0),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(4),
+                                  color: i < game.basketStep
+                                      ? const Color(0xFFF2B53A)
+                                      : const Color(0xFFEDE3CC),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          IconText(
-                            tr('upgrade.nextX2', {'n': every - lv % every}),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFFB0640A),
-                            ),
-                          ),
                         ],
+                      ),
+                    ],
+                    // 다음 계단까지 (생산력 · 수익 · 반짝 10단계, 오프라인 8단계, D-151)
+                    if (every != null && !featureLocked && !maxed) ...[
+                      const SizedBox(height: 3),
+                      IconText(
+                        tr('upgrade.nextX2', {'n': every - lv % every}),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB0640A),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: LinearProgressIndicator(
+                          value: (lv % every) / every,
+                          minHeight: 8,
+                          backgroundColor: const Color(0xFFEDE3CC),
+                          color: const Color(0xFFF2B53A),
+                        ),
                       ),
                     ],
                   ],

@@ -554,6 +554,11 @@ enum UpgradeType {
   teaPower,
   stardustPower,
   autoSpawn,
+  // 체인별 반짝 강화 (D-151): 선물 · 무지개 확률, 선물 크기, 10단계마다 하루 상한 +1
+  flowerSpark,
+  snackSpark,
+  teaSpark,
+  stardustSpark,
 }
 
 class UpgradeDef {
@@ -674,11 +679,11 @@ class Upgrades {
       lateFrom: 20,
       lateGrowth: 1.75,
     ),
-    // 바구니 품질: 한 단계 높게 나올 확률 +0.5%p × 20
+    // 바구니 품질: 바구니 등급 계단으로 합쳐 더는 사지 않는다 (D-151). 예전에 산 단계 효과는 남는다
     UpgradeDef(
       UpgradeType.spawnLevel,
       'quality',
-      20,
+      0,
       1500,
       1.3,
       feature: Feature.spawnLevel,
@@ -686,17 +691,17 @@ class Upgrades {
       gateStart: 10,
       gateStep: 2,
     ),
-    // 오프라인 한도: 2시간 → 12시간 (10단계)
+    // 오프라인 한도 (D-151): 2시간 → 12시간을 15분씩 40단계 (예전 10단계 × 4), 8단계(2시간)마다 계단
     UpgradeDef(
       UpgradeType.offlineCap,
       'moon',
-      10,
-      1500,
-      1.45,
+      40,
+      500,
+      1.0974,
       feature: Feature.offlineCap,
       unlockCost: 4000,
       gateStart: 8,
-      gateStep: 3,
+      gateStep: 0.75,
     ),
     // 자동 합치기 (자동 줄, D-059): 30초 → 60단계 약 6초, 합치는 상한 = 바구니 단계 + 2 + 단계/10
     UpgradeDef(
@@ -722,9 +727,62 @@ class Upgrades {
       gateStart: 9,
       gateStep: 0.75,
     ),
+    // 체인별 반짝 (D-151): 50단계
+    UpgradeDef(
+      UpgradeType.flowerSpark,
+      'item:flower:6',
+      50,
+      800,
+      1.3,
+      gateStart: GameConfig.specialMinLevel,
+    ),
+    UpgradeDef(
+      UpgradeType.snackSpark,
+      'item:snack:6',
+      50,
+      1000,
+      1.3,
+      feature: Feature.snack,
+      gateStart: GameConfig.specialMinLevel,
+    ),
+    UpgradeDef(
+      UpgradeType.teaSpark,
+      'item:tea:6',
+      50,
+      8000,
+      1.3,
+      unlockCost: 40000,
+      gateStart: 12,
+    ),
+    UpgradeDef(
+      UpgradeType.stardustSpark,
+      'item:stardust:6',
+      50,
+      30000,
+      1.3,
+      unlockCost: 300000,
+      gateStart: 17,
+    ),
   ];
 
   static const int endless = 9999;
+
+  /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫 (합 1 = 예전 한 칸 값).
+  static const List<double> tierStepShare = [0.08, 0.12, 0.16, 0.24, 0.40];
+
+  /// 계단마다 바구니에서 한 단계 높게 나올 확률 +12%p (1~4계단).
+  static const double tierStepLucky = 0.12;
+
+  static UpgradeType sparkOf(Chain c) => switch (c) {
+    Chain.flower => UpgradeType.flowerSpark,
+    Chain.snack => UpgradeType.snackSpark,
+    Chain.tea => UpgradeType.teaSpark,
+    Chain.stardust => UpgradeType.stardustSpark,
+  };
+  static double sparkGift(int lv) => 0.0004 * lv;
+  static double sparkRainbow(int lv) => 0.0002 * lv;
+  static double sparkSize(int lv) => 1 + 0.03 * lv;
+  static int sparkCap(int lv) => lv ~/ 10;
 
   /// 자동 줄 (에너지 충전 · 자동 놓기 · 자동 합치기, D-059): 재단장해도 남고,
   /// 한 판에 올릴 수 있는 단계는 [autoCap] 까지 (재단장할수록 열린다).
@@ -746,18 +804,24 @@ class Upgrades {
 
   static UpgradeDef of(UpgradeType t) => all.firstWhere((u) => u.type == t);
 
-  /// 25단계마다 ×2 가 붙는 강화면 그 간격 (생산력 4종).
+  /// 계단 간격 (D-151): 계단마다 큰 보너스 + 축하. 생산력 · 수익 · 반짝 10단계, 오프라인 8단계(2시간).
   static int? milestoneEvery(UpgradeType t) => switch (t) {
     UpgradeType.flowerPower ||
     UpgradeType.snackPower ||
     UpgradeType.teaPower ||
-    UpgradeType.stardustPower => 25,
+    UpgradeType.stardustPower ||
+    UpgradeType.income ||
+    UpgradeType.flowerSpark ||
+    UpgradeType.snackSpark ||
+    UpgradeType.teaSpark ||
+    UpgradeType.stardustSpark => 10,
+    UpgradeType.offlineCap => 8,
     _ => null,
   };
 
-  /// 체인별 생산력: 단계당 +5%, 25단계마다 ×2.
+  /// 체인별 생산력 (D-151): 단계당 +4%, 10단계마다 ×1.35 (예전 +5% · 25단계마다 ×2 와 50 · 100단계에서 비슷).
   static double chainPower(int lv) =>
-      (1 + 0.05 * lv) * pow(2, lv ~/ 25).toDouble();
+      (1 + 0.04 * lv) * pow(1.35, lv ~/ 10).toDouble();
 
   static UpgradeType powerOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerPower,
@@ -775,7 +839,9 @@ class Upgrades {
   }
 
   /// 전체 수익 배율: 단계당 +3%.
-  static double incomeMultiplier(int lv) => 1 + 0.03 * lv;
+  /// 전체 수익 (D-151): 단계당 +2.5%, 10단계마다 ×1.1.
+  static double incomeMultiplier(int lv) =>
+      (1 + 0.025 * lv) * pow(1.1, lv ~/ 10).toDouble();
 
   /// 자동 합치기 간격: 30초에서 단계마다 조금씩 (60단계 약 6초).
   static double? autoMergeInterval(int lv) =>
@@ -799,8 +865,9 @@ class Upgrades {
   /// 바구니 품질: 한 단계 높게 나올 확률 추가 (+0.5% / 단계).
   static double qualityChance(int lv) => 0.005 * lv;
 
-  /// 오프라인 수익 최대 시간: 2시간 + 1시간씩 (10단계 = 12시간).
-  static Duration offlineCap(int lv) => Duration(hours: 2 + min(lv, 10));
+  /// 오프라인 수익 최대 시간: 2시간 + 15분씩 (40단계 = 12시간, D-151).
+  static Duration offlineCap(int lv) =>
+      Duration(minutes: 120 + 15 * min(lv, 40));
 }
 
 // ------------------------------------------------------------------ 정원 재단장 (환생, D-031)

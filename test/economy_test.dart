@@ -279,7 +279,10 @@ void main() {
     g.upgrades[UpgradeType.basketTier] = 4;
     g.level = 40;
     g.coins = 1e12;
-    expect(g.buyUpgrade(UpgradeType.basketTier), isTrue);
+    // D-151: 다섯 번째 계단에서 등급이 오른다
+    for (var i = 0; i < 5; i++) {
+      expect(g.buyUpgrade(UpgradeType.basketTier), isTrue);
+    }
     expect(g.orders.first.friendId, 'bori');
     expect(g.orders.first.level, greaterThan(g.spawnLevel));
   });
@@ -581,7 +584,7 @@ void main() {
     expect(g.bulkUpgradable(UpgradeType.basketTier), isFalse);
     return Future.delayed(Duration.zero, () {
       sub.cancel();
-      expect(events.whereType<UpgradeMilestoneEvent>().length, n ~/ 25);
+      expect(events.whereType<UpgradeMilestoneEvent>().length, n ~/ 10);
     });
   });
 

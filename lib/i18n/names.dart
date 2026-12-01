@@ -40,7 +40,10 @@ String upgradeValue(UpgradeType t, int lv) {
     case UpgradeType.spawnLevel:
       return '${((GameConfig.luckySpawnChance + Upgrades.qualityChance(lv)) * 100).toStringAsFixed(1)}%';
     case UpgradeType.offlineCap:
-      return tr('unit.hour', {'n': Upgrades.offlineCap(lv).inHours});
+      final d = Upgrades.offlineCap(lv);
+      return d.inMinutes % 60 == 0
+          ? tr('unit.hour', {'n': d.inHours})
+          : tr('time.hm', {'h': d.inHours, 'm': d.inMinutes % 60});
     case UpgradeType.flowerPower:
     case UpgradeType.snackPower:
     case UpgradeType.teaPower:
@@ -48,6 +51,18 @@ String upgradeValue(UpgradeType t, int lv) {
       return '×${Upgrades.chainPower(lv).toStringAsFixed(2)}';
     case UpgradeType.basketTier:
       return 'Lv.${1 + lv}';
+    case UpgradeType.flowerSpark:
+    case UpgradeType.snackSpark:
+    case UpgradeType.teaSpark:
+    case UpgradeType.stardustSpark:
+      return tr('upgrade.spark.value', {
+        'g': ((GameConfig.specialGiftChance + Upgrades.sparkGift(lv)) * 100)
+            .toStringAsFixed(2),
+        'r':
+            ((GameConfig.specialRainbowChance + Upgrades.sparkRainbow(lv)) *
+                    100)
+                .toStringAsFixed(2),
+      });
   }
 }
 

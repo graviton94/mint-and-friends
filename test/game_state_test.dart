@@ -425,9 +425,15 @@ void main() {
 
   test('수익 · 생산력 강화: 끝없이, 단계당 조금씩, 가격은 지수 (뒤로 갈수록 가성비 하락)', () {
     expect(Upgrades.incomeMultiplier(0), 1);
-    expect(Upgrades.incomeMultiplier(10), closeTo(1.3, 1e-9));
+    expect(
+      Upgrades.incomeMultiplier(10),
+      closeTo(1.25 * 1.1, 1e-9),
+    ); // D-151: 10단계마다 ×1.1
     expect(Upgrades.of(UpgradeType.income).maxLevel, Upgrades.endless);
-    expect(Upgrades.chainPower(25), closeTo(2.25 * 2, 1e-9)); // 25단계마다 ×2
+    expect(
+      Upgrades.chainPower(20),
+      closeTo(1.8 * 1.35 * 1.35, 1e-9),
+    ); // D-151: 10단계마다 ×1.35
     final d = Upgrades.of(UpgradeType.flowerPower);
     // 효과 증가율 / 가격 증가율이 계속 줄어든다
     double eff(int l) =>
