@@ -89,6 +89,7 @@ class GameConfig {
   static const int specialGiftEnergy = 5;
   static const double specialGiftHours = 0.05;
   static const int specialMinLevel = 6;
+  static const int specialDailyMax = 8;
   static const int bubbleMinFree = 4;
   static const Duration bubbleGap = Duration(minutes: 5);
   static const Duration bubbleLife = Duration(seconds: 60);

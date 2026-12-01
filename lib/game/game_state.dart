@@ -1800,7 +1800,15 @@ class GameState extends ChangeNotifier {
     lvl = min(lvl, Chains.maxLevel(chain));
     // 반짝 아이템 (D-150): 바구니에서만, 튜토리얼 중에는 없음
     var special = 0;
-    if (!inTutorial && level >= GameConfig.specialMinLevel) {
+    // 하루 상한 (D-150): 많이 합칠수록 끝없이 늘지 않게, '가끔 반가운 보너스'로
+    final today = _dayKey(now);
+    if (_specialDay != today) {
+      _specialDay = today;
+      specialsToday = 0;
+    }
+    if (!inTutorial &&
+        level >= GameConfig.specialMinLevel &&
+        specialsToday < GameConfig.specialDailyMax) {
       final r = _rng.nextDouble();
       if (r < giftChance(chain)) {
         special = 1;
@@ -1808,6 +1816,7 @@ class GameState extends ChangeNotifier {
         special = 2;
       }
     }
+    if (special != 0) specialsToday++;
     board[cell] = Item(_nextId++, chain, lvl, special: special);
     if (lucky) _events.add(LuckySpawnEvent(cell));
     if (special != 0 && specialSeen.add(special)) {
@@ -1825,6 +1834,10 @@ class GameState extends ChangeNotifier {
 
   /// 선물 반짝 보상에서 다이아를 받은 날 (하루 1개 상한).
   String _giftGemDay = '';
+
+  /// 오늘 바구니에서 나온 반짝 아이템 수 (하루 상한).
+  int specialsToday = 0;
+  String _specialDay = '';
 
   double giftChance(Chain c) => GameConfig.specialGiftChance;
   double rainbowChance(Chain c) => GameConfig.specialRainbowChance;
@@ -4517,6 +4530,8 @@ class GameState extends ChangeNotifier {
       'stats': {for (final e in stats.entries) e.key.name: e.value},
       if (specialSeen.isNotEmpty) 'spSeen': specialSeen.toList(),
       if (_giftGemDay.isNotEmpty) 'spGemDay': _giftGemDay,
+      if (_specialDay.isNotEmpty) 'spDay': _specialDay,
+      if (specialsToday > 0) 'spToday': specialsToday,
       'ach': achClaimed,
       'mail': [for (final m in mail) m.toJson()],
       if (_updateSeen > 0) 'updateSeen': _updateSeen,
@@ -4955,6 +4970,8 @@ class GameState extends ChangeNotifier {
         for (final x in (j['spSeen'] as List? ?? const [])) (x as num).toInt(),
       ]);
     _giftGemDay = j['spGemDay'] as String? ?? '';
+    _specialDay = j['spDay'] as String? ?? '';
+    specialsToday = (j['spToday'] as num?)?.toInt() ?? 0;
     stats.clear();
     final savedStats = (j['stats'] as Map?)?.cast<String, dynamic>() ?? {};
     for (final k in Stat.values) {

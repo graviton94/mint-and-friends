@@ -99,7 +99,7 @@ void main() {
       g.spawnForTest();
       found += g.board.where((it) => it != null && it.special != 0).length;
     }
-    // 기본 확률 1% + 1% → 3000번에 대략 60번
-    expect(found, inInclusiveRange(25, 110));
+    // 하루 상한 8개
+    expect(found, inInclusiveRange(4, GameConfig.specialDailyMax));
   });
 }
