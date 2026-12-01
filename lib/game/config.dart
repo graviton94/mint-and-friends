@@ -771,8 +771,9 @@ class Upgrades {
 
   static const int endless = 9999;
 
-  /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫 (합 1 = 예전 한 칸 값).
-  static const List<double> tierStepShare = [0.08, 0.12, 0.16, 0.24, 0.40];
+  /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫. 합 1.25 (계단을 하나씩 살 수 있어
+  /// 예전 한 번에 모으던 값 그대로면 등급이 너무 빨리 올랐다, 시뮬로 맞춤).
+  static const List<double> tierStepShare = [0.10, 0.15, 0.20, 0.30, 0.50];
 
   /// 계단마다 바구니에서 한 단계 높게 나올 확률 +2.5%p (1~4계단, 최대 10% = 예전 바구니 품질 줄 최대와 같다).
   static const double tierStepLucky = 0.025;
