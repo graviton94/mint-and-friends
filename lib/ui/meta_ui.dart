@@ -763,6 +763,8 @@ Future<void> showCheckInSheet(BuildContext context, GameState game) =>
                 );
               },
             ),
+            const SizedBox(height: 12),
+            _StampCard(game: game),
             const SizedBox(height: 14),
             FilledButton(
               style: framedButton(
@@ -793,6 +795,112 @@ Future<void> showCheckInSheet(BuildContext context, GameState game) =>
         ),
       ),
     );
+
+/// 출석 도장 (D-158): 하루 별 부탁 5번 = 도장, 5개 · 7개 보상.
+class _StampCard extends StatelessWidget {
+  const _StampCard({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = game.stamps;
+    final left = game.stampOrdersLeft;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IconText(
+            tr('stamp.title', {'n': n, 'max': CheckIn.days}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: Color(0xFF6B5638)),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var i = 0; i < CheckIn.days; i++)
+                Expanded(
+                  child: Center(
+                    child: _StampDot(
+                      on: i < n,
+                      mark: i == CheckIn.stampBonusAt - 1
+                          ? 'free_gift'
+                          : i == CheckIn.stampAlbumAt - 1
+                          ? 'book'
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          IconText(
+            left > 0 ? tr('stamp.left', {'n': left}) : tr('stamp.got'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14),
+          ),
+          const SizedBox(height: 2),
+          IconText(
+            tr('stamp.rule', {
+              'a': CheckIn.stampBonusAt,
+              'n': CheckIn.stampBonusSpecials,
+              'gems': CheckIn.stampBonusGems,
+              'b': CheckIn.stampAlbumAt,
+            }),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StampDot extends StatelessWidget {
+  const _StampDot({required this.on, this.mark});
+  final bool on;
+  final String? mark;
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFFD8584A);
+    final dot = Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: on ? const Color(0xFFFFE9E4) : const Color(0xFFF6F0E3),
+        border: Border.all(
+          color: on ? ink : const Color(0xFFD9CBB0),
+          width: on ? 2.5 : 1.5,
+        ),
+      ),
+      child: on
+          ? ArtImage(Art.icon('check'), size: 20)
+          : mark != null
+          ? Opacity(opacity: 0.55, child: ArtImage(Art.icon(mark!), size: 20))
+          : null,
+    );
+    if (mark == null || !on) return dot;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        dot,
+        Positioned(
+          right: -6,
+          top: -6,
+          child: ArtImage(Art.icon(mark!), size: 18),
+        ),
+      ],
+    );
+  }
+}
 
 class _CheckInTile extends StatelessWidget {
   const _CheckInTile({required this.game, required this.day});

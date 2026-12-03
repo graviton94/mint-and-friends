@@ -1541,5 +1541,15 @@
   "stamp.sub": "{n} pedidos de estrella hoy",
   "stamp.bonus": "{n} objetos con regalo + [[diamond]] {gems}",
   "album.toast": "¡Foto de álbum de {name}!",
-  "album.sub": "Mírala en Amigos del libro"
+  "album.sub": "Mírala en Amigos del libro",
+  "stamp.title": "Sellos de asistencia {n}/{max}",
+  "stamp.left": "¡{n} pedidos de estrella más hoy para un sello!",
+  "stamp.got": "Ya tienes el sello de hoy",
+  "stamp.rule": "{a}: {n} objetos con regalo + [[diamond]] {gems}\n{b}: foto de álbum de un amigo",
+  "book.rows": "Filas del libro {n}/{max}",
+  "book.rowsNote": "¡Completa una fila de {per} y gana [[diamond]]!\nDesde Nv.{lv}, más regalos brillantes",
+  "book.rowDone": "¡Fila de {chain} completa!",
+  "book.rowSpark": "[[diamond]] +{gems} · regalo brillante +{p}%",
+  "album.title": "Álbum de amigos: {n}",
+  "album.empty": "Reúne {n} sellos de asistencia para una foto"
 }

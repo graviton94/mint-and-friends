@@ -1542,5 +1542,15 @@
   "stamp.sub": "오늘 별 부탁 {n}번 완료",
   "stamp.bonus": "선물 반짝 아이템 {n}개 + [[diamond]] {gems}",
   "album.toast": "{name}의 앨범 사진!",
-  "album.sub": "도감 친구 칸에서 볼 수 있어요"
+  "album.sub": "도감 친구 칸에서 볼 수 있어요",
+  "stamp.title": "출석 도장 {n}/{max}",
+  "stamp.left": "오늘 별 부탁 {n}번 더 하면 도장!",
+  "stamp.got": "오늘 도장을 받았어요",
+  "stamp.rule": "{a}개: 선물 반짝 아이템 {n}개 + [[diamond]] {gems}\n{b}개: 친구 앨범 사진",
+  "book.rows": "도감 줄 {n}/{max}",
+  "book.rowsNote": "{per}단계씩 한 줄을 다 찾으면 [[diamond]] 보상!\n{lv}단계 줄부터는 반짝 선물 확률도 올라요",
+  "book.rowDone": "{chain} 도감 줄 완성!",
+  "book.rowSpark": "[[diamond]] +{gems} · 반짝 선물 확률 +{p}%",
+  "album.title": "친구 앨범 {n}장",
+  "album.empty": "출석 도장 {n}개를 모으면 친구 사진이 와요"
 }

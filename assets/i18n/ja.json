@@ -1537,9 +1537,19 @@
   "upgrade.snackSpark.desc": "プレゼント・にじのきらり {v}",
   "upgrade.teaSpark.desc": "プレゼント・にじのきらり {v}",
   "upgrade.stardustSpark.desc": "プレゼント・にじのきらり {v}",
-  "stamp.toast": "出席スタンプ {n}/{max}!",
+  "stamp.toast": "ログインスタンプ {n}/{max}!",
   "stamp.sub": "今日の星のおねがい {n}回 達成",
   "stamp.bonus": "プレゼントきらりアイテム {n}個 + [[diamond]] {gems}",
   "album.toast": "{name}のアルバム写真!",
-  "album.sub": "図鑑の友だち欄で見られるよ"
+  "album.sub": "図鑑の友だち欄で見られるよ",
+  "stamp.title": "ログインスタンプ {n}/{max}",
+  "stamp.left": "今日あと星のおねがい{n}回でスタンプ!",
+  "stamp.got": "今日のスタンプをもらったよ",
+  "stamp.rule": "{a}個: きらりギフト{n}個 + [[diamond]] {gems}\n{b}個: 友だちのアルバム写真",
+  "book.rows": "図鑑の列 {n}/{max}",
+  "book.rowsNote": "{per}段階の列をそろえると[[diamond]]!\n{lv}段階の列からギフト確率もアップ",
+  "book.rowDone": "{chain}の列コンプリート!",
+  "book.rowSpark": "[[diamond]] +{gems} · きらりギフト確率 +{p}%",
+  "album.title": "友だちアルバム {n}枚",
+  "album.empty": "ログインスタンプ{n}個で友だちの写真が届くよ"
 }

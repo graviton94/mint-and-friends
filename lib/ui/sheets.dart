@@ -1489,6 +1489,8 @@ Future<void> showCollectionSheet(
                 _FriendCard(game: game, def: f),
           ],
         ),
+        const SizedBox(height: 10),
+        _AlbumStrip(game: game),
         const SizedBox(height: 14),
         // 계절 컬렉션: 구역 × 계절 시즌 장식 모은 수 (8종 완성 = 계절 풍경 + 정원 매력)
         if (Garden.seasonStyles.keys.any(
@@ -1545,30 +1547,286 @@ Future<void> showCollectionSheet(
             ),
           const SizedBox(height: 10),
         ],
+        // 도감 줄 보상 (D-158): 5단계씩 한 줄, 줄을 다 찾으면 다이아
+        _BookProgress(game: game),
+        const SizedBox(height: 12),
         for (final chain in Chain.values.where(Chains.ready)) ...[
           Text(chainName(chain), style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (var lv = 1; lv <= Chains.maxLevel(chain); lv++)
-                _ItemChip(
-                  chain: chain,
-                  level: lv,
-                  found: game.isUnlocked(Feature.snack) || chain == Chain.flower
-                      ? lv <= (game.highest[chain] ?? 0)
-                      : false,
-                  isNew: isNew(chain, lv),
-                ),
-            ],
-          ),
+          for (var r = 0; r * BookRows.per < Chains.maxLevel(chain); r++)
+            _BookRow(
+              game: game,
+              chain: chain,
+              row: r,
+              found: (lv) =>
+                  (game.isUnlocked(Feature.snack) || chain == Chain.flower) &&
+                  lv <= (game.highest[chain] ?? 0),
+              isNew: (lv) => isNew(chain, lv),
+            ),
           const SizedBox(height: 12),
         ],
       ],
     ),
   );
 });
+
+/// 도감 줄 진행 (D-158)
+class _BookProgress extends StatelessWidget {
+  const _BookProgress({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = game.bookRowsDoneCount, total = game.bookRowsTotal;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IconText(
+          tr('book.rows', {'n': done, 'max': total}),
+          style: const TextStyle(fontSize: 18),
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: total == 0 ? 0 : done / total,
+            minHeight: 10,
+            backgroundColor: const Color(0xFFEDE3CC),
+            color: const Color(0xFFE0A21B),
+          ),
+        ),
+        const SizedBox(height: 4),
+        IconText(
+          tr('book.rowsNote', {
+            'per': BookRows.per,
+            'lv': (BookRows.sparkFrom + 1) * BookRows.per,
+          }),
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+      ],
+    );
+  }
+}
+
+/// 도감 한 줄: 5단계 + 보상 칸. 받은 줄은 금빛 띠.
+class _BookRow extends StatelessWidget {
+  const _BookRow({
+    required this.game,
+    required this.chain,
+    required this.row,
+    required this.found,
+    required this.isNew,
+  });
+  final GameState game;
+  final Chain chain;
+  final int row;
+  final bool Function(int lv) found;
+  final bool Function(int lv) isNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final claimed = game.bookRowClaimed(chain, row);
+    final ready = game.bookRowClaimable(chain, row);
+    final first = row * BookRows.per + 1;
+    final last = min(first + BookRows.per - 1, Chains.maxLevel(chain));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: claimed ? const Color(0xFFFFF0B8) : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: claimed ? const Color(0xFFE0A21B) : Colors.transparent,
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        children: [
+          for (var lv = first; lv <= last; lv++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  child: _ItemChip(
+                    chain: chain,
+                    level: lv,
+                    found: found(lv),
+                    isNew: isNew(lv),
+                  ),
+                ),
+              ),
+            ),
+          for (var k = last - first + 1; k < BookRows.per; k++)
+            const Expanded(child: SizedBox()),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 62,
+            child: _BookRowReward(
+              game: game,
+              chain: chain,
+              row: row,
+              claimed: claimed,
+              ready: ready,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookRowReward extends StatelessWidget {
+  const _BookRowReward({
+    required this.game,
+    required this.chain,
+    required this.row,
+    required this.claimed,
+    required this.ready,
+  });
+  final GameState game;
+  final Chain chain;
+  final int row;
+  final bool claimed;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
+    final spark = row >= BookRows.sparkFrom;
+    final label = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FitLine.oneLine(
+          claimed ? '[[check]]' : '[[diamond]]${BookRows.gems[row]}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15),
+        ),
+        if (spark)
+          FitLine.oneLine(
+            '[[sparkle]]+${(BookRows.spark * 100).toStringAsFixed(1)}%',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF8A6A2A)),
+          ),
+      ],
+    );
+    if (!ready) {
+      return Opacity(
+        opacity: claimed ? 1 : 0.55,
+        child: Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: claimed ? Colors.transparent : const Color(0xFFF3EDE0),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: label,
+        ),
+      );
+    }
+    return Shine(
+      child: FilledButton(
+        style: framedButton(
+          FilledButton.styleFrom(
+            minimumSize: const Size(0, 46),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+          'button_green',
+        ),
+        onPressed: () {
+          final g = game.claimBookRow(chain, row);
+          if (g <= 0) return;
+          sfx(Sfx.coin);
+          TopToast.celebrate(
+            context,
+            art: ArtImage(Art.icon('diamond'), size: 52),
+            title: tr('book.rowDone', {'chain': chainName(chain)}),
+            sub: spark
+                ? tr('book.rowSpark', {
+                    'gems': g,
+                    'p': (BookRows.spark * 100).toStringAsFixed(1),
+                  })
+                : '[[diamond]] +$g',
+          );
+        },
+        child: label,
+      ),
+    );
+  }
+}
+
+/// 친구 앨범 (D-158): 출석 도장 7개마다 한 장.
+class _AlbumStrip extends StatelessWidget {
+  const _AlbumStrip({required this.game});
+  final GameState game;
+
+  static const _frames = {
+    'spring': Color(0xFFF4A7B9),
+    'summer': Color(0xFF7CC7E8),
+    'autumn': Color(0xFFE7A04A),
+    'winter': Color(0xFFA9C4E8),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = game.album;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IconText(
+          tr('album.title', {'n': photos.length}),
+          style: const TextStyle(fontSize: 16),
+        ),
+        const SizedBox(height: 4),
+        if (photos.isEmpty)
+          IconText(
+            tr('album.empty', {'n': CheckIn.stampAlbumAt}),
+            style: const TextStyle(fontSize: 13, color: Colors.black54),
+          )
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [for (final p in photos.reversed) _photo(p)]),
+          ),
+      ],
+    );
+  }
+
+  Widget _photo(String entry) {
+    final parts = entry.split(':');
+    final id = parts.first;
+    final season = parts.length > 1 ? parts[1] : 'spring';
+    final def = Friends.all.where((f) => f.id == id).firstOrNull;
+    if (def == null) return const SizedBox();
+    return Container(
+      width: 78,
+      margin: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
+      padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: _frames[season] ?? const Color(0xFFE2D3B5),
+          width: 3,
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            height: 60,
+            alignment: Alignment.center,
+            color: (_frames[season] ?? Colors.white).withValues(alpha: 0.18),
+            child: ArtImage(Art.friend(def), size: 54),
+          ),
+          const SizedBox(height: 3),
+          FitLine.oneLine(
+            friendName(id),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _FriendCard extends StatelessWidget {
   const _FriendCard({required this.game, required this.def});

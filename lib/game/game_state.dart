@@ -3564,6 +3564,9 @@ class GameState extends ChangeNotifier {
   // ---------------------------------------------------------------- 출석 도장 (D-158)
 
   int get stamps => stampDays.length;
+
+  /// 테스트 · 미리보기: 오늘 도장 받기
+  void debugStamp() => _addStamp();
   bool get stampedToday => stampDays.contains(_dayKey(now));
 
   /// 오늘 도장까지 남은 별 부탁 수 (0 = 이미 받음)
@@ -4112,6 +4115,9 @@ class GameState extends ChangeNotifier {
   /// 도감에 새로 발견한 게 있는지 (빨간 점).
   bool get hasNewDiscovery =>
       Chain.values.any((c) => (highest[c] ?? 1) > (seenHighest[c] ?? 1));
+
+  /// 도감 빨간 점: 새로 발견 · 받을 수 있는 줄 (D-158)
+  bool get bookDot => hasNewDiscovery || claimableBookRows > 0;
   void markBookSeen() {
     for (final c in Chain.values) {
       seenHighest[c] = highest[c] ?? 1;

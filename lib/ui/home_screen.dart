@@ -2492,8 +2492,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             key: _kMenu,
             icon: 'menu',
             fallback: Icons.menu_rounded,
-            badge:
-                game.upgradeDot || game.hasNewDiscovery || widget.socialBadge()
+            badge: game.upgradeDot || game.bookDot || widget.socialBadge()
                 ? -1
                 : 0,
             onTap: _openMenu,
@@ -2947,7 +2946,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           final before = Map<Chain, int>.of(game.seenHighest);
           game.markBookSeen();
           showCollectionSheet(context, game, seenBefore: before);
-        }, badge: game.hasNewDiscovery ? -1 : 0),
+        }, badge: game.bookDot ? -1 : 0),
         if (widget.openFriends != null)
           MenuEntry(
             'friends',

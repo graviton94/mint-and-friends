@@ -1541,5 +1541,15 @@
   "stamp.sub": "{n} star orders done today",
   "stamp.bonus": "{n} gift sparkle items + [[diamond]] {gems}",
   "album.toast": "{name}'s album photo!",
-  "album.sub": "See it in the Book, Friends section"
+  "album.sub": "See it in the Book, Friends section",
+  "stamp.title": "Check-in stamps {n}/{max}",
+  "stamp.left": "{n} more star orders today for a stamp!",
+  "stamp.got": "Today's stamp is done",
+  "stamp.rule": "{a}: {n} gift sparkle items + [[diamond]] {gems}\n{b}: friend album photo",
+  "book.rows": "Book rows {n}/{max}",
+  "book.rowsNote": "Complete a row of {per} for [[diamond]]!\nRows from Lv.{lv} also raise gift odds",
+  "book.rowDone": "{chain} row complete!",
+  "book.rowSpark": "[[diamond]] +{gems} · gift sparkle chance +{p}%",
+  "album.title": "Friend album: {n}",
+  "album.empty": "Collect {n} check-in stamps for a friend photo"
 }
