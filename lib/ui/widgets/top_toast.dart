@@ -84,6 +84,7 @@ class TopToast {
     required Widget art,
     required String title,
     required String sub,
+    String? note,
   }) {
     final overlay =
         Overlay.maybeOf(context, rootOverlay: true) ??
@@ -150,6 +151,15 @@ class TopToast {
                                 color: Color(0xFF3A2E22),
                               ),
                             ),
+                            // 셋째 줄: 짧은 보충 (반짝 아이템 설명 등)
+                            if (note != null)
+                              IconText(
+                                note,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: Color(0xFF7A5230),
+                                ),
+                              ),
                           ],
                         ),
                       ),

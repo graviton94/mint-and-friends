@@ -55,7 +55,18 @@ class _Burst {
   final int key;
   final int level; // 0 = 행운 바구니
   final bool label; // 행운 글자를 띄울지 (연달아 나오면 첫 번째만)
-  _Burst(this.cell, this.key, this.level, {this.label = true});
+
+  /// 반짝 연출 (D-159): 1 선물 등장 · 2 무지개 등장 · 3 선물 열림 · 4 무지개 2단계
+  final int special;
+  final Reward? reward;
+  _Burst(
+    this.cell,
+    this.key,
+    this.level, {
+    this.label = true,
+    this.special = 0,
+    this.reward,
+  });
 }
 
 class _BoardViewState extends State<BoardView> {
@@ -127,14 +138,32 @@ class _BoardViewState extends State<BoardView> {
   void initState() {
     super.initState();
     _sub = game.events.listen((e) {
-      final b = e is MergedEvent
-          ? _Burst(e.cell, _burstKey++, e.level)
-          : e is LuckySpawnEvent
-          ? _Burst(e.cell, _burstKey++, 0, label: _luckyLabelOk())
-          : null;
+      final b = switch (e) {
+        MergedEvent() => _Burst(e.cell, _burstKey++, e.level),
+        LuckySpawnEvent() => _Burst(
+          e.cell,
+          _burstKey++,
+          0,
+          label: _luckyLabelOk(),
+        ),
+        SpecialFoundEvent() => _Burst(
+          e.cell,
+          _burstKey++,
+          0,
+          special: e.kind,
+        ),
+        SpecialMergeEvent(:final rainbow) => _Burst(
+          e.cell,
+          _burstKey++,
+          0,
+          special: rainbow ? 4 : 3,
+          reward: e.reward,
+        ),
+        _ => null,
+      };
       if (b != null) {
         setState(() => _bursts.add(b));
-        Future.delayed(const Duration(milliseconds: 750), () {
+        Future.delayed(Duration(milliseconds: b.special != 0 ? 1800 : 750), () {
           if (mounted) setState(() => _bursts.remove(b));
         });
       }
@@ -303,7 +332,14 @@ class _BoardViewState extends State<BoardView> {
                       key: ValueKey('fx${b.key}'),
                       b.cell,
                       IgnorePointer(
-                        child: b.level == 0
+                        child: b.special != 0
+                            ? _SpecialFx(
+                                key: ValueKey(b.key),
+                                size: cell,
+                                kind: b.special,
+                                reward: b.reward,
+                              )
+                            : b.level == 0
                             ? _LuckyFx(
                                 key: ValueKey(b.key),
                                 size: cell,
@@ -798,6 +834,171 @@ class _BurstFx extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 반짝 아이템 연출 (D-159). 행운 바구니(_LuckyFx)와 같은 말씨: 칸에서 번지는 빛 + 흰 글자에 테두리.
+/// kind 1 선물 등장 · 2 무지개 등장 · 3 선물 열림(보상 그림 + 수) · 4 무지개 2단계.
+class _SpecialFx extends StatelessWidget {
+  const _SpecialFx({
+    super.key,
+    required this.size,
+    required this.kind,
+    this.reward,
+  });
+  final double size;
+  final int kind;
+  final Reward? reward;
+
+  bool get _rainbow => kind == 2 || kind == 4;
+  static const _gold = Color(0xFFB8860B);
+  static const _violet = Color(0xFF8A56C9);
+
+  static const _rainbowColors = [
+    Color(0xFFFF8A8A),
+    Color(0xFFFFD36E),
+    Color(0xFF8FE38A),
+    Color(0xFF7CC7FF),
+    Color(0xFFC59BFF),
+    Color(0xFFFF8A8A),
+  ];
+
+  Widget _label(String text, double fontSize, {Widget? icon}) {
+    final edge = _rainbow ? _violet : _gold;
+    final t = Text(
+      text,
+      softWrap: false,
+      overflow: TextOverflow.visible,
+      style: TextStyle(
+        fontSize: fontSize,
+        color: Colors.white,
+        shadows: [
+          Shadow(color: edge, offset: const Offset(1.5, 0)),
+          Shadow(color: edge, offset: const Offset(-1.5, 0)),
+          Shadow(color: edge, offset: const Offset(0, 1.5)),
+          Shadow(color: edge, offset: const Offset(0, -1.5)),
+        ],
+      ),
+    );
+    if (icon == null) return t;
+    return Row(mainAxisSize: MainAxisSize.min, children: [icon, t]);
+  }
+
+  /// 보상 중 가장 큰 것 하나 (선물은 한 가지만 준다)
+  (ArtRef, String)? get _rewardShown {
+    final r = reward;
+    if (r == null) return null;
+    if (r.gems > 0) return (Art.icon('diamond'), '+${r.gems}');
+    if (r.stars > 0) return (Art.star, '+${r.stars}');
+    if (r.energy > 0) return (Art.icon('energy'), '+${r.energy}');
+    if (r.coins > 0) return (Art.coin, '+${fmt(r.coins.toDouble())}');
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final opening = kind == 3;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1700),
+      builder: (_, v, _) {
+        // 앞 0.55: 빛 · 조각 · (선물) 상자 / 뒤: 글자가 떠오른다
+        final a = (v / 0.55).clamp(0.0, 1.0);
+        final ease = Curves.easeOutCubic.transform(a);
+        final label = switch (kind) {
+          1 => tr('special.popGift'),
+          2 => tr('special.popRainbow'),
+          4 => tr('special.popUp2'),
+          _ => null,
+        };
+        final shown = opening ? _rewardShown : null;
+        final rise = Curves.easeOut.transform(
+          ((v - 0.15) / 0.85).clamp(0.0, 1.0),
+        );
+        final textOpacity = v < 0.15
+            ? v / 0.15
+            : v < 0.8
+            ? 1.0
+            : (1 - v) / 0.2;
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            // 번지는 빛: 선물은 금빛 원, 무지개는 무지개 고리
+            Opacity(
+              opacity: (1 - a * a).clamp(0.0, 1.0),
+              child: _rainbow
+                  ? SizedBox(
+                      width: size * (0.9 + 1.3 * ease),
+                      height: size * (0.9 + 1.3 * ease),
+                      child: CustomPaint(
+                        painter: _RingPainter(_rainbowColors, size * 0.13),
+                      ),
+                    )
+                  : Container(
+                      width: size * (1.0 + 1.4 * ease),
+                      height: size * (1.0 + 1.4 * ease),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [Color(0xFFFFD34D), Color(0x00FFE27A)],
+                        ),
+                      ),
+                    ),
+            ),
+            // 선물 열림: 선물 상자가 톡 커졌다가 사라진다
+            if (opening)
+              Opacity(
+                opacity: (1 - ((v - 0.3) / 0.2)).clamp(0.0, 1.0),
+                child: Transform.rotate(
+                  angle: sin(a * pi * 3) * 0.18 * (1 - a),
+                  child: Transform.scale(
+                    scale: 0.5 + 0.9 * Curves.elasticOut.transform(a),
+                    child: ArtImage(Art.icon('free_gift'), size: size * 0.6),
+                  ),
+                ),
+              ),
+            if (label != null || shown != null)
+              Transform.translate(
+                offset: Offset(0, -size * (0.45 + 0.45 * rise)),
+                child: Opacity(
+                  opacity: textOpacity.clamp(0.0, 1.0),
+                  child: Transform.scale(
+                    scale: v < 0.15 ? 0.7 + 2 * v : 1,
+                    child: shown != null
+                        ? _label(
+                            shown.$2,
+                            size * 0.4,
+                            icon: ArtImage(shown.$1, size: size * 0.5),
+                          )
+                        : _label(label!, size * 0.34),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.colors, this.width);
+  final List<Color> colors;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Offset.zero & s;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, width * 0.25)
+      ..shader = SweepGradient(colors: colors).createShader(r);
+    canvas.drawCircle(r.center, s.width / 2 - width / 2, p);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => false;
 }
 
 /// 행운 바구니 (+1단계)가 나왔을 때 (D-080): 금빛 후광이 번지고 '+1' 이 떠오른다.

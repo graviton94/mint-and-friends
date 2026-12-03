@@ -91,6 +91,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Map<String, VoidCallback> debugDialogs() {
     final itemCell = game.board.indexWhere((it) => it != null && !it.isBubble);
     return {
+      // 반짝 아이템 첫 설명 카드 (3줄, D-159)
+      'specialGift': () =>
+          _onEvent(SpecialFoundEvent(itemCell, 1, first: true)),
+      'specialRainbow': () =>
+          _onEvent(SpecialFoundEvent(itemCell, 2, first: true)),
       'levelUp': () {
         _levelUps.add(
           LevelUpEvent(game.level, [Feature.values.last], 123456, 12, 30),
@@ -218,24 +223,56 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   void _onEvent(GameEvent e) {
     switch (e) {
       // 반짝 아이템 (D-150)
-      case SpecialMergeEvent(:final reward, :final rainbow):
-        sfx(rainbow ? Sfx.mergeBig : Sfx.coin);
+      case SpecialMergeEvent(:final cell, :final reward, :final rainbow):
+        // 판 위 그 칸에서 터지는 연출은 BoardView 가 맡는다 (D-159). 여기서는 소리와 보상이 날아가는 것만
+        sfx(rainbow ? Sfx.mergeBig : Sfx.open);
         if (reward != null) {
-          _toast(tr('special.gift', {'r': rewardText(reward)}));
+          Future.delayed(const Duration(milliseconds: 450), () {
+            if (mounted) _flyReward(cell, reward);
+          });
+          // 다이아는 드물어서 크게 (선물 3%)
+          if (reward.gems > 0) {
+            Future.delayed(const Duration(milliseconds: 700), () {
+              if (!mounted) return;
+              sfx(Sfx.levelup);
+              TopToast.celebrate(
+                context,
+                art: ArtImage(Art.icon('diamond'), size: 58),
+                title: tr('special.gemTitle'),
+                sub: '[[diamond]]+${reward.gems}',
+              );
+            });
+          }
         }
-        if (rainbow) _toast(tr('special.rainbow'));
       case SpecialFoundEvent(:final cell, :final kind, :final first):
+        sfx(Sfx.unlock);
         final it = game.board[cell];
+        // 처음 나온 종류만 설명 카드 (그 뒤로는 판 위 연출만)
         if (it != null && first) {
-          sfx(Sfx.unlock);
-          TopToast.celebrate(
-            context,
-            art: ArtImage(Art.item(it.chain, it.level), size: 56),
-            title: tr(kind == 1 ? 'special.foundGift' : 'special.foundRainbow'),
-            sub: tr(
-              kind == 1 ? 'special.foundGift.sub' : 'special.foundRainbow.sub',
-            ),
-          );
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (!mounted) return;
+            TopToast.celebrate(
+              context,
+              art: SpecialArt(
+                kind: kind,
+                art: Art.item(it.chain, it.level),
+                size: 56,
+              ),
+              title: tr(
+                kind == 1 ? 'special.foundGift' : 'special.foundRainbow',
+              ),
+              sub: tr(
+                kind == 1
+                    ? 'special.foundGift.sub'
+                    : 'special.foundRainbow.sub',
+              ),
+              note: tr(
+                kind == 1
+                    ? 'special.foundGift.note'
+                    : 'special.foundRainbow.note',
+              ),
+            );
+          });
         }
       case DiscoveryEvent(:final chain, :final level, :final bonus):
         sfx(Sfx.coin);
@@ -1416,6 +1453,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       key: _kHudRow,
       children: [
         _Pill(
+          key: _kCoinPill,
           onTap: _incomeInfo,
           icon: Art.coin,
           text: fmt(game.coins),
@@ -1427,7 +1465,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               : tr('hud.perHour', {'v': fmt(game.incomePerHour)}),
         ),
         const SizedBox(width: 6),
-        _Pill(icon: Art.star, text: fmt(game.stars.toDouble())),
+        _Pill(
+          key: _kStarPill,
+          icon: Art.star,
+          text: fmt(game.stars.toDouble()),
+        ),
         const SizedBox(width: 6),
         Stack(
           clipBehavior: Clip.none,
@@ -1981,6 +2023,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   final _kCoinBag = GlobalKey();
   final _kStack = GlobalKey();
   final _kGems = GlobalKey();
+  final _kCoinPill = GlobalKey();
+  final _kStarPill = GlobalKey();
   final _kMenu = GlobalKey();
   final _kGifts = GlobalKey();
 
@@ -2148,6 +2192,49 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     setState(() => _flights.add(f));
     Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted) setState(() => _flights.remove(f));
+    });
+  }
+
+  /// 반짝 선물 보상이 판 칸에서 위쪽 재화 칸으로 날아간다 (D-159).
+  void _flyReward(int cell, Reward r) {
+    final board = _rectOf(_kBoard);
+    if (board == null || cell < 0) return;
+    const pad = 5.0;
+    final size = (board.width - pad * 2) / GameConfig.cols;
+    final from =
+        board.topLeft +
+        Offset(
+          pad + (cell % GameConfig.cols + 0.5) * size,
+          pad + (cell ~/ GameConfig.cols + 0.3) * size,
+        );
+    final (art, key) = r.gems > 0
+        ? (Art.icon('diamond'), _kGems)
+        : r.stars > 0
+        ? (Art.star, _kStarPill)
+        : r.energy > 0
+        ? (Art.icon('energy'), _kSpawner)
+        : (Art.coin, _kCoinPill);
+    final to = _rectOf(key)?.center;
+    if (to == null) return;
+    // 몇 개가 조금씩 어긋나 날아간다
+    for (var i = 0; i < 4; i++) {
+      Future.delayed(Duration(milliseconds: 70 * i), () {
+        if (!mounted) return;
+        final f = _Flight(
+          _flightId++,
+          art,
+          from + Offset((i - 1.5) * size * 0.18, 0),
+          to,
+          size * 0.42,
+        );
+        setState(() => _flights.add(f));
+        Future.delayed(const Duration(milliseconds: 800), () {
+          if (mounted) setState(() => _flights.remove(f));
+        });
+      });
+    }
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) sfx(Sfx.coin);
     });
   }
 

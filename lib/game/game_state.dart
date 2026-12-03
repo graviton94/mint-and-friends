@@ -1873,10 +1873,19 @@ class GameState extends ChangeNotifier {
 
   /// 오늘 바구니에서 나온 반짝 아이템 수 (하루 상한).
   int specialsToday = 0;
+
+  /// 미리보기 · 테스트: 다음 반짝 굴림 결과 (1 선물, 2 무지개).
+  int? debugNextSpecial;
   String _specialDay = '';
 
   /// 반짝 굴리기 (바구니 · 합치기 공통, D-150 · D-159). 하루 상한 안에서만. 0 = 보통, 1 = 선물, 2 = 무지개.
   int _rollSpecial(Chain chain, {double scale = 1}) {
+    // 미리보기 · 테스트: 다음 한 번을 정해 둔다
+    final forced = debugNextSpecial;
+    if (forced != null) {
+      debugNextSpecial = null;
+      return forced;
+    }
     // 하루 상한 (D-150): 많이 합칠수록 끝없이 늘지 않게, '가끔 반가운 보너스'로
     final today = _dayKey(now);
     if (_specialDay != today) {
@@ -1916,7 +1925,15 @@ class GameState extends ChangeNotifier {
           .reduce(max);
 
   /// 선물 반짝 보상 하나: 코인 55% · 에너지 30% · 별 12% · 다이아 3% (다이아는 하루 1개).
+  /// 미리보기 · 테스트: 다음 반짝 선물 보상.
+  Reward? debugNextGift;
+
   Reward _specialGift(Chain c) {
+    final forced = debugNextGift;
+    if (forced != null) {
+      debugNextGift = null;
+      return forced;
+    }
     final r = _rng.nextDouble();
     final size = giftSize(c);
     if (r < 0.03 && _giftGemDay != _dayKey(now)) {
