@@ -100,16 +100,11 @@ class GameConfig {
 
   /// 오프라인 수익 감쇄 (방치 장르 공통): 처음 1시간 50%, 1~3시간 25%, 그 뒤 10%.
   /// [seconds] 동안 초당 [perSec] 를 벌 때 받는 양.
+  /// 휴식 보상 (D-157): 쉰 시간 × 시간당 수입의 50% (한도까지). 예전 감쇄(50% → 25% → 10%)는
+  /// 12시간에 1.75시간치뿐이라 너무 적었다.
+  static const double offlineRate = 0.5;
   static double offlineEarnings(double perSec, double seconds) {
-    const tiers = [(3600.0, 0.5), (7200.0, 0.25), (double.infinity, 0.10)];
-    var left = seconds, sum = 0.0;
-    for (final (span, rate) in tiers) {
-      final t = min(left, span);
-      sum += perSec * t * rate;
-      left -= t;
-      if (left <= 0) break;
-    }
-    return sum;
+    return perSec * seconds * offlineRate;
   }
 
   /// 보상형 광고: 코인 2배 (부탁 · 방치 수익 모두) 1회당 시간, 최대 누적.

@@ -3941,14 +3941,11 @@ class GameState extends ChangeNotifier {
     final reward = roll < 0.5
         ? Reward(energy: 5 + _rng.nextInt(3) * 5)
         : roll < 0.9
-        // 코인은 지금 수입 15~30분치 (진행도를 따라간다, D-080)
+        // 코인은 화면의 시간당 수입 2~3시간치 (D-157: 예전엔 부탁까지 넣은 수입 기준이라 3~6시간치로 컸다)
         ? Reward(
             coins: max(
               (20 + level * 5) * (1 + _rng.nextInt(2)),
-              (hourlyIncome *
-                      (0.25 + 0.25 * _rng.nextDouble()) *
-                      GameConfig.incomeRewardScale)
-                  .round(),
+              (baseIncomePerSec * 3600 * (2 + _rng.nextDouble())).round(),
             ),
           )
         // 별은 지금 구역의 가장 싼 장식 값의 12% (구역이 뒤일수록 장식이 비싸져 같이 늘어난다, D-087)
