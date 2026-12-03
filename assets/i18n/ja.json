@@ -1558,5 +1558,6 @@
   "special.popUp2": "+2段階！",
   "special.gemTitle": "金のきらりからダイヤ！",
   "special.foundGift.note": "（[[coin]] [[energy]] [[star]] [[diamond]] のどれか！）",
-  "special.foundRainbow.note": "（Lv.5 + Lv.5 → Lv.7！）"
+  "special.foundRainbow.note": "（Lv.5 + Lv.5 → Lv.7！）",
+  "patch.1.0.28": "• 金・にじいろのきらりアイテムが合成でも出るようになりました\n• きらりアイテムが出るとマスが光ります\n• 金のきらりを合成するとプレゼントが開いて報酬が飛んでいきます\n• にじいろきらりを合成すると一気に2段階アップ！\n• はじめて出たきらりアイテムには短い説明が出ます"
 }

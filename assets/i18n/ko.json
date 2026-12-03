@@ -1559,5 +1559,6 @@
   "special.popUp2": "+2단계!",
   "special.gemTitle": "황금 반짝에서 다이아!",
   "special.foundGift.note": "([[coin]] [[energy]] [[star]] [[diamond]] 중 하나!)",
-  "special.foundRainbow.note": "(Lv.5 + Lv.5 → Lv.7!)"
+  "special.foundRainbow.note": "(Lv.5 + Lv.5 → Lv.7!)",
+  "patch.1.0.28": "• 황금 · 무지개 반짝 아이템이 이제 직접 합칠 때도 나와요\n• 반짝 아이템이 나오면 그 칸이 반짝 빛나요\n• 황금 반짝을 합치면 선물 상자가 열리고 보상이 날아가요\n• 무지개 반짝을 합치면 한 번에 2단계 위로!\n• 처음 만난 반짝 아이템은 짧은 설명을 보여 줘요"
 }

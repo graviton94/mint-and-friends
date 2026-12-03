@@ -1558,5 +1558,6 @@
   "special.popUp2": "¡+2 niveles!",
   "special.gemTitle": "¡Gemas del destello dorado!",
   "special.foundGift.note": "(¡Uno de [[coin]] [[energy]] [[star]] [[diamond]]!)",
-  "special.foundRainbow.note": "(¡Nv.5 + Nv.5 → Nv.7!)"
+  "special.foundRainbow.note": "(¡Nv.5 + Nv.5 → Nv.7!)",
+  "patch.1.0.28": "• Los objetos con destello dorado y arcoíris ahora también salen al combinar\n• La casilla brilla cuando aparece un destello\n• Combina un destello dorado: se abre un regalo que vuela a tus contadores\n• Combina un destello arcoíris: ¡sube 2 niveles de golpe!\n• El primer destello de cada tipo trae una breve guía"
 }

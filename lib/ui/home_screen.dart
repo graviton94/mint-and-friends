@@ -227,6 +227,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 판 위 그 칸에서 터지는 연출은 BoardView 가 맡는다 (D-159). 여기서는 소리와 보상이 날아가는 것만
         sfx(rainbow ? Sfx.mergeBig : Sfx.open);
         if (reward != null) {
+          // 보상은 이미 들어왔지만, 그림이 날아가 닿을 때 숫자가 오르게
+          setState(() => _held = _plus(_held, reward));
           Future.delayed(const Duration(milliseconds: 450), () {
             if (mounted) _flyReward(cell, reward);
           });
@@ -1456,7 +1458,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           key: _kCoinPill,
           onTap: _incomeInfo,
           icon: Art.coin,
-          text: fmt(game.coins),
+          text: fmt(max(0, game.coins - _held.coins)),
           sub: game.autoIdle
               ? tr('hud.perHourAuto', {
                   'v': fmt(game.incomePerHour * game.idleMult),
@@ -1468,7 +1470,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _Pill(
           key: _kStarPill,
           icon: Art.star,
-          text: fmt(game.stars.toDouble()),
+          text: fmt(max(0, game.stars - _held.stars).toDouble()),
         ),
         const SizedBox(width: 6),
         Stack(
@@ -1477,7 +1479,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             _Pill(
               key: _kGems,
               icon: Art.icon('diamond'),
-              text: fmt(game.gems.toDouble()),
+              text: fmt(max(0, game.gems - _held.gems).toDouble()),
               plus: true,
               onTap: _openShop,
             ),
@@ -2195,10 +2197,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     });
   }
 
+  /// 날아가는 중인 보상: 도착할 때까지 위 숫자에서 빼고 보여 준다 (D-159).
+  Reward _held = const Reward();
+  Reward _plus(Reward a, Reward b, [int s = 1]) => Reward(
+    coins: a.coins + s * b.coins,
+    energy: a.energy + s * b.energy,
+    stars: a.stars + s * b.stars,
+    gems: a.gems + s * b.gems,
+  );
+
   /// 반짝 선물 보상이 판 칸에서 위쪽 재화 칸으로 날아간다 (D-159).
   void _flyReward(int cell, Reward r) {
+    void release() => setState(() => _held = _plus(_held, r, -1));
     final board = _rectOf(_kBoard);
-    if (board == null || cell < 0) return;
+    if (board == null || cell < 0) return release();
     const pad = 5.0;
     final size = (board.width - pad * 2) / GameConfig.cols;
     final from =
@@ -2215,7 +2227,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         ? (Art.icon('energy'), _kSpawner)
         : (Art.coin, _kCoinPill);
     final to = _rectOf(key)?.center;
-    if (to == null) return;
+    if (to == null) return release();
     // 몇 개가 조금씩 어긋나 날아간다
     for (var i = 0; i < 4; i++) {
       Future.delayed(Duration(milliseconds: 70 * i), () {
@@ -2234,7 +2246,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       });
     }
     Future.delayed(const Duration(milliseconds: 900), () {
-      if (mounted) sfx(Sfx.coin);
+      if (!mounted) return;
+      sfx(Sfx.coin);
+      release();
     });
   }
 
@@ -3128,6 +3142,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _Spawner(
             key: _kSpawner,
             game: game,
+            heldEnergy: _held.energy,
             onTap: _onSpawnerTap,
             onLongPress: _energyDialog,
           ),
@@ -3229,9 +3244,13 @@ class _Spawner extends StatelessWidget {
     required this.game,
     required this.onTap,
     this.onLongPress,
+    this.heldEnergy = 0,
   });
   final GameState game;
   final VoidCallback onTap;
+
+  /// 날아오는 중인 에너지 (닿을 때 숫자가 오른다, D-159)
+  final int heldEnergy;
 
   /// 길게 누르면 에너지 창 (상단 에너지 칸을 없애고 바구니로 옮김).
   final VoidCallback? onLongPress;
@@ -3325,7 +3344,9 @@ class _Spawner extends StatelessWidget {
                   children: [
                     ArtImage(icon, size: 26),
                     IconText(
-                      full ? tr('spawner.full') : '[[energy]]${game.energy}',
+                      full
+                          ? tr('spawner.full')
+                          : '[[energy]]${max(0, game.energy - heldEnergy)}',
                       style: const TextStyle(fontSize: 11),
                     ),
                   ],
