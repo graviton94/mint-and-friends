@@ -1536,5 +1536,10 @@
   "upgrade.flowerSpark.desc": "Destellos regalo · arcoíris {v}",
   "upgrade.snackSpark.desc": "Destellos regalo · arcoíris {v}",
   "upgrade.teaSpark.desc": "Destellos regalo · arcoíris {v}",
-  "upgrade.stardustSpark.desc": "Destellos regalo · arcoíris {v}"
+  "upgrade.stardustSpark.desc": "Destellos regalo · arcoíris {v}",
+  "stamp.toast": "¡Sello de asistencia {n}/{max}!",
+  "stamp.sub": "{n} pedidos de estrella hoy",
+  "stamp.bonus": "{n} objetos con regalo + [[diamond]] {gems}",
+  "album.toast": "¡Foto de álbum de {name}!",
+  "album.sub": "Mírala en Amigos del libro"
 }

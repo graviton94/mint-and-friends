@@ -1536,5 +1536,10 @@
   "upgrade.flowerSpark.desc": "プレゼント・にじのきらり {v}",
   "upgrade.snackSpark.desc": "プレゼント・にじのきらり {v}",
   "upgrade.teaSpark.desc": "プレゼント・にじのきらり {v}",
-  "upgrade.stardustSpark.desc": "プレゼント・にじのきらり {v}"
+  "upgrade.stardustSpark.desc": "プレゼント・にじのきらり {v}",
+  "stamp.toast": "出席スタンプ {n}/{max}!",
+  "stamp.sub": "今日の星のおねがい {n}回 達成",
+  "stamp.bonus": "プレゼントきらりアイテム {n}個 + [[diamond]] {gems}",
+  "album.toast": "{name}のアルバム写真!",
+  "album.sub": "図鑑の友だち欄で見られるよ"
 }

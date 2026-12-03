@@ -280,6 +280,18 @@ class MilestoneOfferEvent extends GameEvent {
   MilestoneOfferEvent(this.key);
 }
 
+/// 출석 도장을 받았다 (D-158). [n] = 이번 주기 도장 수.
+class StampEvent extends GameEvent {
+  final int n;
+  StampEvent(this.n);
+}
+
+/// 도장 7개: 그 주 친구 앨범 사진 (D-158).
+class AlbumPhotoEvent extends GameEvent {
+  final String friendId;
+  AlbumPhotoEvent(this.friendId);
+}
+
 class OrderMilestoneEvent extends GameEvent {
   final int count;
   final int gems;
@@ -792,6 +804,18 @@ class GameState extends ChangeNotifier {
 
   /// 7일 출석: 이번 주기에서 받은 날 수(0~6) · 마지막으로 받은 날.
   int checkInCount = 0;
+
+  /// 이번 출석 주기에 도장을 받은 날 (D-158)
+  final List<String> stampDays = [];
+
+  /// 친구 앨범 사진 ('친구:계절', 받은 순서)
+  final List<String> album = [];
+
+  /// 다음 바구니 몇 번이 반짝 선물로 나오는지 (도장 5개 보상, 하루 상한과 별개)
+  int bonusSpecials = 0;
+
+  /// 받은 도감 줄 ('체인:줄', D-158)
+  final Set<String> bookRowsClaimed = {};
   String _checkInDay = '';
 
   /// 오늘의 시장 (날이 바뀌면 새로 차린다).
@@ -1835,7 +1859,13 @@ class GameState extends ChangeNotifier {
         special = 2;
       }
     }
-    if (special != 0) specialsToday++;
+    if (special != 0) {
+      specialsToday++;
+    } else if (bonusSpecials > 0 && !inTutorial) {
+      // 도장 보상 반짝 선물 (하루 상한과 별개, D-158)
+      bonusSpecials--;
+      special = 1;
+    }
     board[cell] = Item(_nextId++, chain, lvl, special: special);
     if (lucky) _events.add(LuckySpawnEvent(cell));
     if (special != 0 && specialSeen.add(special)) {
@@ -1860,7 +1890,8 @@ class GameState extends ChangeNotifier {
 
   double giftChance(Chain c) =>
       GameConfig.specialGiftChance +
-      Upgrades.sparkGift(lv(Upgrades.sparkOf(c)));
+      Upgrades.sparkGift(lv(Upgrades.sparkOf(c))) +
+      bookSpark(c);
   double rainbowChance(Chain c) =>
       GameConfig.specialRainbowChance +
       Upgrades.sparkRainbow(lv(Upgrades.sparkOf(c)));
@@ -2556,6 +2587,7 @@ class GameState extends ChangeNotifier {
     _rollOrdersDay();
     final counts = withStars && quotaActive && !o.cleanup;
     if (counts) _ordersToday += 1;
+    if (counts && _ordersToday == CheckIn.stampOrders) _addStamp();
     final mi = counts ? GameConfig.orderMilestones.indexOf(_ordersToday) : -1;
     if (mi >= 0) {
       final g = GameConfig.orderMilestoneGems[mi];
@@ -3520,11 +3552,113 @@ class GameState extends ChangeNotifier {
   Reward? claimCheckIn() {
     if (!checkInReady) return null;
     final r = checkInReward(checkInToday);
+    // 새 주기 첫날: 지난 주기 도장을 지운다 (오늘 이미 받은 도장은 새 주기로)
+    if (checkInToday == 0) stampDays.removeWhere((d) => d != _dayKey(now));
     _checkInDay = _dayKey(now);
     checkInCount = (checkInCount + 1) % CheckIn.days;
     _applyReward(r);
     notifyListeners();
     return r;
+  }
+
+  // ---------------------------------------------------------------- 출석 도장 (D-158)
+
+  int get stamps => stampDays.length;
+  bool get stampedToday => stampDays.contains(_dayKey(now));
+
+  /// 오늘 도장까지 남은 별 부탁 수 (0 = 이미 받음)
+  int get stampOrdersLeft =>
+      stampedToday ? 0 : max(0, CheckIn.stampOrders - ordersToday);
+
+  void _addStamp() {
+    final k = _dayKey(now);
+    if (stampDays.contains(k) || stampDays.length >= CheckIn.days) return;
+    stampDays.add(k);
+    final n = stampDays.length;
+    _events.add(StampEvent(n));
+    if (n == CheckIn.stampBonusAt) {
+      bonusSpecials += CheckIn.stampBonusSpecials;
+      gems += CheckIn.stampBonusGems;
+    }
+    if (n == CheckIn.stampAlbumAt) {
+      final f = albumFriendNext;
+      final m = now.month;
+      final season = m == 12 || m <= 2
+          ? 'winter'
+          : m <= 5
+          ? 'spring'
+          : m <= 8
+          ? 'summer'
+          : 'autumn';
+      album.add('$f:$season');
+      _events.add(AlbumPhotoEvent(f));
+    }
+  }
+
+  /// 다음 앨범 사진 친구: 만난 친구를 차례로
+  String get albumFriendNext {
+    final pool = [
+      for (final f in Friends.all)
+        if (friends.contains(f.id)) f.id,
+    ];
+    if (pool.isEmpty) return Friends.starter;
+    return pool[album.length % pool.length];
+  }
+
+  // ---------------------------------------------------------------- 도감 줄 (D-158)
+
+  bool _bookOpen(Chain c) =>
+      Chains.ready(c) && (c == Chain.flower || isUnlocked(Feature.snack));
+
+  /// 줄 [row](0~5)의 단계를 모두 찾았는지
+  bool bookRowDone(Chain c, int row) =>
+      _bookOpen(c) && (highest[c] ?? 1) >= (row + 1) * BookRows.per;
+  bool bookRowClaimed(Chain c, int row) =>
+      bookRowsClaimed.contains('${c.name}:$row');
+  bool bookRowClaimable(Chain c, int row) =>
+      bookRowDone(c, row) && !bookRowClaimed(c, row);
+  int get bookRowsTotal =>
+      Chain.values.where(Chains.ready).length * BookRows.rows;
+  int get bookRowsDoneCount => [
+    for (final c in Chain.values.where(Chains.ready))
+      for (var r = 0; r < BookRows.rows; r++)
+        if (bookRowDone(c, r)) 1,
+  ].length;
+  int get claimableBookRows => [
+    for (final c in Chain.values.where(Chains.ready))
+      for (var r = 0; r < BookRows.rows; r++)
+        if (bookRowClaimable(c, r)) 1,
+  ].length;
+
+  /// 줄 보상으로 늘어난 반짝 선물 확률 (받은 20 · 25 · 30줄)
+  double bookSpark(Chain c) {
+    var n = 0;
+    for (var r = BookRows.sparkFrom; r < BookRows.rows; r++) {
+      if (bookRowClaimed(c, r)) n++;
+    }
+    return n * BookRows.spark;
+  }
+
+  /// 줄 보상 받기. 받은 다이아 수 (못 받으면 0)
+  int claimBookRow(Chain c, int row) {
+    if (!bookRowClaimable(c, row)) return 0;
+    bookRowsClaimed.add('${c.name}:$row');
+    final g = BookRows.gems[row];
+    gems += g;
+    _trace('bookRow', '${c.name},$row');
+    notifyListeners();
+    return g;
+  }
+
+  /// 받을 수 있는 줄을 모두 받는다 (시뮬 · 테스트용)
+  int claimAllBookRows() {
+    var sum = 0;
+    for (final c in Chain.values.where(Chains.ready)) {
+      for (var r = 0; r < BookRows.rows; r++) {
+        sum += claimBookRow(c, r);
+      }
+    }
+    return sum;
   }
 
   // ---------------------------------------------------------------- 오늘의 시장
@@ -4456,6 +4590,10 @@ class GameState extends ChangeNotifier {
       'gems': gems,
       'checkIn': checkInCount,
       'checkInDay': _checkInDay,
+      if (stampDays.isNotEmpty) 'stamps': stampDays,
+      if (album.isNotEmpty) 'album': album,
+      if (bonusSpecials > 0) 'bonusSp': bonusSpecials,
+      if (bookRowsClaimed.isNotEmpty) 'bookRows': bookRowsClaimed.toList(),
       'offers': [for (final o in _offers) o.toJson()],
       'offersDay': _offersDay,
       'shopSeen': _shopSeenDay,
@@ -4689,6 +4827,16 @@ class GameState extends ChangeNotifier {
     gems = (j['gems'] as num?)?.toInt() ?? 0;
     checkInCount = (j['checkIn'] as num?)?.toInt() ?? 0;
     _checkInDay = j['checkInDay'] as String? ?? '';
+    stampDays
+      ..clear()
+      ..addAll([for (final e in (j['stamps'] as List? ?? const [])) '$e']);
+    album
+      ..clear()
+      ..addAll([for (final e in (j['album'] as List? ?? const [])) '$e']);
+    bonusSpecials = (j['bonusSp'] as num?)?.toInt() ?? 0;
+    bookRowsClaimed
+      ..clear()
+      ..addAll([for (final e in (j['bookRows'] as List? ?? const [])) '$e']);
     _offers = [
       for (final o in (j['offers'] as List? ?? []))
         ShopOffer.fromJson((o as Map).cast<String, dynamic>()),

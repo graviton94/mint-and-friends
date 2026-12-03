@@ -336,6 +336,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   'coins': fmt(coins),
                 }),
         );
+      case StampEvent(:final n):
+        sfx(Sfx.unlock);
+        TopToast.celebrate(
+          context,
+          art: ArtImage(Art.icon('calendar'), size: 52),
+          title: tr('stamp.toast', {'n': n, 'max': CheckIn.days}),
+          sub: n == CheckIn.stampBonusAt
+              ? tr('stamp.bonus', {
+                  'n': CheckIn.stampBonusSpecials,
+                  'gems': CheckIn.stampBonusGems,
+                })
+              : tr('stamp.sub', {'n': CheckIn.stampOrders}),
+        );
+      case AlbumPhotoEvent(:final friendId):
+        sfx(Sfx.levelup);
+        TopToast.celebrate(
+          context,
+          art: ArtImage(Art.friend(Friends.byId(friendId)), size: 56),
+          title: tr('album.toast', {'name': friendName(friendId)}),
+          sub: tr('album.sub'),
+        );
       case OrderMilestoneEvent(:final count, :final gems):
         sfx(Sfx.unlock);
         TopToast.celebrate(

@@ -282,6 +282,7 @@ class Sim {
     track('checkIn', () => g.claimCheckIn());
     track('mail', () => g.claimAllMail());
     track('achievement', () => g.claimAllAchievements());
+    g.claimAllBookRows(); // 도감 줄 보상 (D-158)
   }
 
   /// 매 초 · 수시로 하는 광고 · 보너스.

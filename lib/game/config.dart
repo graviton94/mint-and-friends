@@ -1537,8 +1537,25 @@ class Gems {
 /// 한 주 무료 다이아 35개 = 하루 5개 (바이블 §6.1 목표 5~10).
 /// 코인은 정원 수입을 따라간다 (D-126): 2일차 = 시간당 수입 1시간치, 5일차 = 3시간치.
 /// 수입이 아주 적은 초반에는 예전 레벨식(2일차 40 + 20·레벨, 5일차 그 2배)이 바닥.
+/// 도감 줄 보상 (D-158): 체인마다 5단계씩 6줄. 줄을 다 찾으면 다이아, 20 · 25 · 30줄은 그 체인 반짝 선물 확률도.
+class BookRows {
+  static const int per = 5;
+  static const List<int> gems = [2, 3, 5, 8, 12, 20];
+  static const int sparkFrom = 3; // 20단계 줄부터
+  static const double spark = 0.005;
+  static int get rows => gems.length;
+}
+
 class CheckIn {
   static const int days = 7;
+
+  /// 출석 도장 (D-158): 하루 별 부탁 5번 = 도장 1개 (하루 최대 1). 한 주기(출석 7일) 안에
+  /// 5개면 반짝 선물 3개(다음 바구니 3번) + 다이아 5, 7개면 그 주 친구 앨범 사진.
+  static const int stampOrders = 5;
+  static const int stampBonusAt = 5;
+  static const int stampBonusSpecials = 3;
+  static const int stampBonusGems = 5;
+  static const int stampAlbumAt = 7;
   static int coins(int level, double incomePerHour, double hours, int mult) =>
       _nice(max((40 + 20 * level) * mult.toDouble(), incomePerHour * hours));
 

@@ -1537,5 +1537,10 @@
   "upgrade.flowerSpark.desc": "선물 · 무지개 반짝 {v}",
   "upgrade.snackSpark.desc": "선물 · 무지개 반짝 {v}",
   "upgrade.teaSpark.desc": "선물 · 무지개 반짝 {v}",
-  "upgrade.stardustSpark.desc": "선물 · 무지개 반짝 {v}"
+  "upgrade.stardustSpark.desc": "선물 · 무지개 반짝 {v}",
+  "stamp.toast": "출석 도장 {n}/{max}!",
+  "stamp.sub": "오늘 별 부탁 {n}번 완료",
+  "stamp.bonus": "선물 반짝 아이템 {n}개 + [[diamond]] {gems}",
+  "album.toast": "{name}의 앨범 사진!",
+  "album.sub": "도감 친구 칸에서 볼 수 있어요"
 }

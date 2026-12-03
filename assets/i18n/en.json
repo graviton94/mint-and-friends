@@ -1536,5 +1536,10 @@
   "upgrade.flowerSpark.desc": "Gift · rainbow sparkle {v}",
   "upgrade.snackSpark.desc": "Gift · rainbow sparkle {v}",
   "upgrade.teaSpark.desc": "Gift · rainbow sparkle {v}",
-  "upgrade.stardustSpark.desc": "Gift · rainbow sparkle {v}"
+  "upgrade.stardustSpark.desc": "Gift · rainbow sparkle {v}",
+  "stamp.toast": "Check-in stamp {n}/{max}!",
+  "stamp.sub": "{n} star orders done today",
+  "stamp.bonus": "{n} gift sparkle items + [[diamond]] {gems}",
+  "album.toast": "{name}'s album photo!",
+  "album.sub": "See it in the Book, Friends section"
 }
