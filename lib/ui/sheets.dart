@@ -1794,8 +1794,10 @@ class _AlbumStrip extends StatelessWidget {
     final parts = entry.split(':');
     final id = parts.first;
     final season = parts.length > 1 ? parts[1] : 'spring';
+    final area = parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0;
     final def = Friends.all.where((f) => f.id == id).firstOrNull;
     if (def == null) return const SizedBox();
+    final bg = Art.areaBackground(Garden.areaAt(area));
     return Container(
       width: 78,
       margin: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
@@ -1810,11 +1812,34 @@ class _AlbumStrip extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            height: 60,
-            alignment: Alignment.center,
-            color: (_frames[season] ?? Colors.white).withValues(alpha: 0.18),
-            child: ArtImage(Art.friend(def), size: 54),
+          // 사진: 그 구역 정원 배경 + 친구 (D-158)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: SizedBox(
+              height: 60,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (bg.available)
+                    Image.asset(
+                      bg.path,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, 0.4),
+                      cacheWidth: 240,
+                    )
+                  else
+                    ColoredBox(
+                      color: (_frames[season] ?? Colors.white).withValues(
+                        alpha: 0.18,
+                      ),
+                    ),
+                  Align(
+                    alignment: const Alignment(0, 1.2),
+                    child: ArtImage(Art.friend(def), size: 54),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 3),
           FitLine.oneLine(

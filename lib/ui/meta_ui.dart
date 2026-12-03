@@ -831,7 +831,7 @@ class _StampCard extends StatelessWidget {
                       mark: i == CheckIn.stampBonusAt - 1
                           ? 'free_gift'
                           : i == CheckIn.stampAlbumAt - 1
-                          ? 'book'
+                          ? (Art.icon('album').available ? 'album' : 'book')
                           : null,
                     ),
                   ),
@@ -882,7 +882,12 @@ class _StampDot extends StatelessWidget {
         ),
       ),
       child: on
-          ? ArtImage(Art.icon('check'), size: 20)
+          ? ArtImage(
+              Art.icon('stamp').available
+                  ? Art.icon('stamp')
+                  : Art.icon('check'),
+              size: Art.icon('stamp').available ? 30 : 20,
+            )
           : mark != null
           ? Opacity(opacity: 0.55, child: ArtImage(Art.icon(mark!), size: 20))
           : null,

@@ -3593,7 +3593,7 @@ class GameState extends ChangeNotifier {
           : m <= 8
           ? 'summer'
           : 'autumn';
-      album.add('$f:$season');
+      album.add('$f:$season:$currentArea'); // 사진 배경 = 받은 때 꾸미던 구역
       _events.add(AlbumPhotoEvent(f));
     }
   }
