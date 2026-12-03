@@ -277,6 +277,8 @@
   "hud.perHour": "1時間 {v}",
   "energy.next": "+1まで {time}",
   "energy.fullNow": "満タン",
+  "offline.full": "最大{time}分いっぱい!\n強化でもっと長く集まるよ",
+  "offline.timeOf": "{time} の間に集めたよ\n最大{max}まで",
   "offline.time": "{time} の間に集めたよ",
   "cell.note": "解放するほど高くなるよ",
   "tip.ok": "わかった",

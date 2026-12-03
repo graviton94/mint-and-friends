@@ -277,6 +277,8 @@
   "hud.perHour": "{v}/hour",
   "energy.next": "+1 in {time}",
   "energy.fullNow": "Full",
+  "offline.full": "Full! Collected the max {time}\nUpgrade to collect longer",
+  "offline.timeOf": "Collected over {time}\nUp to {max}",
   "offline.time": "Collected over {time}",
   "cell.note": "Each tile costs more",
   "tip.ok": "Got it",

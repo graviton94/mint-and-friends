@@ -277,6 +277,8 @@
   "hud.perHour": "{v}/hora",
   "energy.next": "+1 en {time}",
   "energy.fullNow": "Llena",
+  "offline.full": "¡Lleno! Máximo de {time}\nMejora para reunir más",
+  "offline.timeOf": "Reunido en {time}\nHasta {max}",
   "offline.time": "Reunido en {time}",
   "cell.note": "Cada casilla cuesta más",
   "tip.ok": "Entendido",

@@ -89,6 +89,9 @@ String buffText(FriendDef f, int level) {
 String chainName(Chain c) => tr('chain.${c.name}');
 
 String fmtDuration(Duration d) {
+  // 딱 떨어지는 시간은 '0분'을 붙이지 않는다 (D-157)
+  if (d.inHours > 0 && d.inMinutes % 60 == 0)
+    return tr('unit.hour', {'n': d.inHours});
   if (d.inHours > 0)
     return tr('time.hm', {'h': d.inHours, 'm': d.inMinutes % 60});
   if (d.inMinutes > 0)

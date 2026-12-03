@@ -353,11 +353,22 @@ class SoldEvent extends GameEvent {
 class OfflineReward {
   final Duration away;
   final double coins;
-  const OfflineReward(this.away, this.coins);
+
+  /// 한도(cap)까지 다 찼는지 (실제로 나가 있던 시간이 한도보다 길었다, D-157)
+  final bool full;
+  final Duration cap;
+  const OfflineReward(
+    this.away,
+    this.coins, {
+    this.full = false,
+    this.cap = Duration.zero,
+  });
 }
 
 /// 게임의 모든 규칙과 상태. UI·광고·저장소와 분리되어 있어 단위 테스트할 수 있다.
 class GameState extends ChangeNotifier {
+  /// 0.1초 틱이 알리는 중인지 (D-157). 창은 틱 알림을 1초에 한 번만, 스크롤 중엔 끝난 뒤에 다시 그린다.
+  bool tickNotifying = false;
   GameState({Random? random, DateTime Function()? clock})
     : _rng = random ?? Random(),
       _clock = clock ?? DateTime.now {
@@ -1655,7 +1666,9 @@ class GameState extends ChangeNotifier {
     }
 
     lastSeen = now;
+    tickNotifying = true;
     notifyListeners();
+    tickNotifying = false;
   }
 
   Duration _randomVisitorGap() {
@@ -4403,7 +4416,9 @@ class GameState extends ChangeNotifier {
     if (away < const Duration(minutes: 1)) return null;
     // 잠깐 나갔다 온 것은 보상 없음 (최소 시간), 길수록 효율이 줄어든다 (감쇄)
     if (away < GameConfig.offlineMinAway) return null;
-    if (away > offlineCap) away = offlineCap;
+    final cap = offlineCap;
+    final full = away > cap;
+    if (full) away = cap;
     final c =
         GameConfig.offlineEarnings(
           baseIncomePerSec,
@@ -4412,7 +4427,7 @@ class GameState extends ChangeNotifier {
         (1 + buff(FriendBuff.offline)) *
         (1 + 0.1 * perkLv(SeedPerk.moonRest));
     if (c <= 0) return null;
-    return OfflineReward(away, c);
+    return OfflineReward(away, c, full: full, cap: cap);
   }
 
   void grantOffline(OfflineReward r, {bool doubled = false}) {

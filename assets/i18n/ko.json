@@ -278,6 +278,8 @@
   "hud.perHour": "시간당 {v}",
   "energy.next": "+1까지 {time}",
   "energy.fullNow": "가득 찼어요",
+  "offline.full": "최대 {time} 가득 모았어요!\n강화하면 더 오래 모아요",
+  "offline.timeOf": "{time} 동안 모았어요\n최대 {max}까지 모여요",
   "offline.time": "{time} 동안 모았어요",
   "cell.note": "열수록 다음 칸이 비싸져요",
   "tip.ok": "알겠어요",

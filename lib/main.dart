@@ -626,7 +626,12 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
           content: PopupHero(
             art: GlowHalo(child: ArtImage(Art.icon('moon'), size: 84)),
             big: '[[coin]]${fmt(reward.coins)}',
-            note: tr('offline.time', {'time': fmtDuration(reward.away)}),
+            note: reward.full
+                ? tr('offline.full', {'time': fmtDuration(reward.cap)})
+                : tr('offline.timeOf', {
+                    'time': fmtDuration(reward.away),
+                    'max': fmtDuration(reward.cap),
+                  }),
           ),
           actions: [
             DialogAdButton(

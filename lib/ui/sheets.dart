@@ -40,11 +40,73 @@ Future<void> showGameSheet(
     backgroundColor: Art.frame('panel').available
         ? Colors.transparent
         : Palette.board,
-    builder: (_) => ListenableBuilder(
-      listenable: Listenable.merge([listen, L10n.instance]),
-      builder: (context, _) => build(),
-    ),
+    builder: (_) => SheetRebuilder(listen: listen, build: build),
   );
+}
+
+/// 창 다시 그리기 (D-157): 게임 틱(0.1초)마다 창 전체를 다시 그리면 스크롤이 끊긴다.
+/// 틱 알림은 1초에 한 번, 스크롤하는 동안에는 멈췄다가 끝나면 한 번. 구매 같은 다른 알림은 바로.
+class SheetRebuilder extends StatefulWidget {
+  const SheetRebuilder({super.key, required this.listen, required this.build});
+  final Listenable listen;
+  final Widget Function() build;
+
+  @override
+  State<SheetRebuilder> createState() => _SheetRebuilderState();
+}
+
+class _SheetRebuilderState extends State<SheetRebuilder> {
+  static const _tickGap = Duration(seconds: 1);
+  final _since = Stopwatch()..start();
+  late final Listenable _all = Listenable.merge([widget.listen, L10n.instance]);
+  bool _dirty = false;
+  int _scrolling = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _all.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _all.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    final l = widget.listen;
+    final tick = l is GameState && l.tickNotifying;
+    if (tick && (_scrolling > 0 || _since.elapsed < _tickGap)) {
+      _dirty = true;
+      return;
+    }
+    _rebuild();
+  }
+
+  void _rebuild() {
+    if (!mounted) return;
+    _dirty = false;
+    _since.reset();
+    setState(() {});
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification) {
+      _scrolling++;
+    } else if (n is ScrollEndNotification) {
+      _scrolling = max(0, _scrolling - 1);
+      if (_scrolling == 0 && _dirty) _rebuild();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: widget.build(),
+      );
 }
 
 // ---------------------------------------------------------------- 강화
