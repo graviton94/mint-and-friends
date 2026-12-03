@@ -258,6 +258,8 @@ class Art {
     'energy_crate': '⚡',
     'free_gift': '🎁',
     'alarm': '⏰',
+    'stamp': '',
+    'album': '',
   };
 
   /// 이미 받은 UI 그림(assets/art/ui)으로 그리는 아이콘.

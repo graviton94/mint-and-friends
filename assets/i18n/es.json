@@ -1470,6 +1470,7 @@
   "event.storyTitle": "Historia del evento",
   "patch.1.0.25": "• El secreto de la jardinera: la historia empieza con una página rota del diario\n• Episodios de amigos: 10 historias cortas en tres pedidos\n• Los eventos mensuales ahora tienen una historia en tres actos\n• El diario de la jardinera ya tiene ilustraciones\n• Flores y dulces dan un 60% más\n\n¡Te enviamos energía como regalo de actualización!",
   "patch.1.0.26": "• ¡Llegó el invierno! Pantalla de inicio, decoración y trajes de temporada de invierno\n• La ventana de energía pregunta antes de gastar diamantes\n• Vuelven los avisos de premio por ganancias offline y compras\n• El precio de venta ahora va con tus ingresos (el valor por hora de cada casilla)\n• Los bocadillos aparecen justo encima de quien habla\n• En móviles pequeños el texto ya no se corta ni queda diminuto\n• Los premios que no reclamaste del evento del mes pasado llegan por correo\n• Tu progreso se guarda de forma más segura si juegas en varios dispositivos\n• Pulsa atrás dos veces para cerrar el juego\n\n¡Te enviamos energía como regalo!",
+  "patch.1.0.27": "• Objetos brillantes: Regalo (premio al azar) y Arcoíris (sube 2 niveles)\n• Mejoras más finas: cesta en 5 pasos, bono cada 10 niveles\n• Filas del libro: completa una fila de 5 y gana diamantes\n• Sellos: 5 pedidos de estrella al día = un sello, para regalos y fotos de amigos\n• Más premio por descanso, con el tiempo máximo\n• Los objetos para entregar brillan\n• Desplazamiento más suave en tienda y mejoras\n• Arreglado el aviso de actualización temprano\n\n¡Te enviamos energía como regalo!",
   "time.now": "ahora",
   "time.min": "hace {n} min",
   "time.hour": "hace {n} h",
@@ -1542,7 +1543,7 @@
   "stamp.bonus": "{n} objetos con regalo + [[diamond]] {gems}",
   "album.toast": "¡Foto de álbum de {name}!",
   "album.sub": "Mírala en Amigos del libro",
-  "stamp.title": "Sellos de asistencia {n}/{max}",
+  "stamp.title": "[[stamp]] Sellos de asistencia {n}/{max}",
   "stamp.left": "¡{n} pedidos de estrella más hoy para un sello!",
   "stamp.got": "Ya tienes el sello de hoy",
   "stamp.rule": "{a}: {n} objetos con regalo + [[diamond]] {gems}\n{b}: foto de álbum de un amigo",
@@ -1550,6 +1551,6 @@
   "book.rowsNote": "¡Completa una fila de {per} y gana [[diamond]]!\nDesde Nv.{lv}, más regalos brillantes",
   "book.rowDone": "¡Fila de {chain} completa!",
   "book.rowSpark": "[[diamond]] +{gems} · regalo brillante +{p}%",
-  "album.title": "Álbum de amigos: {n}",
+  "album.title": "[[album]] Álbum de amigos: {n}",
   "album.empty": "Reúne {n} sellos de asistencia para una foto"
 }

@@ -340,7 +340,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         sfx(Sfx.unlock);
         TopToast.celebrate(
           context,
-          art: ArtImage(Art.icon('calendar'), size: 52),
+          art: ArtImage(Art.icon('stamp'), size: 52),
           title: tr('stamp.toast', {'n': n, 'max': CheckIn.days}),
           sub: n == CheckIn.stampBonusAt
               ? tr('stamp.bonus', {
