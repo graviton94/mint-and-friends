@@ -214,7 +214,10 @@ class SpecialMergeEvent extends GameEvent {
 class SpecialFoundEvent extends GameEvent {
   final int cell;
   final int kind;
-  SpecialFoundEvent(this.cell, this.kind);
+
+  /// 이 종류를 처음 본다 (설명 알림)
+  final bool first;
+  SpecialFoundEvent(this.cell, this.kind, {this.first = false});
 }
 
 /// 바구니에서 한 단계 높은 아이템이 나왔다 (행운, D-080).
@@ -1841,35 +1844,19 @@ class GameState extends ChangeNotifier {
         debugAlwaysLucky || (!inTutorial && _rng.nextDouble() < luckyChance);
     if (lucky) lvl += 1;
     lvl = min(lvl, Chains.maxLevel(chain));
-    // 반짝 아이템 (D-150): 바구니에서만, 튜토리얼 중에는 없음
-    var special = 0;
-    // 하루 상한 (D-150): 많이 합칠수록 끝없이 늘지 않게, '가끔 반가운 보너스'로
-    final today = _dayKey(now);
-    if (_specialDay != today) {
-      _specialDay = today;
-      specialsToday = 0;
-    }
-    if (!inTutorial &&
-        level >= GameConfig.specialMinLevel &&
-        specialsToday < specialDailyMax) {
-      final r = _rng.nextDouble();
-      if (r < giftChance(chain)) {
-        special = 1;
-      } else if (r < giftChance(chain) + rainbowChance(chain)) {
-        special = 2;
-      }
-    }
-    if (special != 0) {
-      specialsToday++;
-    } else if (bonusSpecials > 0 && !inTutorial) {
+    // 반짝 아이템 (D-150): 튜토리얼 중에는 없음
+    var special = inTutorial ? 0 : _rollSpecial(chain);
+    if (special == 0 && bonusSpecials > 0 && !inTutorial) {
       // 도장 보상 반짝 선물 (하루 상한과 별개, D-158)
       bonusSpecials--;
       special = 1;
     }
     board[cell] = Item(_nextId++, chain, lvl, special: special);
     if (lucky) _events.add(LuckySpawnEvent(cell));
-    if (special != 0 && specialSeen.add(special)) {
-      _events.add(SpecialFoundEvent(cell, special));
+    if (special != 0) {
+      _events.add(
+        SpecialFoundEvent(cell, special, first: specialSeen.add(special)),
+      );
     }
     _trace('spawn', '${chain.name},$lvl,$basket');
     _checkDiscovery(chain, lvl);
@@ -1887,6 +1874,29 @@ class GameState extends ChangeNotifier {
   /// 오늘 바구니에서 나온 반짝 아이템 수 (하루 상한).
   int specialsToday = 0;
   String _specialDay = '';
+
+  /// 반짝 굴리기 (바구니 · 합치기 공통, D-150 · D-159). 하루 상한 안에서만. 0 = 보통, 1 = 선물, 2 = 무지개.
+  int _rollSpecial(Chain chain, {double scale = 1}) {
+    // 하루 상한 (D-150): 많이 합칠수록 끝없이 늘지 않게, '가끔 반가운 보너스'로
+    final today = _dayKey(now);
+    if (_specialDay != today) {
+      _specialDay = today;
+      specialsToday = 0;
+    }
+    if (level < GameConfig.specialMinLevel ||
+        specialsToday >= specialDailyMax) {
+      return 0;
+    }
+    final r = _rng.nextDouble();
+    var special = 0;
+    if (r < giftChance(chain) * scale) {
+      special = 1;
+    } else if (r < (giftChance(chain) + rainbowChance(chain)) * scale) {
+      special = 2;
+    }
+    if (special != 0) specialsToday++;
+    return special;
+  }
 
   double giftChance(Chain c) =>
       GameConfig.specialGiftChance +
@@ -1979,7 +1989,7 @@ class GameState extends ChangeNotifier {
     return r;
   }
 
-  MoveResult _merge(int from, int to) {
+  MoveResult _merge(int from, int to, {bool manual = true}) {
     final a = board[from]!;
     final b = board[to]!;
     // 반짝 (D-150): 둘 중 하나라도 반짝이면 효과를 한 번 쓰고, 결과는 보통 아이템
@@ -2015,6 +2025,15 @@ class GameState extends ChangeNotifier {
     b.level += up;
     _trace('merge', '${b.chain.name},${b.level - up},${b.level}');
     _events.add(MergedEvent(to, b.level));
+    // 합치기에서도 반짝 (D-159): 직접 합칠 때만(자동 합치기 제외), 반짝을 쓴 합치기 결과는 보통 아이템
+    final inTutorial = tutorial >= 0 && tutorial < 99;
+    if (manual && !gift && !rainbow && !inTutorial) {
+      final sp = _rollSpecial(b.chain, scale: GameConfig.specialMergeScale);
+      if (sp != 0) {
+        b.special = sp;
+        _events.add(SpecialFoundEvent(to, sp, first: specialSeen.add(sp)));
+      }
+    }
     _checkDiscovery(b.chain, b.level);
     _gainXp(Leveling.xpForMerge(b.level));
     if (relLevel(b.chain, b.level) >= GameConfig.bubbleMinLevel &&
@@ -2105,7 +2124,7 @@ class GameState extends ChangeNotifier {
   bool autoMergeOnce() {
     final p = nextAutoMergePair;
     if (p == null) return false;
-    _merge(p.$2, p.$1);
+    _merge(p.$2, p.$1, manual: false);
     notifyListeners();
     return true;
   }

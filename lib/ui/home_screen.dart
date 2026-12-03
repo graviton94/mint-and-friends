@@ -224,9 +224,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _toast(tr('special.gift', {'r': rewardText(reward)}));
         }
         if (rainbow) _toast(tr('special.rainbow'));
-      case SpecialFoundEvent(:final cell, :final kind):
+      case SpecialFoundEvent(:final cell, :final kind, :final first):
         final it = game.board[cell];
-        if (it != null) {
+        if (it != null && first) {
           sfx(Sfx.unlock);
           TopToast.celebrate(
             context,

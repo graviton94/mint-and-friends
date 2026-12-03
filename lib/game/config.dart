@@ -89,6 +89,9 @@ class GameConfig {
   static const int specialGiftEnergy = 5;
   static const double specialGiftHours = 0.05;
   static const int specialMinLevel = 6;
+
+  /// 직접 합칠 때 반짝 확률 = 바구니 확률 × 이 값 (D-159, 하루 상한은 같이 쓴다)
+  static const double specialMergeScale = 1.0;
   static const int specialDailyMax = 8;
   static const int bubbleMinFree = 4;
   static const Duration bubbleGap = Duration(minutes: 5);
