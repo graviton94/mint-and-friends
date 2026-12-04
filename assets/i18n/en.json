@@ -1561,5 +1561,6 @@
   "special.foundRainbow.note": "(Lv.5 + Lv.5 → Lv.7!)",
   "patch.1.0.28": "• Golden and Rainbow sparkle items now also appear when you merge\n• A sparkle item's tile now lights up when it appears\n• Merge a Golden sparkle to open a gift that flies to your counters\n• Merge a Rainbow sparkle to jump up 2 levels at once\n• Your first sparkle item of each kind comes with a short guide",
   "toast.adRetry": "Couldn't load an ad. Try again soon!",
-  "mail.claimAllN": "[[gift]] Claim all {n}"
+  "mail.claimAllN": "[[gift]] Claim all {n}",
+  "renew.needCoins2": "Earn [[coin]]{n} more to renew with {m} seeds"
 }

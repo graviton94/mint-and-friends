@@ -441,7 +441,13 @@ class GameState extends ChangeNotifier {
   int get seedsEntitled => Renewal.seedsFor(lifetimeCoins);
   bool get canRenew =>
       lv(UpgradeType.basketTier) >= Renewal.needBasketTier &&
-      renewSeedsPreview > 0;
+      renewSeedsPreview >= Renewal.minSeeds;
+
+  /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
+  double get coinsToRenew => max(
+    0,
+    Renewal.coinsForSeeds(seedsClaimed + Renewal.minSeeds) - lifetimeCoins,
+  );
   int get renewSeedsPreview => max(0, seedsEntitled - seedsClaimed);
 
   /// 다음 씨앗 1개까지 더 벌어야 하는 코인.
@@ -4172,8 +4178,16 @@ class GameState extends ChangeNotifier {
         : 1.0;
     return d.costAt(lv(t)) *
         step *
-        (d.maxLevel == Upgrades.endless ? inflation : 1);
+        (d.maxLevel == Upgrades.endless ? endlessInflation(t) : 1);
   }
+
+  /// 끝없는 강화의 물가 (D-160): 바구니 등급을 따라가되, 그 강화 단계의 절반 등급까지만.
+  /// 재단장 뒤 등급만 먼저 올리면 0단계 생산력 · 수익이 지금 등급 물가(×1,000 넘게)로 막혀 수입이 안 붙었다.
+  /// 고르게 키우는 경우(강화 단계 ≥ 등급 × 2)는 그대로.
+  double endlessInflation(UpgradeType t) => pow(
+    GameConfig.valueGrowth,
+    min(spawnLevel - 1, lv(t) ~/ Upgrades.endlessPriceStep),
+  ).toDouble();
 
   bool upgradeMaxed(UpgradeType t) => lv(t) >= Upgrades.of(t).maxLevel;
 

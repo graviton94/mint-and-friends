@@ -263,12 +263,17 @@ void main() {
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
     expect(g.renewSeedsPreview, 0);
     expect(g.canRenew, isFalse);
+    // 씨앗이 [Renewal.minSeeds]개 안 되면 아직 못 한다 (D-160)
     g.lifetimeCoins = Renewal.coinsForSeeds(10);
     expect(g.renewSeedsPreview, 2);
+    expect(g.canRenew, isFalse);
+    expect(g.coinsToRenew, closeTo(Renewal.coinsForSeeds(11) - g.lifetimeCoins, 1));
+    g.lifetimeCoins = Renewal.coinsForSeeds(12);
+    expect(g.renewSeedsPreview, 4);
     // 광고 1.5배로 더 받은 씨앗은 다음 몫을 깎지 않는다
-    expect(g.renew(withAd: true), 3);
-    expect(g.seedsTotal, 11);
-    expect(g.seedsClaimed, 10);
+    expect(g.renew(withAd: true), 6);
+    expect(g.seedsTotal, 14);
+    expect(g.seedsClaimed, 12);
   });
 
   test('바구니 등급을 올리면 만들 수 없는 낮은 부탁은 새 부탁으로 바뀐다', () {
@@ -287,12 +292,23 @@ void main() {
     expect(g.orders.first.level, greaterThan(g.spawnLevel));
   });
 
-  test('끝없는 강화 값은 바구니 물가를 따라간다', () {
+  test('끝없는 강화 값은 바구니 물가를 따라간다 (강화 단계 절반 등급까지, D-160)', () {
     final g = make();
+    g.upgrades[UpgradeType.income] = 6;
     final c1 = g.upgradeCost(UpgradeType.income);
     g.upgrades[UpgradeType.basketTier] = 3;
     expect(g.upgradeCost(UpgradeType.income), closeTo(c1 * g.inflation, 1e-6));
     expect(g.inflation, greaterThan(10));
+    // 재단장 뒤처럼 등급만 높고 강화는 낮으면: 그 단계의 절반 등급 물가까지만
+    g.upgrades[UpgradeType.basketTier] = 9;
+    g.upgrades[UpgradeType.income] = 0;
+    final d = Upgrades.of(UpgradeType.income);
+    expect(g.upgradeCost(UpgradeType.income), closeTo(d.costAt(0), 1e-6));
+    g.upgrades[UpgradeType.income] = 4;
+    expect(
+      g.upgradeCost(UpgradeType.income),
+      closeTo(d.costAt(4) * GameConfig.valueGrowth * GameConfig.valueGrowth, 1e-6),
+    );
   });
 
   test('리뷰 수정: 예전 저장 씨앗 이전 · 추천 아이템 상한/재단장 · 날 바뀜 · 끝난 패스', () {

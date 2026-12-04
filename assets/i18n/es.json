@@ -1561,5 +1561,6 @@
   "special.foundRainbow.note": "(¡Nv.5 + Nv.5 → Nv.7!)",
   "patch.1.0.28": "• Los objetos con destello dorado y arcoíris ahora también salen al combinar\n• La casilla brilla cuando aparece un destello\n• Combina un destello dorado: se abre un regalo que vuela a tus contadores\n• Combina un destello arcoíris: ¡sube 2 niveles de golpe!\n• El primer destello de cada tipo trae una breve guía",
   "toast.adRetry": "No se pudo cargar. ¡Prueba en un rato!",
-  "mail.claimAllN": "[[gift]] Recibir todo {n}"
+  "mail.claimAllN": "[[gift]] Recibir todo {n}",
+  "renew.needCoins2": "Gana [[coin]]{n} más para renovar con {m} semillas"
 }

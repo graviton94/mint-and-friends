@@ -103,8 +103,9 @@ class RenewCard extends StatelessWidget {
                                 'now': tier,
                               })
                             // 등급은 됐지만 다음 씨앗까지 코인이 모자라다
-                            : tr('renew.needCoins', {
-                                'n': fmt(game.coinsToNextSeed),
+                            : tr('renew.needCoins2', {
+                                'n': fmt(game.coinsToRenew),
+                                'm': Renewal.minSeeds,
                               }),
                         style: const TextStyle(fontSize: 15),
                       ),

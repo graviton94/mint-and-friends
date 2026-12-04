@@ -769,6 +769,9 @@ class Upgrades {
 
   static const int endless = 9999;
 
+  /// 끝없는 강화는 강화 단계 이만큼마다 바구니 등급 물가를 한 계단 따라간다 (D-160).
+  static const int endlessPriceStep = 2;
+
   /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫. 합 1.25 (계단을 하나씩 살 수 있어
   /// 예전 한 번에 모으던 값 그대로면 등급이 너무 빨리 올랐다, 시뮬로 맞춤).
   static const List<double> tierStepShare = [0.10, 0.15, 0.20, 0.30, 0.50];
@@ -895,6 +898,9 @@ class SeedPerkDef {
 /// 황금 씨앗을 받는다. 씨앗은 모은 만큼 영구 수입 +10%, 쓰면 영구 강화(씨앗을 써도 수입 배율은 그대로).
 class Renewal {
   static const int needBasketTier = 10;
+
+  /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).
+  static const int minSeeds = 3;
   static double get seedIncome => Tuning.seedIncome;
   static double get coinsPerSeedBase => Tuning.seedCoinBase;
   static const double adBonus = 1.5;
