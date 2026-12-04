@@ -642,13 +642,17 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
                 // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
                 if (adBusy) return;
                 adBusy = true;
+                // 아직 불러오는 중이면 기다린다고 먼저 알린다
+                if (!widget.ads.rewardedReady) {
+                  TopToast.show(ctx, tr('toast.adLoading'));
+                }
                 final ok = await widget.ads.showRewarded();
                 adBusy = false;
                 if (!ctx.mounted) return;
                 if (ok) {
                   Navigator.pop(ctx, true);
                 } else {
-                  TopToast.show(ctx, tr('toast.adLoading'));
+                  TopToast.show(ctx, tr('toast.adRetry'));
                   Analytics.instance.adUnavailable();
                 }
               },

@@ -1054,9 +1054,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   // ---------------------------------------------------------------- 행동
 
   Future<bool> _rewarded() async {
+    if (!widget.ads.rewardedReady) _toast(tr('toast.adLoading'));
     final ok = await widget.ads.showRewarded();
     if (!ok) {
-      _toast(tr('toast.adLoading'));
+      _toast(tr('toast.adRetry'));
       Analytics.instance.adUnavailable();
     }
     return ok;
@@ -1996,10 +1997,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
     );
     if (withAd == null) return;
+    if (withAd && !widget.ads.rewardedReady) _toast(tr('toast.adLoading'));
     final ok = withAd ? await widget.ads.showRewarded() : false;
     if (withAd && !ok) {
       // 광고가 없으면 손님을 그대로 두고 알린다 (기본 보상으로 몰래 넘기지 않는다)
-      _toast(tr('toast.adLoading'));
+      _toast(tr('toast.adRetry'));
       Analytics.instance.adUnavailable();
       return;
     }

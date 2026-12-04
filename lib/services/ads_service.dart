@@ -119,13 +119,22 @@ class AdsService extends ChangeNotifier {
   }
 
   /// 보상형 광고. 보상을 받았으면 true. 광고제거 구독자는 광고 없이 즉시 true.
+  /// 광고가 아직 없을 때 불러오기를 기다리는 시간.
+  static Duration rewardedWait = const Duration(seconds: 8);
+
   Future<bool> showRewarded() async {
     if (isAdFree()) return true;
-    final ad = _rewarded;
-    if (ad == null) {
+    // 아직 못 불러왔으면 (앱을 막 켠 직후 휴식 보상 창 등) 바로 불러 조금 기다린다.
+    // 전에는 곧바로 false 라서 '2배'를 눌러도 가끔 아무 일도 없었다
+    if (_rewarded == null) {
       _loadRewarded();
-      return false;
+      final until = DateTime.now().add(rewardedWait);
+      while (_rewarded == null && DateTime.now().isBefore(until)) {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
     }
+    final ad = _rewarded;
+    if (ad == null) return false;
     _rewarded = null;
     notifyListeners();
     final done = Completer<bool>();
