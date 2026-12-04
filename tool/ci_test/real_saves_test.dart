@@ -36,6 +36,25 @@ void main() {
       }
       ok++;
       if (!wasMigrated) migrated++;
+      // 재단장한 저장: 되돌아간 강화 · 물가 · 별 흐름 (숫자만)
+      if (g.renewCount > 1) {
+        String f(num v) => v.toStringAsExponential(2);
+        final ups = [
+          for (final t in UpgradeType.values)
+            if (g.lv(t) > 0 || t == UpgradeType.income)
+              '${t.name}:${g.lv(t)}@${f(g.upgradeCost(t))}',
+        ];
+        // ignore: avoid_print
+        print(
+          'RENEW round=${g.renewCount} lv=${g.level} area=${g.currentArea} '
+          'tier=${g.lv(UpgradeType.basketTier)} spawnLv=${g.spawnLevel} '
+          'infl=${f(g.inflation)} coins=${f(g.coins)} inc/h=${f(g.incomePerHour)} '
+          'stars=${g.stars} decorNext=${g.nextDecorCost} gems=${g.gems} '
+          'seeds=${g.seeds} perks=${g.seedPerks.map((k, v) => MapEntry(k.name, v))} '
+          'orders=${[for (final o in g.orders) '${o.chain.name}${o.level}:${o.stars}${o.cleanup ? 'c' : ''}']} '
+          'starBonus=${GameConfig.roundStarBonus(g.renewCount)}\n  ups=$ups',
+        );
+      }
       shiftedItems += lateItems;
       double newValue = 0;
       for (final it in g.board) {
