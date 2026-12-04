@@ -194,26 +194,40 @@ class ShareCard {
         ),
       ));
     }
+    layers.sort((x, y) => x.$1.compareTo(y.$1));
+    for (final (_, img, r) in layers) {
+      _fit(c, img, r, flip: rng.nextInt(4) == 0);
+    }
+    // 단체 사진 (D-161): 친구 몇 명을 크게, 사진 아래쪽에 모아 세운다.
+    // 뒷줄 둘은 조금 작게 앞줄 사이로, 앞줄 셋은 크게. 왼쪽 친구는 가운데를 보게 뒤집는다.
     final friends = g.friends.toList()..shuffle(rng);
-    final zone = a.walk.first;
-    for (final id in friends.take(5)) {
+    final n = min(5, friends.length);
+    final back = n > 3 ? n - 3 : 0, front = n - back;
+    final fs = dst.height * 0.42, bs = dst.height * 0.34;
+    final spots = <(String, Offset, double)>[];
+    for (var i = 0; i < back; i++) {
+      final fx = dst.center.dx + (i - (back - 1) / 2) * fs * 0.72;
+      spots.add((friends[front + i], Offset(fx, dst.bottom - fs * 0.42), bs));
+    }
+    for (var i = 0; i < front; i++) {
+      final fx = dst.center.dx + (i - (front - 1) / 2) * fs * 0.78;
+      spots.add((friends[i], Offset(fx, dst.bottom + fs * 0.02), fs));
+    }
+    for (final (id, foot, sz) in spots) {
       final img = await _img(
         Art.friend(
           Friends.byId(id),
-          happy: rng.nextBool(),
+          happy: rng.nextInt(3) > 0,
           outfit: g.outfitOf(id),
         ).path,
       );
       if (img == null) continue;
-      final fx = zone.x0 + 0.06 + rng.nextDouble() * (zone.x1 - zone.x0 - 0.12);
-      final fy = zone.y0 + 0.15 + rng.nextDouble() * (zone.y1 - zone.y0 - 0.2);
-      final sz = unit * GardenScene.friendK * 1.5;
-      final px = ox + fx * sw, py = oy + fy * sh;
-      layers.add((py, img, Rect.fromLTWH(px - sz / 2, py - sz, sz, sz)));
-    }
-    layers.sort((x, y) => x.$1.compareTo(y.$1));
-    for (final (_, img, r) in layers) {
-      _fit(c, img, r, flip: rng.nextInt(4) == 0);
+      _fit(
+        c,
+        img,
+        Rect.fromLTWH(foot.dx - sz / 2, foot.dy - sz, sz, sz),
+        flip: foot.dx < dst.center.dx - 1,
+      );
     }
     c.restore();
   }
@@ -481,10 +495,12 @@ class ShareCard {
     );
 
     // 아래 양쪽 모서리에 친구 둘 (카드 안쪽을 바라본다)
+    // 정원 카드는 사진 속 단체 사진이 있으니 모서리 친구는 뺀다 (같은 친구가 두 번 나오던 것)
+    final photo = kind == ShareKind.garden || kind == ShareKind.area;
     final corners = _cornerPaths(game, rng);
     bool facesRight(String path) => _facingRight.any(path.contains);
-    final l = await _img(corners[0]);
-    final r = await _img(corners[1]);
+    final l = photo ? null : await _img(corners[0]);
+    final r = photo ? null : await _img(corners[1]);
     if (l != null) {
       _fit(
         c,

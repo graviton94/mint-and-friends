@@ -1074,11 +1074,10 @@ class _GardenSceneState extends State<GardenScene>
   List<Widget> _orderLayer(Size s, Rect visible) {
     final unit = min(s.width, s.height * 1.6);
     final sz = unit * GardenScene.friendK;
-    final bw = max(
-      game.openBaskets.length > 1 ? 74.0 : 66.0,
-      unit * (game.openBaskets.length > 1 ? 0.21 : 0.19),
-    );
-    final bh = bw * 0.6;
+    final multi = game.openBaskets.length > 1;
+    // 높이는 그대로, 폭만 넓혀 보상 글씨(별 · 코인)가 작아지지 않게 (D-161)
+    final bh = max(multi ? 74.0 : 66.0, unit * (multi ? 0.21 : 0.19)) * 0.6;
+    final bw = bh / 0.6 * 1.3;
     // 1) 친구 머리 위 자리
     final items = <({int i, double fx, double cx, double top})>[];
     for (var i = 0; i < game.orders.length; i++) {
@@ -1605,7 +1604,7 @@ class _OrderBubble extends StatelessWidget {
                 // 바구니는 아이템 왼쪽 위에 작은 딱지로 겹쳐 (묶음이 한가운데 오게)
                 // 전달할 때는 글자('전달!')에 자리를 더 준다 (좁은 폰에서 글씨가 너무 작아지던 것, D-139)
                 SizedBox(
-                  width: h * (ready ? 0.56 : (basket != null ? 0.86 : 0.74)),
+                  width: h * (ready ? 0.56 : (basket != null ? 0.8 : 0.68)),
                   height: h * 0.8,
                   child: Stack(
                     clipBehavior: Clip.none,
@@ -1613,7 +1612,7 @@ class _OrderBubble extends StatelessWidget {
                       Positioned(
                         right: 0,
                         bottom: 0,
-                        child: ArtImage(item, size: h * (ready ? 0.56 : 0.74)),
+                        child: ArtImage(item, size: h * (ready ? 0.56 : 0.68)),
                       ),
                       if (basket != null && !ready)
                         Positioned(
