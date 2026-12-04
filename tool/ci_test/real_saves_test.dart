@@ -52,6 +52,7 @@ void main() {
           'stars=${g.stars} decorNext=${g.nextDecorCost} gems=${g.gems} '
           'seeds=${g.seeds} perks=${g.seedPerks.map((k, v) => MapEntry(k.name, v))} '
           'orders=${[for (final o in g.orders) '${o.chain.name}${o.level}:${o.stars}${o.cleanup ? 'c' : ''}']} '
+          'runCoins=${f(g.runCoins)} life=${f(g.lifetimeCoins)} seedsTotal=${g.seedsTotal} '
           'starBonus=${GameConfig.roundStarBonus(g.renewCount)}\n  ups=$ups',
         );
       }
