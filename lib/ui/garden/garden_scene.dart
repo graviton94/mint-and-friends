@@ -958,6 +958,8 @@ class _GardenSceneState extends State<GardenScene>
           width: ls.w,
           height: ls.w * 0.8,
           child: Stack(
+            // 비용표가 빈자리보다 넓으면 양 끝이 잘리던 것 (D-161)
+            clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
             children: [
               Positioned(
@@ -996,6 +998,8 @@ class _GardenSceneState extends State<GardenScene>
           width: g.w,
           height: g.w * 0.8,
           child: Stack(
+            // 비용표가 빈자리보다 넓으면 양 끝이 잘리던 것 (D-161)
+            clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
             children: [
               Positioned(
