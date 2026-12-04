@@ -3612,55 +3612,54 @@ class _BarTile extends StatelessWidget {
                       ),
                     ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    // 윗줄: 그림 + 이름, 아랫줄: 별 가격 · 상점 안내. 두 줄 묶음을 위아래 · 좌우 한가운데로 (D-161)
                     child: LayoutBuilder(
-                      // 그림 + 글자 묶음을 가운데로, 글자도 가운데 정렬
-                      builder: (context, c) => Row(
+                      builder: (context, c) => Column(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          ArtImage(
-                            Art.icon(icon),
-                            size: c.maxWidth < 110
-                                ? 22
-                                : (c.maxWidth * 0.24).clamp(24.0, 36.0),
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Column(
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    label,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      height: 1.15,
-                                      color: ink,
-                                    ),
+                                ArtImage(
+                                  Art.icon(icon),
+                                  size: c.maxWidth < 110 ? 22 : 28,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  label,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    height: 1.0,
+                                    color: ink,
                                   ),
                                 ),
-                                // 둘째 줄(별 가격 · 상점 안내)은 아주 좁을 때만 뺀다 (D-147: 110 이면 360~393dp 폰에서도 사라졌다)
-                                if (sub != null && c.maxWidth >= 76)
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.center,
-                                    child: IconText(
-                                      sub!,
-                                      iconScale: 1.0,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        height: 1.15,
-                                        color: ink.withValues(alpha: 0.85),
-                                      ),
-                                    ),
-                                  ),
                               ],
                             ),
                           ),
+                          // 둘째 줄은 아주 좁을 때만 뺀다 (D-147)
+                          if (sub != null && c.maxWidth >= 76) ...[
+                            const SizedBox(height: 3),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: IconText(
+                                sub!,
+                                iconScale: 1.0,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.0,
+                                  color: ink.withValues(alpha: 0.8),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
