@@ -251,6 +251,7 @@ class _MailBoxState extends State<_MailBox> {
   void _claimAll() {
     sfx(Sfx.coin);
     final r = game.claimAllMail();
+    setState(() {});
     if (rewardText(r).isNotEmpty) {
       RewardPopup.show(context, r, title: tr('reward.mail'));
     }
@@ -284,10 +285,24 @@ class _MailBoxState extends State<_MailBox> {
         // 위 도구 줄
         Row(
           children: [
+            // 받을 선물이 있는 쪽지를 한 번에 (업데이트 · 공지 · 친구 선물 모두). 눈에 띄게 채운 버튼으로
             if (!_select && game.unreadMail > 0)
-              TextButton(
-                onPressed: _claimAll,
-                child: Text(tr('mail.claimAll'), style: small),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton(
+                    onPressed: _claimAll,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    child: IconText(
+                      tr('mail.claimAllN', {'n': game.unreadMail}),
+                      style: const TextStyle(fontSize: 15, color: Colors.white),
+                    ),
+                  ),
+                ),
               ),
             const Spacer(),
             if (_select) ...[

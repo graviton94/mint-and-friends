@@ -2485,29 +2485,39 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                             right: 16,
                             top: _hudH + 6,
                             // 누를 수 있는 알림(쪽지 도착 등)만 누름을 받는다 (D-144)
-                            child: Column(
-                              children: [
-                                for (final t in _toasts)
-                                  if (t.onTap == null)
-                                    IgnorePointer(
-                                      key: ValueKey(t.id),
-                                      child: _ToastView(text: t.text),
-                                    )
-                                  else
-                                    GestureDetector(
-                                      key: ValueKey(t.id),
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () {
-                                        setState(() => _toasts.remove(t));
-                                        sfx(Sfx.tap);
-                                        t.onTap!();
-                                      },
-                                      child: _ToastView(
-                                        text: t.text,
-                                        tappable: true,
+                            // 축하 카드가 떠 있으면 그 아래로 비켜선다 (겹쳐 보이지 않게)
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: TopToast.celebrating,
+                              builder: (_, card, child) => AnimatedPadding(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                                padding: EdgeInsets.only(top: card ? 96 : 0),
+                                child: child,
+                              ),
+                              child: Column(
+                                children: [
+                                  for (final t in _toasts)
+                                    if (t.onTap == null)
+                                      IgnorePointer(
+                                        key: ValueKey(t.id),
+                                        child: _ToastView(text: t.text),
+                                      )
+                                    else
+                                      GestureDetector(
+                                        key: ValueKey(t.id),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () {
+                                          setState(() => _toasts.remove(t));
+                                          sfx(Sfx.tap);
+                                          t.onTap!();
+                                        },
+                                        child: _ToastView(
+                                          text: t.text,
+                                          tappable: true,
+                                        ),
                                       ),
-                                    ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           for (final f in _flights)
@@ -3555,7 +3565,8 @@ class _BarTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const colors = [Color(0xFFFFFBF0), Color(0xFFF3E6C8)];
+    // 꿀색 버튼: 크림색 판 · 연두 배경과 구분되게 (전에는 판과 같은 크림색이라 버튼 같지 않았다)
+    const colors = [Color(0xFFFFF1CC), Color(0xFFFFD98A)];
     const ink = Color(0xFF4A3A22);
     return GestureDetector(
       onTap: onTap == null
@@ -3597,13 +3608,15 @@ class _BarTile extends StatelessWidget {
                       child: FractionallySizedBox(
                         alignment: Alignment.centerLeft,
                         widthFactor: fill,
-                        child: const ColoredBox(color: Color(0x4D80C95A)),
+                        child: const ColoredBox(color: Color(0x6680C95A)),
                       ),
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
                     child: LayoutBuilder(
+                      // 그림 + 글자 묶음을 가운데로, 글자도 가운데 정렬
                       builder: (context, c) => Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           ArtImage(
                             Art.icon(icon),
@@ -3612,14 +3625,15 @@ class _BarTile extends StatelessWidget {
                                 : (c.maxWidth * 0.24).clamp(24.0, 36.0),
                           ),
                           const SizedBox(width: 4),
-                          Expanded(
+                          Flexible(
                             child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
+                                  alignment: Alignment.center,
                                   child: Text(
                                     label,
                                     style: TextStyle(
@@ -3633,7 +3647,7 @@ class _BarTile extends StatelessWidget {
                                 if (sub != null && c.maxWidth >= 76)
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
+                                    alignment: Alignment.center,
                                     child: IconText(
                                       sub!,
                                       iconScale: 1.0,

@@ -91,6 +91,35 @@ class TopToast {
         // 앱 맨 위 내비게이터의 context 로 부르면 그 안의 오버레이를 찾지 못한다 (D-142: 결제 · 방치 보상 창이 안 떴다)
         Navigator.maybeOf(context, rootNavigator: true)?.overlay;
     if (overlay == null) return;
+    // 한꺼번에 여러 장(부탁 전달 → 도장 · 앨범 · 부탁 횟수 보상 …)이면 겹치지 않게 차례로
+    _cardQueue.add(() => _celebrateNow(overlay, art, title, sub, note));
+    if (!celebrating.value) _nextCard();
+  }
+
+  /// 축하 카드가 떠 있는 동안 true (홈 화면의 한 줄 알림이 카드 아래로 비켜선다).
+  static final ValueNotifier<bool> celebrating = ValueNotifier(false);
+  static final List<VoidCallback> _cardQueue = [];
+
+  static void _nextCard() {
+    if (_cardQueue.isEmpty) {
+      celebrating.value = false;
+      return;
+    }
+    celebrating.value = true;
+    _cardQueue.removeAt(0)();
+  }
+
+  static void _celebrateNow(
+    OverlayState overlay,
+    Widget art,
+    String title,
+    String sub,
+    String? note,
+  ) {
+    if (!overlay.mounted) {
+      _nextCard();
+      return;
+    }
     late OverlayEntry e;
     e = OverlayEntry(
       builder: (ctx) => Positioned(
@@ -173,6 +202,11 @@ class TopToast {
       ),
     );
     overlay.insert(e);
-    Future.delayed(const Duration(milliseconds: 2800), e.remove);
+    // 기다리는 카드가 있으면 조금 짧게
+    final ms = _cardQueue.isEmpty ? 2800 : 1900;
+    Future.delayed(Duration(milliseconds: ms), () {
+      e.remove();
+      Future.delayed(const Duration(milliseconds: 120), _nextCard);
+    });
   }
 }
