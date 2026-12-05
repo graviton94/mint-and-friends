@@ -3613,56 +3613,59 @@ class _BarTile extends StatelessWidget {
                         child: const ColoredBox(color: Color(0x6680C95A)),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    // 윗줄: 그림 + 이름, 아랫줄: 별 가격 · 상점 안내. 두 줄 묶음을 위아래 · 좌우 한가운데로 (D-161)
-                    child: LayoutBuilder(
-                      builder: (context, c) => Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                ArtImage(
-                                  Art.icon(icon),
-                                  size: c.maxWidth < 110 ? 22 : 28,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  label,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    height: 1.0,
-                                    color: ink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 둘째 줄은 아주 좁을 때만 뺀다 (D-147)
-                          if (sub != null && c.maxWidth >= 76) ...[
-                            const SizedBox(height: 3),
+                  // Stack 안에서 칸 전체를 차지해야 좌우 가운데가 맞는다 (전에는 왼쪽에 붙었다)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      // 윗줄: 그림 + 이름, 아랫줄: 별 가격 · 상점 안내. 두 줄 묶음을 위아래 · 좌우 한가운데로 (D-161)
+                      child: LayoutBuilder(
+                        builder: (context, c) => Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: IconText(
-                                sub!,
-                                iconScale: 1.0,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  height: 1.0,
-                                  color: ink.withValues(alpha: 0.8),
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  ArtImage(
+                                    Art.icon(icon),
+                                    size: c.maxWidth < 110 ? 22 : 28,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    label,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      height: 1.0,
+                                      color: ink,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
+                            // 둘째 줄은 아주 좁을 때만 뺀다 (D-147)
+                            if (sub != null && c.maxWidth >= 76) ...[
+                              const SizedBox(height: 3),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: IconText(
+                                  sub!,
+                                  iconScale: 1.0,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    height: 1.0,
+                                    color: ink.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
