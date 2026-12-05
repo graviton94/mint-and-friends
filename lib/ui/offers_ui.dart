@@ -392,3 +392,48 @@ Future<void> showMilestoneOffer(
     ),
   );
 }
+
+/// 다이아 저금통 창 (정원 오른쪽 아래 칸에서 연다): 지금 쌓인 양 + 쌓이는 규칙 세 줄 (D-164).
+Future<void> showPiggyOffer(
+  BuildContext context,
+  BillingService billing,
+  GameState game,
+) {
+  Analytics.instance.offerView(Offers.piggy, 'slot');
+  const note = TextStyle(fontSize: 14, color: Color(0xFF6B5638));
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => ListenableBuilder(
+      listenable: Listenable.merge([billing, game]),
+      builder: (ctx, _) => GameDialog(
+        title: IconText(tr('piggy.title'), textAlign: TextAlign.center),
+        onClose: () => Navigator.pop(ctx),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            piggyCard(billing, game),
+            const SizedBox(height: 10),
+            IconText(
+              tr('piggy.note', {'n': Piggy.perOrder}),
+              textAlign: TextAlign.center,
+              style: note,
+            ),
+            const SizedBox(height: 4),
+            IconText(
+              tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)}),
+              textAlign: TextAlign.center,
+              style: note,
+            ),
+            const SizedBox(height: 4),
+            IconText(
+              tr('piggy.capNote', {'n': fmtInt(Piggy.cap)}),
+              textAlign: TextAlign.center,
+              style: note,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -988,7 +988,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     'market' => _kShop,
     'checkIn' || 'friends' => _kMenu,
     'design' => _kDecor,
-    'coinBag' when game.coinBagReady => _kCoinBag,
+    // 코인 주머니는 오른쪽 아래 칸에 다른 게(패키지 · 저금통) 없을 때만 보인다 (D-164)
+    'coinBag'
+        when game.coinBagReady &&
+            !game.milestoneActive &&
+            !game.starterOfferActive &&
+            !game.piggyOpen =>
+      _kCoinBag,
     _ => _kMenu,
   };
 
@@ -2479,6 +2485,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                               const SizedBox(height: gap),
                             ],
                           ),
+                          // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
+                          // 한정 패키지 → 다이아 저금통 → 광고 코인 주머니 순서로 하나만
+                          if (_offerSlot(game.isUnlocked(Feature.coinBag))
+                              case final slot?)
+                            Positioned(
+                              right: 4,
+                              top: _hudH + gardenH - 36,
+                              child: slot,
+                            ),
                           // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
                           Positioned(
                             left: 16,
@@ -2618,7 +2633,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 정원 창: 씬만 담는다 (메뉴 버튼은 아래 도구줄로 옮겨 장식 · 친구를 가리지 않는다).
   /// 정원 창: 배경 비율 그대로, 친구 머리 위에 부탁 말풍선. 구역 이름 · 크게 보기 · 코인 주머니가 겹쳐 있다.
   Widget _gardenWindow() {
-    final bagOpen = game.isUnlocked(Feature.coinBag);
     return Container(
       key: _kGarden,
       decoration: BoxDecoration(
@@ -2679,21 +2693,52 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               onTap: _openGarden,
             ),
           ),
-          // 코인 주머니: 받을 수 있을 때만 크게 보기 옆에 떨어져 있다
-          if (bagOpen && game.coinBagReady)
-            Positioned(
-              right: 52,
-              top: 6,
-              child: _GardenTool(
-                key: _kCoinBag,
-                icon: 'coinbag',
-                ad: !adFree,
-                onTap: _watchCoinBag,
-              ),
-            ),
         ],
       ),
     );
+  }
+
+  /// 정원 오른쪽 아래 칸: 기간 한정 패키지가 있으면 그것(남은 시간), 없으면 다이아 저금통(쌓인 양),
+  /// 그것도 아직이면 광고 코인 주머니. 누르면 그 창을 연다. 보여 줄 게 없으면 null (D-164).
+  Widget? _offerSlot(bool bagOpen) {
+    if (game.milestoneActive) {
+      return _OfferSlot(
+        icon: Art.icon('milestone_gift').available
+            ? 'milestone_gift'
+            : 'welcome_gift',
+        caption: _clock(game.milestoneLeft),
+        hot: true,
+        onTap: () => showMilestoneOffer(context, widget.billing, game),
+      );
+    }
+    if (game.starterOfferActive) {
+      return _OfferSlot(
+        icon: 'welcome_gift',
+        caption: _clock(game.starterOfferLeft),
+        hot: true,
+        onTap: () => showStarterSheet(context, widget.billing, game),
+      );
+    }
+    if (game.piggyOpen) {
+      return _OfferSlot(
+        icon: Art.icon('piggy').available ? 'piggy' : 'dia_basket',
+        caption: '${fmtInt(game.piggyGems)}/${fmtInt(Piggy.cap)}',
+        fill: game.piggyGems / Piggy.cap,
+        mark: Piggy.minBreak / Piggy.cap,
+        dot: game.piggyBreakable,
+        onTap: () => showPiggyOffer(context, widget.billing, game),
+      );
+    }
+    if (bagOpen && game.coinBagReady) {
+      return _OfferSlot(
+        key: _kCoinBag,
+        icon: 'coinbag',
+        ad: !adFree,
+        caption: '[[coin]]${fmt(game.coinBagAmount)}',
+        onTap: _watchCoinBag,
+      );
+    }
+    return null;
   }
 
   /// 아직 준비 안 된 부탁: 무엇이 필요한지 + 다른 부탁으로 바꾸기 (하루 3번 무료, 그다음 광고).
@@ -3708,9 +3753,131 @@ class _PillArrow extends StatelessWidget {
   );
 }
 
+/// 남은 시간 '23:05:09' (언어와 상관없는 숫자 시계).
+String _clock(Duration d) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${d.inHours}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+}
+
+/// 정원 오른쪽 아래 작은 칸 (D-164): 둥근 그림 + 아래 작은 글(남은 시간 · 저금통 양 · 코인).
+/// [fill] 이 있으면 글 뒤에 차오르는 막대, [mark] 는 깰 수 있는 선.
+class _OfferSlot extends StatelessWidget {
+  const _OfferSlot({
+    super.key,
+    required this.icon,
+    required this.caption,
+    required this.onTap,
+    this.fill,
+    this.mark,
+    this.hot = false,
+    this.dot = false,
+    this.ad = false,
+  });
+  final String icon;
+  final String caption;
+  final VoidCallback onTap;
+  final double? fill;
+  final double? mark;
+  final bool hot;
+  final bool dot;
+  final bool ad;
+
+  @override
+  Widget build(BuildContext context) {
+    final edge = hot ? const Color(0xFFD9A21E) : const Color(0xFF7A5230);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        sfx(Sfx.tap);
+        onTap();
+      },
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: hot
+                      ? const Color(0xFFFFF3C4)
+                      : Colors.white.withValues(alpha: 0.94),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: edge, width: 2),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: ArtImage(Art.icon(icon), size: 32),
+              ),
+              Transform.translate(
+                offset: const Offset(0, -6),
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 54),
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBF0),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: edge, width: 1.5),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(7.5),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (fill != null)
+                          Positioned.fill(
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: fill!.clamp(0.0, 1.0),
+                              child: ColoredBox(
+                                color: (mark != null && fill! >= mark!)
+                                    ? const Color(0xFF7FD0F5)
+                                    : const Color(0xFFBFE6F7),
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: IconText(
+                            caption,
+                            iconScale: 1.0,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              height: 1,
+                              color: Color(0xFF4A3A22),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (ad)
+            Positioned(
+              right: -2,
+              top: -4,
+              child: ArtImage(Art.icon('ad'), size: 18),
+            ),
+          if (dot) const Positioned(right: -2, top: -2, child: RedDot()),
+        ],
+      ),
+    );
+  }
+}
+
 class _GardenTool extends StatelessWidget {
   const _GardenTool({
-    super.key,
     required this.icon,
     required this.onTap,
     this.ad = false,

@@ -1306,6 +1306,7 @@
   "piggy.locked": "Se rompe con [[diamond]] {n}",
   "piggy.readyToast": "¡Ya puedes romper la hucha!",
   "piggy.fullToast": "¡La hucha está llena!",
+  "piggy.capNote": "Con [[diamond]] {n} se llena y deja de acumular",
   "energyBundle.title": "Pack de energía",
   "energyBundle.note": "¿Sin energía? ¡Una vez al día!",
   "offer.daily": "Hoy",
@@ -1563,6 +1564,6 @@
   "toast.adRetry": "No se pudo cargar. ¡Prueba en un rato!",
   "mail.claimAllN": "[[gift]] Recibir todo {n}",
   "renew.needCoins2": "Gana [[coin]]{n} más para renovar con {m} semillas",
-  "patch.1.0.30": "• Texto de recompensa más grande en los pedidos de amigos\n• Las fotos para presumir ahora son una foto de grupo con tus amigos\n• Botones de Decorar y Tienda más claros en dos líneas\n• Arreglamos las etiquetas de precio del jardín cortadas en los bordes\n• Arreglamos los sellos de asistencia que desaparecían al día siguiente. Ahora la tarjeta nueva empieza tras juntar los 7\n• Arreglamos el botón 'Máx.' que faltaba en algunas mejoras y añadimos un efecto al mejorar",
+  "patch.1.0.30": "• Texto de recompensa más grande en los pedidos de amigos\n• Las fotos para presumir ahora son una foto de grupo con tus amigos\n• Botones de Decorar y Tienda más claros en dos líneas\n• Arreglamos las etiquetas de precio del jardín cortadas en los bordes\n• Arreglamos los sellos de asistencia que desaparecían al día siguiente. Ahora la tarjeta nueva empieza tras juntar los 7\n• Arreglamos el botón 'Máx.' que faltaba en algunas mejoras y añadimos un efecto al mejorar\n• La esquina inferior derecha del jardín muestra packs limitados, la alcancía o la bolsa de monedas. Toca para abrir",
   "patch.1.0.29": "• El botón 'Recibir todo' del correo ahora se ve mejor\n• Mejoramos los botones de Decorar y Tienda\n• Las tarjetas de celebración ya no se superponen al cumplir pedidos\n• Arreglamos el anuncio 'x2' del descanso que a veces no salía\n• Arreglamos mejoras de producción e ingresos demasiado caras tras renovar\n• Puedes renovar al tener al menos 3 semillas doradas"
 }
