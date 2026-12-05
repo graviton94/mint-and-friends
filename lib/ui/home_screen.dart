@@ -2487,17 +2487,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                             ],
                           ),
                           // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
-                          // 한정 패키지 → 다이아 저금통 → 광고 코인 주머니 순서로 하나만
+                          // 한정 패키지는 고정, 없으면 저금통 · 광고 코인 주머니 교대
                           Positioned(
                             right: 4,
                             top: _hudH + gardenH - 36,
-                            // 1초마다 다시 그려 남은 시간 · 번갈아 보이기를 맞춘다
-                            child: _Ticker(
-                              builder: () =>
-                                  _offerSlot(
-                                    game.isUnlocked(Feature.coinBag),
-                                  ) ??
-                                  const SizedBox.shrink(),
+                            // 게임 틱(1초)에 얹어, 보이는 게 바뀔 때만 다시 그린다
+                            child: _OfferSlotHost(
+                              game: game,
+                              build: (beat) => _offerSlot(
+                                game.isUnlocked(Feature.coinBag),
+                                beat,
+                              ),
                             ),
                           ),
                           // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
@@ -2706,46 +2706,69 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 정원 오른쪽 아래 칸: 기간 한정 패키지가 있으면 그것(남은 시간), 없으면 다이아 저금통(쌓인 양),
   /// 그것도 아직이면 광고 코인 주머니. 누르면 그 창을 연다. 보여 줄 게 없으면 null (D-164).
-  Widget? _offerSlot(bool bagOpen) {
-    final slots = <_OfferSlot>[
-      if (game.milestoneActive)
+  /// 정원 오른쪽 아래 칸 (D-164): 한정 패키지가 있으면 그것만 고정(단계 → 새싹),
+  /// 없으면 다이아 저금통과 광고 코인 주머니를 16초(흔들림 두 번)마다 번갈아. [beat] 는 8초 박자.
+  /// 돌려주는 sig 가 같으면 다시 그리지 않는다 (분 단위 시계).
+  (Widget?, String) _offerSlot(bool bagOpen, int beat) {
+    if (game.milestoneActive) {
+      final c = _clock(game.milestoneLeft);
+      return (
         _OfferSlot(
+          beat: beat,
           art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
-          caption: _clock(game.milestoneLeft),
+          caption: c,
           hot: true,
           onTap: () => showMilestoneOffer(context, widget.billing, game),
         ),
-      if (game.starterOfferActive)
+        'ms$c',
+      );
+    }
+    if (game.starterOfferActive) {
+      final c = _clock(game.starterOfferLeft);
+      return (
         _OfferSlot(
+          beat: beat,
           art: Art.frame('promo_hero').available
               ? Art.frame('promo_hero')
               : Art.icon('welcome_gift'),
-          caption: _clock(game.starterOfferLeft),
+          caption: c,
           hot: true,
           onTap: () => showStarterSheet(context, widget.billing, game),
         ),
-      if (game.piggyOpen)
-        _OfferSlot(
-          art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
-          caption: '${fmtInt(game.piggyGems)}/${fmtInt(Piggy.cap)}',
-          fill: game.piggyGems / Piggy.cap,
-          mark: Piggy.minBreak / Piggy.cap,
-          dot: game.piggyBreakable,
-          onTap: () => showPiggyOffer(context, widget.billing, game),
-        ),
-      if (bagOpen && game.coinBagReady)
+        'st$c',
+      );
+    }
+    final bag = bagOpen && game.coinBagReady;
+    final piggy = game.piggyOpen;
+    if (!bag && !piggy) return (null, '');
+    final showBag = bag && (!piggy || (beat ~/ 2).isOdd);
+    if (showBag) {
+      final c = '[[coin]]${fmt(game.coinBagAmount)}';
+      return (
         _OfferSlot(
           key: _kCoinBag,
+          beat: beat,
           art: Art.icon('coinbag'),
           ad: !adFree,
-          caption: '[[coin]]${fmt(game.coinBagAmount)}',
+          caption: c,
           onTap: _watchCoinBag,
         ),
-    ];
-    if (slots.isEmpty) return null;
-    // 여럿이면 6초마다 번갈아 (D-164)
-    final i = (DateTime.now().millisecondsSinceEpoch ~/ 6000) % slots.length;
-    return slots[i];
+        'bag$c',
+      );
+    }
+    final c = '${fmtInt(game.piggyGems)}/${fmtInt(Piggy.cap)}';
+    return (
+      _OfferSlot(
+        beat: beat,
+        art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
+        caption: c,
+        fill: game.piggyGems / Piggy.cap,
+        mark: Piggy.minBreak / Piggy.cap,
+        dot: game.piggyBreakable,
+        onTap: () => showPiggyOffer(context, widget.billing, game),
+      ),
+      'pg$c${game.piggyBreakable}',
+    );
   }
 
   /// 아직 준비 안 된 부탁: 무엇이 필요한지 + 다른 부탁으로 바꾸기 (하루 3번 무료, 그다음 광고).
@@ -3760,41 +3783,59 @@ class _PillArrow extends StatelessWidget {
   );
 }
 
-/// 1초마다 [builder] 를 다시 부른다 (남은 시간 시계 · 번갈아 보이는 칸).
-class _Ticker extends StatefulWidget {
-  const _Ticker({required this.builder});
-  final Widget Function() builder;
+/// 오른쪽 아래 칸을 담는 틀: 따로 시계를 두지 않고 게임 틱(1초 알림)에 얹는다.
+/// 8초 박자 · 보이는 내용(sig)이 바뀔 때만 다시 그린다 (D-164).
+class _OfferSlotHost extends StatefulWidget {
+  const _OfferSlotHost({required this.game, required this.build});
+  final GameState game;
+  final (Widget?, String) Function(int beat) build;
 
   @override
-  State<_Ticker> createState() => _TickerState();
+  State<_OfferSlotHost> createState() => _OfferSlotHostState();
 }
 
-class _TickerState extends State<_Ticker> {
-  late final Timer _t = Timer.periodic(
-    const Duration(seconds: 1),
-    (_) => setState(() {}),
-  );
+class _OfferSlotHostState extends State<_OfferSlotHost> {
+  static int _beatNow() => DateTime.now().millisecondsSinceEpoch ~/ 8000;
+  int _beat = _beatNow();
+  String _sig = '';
 
   @override
   void initState() {
     super.initState();
-    _t;
+    widget.game.addListener(_onGame);
   }
 
   @override
   void dispose() {
-    _t.cancel();
+    widget.game.removeListener(_onGame);
     super.dispose();
   }
 
+  int _sec = 0;
+
+  void _onGame() {
+    // 게임 틱은 0.1초마다 알린다: 1초에 한 번만 살핀다
+    final sec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if (sec == _sec) return;
+    _sec = sec;
+    final beat = _beatNow();
+    final sig = widget.build(beat).$2;
+    if (beat != _beat || sig != _sig) setState(() => _beat = beat);
+  }
+
   @override
-  Widget build(BuildContext context) => widget.builder();
+  Widget build(BuildContext context) {
+    final (w, sig) = widget.build(_beat);
+    _sig = sig;
+    return w ?? const SizedBox.shrink();
+  }
 }
 
-/// 남은 시간 '23:05:09' (언어와 상관없는 숫자 시계).
+/// 남은 시간 '23:05' (시:분, 언어와 상관없는 숫자 시계).
 String _clock(Duration d) {
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${d.inHours}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+  // 분 단위 (남은 초는 올림): 1분에 한 번만 바뀐다
+  final m = (d.inSeconds + 59) ~/ 60;
+  return '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
 }
 
 /// 정원 오른쪽 아래 작은 칸 (D-164): 둥근 그림 + 아래 작은 글(남은 시간 · 저금통 양 · 코인).
@@ -3805,6 +3846,7 @@ class _OfferSlot extends StatefulWidget {
     required this.art,
     required this.caption,
     required this.onTap,
+    required this.beat,
     this.fill,
     this.mark,
     this.hot = false,
@@ -3813,6 +3855,9 @@ class _OfferSlot extends StatefulWidget {
   });
   final ArtRef art;
   final String caption;
+
+  /// 8초 박자: 바뀔 때마다 한 번 통통 흔들린다.
+  final int beat;
   final VoidCallback onTap;
   final double? fill;
   final double? mark;
@@ -3824,13 +3869,19 @@ class _OfferSlot extends StatefulWidget {
   State<_OfferSlot> createState() => _OfferSlotState();
 }
 
-/// 시선 끌기: 4초마다 한 번 살짝 튀어 오르며 좌우로 흔들린다.
+/// 시선 끌기: 8초 박자마다 한 번(0.7초) 살짝 튀어 오르며 좌우로 흔들린다. 그 사이엔 멈춰 있다.
 class _OfferSlotState extends State<_OfferSlot>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 4000),
-  )..repeat();
+    duration: const Duration(milliseconds: 700),
+  );
+
+  @override
+  void didUpdateWidget(_OfferSlot old) {
+    super.didUpdateWidget(old);
+    if (widget.beat != old.beat) _c.forward(from: 0);
+  }
 
   @override
   void dispose() {
@@ -3882,10 +3933,9 @@ class _OfferSlotState extends State<_OfferSlot>
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (context, child) {
-                    // 앞 0.7초만 움직이고 나머지는 가만히
-                    final t = (_c.value * 4000 / 700).clamp(0.0, 1.0);
-                    final hop = t < 1 ? sin(t * pi) : 0.0;
-                    final wob = t < 1 ? sin(t * pi * 4) * (1 - t) : 0.0;
+                    final t = _c.value;
+                    final hop = sin(t * pi);
+                    final wob = sin(t * pi * 4) * (1 - t);
                     return Transform.translate(
                       offset: Offset(0, -5 * hop),
                       child: Transform.rotate(
