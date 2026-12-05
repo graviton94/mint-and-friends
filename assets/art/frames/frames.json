@@ -174,5 +174,17 @@
  "tag_gold": [
   350,
   96
+ ],
+ "piggy_hero": [
+  512,
+  512
+ ],
+ "milestone_hero": [
+  512,
+  512
+ ],
+ "energy_hero": [
+  512,
+  512
  ]
 }

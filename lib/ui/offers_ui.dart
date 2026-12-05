@@ -293,11 +293,18 @@ class _PiggyBar extends StatelessWidget {
   );
 }
 
+/// 패키지 그림: 큰 그림(frames/*_hero) → 아이콘 → 대체 아이콘 순서로 있는 것 (D-164).
+ArtRef offerArt(String hero, String icon, String fallback) {
+  if (Art.frame(hero).available) return Art.frame(hero);
+  if (Art.icon(icon).available) return Art.icon(icon);
+  return Art.icon(fallback);
+}
+
 /// 다이아 저금통 카드.
 Widget piggyCard(BillingService billing, GameState game) => OfferCard(
   billing: billing,
   id: Offers.piggy,
-  art: Art.icon('piggy').available ? Art.icon('piggy') : Art.icon('dia_basket'),
+  art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
   title: tr('piggy.title'),
   tag: tr('piggy.tag'),
   tagTone: TagTone.gold,
@@ -316,9 +323,7 @@ Widget piggyCard(BillingService billing, GameState game) => OfferCard(
 Widget energyBundleCard(BillingService billing) => OfferCard(
   billing: billing,
   id: Offers.energy,
-  art: Art.icon('energy_bundle').available
-      ? Art.icon('energy_bundle')
-      : Art.icon('energy_crate'),
+  art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
   title: tr('energyBundle.title'),
   tag: tr('offer.daily'),
   items: [
@@ -335,9 +340,7 @@ Widget energyBundleCard(BillingService billing) => OfferCard(
 Widget milestoneCard(BillingService billing, GameState game) => OfferCard(
   billing: billing,
   id: Offers.milestone,
-  art: Art.icon('milestone_gift').available
-      ? Art.icon('milestone_gift')
-      : Art.icon('welcome_gift'),
+  art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
   title: tr('msOffer.title'),
   timer: tr('msOffer.left', {'time': fmtDuration(game.milestoneLeft)}),
   tag: tr('offer.limited'),

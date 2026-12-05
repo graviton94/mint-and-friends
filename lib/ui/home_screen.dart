@@ -989,6 +989,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     'checkIn' || 'friends' => _kMenu,
     'design' => _kDecor,
     // 코인 주머니는 오른쪽 아래 칸에 다른 게(패키지 · 저금통) 없을 때만 보인다 (D-164)
+    // 코인 주머니는 오른쪽 아래 칸에서 다른 것과 번갈아 보이니, 혼자일 때만 안내 (D-164)
     'coinBag'
         when game.coinBagReady &&
             !game.milestoneActive &&
@@ -2487,13 +2488,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                           ),
                           // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
                           // 한정 패키지 → 다이아 저금통 → 광고 코인 주머니 순서로 하나만
-                          if (_offerSlot(game.isUnlocked(Feature.coinBag))
-                              case final slot?)
-                            Positioned(
-                              right: 4,
-                              top: _hudH + gardenH - 36,
-                              child: slot,
+                          Positioned(
+                            right: 4,
+                            top: _hudH + gardenH - 36,
+                            // 1초마다 다시 그려 남은 시간 · 번갈아 보이기를 맞춘다
+                            child: _Ticker(
+                              builder: () =>
+                                  _offerSlot(
+                                    game.isUnlocked(Feature.coinBag),
+                                  ) ??
+                                  const SizedBox.shrink(),
                             ),
+                          ),
                           // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
                           Positioned(
                             left: 16,
@@ -2701,44 +2707,45 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 정원 오른쪽 아래 칸: 기간 한정 패키지가 있으면 그것(남은 시간), 없으면 다이아 저금통(쌓인 양),
   /// 그것도 아직이면 광고 코인 주머니. 누르면 그 창을 연다. 보여 줄 게 없으면 null (D-164).
   Widget? _offerSlot(bool bagOpen) {
-    if (game.milestoneActive) {
-      return _OfferSlot(
-        icon: Art.icon('milestone_gift').available
-            ? 'milestone_gift'
-            : 'welcome_gift',
-        caption: _clock(game.milestoneLeft),
-        hot: true,
-        onTap: () => showMilestoneOffer(context, widget.billing, game),
-      );
-    }
-    if (game.starterOfferActive) {
-      return _OfferSlot(
-        icon: 'welcome_gift',
-        caption: _clock(game.starterOfferLeft),
-        hot: true,
-        onTap: () => showStarterSheet(context, widget.billing, game),
-      );
-    }
-    if (game.piggyOpen) {
-      return _OfferSlot(
-        icon: Art.icon('piggy').available ? 'piggy' : 'dia_basket',
-        caption: '${fmtInt(game.piggyGems)}/${fmtInt(Piggy.cap)}',
-        fill: game.piggyGems / Piggy.cap,
-        mark: Piggy.minBreak / Piggy.cap,
-        dot: game.piggyBreakable,
-        onTap: () => showPiggyOffer(context, widget.billing, game),
-      );
-    }
-    if (bagOpen && game.coinBagReady) {
-      return _OfferSlot(
-        key: _kCoinBag,
-        icon: 'coinbag',
-        ad: !adFree,
-        caption: '[[coin]]${fmt(game.coinBagAmount)}',
-        onTap: _watchCoinBag,
-      );
-    }
-    return null;
+    final slots = <_OfferSlot>[
+      if (game.milestoneActive)
+        _OfferSlot(
+          art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
+          caption: _clock(game.milestoneLeft),
+          hot: true,
+          onTap: () => showMilestoneOffer(context, widget.billing, game),
+        ),
+      if (game.starterOfferActive)
+        _OfferSlot(
+          art: Art.frame('promo_hero').available
+              ? Art.frame('promo_hero')
+              : Art.icon('welcome_gift'),
+          caption: _clock(game.starterOfferLeft),
+          hot: true,
+          onTap: () => showStarterSheet(context, widget.billing, game),
+        ),
+      if (game.piggyOpen)
+        _OfferSlot(
+          art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
+          caption: '${fmtInt(game.piggyGems)}/${fmtInt(Piggy.cap)}',
+          fill: game.piggyGems / Piggy.cap,
+          mark: Piggy.minBreak / Piggy.cap,
+          dot: game.piggyBreakable,
+          onTap: () => showPiggyOffer(context, widget.billing, game),
+        ),
+      if (bagOpen && game.coinBagReady)
+        _OfferSlot(
+          key: _kCoinBag,
+          art: Art.icon('coinbag'),
+          ad: !adFree,
+          caption: '[[coin]]${fmt(game.coinBagAmount)}',
+          onTap: _watchCoinBag,
+        ),
+    ];
+    if (slots.isEmpty) return null;
+    // 여럿이면 6초마다 번갈아 (D-164)
+    final i = (DateTime.now().millisecondsSinceEpoch ~/ 6000) % slots.length;
+    return slots[i];
   }
 
   /// 아직 준비 안 된 부탁: 무엇이 필요한지 + 다른 부탁으로 바꾸기 (하루 3번 무료, 그다음 광고).
@@ -3753,6 +3760,37 @@ class _PillArrow extends StatelessWidget {
   );
 }
 
+/// 1초마다 [builder] 를 다시 부른다 (남은 시간 시계 · 번갈아 보이는 칸).
+class _Ticker extends StatefulWidget {
+  const _Ticker({required this.builder});
+  final Widget Function() builder;
+
+  @override
+  State<_Ticker> createState() => _TickerState();
+}
+
+class _TickerState extends State<_Ticker> {
+  late final Timer _t = Timer.periodic(
+    const Duration(seconds: 1),
+    (_) => setState(() {}),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _t;
+  }
+
+  @override
+  void dispose() {
+    _t.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder();
+}
+
 /// 남은 시간 '23:05:09' (언어와 상관없는 숫자 시계).
 String _clock(Duration d) {
   String two(int v) => v.toString().padLeft(2, '0');
@@ -3761,10 +3799,10 @@ String _clock(Duration d) {
 
 /// 정원 오른쪽 아래 작은 칸 (D-164): 둥근 그림 + 아래 작은 글(남은 시간 · 저금통 양 · 코인).
 /// [fill] 이 있으면 글 뒤에 차오르는 막대, [mark] 는 깰 수 있는 선.
-class _OfferSlot extends StatelessWidget {
+class _OfferSlot extends StatefulWidget {
   const _OfferSlot({
     super.key,
-    required this.icon,
+    required this.art,
     required this.caption,
     required this.onTap,
     this.fill,
@@ -3773,7 +3811,7 @@ class _OfferSlot extends StatelessWidget {
     this.dot = false,
     this.ad = false,
   });
-  final String icon;
+  final ArtRef art;
   final String caption;
   final VoidCallback onTap;
   final double? fill;
@@ -3783,7 +3821,33 @@ class _OfferSlot extends StatelessWidget {
   final bool ad;
 
   @override
+  State<_OfferSlot> createState() => _OfferSlotState();
+}
+
+/// 시선 끌기: 4초마다 한 번 살짝 튀어 오르며 좌우로 흔들린다.
+class _OfferSlotState extends State<_OfferSlot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4000),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final art = widget.art;
+    final caption = widget.caption;
+    final onTap = widget.onTap;
+    final fill = widget.fill;
+    final mark = widget.mark;
+    final hot = widget.hot;
+    final dot = widget.dot;
+    final ad = widget.ad;
     final edge = hot ? const Color(0xFFD9A21E) : const Color(0xFF7A5230);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -3815,7 +3879,26 @@ class _OfferSlot extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: ArtImage(Art.icon(icon), size: 32),
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (context, child) {
+                    // 앞 0.7초만 움직이고 나머지는 가만히
+                    final t = (_c.value * 4000 / 700).clamp(0.0, 1.0);
+                    final hop = t < 1 ? sin(t * pi) : 0.0;
+                    final wob = t < 1 ? sin(t * pi * 4) * (1 - t) : 0.0;
+                    return Transform.translate(
+                      offset: Offset(0, -5 * hop),
+                      child: Transform.rotate(
+                        angle: 0.16 * wob,
+                        child: Transform.scale(
+                          scale: 1 + 0.08 * hop,
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                  child: ArtImage(art, size: 36),
+                ),
               ),
               Transform.translate(
                 offset: const Offset(0, -6),
@@ -3836,9 +3919,9 @@ class _OfferSlot extends StatelessWidget {
                           Positioned.fill(
                             child: FractionallySizedBox(
                               alignment: Alignment.centerLeft,
-                              widthFactor: fill!.clamp(0.0, 1.0),
+                              widthFactor: fill.clamp(0.0, 1.0),
                               child: ColoredBox(
-                                color: (mark != null && fill! >= mark!)
+                                color: (mark != null && fill >= mark)
                                     ? const Color(0xFF7FD0F5)
                                     : const Color(0xFFBFE6F7),
                               ),
@@ -3877,11 +3960,7 @@ class _OfferSlot extends StatelessWidget {
 }
 
 class _GardenTool extends StatelessWidget {
-  const _GardenTool({
-    required this.icon,
-    required this.onTap,
-    this.ad = false,
-  });
+  const _GardenTool({required this.icon, required this.onTap, this.ad = false});
   final String icon;
   final VoidCallback onTap;
   final bool ad;
