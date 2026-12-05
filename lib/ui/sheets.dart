@@ -529,8 +529,10 @@ class _UpgradeRow extends StatelessWidget {
           ? '${tr('upgrade.open')} ${unit(game.upgradeCost(t))}'
           : '[[coin]] ${unit(game.upgradeCost(t))}';
     }
-    return Opacity(
-      opacity: 1,
+    return _LevelPulse(
+      type: t,
+      level: lv + (t == UpgradeType.basketTier ? game.basketStep * 100 : 0),
+      label: 'Lv.$lv',
       child: Card(
         color: focused ? const Color(0xFFFFF6D8) : Colors.white,
         margin: const EdgeInsets.symmetric(vertical: 5),
@@ -547,16 +549,19 @@ class _UpgradeRow extends StatelessWidget {
               ArtImage(IconText.resolve(def.icon), size: 34),
               const SizedBox(width: 12),
               Expanded(
+                // 글자는 칸 가운데 정렬 (D-163)
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Flexible(
                           child: FitLine(
                             Upgrades.autoLines.contains(t)
                                 ? '${upgradeTitle(t)}  Lv.$lv/${game.autoCap}'
                                 : '${upgradeTitle(t)}  Lv.$lv',
+                            textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 17),
                           ),
                         ),
@@ -576,6 +581,7 @@ class _UpgradeRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     FitLine(
                       upgradeLine(t, lv, maxed: maxed),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 13,
                         color: Color(0xFF5E6B5E),
@@ -586,6 +592,7 @@ class _UpgradeRow extends StatelessWidget {
                       const SizedBox(height: 3),
                       IconText(
                         tr('upgrade.nextTier', {'n': 5 - game.basketStep}),
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFFB0640A),
@@ -615,6 +622,7 @@ class _UpgradeRow extends StatelessWidget {
                       const SizedBox(height: 3),
                       IconText(
                         tr('upgrade.nextX2', {'n': every - lv % every}),
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFFB0640A),
@@ -641,7 +649,9 @@ class _UpgradeRow extends StatelessWidget {
                   CostButton(
                     label: button,
                     onPressed: game.canBuyUpgrade(t)
-                        ? () => game.buyUpgrade(t)
+                        ? () {
+                            if (game.buyUpgrade(t)) sfx(Sfx.levelup);
+                          }
                         : null,
                   ),
                   // 일괄 강화: 살 수 있는 만큼 한 번에
@@ -682,6 +692,116 @@ class _UpgradeRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 강화를 사면 칸이 금빛으로 한 번 반짝 · 살짝 커지고, 새 단계가 위로 떠오른다 (D-163).
+/// 칸을 처음 그릴 때(창을 열 때)는 움직이지 않는다: 단계가 오를 때만.
+class _LevelPulse extends StatefulWidget {
+  const _LevelPulse({
+    required this.type,
+    required this.level,
+    required this.label,
+    required this.child,
+  });
+  final UpgradeType type;
+  final int level;
+  final String label;
+  final Widget child;
+
+  @override
+  State<_LevelPulse> createState() => _LevelPulseState();
+}
+
+class _LevelPulseState extends State<_LevelPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didUpdateWidget(_LevelPulse old) {
+    super.didUpdateWidget(old);
+    if (widget.type == old.type && widget.level > old.level) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    child: widget.child,
+    builder: (context, child) {
+      final v = _c.value;
+      if (v == 0 || v == 1) return child!;
+      // 0~0.25: 커지며 금빛, 0.25~1: 천천히 돌아온다
+      final k = v < 0.25 ? v / 0.25 : 1 - (v - 0.25) / 0.75;
+      final glow = Curves.easeOut.transform(k.clamp(0.0, 1.0));
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Transform.scale(
+            scale: 1 + 0.035 * glow,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFFC93C).withValues(alpha: 0.75 * glow),
+                    blurRadius: 18 * glow,
+                    spreadRadius: 2 * glow,
+                  ),
+                ],
+              ),
+              child: child,
+            ),
+          ),
+          // 새 단계가 칸 위로 떠오른다
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 6 - 34 * Curves.easeOut.transform(v),
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: v < 0.7 ? 1 : (1 - (v - 0.7) / 0.3),
+                child: Center(
+                  child: Stack(
+                    children: [
+                      Text(
+                        '${widget.label}!',
+                        style: TextStyle(
+                          fontSize: 22,
+                          height: 1,
+                          foreground: Paint()
+                            ..style = PaintingStyle.stroke
+                            ..strokeWidth = 4
+                            ..color = const Color(0xFFB8860B),
+                        ),
+                      ),
+                      Text(
+                        '${widget.label}!',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 // ---------------------------------------------------------------- 꾸미기

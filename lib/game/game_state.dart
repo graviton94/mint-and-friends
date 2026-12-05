@@ -4185,9 +4185,10 @@ class GameState extends ChangeNotifier {
   /// 끝없는 강화의 물가 (D-160): 바구니 등급을 따라가되, 그 강화 단계의 절반 등급까지만.
   /// 재단장 뒤 등급만 먼저 올리면 0단계 생산력 · 수익이 지금 등급 물가(×1,000 넘게)로 막혀 수입이 안 붙었다.
   /// 고르게 키우는 경우(강화 단계 ≥ 등급 × 2)는 그대로.
-  double endlessInflation(UpgradeType t) => pow(
+  double endlessInflation(UpgradeType t) => _endlessInflationAt(lv(t));
+  double _endlessInflationAt(int l) => pow(
     GameConfig.valueGrowth,
-    min(spawnLevel - 1, lv(t) ~/ Upgrades.endlessPriceStep),
+    min(spawnLevel - 1, l ~/ Upgrades.endlessPriceStep),
   ).toDouble();
 
   bool upgradeMaxed(UpgradeType t) => lv(t) >= Upgrades.of(t).maxLevel;
@@ -4251,10 +4252,15 @@ class GameState extends ChangeNotifier {
     if (!bulkUpgradable(t) || !canBuyUpgrade(t))
       return canBuyUpgrade(t) ? 1 : 0;
     final d = Upgrades.of(t);
-    final mul = d.maxLevel == Upgrades.endless ? inflation : 1.0;
+    // 실제 값(upgradeCost)과 같은 물가로 센다 (D-160 뒤 옛 물가로 세어 '최대' 버튼이 안 뜨던 것, D-163)
+    final endless = d.maxLevel == Upgrades.endless;
+    final auto = Upgrades.autoLines.contains(t);
     var c = coins, l = lv(t), n = 0;
-    while (n < cap && l < d.maxLevel && level >= d.levelFor(l)) {
-      final cost = d.costAt(l) * mul;
+    while (n < cap &&
+        l < d.maxLevel &&
+        level >= d.levelFor(l) &&
+        !(auto && l >= autoCap)) {
+      final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
       if (c < cost) break;
       c -= cost;
       l++;
