@@ -3579,6 +3579,8 @@ class _BarTile extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
+            // 칸 폭을 꽉 채운다 (두 줄로 바꾼 뒤 글자 폭만큼 줄어 빨간 점이 떠 있던 것)
+            width: double.infinity,
             height: 62,
             decoration: BoxDecoration(
               gradient: LinearGradient(
