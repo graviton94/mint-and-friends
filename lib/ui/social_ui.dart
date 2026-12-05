@@ -126,6 +126,17 @@ class _FriendsBodyState extends State<_FriendsBody> {
     });
   }
 
+  /// 친구 추가 · 선물 · 초대: 다른 축하처럼 위에 카드 (친구 얼굴 + 한 줄). 오류만 아래 글줄로.
+  void _celebrate(String? avatar, String title, String sub) {
+    if (!mounted) return;
+    TopToast.celebrate(
+      context,
+      art: _Avatar(id: safeAvatar(avatar ?? Friends.starter), size: 56),
+      title: title,
+      sub: sub,
+    );
+  }
+
   Future<void> _guard(Future<void> Function() f) async {
     try {
       await f();
@@ -147,26 +158,42 @@ class _FriendsBodyState extends State<_FriendsBody> {
         final name = social.friends.length > before
             ? social.friends.last.profile.name
             : '';
-        _show(tr('invite.accepted', {'name': name, 'n': Invite.welcomeGems}));
+        _celebrate(
+          social.friends.isEmpty ? null : social.friends.last.profile.avatar,
+          tr('invite.accepted', {'name': name, 'n': Invite.welcomeGems}),
+          '[[diamond]] +${Invite.welcomeGems}',
+        );
         return;
       }
     }
     final f = await social.addFriendByCode(_code.text);
     _code.clear();
     sfx(Sfx.unlock);
-    _show(tr('social.added', {'name': f.profile.name}));
+    _celebrate(
+      f.profile.avatar,
+      tr('social.added', {'name': f.profile.name}),
+      '',
+    );
   });
 
   Future<void> _gift(SocialFriend f) => _guard(() async {
     await social.sendGift(f, game);
     sfx(Sfx.coin);
-    _show(tr('social.giftSent', {'name': f.profile.name}));
+    _celebrate(
+      f.profile.avatar,
+      tr('social.giftSent', {'name': f.profile.name}),
+      '[[gift]] [[energy]]${SocialConfig.giftEnergy}',
+    );
   });
 
   Future<void> _addRec(SocialProfile p) => _guard(() async {
     final f = await social.addRecommended(p);
     sfx(Sfx.unlock);
-    _show(tr('social.added', {'name': f.profile.name}));
+    _celebrate(
+      f.profile.avatar,
+      tr('social.added', {'name': f.profile.name}),
+      '',
+    );
   });
 
   Future<void> _rename() async {
@@ -195,22 +222,28 @@ class _FriendsBodyState extends State<_FriendsBody> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
-        content: IconText(
-          tr('social.removeConfirm', {'name': f.profile.name}),
-          textAlign: TextAlign.center,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Avatar(id: safeAvatar(f.profile.avatar), size: 64),
+            const SizedBox(height: 10),
+            IconText(
+              tr('social.removeConfirm', {'name': f.profile.name}),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17),
+            ),
+          ],
         ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
+          FilledButton(
+            style: dangerButton(),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: IconText(tr('social.removeYes')),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: IconText(tr('common.cancel')),
-          ),
-          FilledButton(
-            style: plainButton(
-              FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: IconText(tr('social.removeYes')),
           ),
         ],
       ),
@@ -718,75 +751,74 @@ class _MyCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: _card(const Color(0xFFF3FAEF)),
-      child: Row(
+      child: Column(
         children: [
-          GestureDetector(
-            onTap: onAvatar,
-            child: _Avatar(id: safeAvatar(me.avatar), size: 60),
+          Row(
+            children: [
+              GestureDetector(
+                onTap: onAvatar,
+                child: _Avatar(id: safeAvatar(me.avatar), size: 60),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: FitLine.oneLine(
+                            me.name,
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(6),
+                          tooltip: tr('social.rename'),
+                          icon: Art.icon('edit').available
+                              ? ArtImage(Art.icon('edit'), size: 22)
+                              : const Icon(Icons.edit_rounded, size: 18),
+                          onPressed: onRename,
+                        ),
+                      ],
+                    ),
+                    IconText(tr('social.myCode'), style: _sub),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: FitLine.oneLine(
-                        me.name,
-                        style: const TextStyle(fontSize: 18),
-                      ),
+          const SizedBox(height: 8),
+          // 코드는 카드 전체 너비로 한 줄 (좁은 칸에서 두 줄로 잘리던 것)
+          Row(
+            children: [
+              Expanded(
+                child: _Plaque(
+                  child: FitLine.oneLine(
+                    FriendCode.display(me.code),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      letterSpacing: 2,
+                      color: Color(0xFF5C402C),
                     ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(),
-                      padding: const EdgeInsets.all(6),
-                      tooltip: tr('social.rename'),
-                      icon: Art.icon('edit').available
-                          ? ArtImage(Art.icon('edit'), size: 22)
-                          : const Icon(Icons.edit_rounded, size: 18),
-                      onPressed: onRename,
-                    ),
-                  ],
+                  ),
                 ),
-                IconText(tr('social.myCode'), style: _sub),
-                Row(
-                  children: [
-                    Flexible(
-                      child: _Plaque(
-                        child: FitLine(
-                          FriendCode.display(me.code),
-                          style: const TextStyle(
-                            fontSize: 19,
-                            letterSpacing: 1.5,
-                            color: Color(0xFF5C402C),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: FilledButton(
-                          style: framedButton(
-                            FilledButton.styleFrom(
-                              minimumSize: const Size(56, 34),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                            ),
-                            'button_green',
-                          ),
-                          onPressed: onCopy,
-                          child: IconText(tr('social.copy')),
-                        ),
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: framedButton(
+                  FilledButton.styleFrom(
+                    minimumSize: const Size(72, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  'button_green',
                 ),
-              ],
-            ),
+                onPressed: onCopy,
+                child: IconText(tr('social.copy')),
+              ),
+            ],
           ),
         ],
       ),

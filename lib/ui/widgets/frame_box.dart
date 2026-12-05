@@ -270,6 +270,55 @@ List<Shadow> buttonTextOutline(String frame) {
   ];
 }
 
+/// 되돌릴 수 없는 일(친구 빼기 · 계정 삭제): 다홍 알약 + 갈색 테두리 + 흰 글자 (다른 버튼 글자 테두리가 새지 않게).
+ButtonStyle dangerButton() =>
+    FilledButton.styleFrom(
+      backgroundColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      foregroundColor: Colors.white,
+      minimumSize: const Size(double.infinity, 52),
+      shape: const StadiumBorder(
+        side: BorderSide(color: Color(0xFF5A3A22), width: 2.5),
+      ),
+      textStyle: appFontStyle(buttonTextStyle).copyWith(
+        fontSize: 18,
+        shadows: const [
+          Shadow(color: Color(0xFFA8392C), offset: Offset(0, 1.5)),
+        ],
+      ),
+    ).copyWith(
+      overlayColor: WidgetStatePropertyAll(
+        Colors.white.withValues(alpha: 0.12),
+      ),
+      // 테마의 연두 프레임 그림이 덮지 않게 빨간 캡슐을 직접 그린다 (윗면 광택 + 갈색 테두리)
+      backgroundBuilder: (context, states, child) => DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: const StadiumBorder(
+            side: BorderSide(color: Color(0xFF5A3A22), width: 2.5),
+          ),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: states.contains(WidgetState.pressed)
+                ? const [Color(0xFFD65A4C), Color(0xFFC0473B)]
+                : const [
+                    Color(0xFFF59484),
+                    Color(0xFFE8685A),
+                    Color(0xFFCF4E41),
+                  ],
+          ),
+          shadows: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              offset: Offset(0, 2),
+              blurRadius: 2,
+            ),
+          ],
+        ),
+        child: child,
+      ),
+    );
+
 ButtonStyle framedButton(ButtonStyle base, String frame) {
   final outline = buttonTextOutline(frame);
   // 글자 테두리는 버튼마다 정한다: 연두 · 보라만 테두리, 나머지는 없음 (테마 값이 다른 버튼으로 새지 않게).

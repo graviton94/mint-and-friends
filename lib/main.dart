@@ -749,9 +749,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
             child: IconText(tr('common.cancel')),
           ),
           FilledButton(
-            style: plainButton(
-              FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            ),
+            style: dangerButton(),
             onPressed: () => Navigator.pop(ctx, true),
             child: IconText(tr('account.deleteYes')),
           ),
