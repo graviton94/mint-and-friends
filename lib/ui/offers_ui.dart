@@ -188,18 +188,12 @@ class _PiggyBar extends StatelessWidget {
               right: 0,
               top: 0,
               height: h,
+              // 그림 테두리(9조각)는 이 높이에서 양 끝이 깨져 보여 코드로 그린다
               child: DecoratedBox(
-                decoration: FrameBox.decorationFor(
-                  'event_track',
-                  BoxDecoration(
-                    color: const Color(0xFFF3E4C8),
-                    borderRadius: BorderRadius.circular(h / 2),
-                    border: Border.all(
-                      color: const Color(0xFF5A3A22),
-                      width: 2,
-                    ),
-                  ),
-                  corner: h / 2,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3E4C8),
+                  borderRadius: BorderRadius.circular(h / 2),
+                  border: Border.all(color: const Color(0xFF5A3A22), width: 2),
                 ),
               ),
             ),
@@ -397,9 +391,10 @@ Future<void> showMilestoneOffer(
 Future<void> showPiggyOffer(
   BuildContext context,
   BillingService billing,
-  GameState game,
-) {
-  Analytics.instance.offerView(Offers.piggy, 'slot');
+  GameState game, {
+  bool rules = false,
+}) {
+  Analytics.instance.offerView(Offers.piggy, rules ? 'shop' : 'slot');
   const note = TextStyle(fontSize: 14, color: Color(0xFF6B5638));
   return showDialog<void>(
     context: context,
@@ -413,24 +408,27 @@ Future<void> showPiggyOffer(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             piggyCard(billing, game),
-            const SizedBox(height: 10),
-            IconText(
-              tr('piggy.note', {'n': Piggy.perOrder}),
-              textAlign: TextAlign.center,
-              style: note,
-            ),
-            const SizedBox(height: 4),
-            IconText(
-              tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)}),
-              textAlign: TextAlign.center,
-              style: note,
-            ),
-            const SizedBox(height: 4),
-            IconText(
-              tr('piggy.capNote', {'n': fmtInt(Piggy.cap)}),
-              textAlign: TextAlign.center,
-              style: note,
-            ),
+            // 쌓이는 규칙은 상점에서 카드를 눌렀을 때만 (구매 창에서는 카드만)
+            if (rules) ...[
+              const SizedBox(height: 10),
+              IconText(
+                tr('piggy.note', {'n': Piggy.perOrder}),
+                textAlign: TextAlign.center,
+                style: note,
+              ),
+              const SizedBox(height: 4),
+              IconText(
+                tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)}),
+                textAlign: TextAlign.center,
+                style: note,
+              ),
+              const SizedBox(height: 4),
+              IconText(
+                tr('piggy.capNote', {'n': fmtInt(Piggy.cap)}),
+                textAlign: TextAlign.center,
+                style: note,
+              ),
+            ],
           ],
         ),
       ),

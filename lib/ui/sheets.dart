@@ -753,7 +753,8 @@ class _LevelPulseState extends State<_LevelPulse>
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFFFC93C).withValues(alpha: 0.75 * glow),
+                    color: const Color(0xFFFFC93C)
+                        .withValues(alpha: 0.75 * glow),
                     blurRadius: 18 * glow,
                     spreadRadius: 2 * glow,
                   ),
@@ -2457,7 +2458,13 @@ Future<void> _shopSheet(
             const SizedBox(height: 12),
           ],
           if (game.piggyOpen) ...[
-            piggyCard(billing, game),
+            // 카드를 누르면 쌓이는 규칙 창 (D-164)
+            Builder(
+              builder: (ctx) => GestureDetector(
+                onTap: () => showPiggyOffer(ctx, billing, game, rules: true),
+                child: piggyCard(billing, game),
+              ),
+            ),
             const SizedBox(height: 12),
           ],
           if (game.energyBundleAvailable &&
