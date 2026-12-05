@@ -1563,5 +1563,6 @@
   "toast.adRetry": "Couldn't load an ad. Try again soon!",
   "mail.claimAllN": "[[gift]] Claim all {n}",
   "renew.needCoins2": "Earn [[coin]]{n} more to renew with {m} seeds",
+  "patch.1.0.30": "• Bigger reward text on friend request bubbles\n• Share pictures are now a group photo of your friends\n• Cleaner two-line Decorate and Shop buttons\n• Fixed garden price tags being cut off at the edges\n• Fixed check-in stamps disappearing the next day. A new card now starts after all 7",
   "patch.1.0.29": "• The mail 'Claim all' button is now easy to spot\n• Polished the Decorate and Shop buttons\n• Celebration cards no longer overlap when you finish requests\n• Fixed the rest reward 'x2' ad sometimes not playing\n• Fixed power and income upgrades costing too much after a renewal\n• Renewal now opens once you have at least 3 golden seeds"
 }
