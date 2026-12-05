@@ -56,6 +56,14 @@ void main() {
           'starBonus=${GameConfig.roundStarBonus(g.renewCount)}\n  ups=$ups',
         );
       }
+      // 출석 · 도장 (날짜와 개수만)
+      if (j['checkIn'] != null || j['stamps'] != null) {
+        // ignore: avoid_print
+        print(
+          'STAMP checkIn=${j['checkIn']} checkInDay=${j['checkInDay']} '
+          'stamps=${j['stamps']} ordDay=${j['ordDay']} ordToday=${j['ordToday']} saved=${j['savedAt']}',
+        );
+      }
       shiftedItems += lateItems;
       double newValue = 0;
       for (final it in g.board) {
