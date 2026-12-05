@@ -3594,8 +3594,6 @@ class GameState extends ChangeNotifier {
   Reward? claimCheckIn() {
     if (!checkInReady) return null;
     final r = checkInReward(checkInToday);
-    // 새 주기 첫날: 지난 주기 도장을 지운다 (오늘 이미 받은 도장은 새 주기로)
-    if (checkInToday == 0) stampDays.removeWhere((d) => d != _dayKey(now));
     _checkInDay = _dayKey(now);
     checkInCount = (checkInCount + 1) % CheckIn.days;
     _applyReward(r);
@@ -3617,7 +3615,10 @@ class GameState extends ChangeNotifier {
 
   void _addStamp() {
     final k = _dayKey(now);
-    if (stampDays.contains(k) || stampDays.length >= CheckIn.days) return;
+    if (stampDays.contains(k)) return;
+    // 도장판은 출석 주기와 따로: 7개를 다 채운 다음 도장부터 새 판 (D-162).
+    // 예전엔 출석 7일 주기가 돌면 모은 도장을 지워, 7일째에 받은 도장이 다음 날 0 이 됐다
+    if (stampDays.length >= CheckIn.days) stampDays.clear();
     stampDays.add(k);
     final n = stampDays.length;
     _events.add(StampEvent(n));

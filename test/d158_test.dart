@@ -77,13 +77,21 @@ void main() {
     expect(g.bonusSpecials, 0);
   });
 
-  test('새 출석 주기 첫날에 지난 도장을 지운다', () {
+  test('출석 주기가 돌아도 도장은 남고, 7개를 채운 다음 도장부터 새 판 (D-162)', () {
     final g = make();
     g.debugStamp();
     expect(g.stamps, 1);
     g.checkInCount = 0;
     now = now.add(const Duration(days: 1));
     g.claimCheckIn();
-    expect(g.stamps, 0);
+    expect(g.stamps, 1);
+    for (var d = 1; d < 7; d++) {
+      now = now.add(const Duration(days: 1));
+      g.debugStamp();
+    }
+    expect(g.stamps, 7);
+    now = now.add(const Duration(days: 1));
+    g.debugStamp();
+    expect(g.stamps, 1);
   });
 }
