@@ -280,6 +280,7 @@ List<Shadow> buttonTextOutline(String frame) {
   final c = switch (frame) {
     'button_green' => const Color(0xFF2E6410),
     'button_purple' => const Color(0xFF4A2A72),
+    'button_red' => const Color(0xFF8A2A22),
     _ => null,
   };
   if (c == null) return const [];
@@ -311,53 +312,14 @@ ButtonStyle cancelButton() => framedButton(
   'button_white',
 );
 
-ButtonStyle dangerButton() =>
-    FilledButton.styleFrom(
-      backgroundColor: Colors.transparent,
-      shadowColor: Colors.transparent,
-      foregroundColor: Colors.white,
-      minimumSize: const Size(double.infinity, 52),
-      shape: const StadiumBorder(
-        side: BorderSide(color: Color(0xFF5A3A22), width: 2.5),
-      ),
-      textStyle: appFontStyle(buttonTextStyle).copyWith(
-        fontSize: 18,
-        shadows: const [
-          Shadow(color: Color(0xFFA8392C), offset: Offset(0, 1.5)),
-        ],
-      ),
-    ).copyWith(
-      overlayColor: WidgetStatePropertyAll(
-        Colors.white.withValues(alpha: 0.12),
-      ),
-      // 테마의 연두 프레임 그림이 덮지 않게 빨간 캡슐을 직접 그린다 (윗면 광택 + 갈색 테두리)
-      backgroundBuilder: (context, states, child) => DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: const StadiumBorder(
-            side: BorderSide(color: Color(0xFF5A3A22), width: 2.5),
-          ),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: states.contains(WidgetState.pressed)
-                ? const [Color(0xFFD65A4C), Color(0xFFC0473B)]
-                : const [
-                    Color(0xFFF59484),
-                    Color(0xFFE8685A),
-                    Color(0xFFCF4E41),
-                  ],
-          ),
-          shadows: const [
-            BoxShadow(
-              color: Color(0x33000000),
-              offset: Offset(0, 2),
-              blurRadius: 2,
-            ),
-          ],
-        ),
-        child: child,
-      ),
-    );
+/// 위험한 확인 버튼(친구 빼기 · 계정 삭제): 다른 버튼과 같은 캡슐 그림의 빨간판 (button_red).
+ButtonStyle dangerButton() => framedButton(
+  FilledButton.styleFrom(
+    minimumSize: const Size(double.infinity, 52),
+    textStyle: buttonTextStyle,
+  ),
+  'button_red',
+);
 
 ButtonStyle framedButton(ButtonStyle base, String frame) {
   final outline = buttonTextOutline(frame);
