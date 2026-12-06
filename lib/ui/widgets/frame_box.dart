@@ -131,21 +131,23 @@ class GameDialog extends StatelessWidget {
           ],
           if (actions != null && actions!.isNotEmpty) ...[
             const SizedBox(height: 18),
-            // 버튼 하나 + 취소(글자 버튼) 하나: 한 줄에 나란히 — 왼쪽 흰 취소, 오른쪽 본 버튼 (D-168)
+            // Y/N 창(본 버튼 하나 + 취소 · 나중에 같은 글자 버튼 하나): 한 줄에 나란히, 같은 높이 —
+            // 왼쪽 본 버튼(구매 · 확인), 오른쪽 흰 캡슐 취소 (D-168). 3단 선택지 등은 아래처럼 세로.
             if (!stackActions && _pair(actions!))
               SizedBox(
-                height: 52,
+                height: 54,
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Expanded(
+                      child: actions!.firstWhere((a) => a is! TextButton),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: TextButtonTheme(
                         data: TextButtonThemeData(style: cancelButton()),
                         child: actions!.whereType<TextButton>().first,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: actions!.firstWhere((a) => a is! TextButton),
                     ),
                   ],
                 ),
