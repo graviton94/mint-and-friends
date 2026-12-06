@@ -146,12 +146,7 @@ class _BoardViewState extends State<BoardView> {
           0,
           label: _luckyLabelOk(),
         ),
-        SpecialFoundEvent() => _Burst(
-          e.cell,
-          _burstKey++,
-          0,
-          special: e.kind,
-        ),
+        SpecialFoundEvent() => _Burst(e.cell, _burstKey++, 0, special: e.kind),
         SpecialMergeEvent(:final rainbow) => _Burst(
           e.cell,
           _burstKey++,

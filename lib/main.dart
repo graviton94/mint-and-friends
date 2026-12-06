@@ -18,6 +18,7 @@ import 'i18n/l10n.dart';
 import 'i18n/names.dart';
 import 'services/ads_service.dart';
 import 'services/audio_service.dart';
+import 'services/gift_watch.dart';
 import 'services/notify_service.dart';
 import 'services/auth_service.dart';
 import 'services/billing_service.dart';
@@ -308,6 +309,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     // 알림 권한은 처음 한 번, 게임 화면이 뜬 뒤에 묻는다
     Future.delayed(const Duration(seconds: 6), NotifyService.instance.askOnce);
     NotifyService.instance.cancel();
+    unawaited(GiftWatch.foreground());
     AudioService.instance.startMusic().then((_) {
       final a = AudioService.instance;
       DevLog.instance.note(
@@ -569,8 +571,11 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       DevLog.instance.record(game, 'pause');
       // 로그인 화면(게스트 대기 포함)에서는 게임 알림을 걸지 않는다
       if (auth.signedIn) NotifyService.instance.schedule(game);
+      // 친구 선물: 앱이 꺼져 있는 동안 쪽지함을 살펴 알린다 (D-166)
+      if (auth.signedIn && social != null) unawaited(GiftWatch.arm());
     } else if (state == AppLifecycleState.resumed) {
       NotifyService.instance.cancel();
+      unawaited(GiftWatch.foreground());
       _start();
       AudioService.instance.resumeMusic();
       DevLog.instance.record(game, 'start');

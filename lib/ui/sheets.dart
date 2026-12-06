@@ -2863,7 +2863,8 @@ class _CardGrid extends StatelessWidget {
       final w = (c.maxWidth - gap * (cols - 1)) / cols;
       return Wrap(
         spacing: gap,
-        runSpacing: gap,
+        // 줄 사이를 넓혀 테두리에 걸친 판촉 딱지가 윗줄 카드에 닿지 않게
+        runSpacing: 16,
         children: [for (final card in cards) SizedBox(width: w, child: card)],
       );
     },
@@ -3072,13 +3073,16 @@ class _ShopCard extends StatelessWidget {
                 ),
               ),
             ),
-          // 판촉 딱지(왼쪽 위)와 빨간 점(오른쪽 위)은 카드 안쪽, 같은 높이 (D-086)
+          // 판촉 딱지는 카드 위 테두리에 걸쳐 가운데 (안쪽 왼쪽 위에 두면 다이아 그림을 가렸다)
           if (tag != null && sticker == null)
             Positioned(
-              top: 6,
-              left: 6,
-              child: Shine(
-                child: TagRibbon(tag!, tone: tagTone(tag!), size: 11),
+              top: -19,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Shine(
+                  child: TagRibbon(tag!, tone: tagTone(tag!), size: 11),
+                ),
               ),
             ),
           // 살 수 있음 점은 다른 화면처럼 오른쪽 위 (판촉 딱지는 왼쪽 위)

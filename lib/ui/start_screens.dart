@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/season_key.dart';
 import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
 import 'theme.dart';
@@ -185,8 +186,14 @@ class _SplashViewState extends State<SplashView>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(36),
+                // 홈 화면 아이콘과 같은 계절판 (기본 아이콘이 남아 있던 것)
                 child: Image.asset(
-                  'assets/art/title/app_icon.webp',
+                  'assets/art/title/app_icon_$kSeasonKey.webp',
+                  errorBuilder: (_, _, _) => Image.asset(
+                    'assets/art/title/app_icon.webp',
+                    width: 150,
+                    height: 150,
+                  ),
                   width: 150,
                   height: 150,
                 ),
