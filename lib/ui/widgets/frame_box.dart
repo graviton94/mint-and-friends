@@ -70,7 +70,11 @@ class GameDialog extends StatelessWidget {
     this.emblem,
     this.emblemText,
     this.onClose,
+    this.stackActions = false,
   });
+
+  /// 버튼을 나란히 두지 않고 한 줄에 하나씩 (둘째 버튼 글이 긴 창: 자랑하기의 '글과 링크로 보내기').
+  final bool stackActions;
 
   /// 오른쪽 위 X 버튼 (닫기 · 기다리기 · 괜찮아요 같은 선택지 대신).
   final VoidCallback? onClose;
@@ -88,6 +92,9 @@ class GameDialog extends StatelessWidget {
   final Widget? content;
   final List<Widget>? actions;
   final MainAxisAlignment? actionsAlignment;
+
+  static bool _pair(List<Widget> a) =>
+      a.length == 2 && a.whereType<TextButton>().length == 1;
 
   @override
   Widget build(BuildContext context) {
@@ -124,17 +131,37 @@ class GameDialog extends StatelessWidget {
           ],
           if (actions != null && actions!.isNotEmpty) ...[
             const SizedBox(height: 18),
-            // 버튼은 한 줄에 하나씩, 같은 폭 · 같은 높이 (글자 버튼은 맨 아래 작게)
-            for (final (i, a) in [
-              ...actions!.where((a) => a is! TextButton),
-              ...actions!.whereType<TextButton>(),
-            ].indexed) ...[
-              if (i > 0) const SizedBox(height: 10),
-              if (a is TextButton)
-                Center(child: a)
-              else
-                SizedBox(height: 56, child: a),
-            ],
+            // 버튼 하나 + 취소(글자 버튼) 하나: 한 줄에 나란히 — 왼쪽 흰 취소, 오른쪽 본 버튼 (D-168)
+            if (!stackActions && _pair(actions!))
+              SizedBox(
+                height: 52,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextButtonTheme(
+                        data: TextButtonThemeData(style: cancelButton()),
+                        child: actions!.whereType<TextButton>().first,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: actions!.firstWhere((a) => a is! TextButton),
+                    ),
+                  ],
+                ),
+              )
+            else
+              // 버튼은 한 줄에 하나씩, 같은 폭 · 같은 높이 (글자 버튼은 맨 아래 작게)
+              for (final (i, a) in [
+                ...actions!.where((a) => a is! TextButton),
+                ...actions!.whereType<TextButton>(),
+              ].indexed) ...[
+                if (i > 0) const SizedBox(height: 10),
+                if (a is TextButton)
+                  Center(child: a)
+                else
+                  SizedBox(height: 56, child: a),
+              ],
           ],
         ],
       ),
@@ -271,6 +298,17 @@ List<Shadow> buttonTextOutline(String frame) {
 }
 
 /// 되돌릴 수 없는 일(친구 빼기 · 계정 삭제): 다홍 알약 + 갈색 테두리 + 흰 글자 (다른 버튼 글자 테두리가 새지 않게).
+/// 대화상자 취소 버튼: 흰 캡슐 (글자만 있어 밋밋하던 것).
+ButtonStyle cancelButton() => framedButton(
+  TextButton.styleFrom(
+    foregroundColor: const Color(0xFF5A4630),
+    minimumSize: const Size(double.infinity, 52),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    textStyle: appFontStyle(buttonTextStyle).copyWith(fontSize: 18),
+  ),
+  'button_white',
+);
+
 ButtonStyle dangerButton() =>
     FilledButton.styleFrom(
       backgroundColor: Colors.transparent,

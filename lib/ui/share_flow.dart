@@ -49,6 +49,7 @@ Future<void> showShareDialog(
   await showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
+      stackActions: true,
       title: IconText(tr('share.dialogTitle'), textAlign: TextAlign.center),
       onClose: () => Navigator.pop(ctx),
       content: FutureBuilder<Uint8List>(

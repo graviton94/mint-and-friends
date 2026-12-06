@@ -2570,7 +2570,16 @@ Future<void> _shopSheet(
               _ShopCard(
                 icon: Art.icon(boostIcon(k)),
                 title: tr('boost.${k.name}'),
-                note: tr('shop.boostTime', {'n': Boosts.perGems[k]!.inMinutes}),
+                // 무엇이 좋아지는지 한눈에 (시간만 있어 무슨 부스트인지 몰랐다)
+                note: tr('shop.boostNote', {
+                  'n': Boosts.perGems[k]!.inMinutes,
+                  'what': tr('boost.${k.name}.short', {
+                    'n': (Boosts.energySaveChance * 100).round(),
+                  }),
+                }),
+                detail: tr('boost.${k.name}.note', {
+                  'n': (Boosts.energySaveChance * 100).round(),
+                }),
                 button: '[[diamond]] ${Boosts.gemCost[k]}',
                 enabled:
                     game.gems >= Boosts.gemCost[k]! && game.canBuyBoostOf(k),
@@ -2878,12 +2887,32 @@ Future<bool> confirmPurchase(
   required ArtRef art,
   required String title,
   required String price,
+  String? detail,
 }) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
       title: IconText(tr('buy.confirmTitle'), textAlign: TextAlign.center),
-      content: PopupHero(art: ArtImage(art, size: 76), big: price, note: title),
+      content: PopupHero(
+        art: ArtImage(art, size: 76),
+        big: price,
+        note: title,
+        // 무엇을 사는지 한 줄 더 (부스트: 어떤 효과인지)
+        extra: detail == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: IconText(
+                  detail,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.3,
+                    color: Color(0xFF7A6650),
+                  ),
+                ),
+              ),
+      ),
       actionsAlignment: MainAxisAlignment.center,
       onClose: () => Navigator.pop(ctx, false),
       actions: [
@@ -2922,7 +2951,11 @@ class _ShopCard extends StatelessWidget {
     this.confirm = false,
     this.dot = false,
     this.noteChip = false,
+    this.detail,
   });
+
+  /// '구매하시겠어요?' 창에 덧붙이는 설명 (부스트 효과).
+  final String? detail;
 
   /// 설명 줄을 색 딱지로 (다이아 팩 첫 구매 보너스).
   final bool noteChip;
@@ -2986,6 +3019,21 @@ class _ShopCard extends StatelessWidget {
                           ),
                         ),
                       )
+                    // 줄을 정해 둔 설명(부스트: 효과 / 시간)은 줄마다 맞춰 그대로 두 줄
+                    : note!.contains('\n')
+                    ? Column(
+                        children: [
+                          for (final line in note!.split('\n'))
+                            FitLine.oneLine(
+                              line,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.15,
+                                color: Color(0xFF8A7660),
+                              ),
+                            ),
+                        ],
+                      )
                     : FitLine(
                         note!,
                         maxLines: 2,
@@ -3018,6 +3066,7 @@ class _ShopCard extends StatelessWidget {
                             art: icon,
                             title: title,
                             price: button,
+                            detail: detail,
                           )) {
                             onTap();
                           }

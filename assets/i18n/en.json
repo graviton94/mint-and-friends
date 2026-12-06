@@ -637,6 +637,10 @@
   "boost.energy.note": "{n}% chance a tap uses no [[energy]] energy!",
   "boost.lucky": "Lucky basket",
   "boost.lucky.note": "Higher chance of a tier-up item!",
+  "boost.coins.short": "2x coins",
+  "boost.energy.short": "{n}% free energy",
+  "boost.lucky.short": "Better item odds",
+  "shop.boostNote": "{what}\nfor {n} min",
   "boost.minutes": "{n} min",
   "boost.note": "Time adds up while on (up to {n} min)",
   "toast.thanksCoins": "{emoji} Thanks! [[coin]]+{coins}",
@@ -1569,5 +1573,6 @@
   "renew.needCoins2": "Earn [[coin]]{n} more to renew with {m} seeds",
   "patch.1.0.30": "• Bigger reward text on friend request bubbles\n• Share pictures are now a group photo of your friends\n• Cleaner two-line Decorate and Shop buttons\n• Fixed garden price tags being cut off at the edges\n• Fixed check-in stamps disappearing the next day. A new card now starts after all 7\n• Fixed the upgrade 'Max' button missing on some upgrades, and added a level-up effect\n• The garden's bottom-right corner now shows limited packs, the gem piggy bank or the coin bag. Tap to open",
   "patch.1.0.31": "• Your friend code now shows on one line, bigger and uncut\n• Adding a friend or sending a gift now shows a celebration card\n• Refreshed the remove-friend window and button\n• You now get a notification when a friend sends you a gift\n• Shop deal tags no longer cover the gem pictures\n• The loading screen now shows the current season's icon",
+  "patch.1.0.32": "• Shop boosts now explain what they do\n• Buy and Cancel buttons now sit side by side with a new Cancel button",
   "patch.1.0.29": "• The mail 'Claim all' button is now easy to spot\n• Polished the Decorate and Shop buttons\n• Celebration cards no longer overlap when you finish requests\n• Fixed the rest reward 'x2' ad sometimes not playing\n• Fixed power and income upgrades costing too much after a renewal\n• Renewal now opens once you have at least 3 golden seeds"
 }
