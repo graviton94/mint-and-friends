@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/config.dart';
 import '../game/event_pass.dart';
+import '../game/tuning.dart';
 import '../ui/garden/garden_scene.dart' show FxSprites;
 
 /// 아트 리소스 등록부.
@@ -62,8 +63,12 @@ class Art {
     Chains.ready = (c) =>
         c == Chain.flower ||
         c == Chain.snack ||
-        [for (var l = 1; l <= Chains.baseArtLevels(c); l++) _itemRef(c, l)]
-            .every((r) => r.available);
+        // 사과 (D-170): 과수원 원격 열림 + 사과 상자 그림까지 있어야
+        (c != Chain.fruit ||
+                (Tuning.orchardOpen &&
+                    has('assets/art/icons/apple_crate.webp'))) &&
+            [for (var l = 1; l <= Chains.baseArtLevels(c); l++) _itemRef(c, l)]
+                .every((r) => r.available);
   }
 
   static bool has(String path) => _available.contains(path);

@@ -543,6 +543,7 @@ class GameState extends ChangeNotifier {
       UpgradeType.snackPower,
       UpgradeType.teaPower,
       UpgradeType.stardustPower,
+      UpgradeType.fruitPower,
       UpgradeType.income,
     ]) {
       upgrades.remove(t);
@@ -921,12 +922,29 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  bool basketOpen(int b) =>
-      b == 0 ||
-      (b < Chains.baskets.length &&
-          currentArea >= Chains.basketArea[b] &&
-          level >= Leveling.areaLevel(Chains.basketArea[b]) &&
-          Chains.baskets[b].every(Chains.ready));
+  bool basketOpen(int b) {
+    if (b == 0) return true;
+    if (b >= Chains.baskets.length || !Chains.baskets[b].every(Chains.ready)) {
+      return false;
+    }
+    // 이야기 구역 바구니(사과 상자, D-170): 이번 판에 그 구역에 닿았을 때
+    final id = Chains.basketAreaId[b];
+    if (id != null) return reachedArea(id);
+    return currentArea >= Chains.basketArea[b] &&
+        level >= Leveling.areaLevel(Chains.basketArea[b]);
+  }
+
+  /// 이번 판에서 이 구역에 닿았는지 (지금 구역 포함).
+  bool reachedArea(String id) => areaIndexOf(id) != null;
+
+  /// 이번 판에서 이 구역을 처음 간 자리 (아직 안 갔으면 null).
+  int? areaIndexOf(String id) {
+    final i = Garden.sequence(currentArea)
+        .take(currentArea + 1)
+        .toList()
+        .indexOf(id);
+    return i < 0 ? null : i;
+  }
 
   /// 이미 '새 바구니!' 를 알려 준 바구니 (D-085). 예전 저장은 처음 볼 때 지금 열린 것으로.
   Set<int>? _basketsSeen;
@@ -1158,7 +1176,7 @@ class GameState extends ChangeNotifier {
 
   /// 구역 세트 단계: 2 = 8자리 모두 특별, 1 = 8자리 모두 고급 이상, 0 = 아직.
   int setTier(int area) {
-    if (area >= DecorSets.areas || area > currentArea) return 0;
+    if (setEffectAt(area) == null || area > currentArea) return 0;
     var tier = 2;
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       if (ownedStyles.contains('$area:$i:2')) continue;
@@ -1186,9 +1204,37 @@ class GameState extends ChangeNotifier {
   }
 
   /// 이 구역 세트로 받는 효과 크기 (특별 1 · 고급 0.4 · 없음 0) × 그 효과의 최대치.
-  double setBonus(SetEffect e) {
+  /// 이 구역 자리의 세트 효과: 1~6구역은 자리 순서, 이야기 구역(과수원)은 처음 간 자리 (D-170).
+  SetEffect? setEffectAt(int area) {
+    if (area < 0) return null;
+    if (area < DecorSets.areas) return DecorSets.effects[area];
+    for (final MapEntry(:key, :value) in DecorSets.storyEffects.entries) {
+      if (areaIndexOf(key) == area) return value;
+    }
+    return null;
+  }
+
+  /// 이 효과가 붙는 구역 자리 (없으면 -1).
+  int setAreaOf(SetEffect e) {
     final i = DecorSets.effects.indexOf(e);
-    if (i > currentArea) return 0;
+    if (i >= 0) return i;
+    for (final MapEntry(:key, :value) in DecorSets.storyEffects.entries) {
+      if (value == e) return areaIndexOf(key) ?? -1;
+    }
+    return -1;
+  }
+
+  /// 특별 디자인 한 자리 가격: 이야기 구역은 그 장 번호로 (과수원 320, D-170).
+  int styleGemsAt(int area) {
+    for (final MapEntry(:key, :value) in DecorSets.storyPriceArea.entries) {
+      if (areaIndexOf(key) == area) return 80 + 40 * value;
+    }
+    return Garden.styleGems(area);
+  }
+
+  double setBonus(SetEffect e) {
+    final i = setAreaOf(e);
+    if (i < 0 || i > currentArea) return 0;
     final t = setTier(i);
     final p = setProgress(i);
     // 장식 하나하나 (특별 · 고급) + 8자리를 다 모으면 세트 보너스 (D-063)
@@ -1204,7 +1250,10 @@ class GameState extends ChangeNotifier {
   /// 꾸밈 점수: 특별 디자인 1점 · 고급 0.4점 (6구역까지).
   double get decorScore {
     var n = 0.0;
-    for (var a = 0; a < DecorSets.areas && a <= currentArea; a++) {
+    for (final a in [
+      for (var a = 0; a < DecorSets.areas && a <= currentArea; a++) a,
+      for (final id in DecorSets.storyEffects.keys) ?areaIndexOf(id),
+    ]) {
       for (var i = 0; i < Garden.slotsPerArea; i++) {
         if (ownedStyles.contains('$a:$i:2')) {
           n += DecorSets.specialPoint;
@@ -1913,13 +1962,16 @@ class GameState extends ChangeNotifier {
     return special;
   }
 
+  // 과수원 세트(D-170)는 반짝 확률 합에 더한다: 선물 2 : 무지개 1 (기본 확률과 같은 비율)
   double giftChance(Chain c) =>
       GameConfig.specialGiftChance +
       Upgrades.sparkGift(lv(Upgrades.sparkOf(c))) +
-      bookSpark(c);
+      bookSpark(c) +
+      setBonus(SetEffect.sparkle) * 2 / 3;
   double rainbowChance(Chain c) =>
       GameConfig.specialRainbowChance +
-      Upgrades.sparkRainbow(lv(Upgrades.sparkOf(c)));
+      Upgrades.sparkRainbow(lv(Upgrades.sparkOf(c))) +
+      setBonus(SetEffect.sparkle) / 3;
 
   /// 선물 크기 배율 (코인 · 에너지에만, 별 · 다이아는 고정).
   double giftSize(Chain c) => Upgrades.sparkSize(lv(Upgrades.sparkOf(c)));
@@ -2762,8 +2814,7 @@ class GameState extends ChangeNotifier {
         if (coins < c) return StyleResult.noCoins;
         coins -= c;
       } else {
-        if (!_spendGems(Garden.styleGems(area), 'style'))
-          return StyleResult.noGems;
+        if (!_spendGems(styleGemsAt(area), 'style')) return StyleResult.noGems;
       }
       ownedStyles.add('$area:$slot:$style');
       _bump(Stat.stylesBought);
@@ -3292,9 +3343,7 @@ class GameState extends ChangeNotifier {
 
   /// 특별 디자인 구역 세트 값 (안 산 자리만, 25% 할인). 0 이면 이미 다 가짐.
   int specialSetGems(int area) =>
-      (Garden.styleGems(area) *
-              specialSetMissing(area).length *
-              Garden.setDiscount)
+      (styleGemsAt(area) * specialSetMissing(area).length * Garden.setDiscount)
           .round();
 
   /// 이 구역 특별 디자인을 한 번에 산다. 놓은 장식에는 바로 입힌다 (안 놓은 자리는 놓은 뒤 무료로 고른다).
@@ -4193,7 +4242,12 @@ class GameState extends ChangeNotifier {
 
   bool upgradeMaxed(UpgradeType t) => lv(t) >= Upgrades.of(t).maxLevel;
 
+  /// 사과 강화는 사과 상자가 열려야 보인다 (D-170).
+  bool upgradeHidden(UpgradeType t) =>
+      Upgrades.fruitLines.contains(t) && !basketOpen(3);
+
   bool upgradeFeatureLocked(UpgradeType t) {
+    if (upgradeHidden(t)) return true;
     final f = Upgrades.of(t).feature;
     return !isUnlocked(Feature.upgrades) || (f != null && !isUnlocked(f));
   }

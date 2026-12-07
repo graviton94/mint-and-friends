@@ -41,6 +41,8 @@ class GameConfig {
     Chain.snack: 1.6,
     Chain.tea: 3,
     Chain.stardust: 5,
+    // 7장 사과 (D-170): 과수원에서 열린다. 8 · 4 는 재단장이 7% 넘게 빨라져 3 (시뮬, 찻잎과 같은 값)
+    Chain.fruit: 3,
   };
   static double valueOf(Chain c, int level) =>
       chainValue[c]! *
@@ -443,7 +445,7 @@ class Storage {
 
 // ------------------------------------------------------------------ 아이템
 
-enum Chain { flower, snack, tea, stardust }
+enum Chain { flower, snack, tea, stardust, fruit }
 
 class ItemDef {
   final Chain chain;
@@ -494,6 +496,7 @@ class Chains {
     // 새 체인은 그림이 들어와야 열린다 (이모지 대체 없음)
     Chain.tea: [],
     Chain.stardust: [],
+    Chain.fruit: [],
   };
 
   /// 늦게 열리는 체인은 1단계부터 시작한다 (증분 성장, D-053): 바구니 등급에서 이만큼 뺀 단계가 나오고,
@@ -502,6 +505,8 @@ class Chains {
   static int levelOffset(Chain c) => switch (c) {
     Chain.tea => 3,
     Chain.stardust => 5,
+    // 과수원에 닿을 때 보통의 바구니 등급 (시뮬, D-170)
+    Chain.fruit => fruitOffset,
     _ => 0,
   };
 
@@ -509,8 +514,15 @@ class Chains {
   static int maxLevel(Chain c) => GameConfig.maxLevel;
 
   /// 처음부터 그림이 있던 단계 수 (이 단계까지 그림이 있으면 체인이 열린다).
-  static int baseArtLevels(Chain c) =>
-      c == Chain.tea || c == Chain.stardust ? 10 : 15;
+  static int baseArtLevels(Chain c) => switch (c) {
+    Chain.tea || Chain.stardust => 10,
+    // 사과는 30단계를 한 번에 연다 (D-170)
+    Chain.fruit => 30,
+    _ => 15,
+  };
+
+  /// 사과 체인의 단계 이동 (D-170, 시뮬로 정함).
+  static const int fruitOffset = 17;
 
   static ItemDef item(Chain c, int level) {
     final l = level.clamp(1, maxLevel(c));
@@ -527,15 +539,25 @@ class Chains {
     [Chain.flower, Chain.snack],
     [Chain.tea],
     [Chain.stardust],
+    [Chain.fruit],
   ];
-  static const List<int> basketArea = [0, 2, 3];
+
+  /// 바구니가 열리는 구역 자리. 사과 상자(3)는 자리 대신 과수원(이야기 구역, 저장본마다 자리가 다름)에
+  /// 닿았을 때 연다 ([basketAreaId]).
+  static const List<int> basketArea = [0, 2, 3, 0];
+  static const List<String?> basketAreaId = [null, null, null, 'orchard'];
 
   /// 구역 바구니(찻잎 · 별가루)는 충전식: 최대 횟수 · 1회 충전 초 (0 = 에너지만).
   /// 짧은 체인(Lv10 = 1단계 512개)이 하루 만에 끝나지 않게 (밸런스 시뮬레이션: 최고 단계 2~3주).
   /// D-031: 체인이 30단계가 되고 부탁이 바구니 등급을 따라가면서 충전식은 고단계 부탁을 막아 없앴다 (0 = 에너지만).
-  static const List<int> basketCharges = [0, 0, 0];
-  static const List<int> basketRechargeSec = [0, 360, 450];
-  static const List<String> basketIcon = ['basket', 'tea_basket', 'star_jar'];
+  static const List<int> basketCharges = [0, 0, 0, 0];
+  static const List<int> basketRechargeSec = [0, 360, 450, 0];
+  static const List<String> basketIcon = [
+    'basket',
+    'tea_basket',
+    'star_jar',
+    'apple_crate',
+  ];
 }
 
 // ------------------------------------------------------------------ 강화
@@ -557,6 +579,9 @@ enum UpgradeType {
   snackSpark,
   teaSpark,
   stardustSpark,
+  // 7장 사과 (D-170): 사과 상자가 열려야 보인다. 저장은 이름으로 하므로 끝에 붙인다
+  fruitPower,
+  fruitSpark,
 }
 
 class UpgradeDef {
@@ -765,7 +790,33 @@ class Upgrades {
       gateStart: 17,
       gateStep: 1.5,
     ),
+    // 7장 사과 (D-170): 사과 상자가 열린 뒤에만 보인다
+    UpgradeDef(
+      UpgradeType.fruitPower,
+      'item:fruit:6',
+      Upgrades.endless,
+      30000,
+      1.28,
+      unlockCost: 1000000,
+      gateStart: 30,
+    ),
+    UpgradeDef(
+      UpgradeType.fruitSpark,
+      'item:fruit:6',
+      50,
+      200000,
+      1.45,
+      unlockCost: 2000000,
+      gateStart: 32,
+      gateStep: 1.5,
+    ),
   ];
+
+  /// 사과 상자가 열려야 보이는 강화 (D-170).
+  static const Set<UpgradeType> fruitLines = {
+    UpgradeType.fruitPower,
+    UpgradeType.fruitSpark,
+  };
 
   static const int endless = 9999;
 
@@ -784,6 +835,7 @@ class Upgrades {
     Chain.snack => UpgradeType.snackSpark,
     Chain.tea => UpgradeType.teaSpark,
     Chain.stardust => UpgradeType.stardustSpark,
+    Chain.fruit => UpgradeType.fruitSpark,
   };
   static double sparkGift(int lv) => 0.0004 * lv;
   static double sparkRainbow(int lv) => 0.0002 * lv;
@@ -819,7 +871,9 @@ class Upgrades {
     UpgradeType.flowerSpark ||
     UpgradeType.snackSpark ||
     UpgradeType.teaSpark ||
-    UpgradeType.stardustSpark => 10,
+    UpgradeType.stardustSpark ||
+    UpgradeType.fruitPower ||
+    UpgradeType.fruitSpark => 10,
     UpgradeType.offlineCap => 8,
     _ => null,
   };
@@ -834,6 +888,7 @@ class Upgrades {
     Chain.snack => UpgradeType.snackPower,
     Chain.tea => UpgradeType.teaPower,
     Chain.stardust => UpgradeType.stardustPower,
+    Chain.fruit => UpgradeType.fruitPower,
   };
 
   static double energyRegenSeconds(int lv) {
@@ -1427,6 +1482,8 @@ enum SetEffect {
   offline,
   lucky,
   visitorCoins,
+  // 7장 과수원 세트 (D-170): 반짝 아이템(선물 · 무지개) 확률
+  sparkle,
 }
 
 /// 꾸밈 효과: 무과금(고급 · 코인)으로 완성하면 과금(특별 · 다이아) 완성의 40%.
@@ -1466,7 +1523,16 @@ class DecorSets {
     SetEffect.offline: 60,
     SetEffect.lucky: 0.02,
     SetEffect.visitorCoins: 0.10,
+    SetEffect.sparkle: 0.005,
   };
+
+  /// 이야기 구역 세트 (D-170): 처음 간 자리에서만 센다 (자리가 저장본마다 달라서 id 로).
+  static const Map<String, SetEffect> storyEffects = {
+    'orchard': SetEffect.sparkle,
+  };
+
+  /// 이야기 구역 특별 디자인 가격의 구역 번호 (과수원 = 7번째 구역: 80 + 40 × 6 = 320).
+  static const Map<String, int> storyPriceArea = {'orchard': 6};
 }
 
 // ------------------------------------------------------------------ 다이아 (하드 통화)

@@ -547,7 +547,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           UpgradeType.flowerSpark ||
           UpgradeType.snackSpark ||
           UpgradeType.teaSpark ||
-          UpgradeType.stardustSpark => (
+          UpgradeType.stardustSpark ||
+          UpgradeType.fruitSpark => (
             tr('upgrade.sparkHit', {'name': upgradeTitle(type)}),
             tr('upgrade.sparkStepSub', {'lv': level}),
           ),

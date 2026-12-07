@@ -146,7 +146,8 @@ Future<void> _upgradesSheet(
   // 이 화면의 모든 비용은 같은 단위로 (가장 큰 값 기준)
   final unit = UnitFmt.of([
     for (final u in Upgrades.all)
-      if (!game.upgradeMaxed(u.type)) game.upgradeCost(u.type),
+      if (!game.upgradeMaxed(u.type) && !game.upgradeHidden(u.type))
+        game.upgradeCost(u.type),
     for (final f in Friends.all)
       if (game.friends.contains(f.id) &&
           game.friendLevel(f.id) < Friends.maxAffection)
@@ -162,7 +163,8 @@ Future<void> _upgradesSheet(
           RenewCard(game: game, onOpen: onRenew),
         for (final u in Upgrades.all)
           // 바구니 품질은 바구니 등급 계단으로 합쳤다 (D-151, 예전에 산 단계 효과는 그대로 남는다)
-          if (u.type != UpgradeType.spawnLevel)
+          // 사과 강화 (D-170): 사과 상자가 열리기 전엔 보이지 않는다
+          if (u.type != UpgradeType.spawnLevel && !game.upgradeHidden(u.type))
             _UpgradeRow(
               key: u.type == focus ? focusKey : null,
               game: game,
@@ -1019,7 +1021,8 @@ Future<void> showStyleSheet(
         // 계절 컬렉션: 지금 시즌 (그림이 있는 구역만)
         if (setSlots.length >= 2)
           _SeasonBox(game: game, area: area, style: season),
-        if (area < DecorSets.areas) _SetEffectBox(game: game, area: area),
+        if (game.setEffectAt(area) != null)
+          _SetEffectBox(game: game, area: area),
         IconText(
           tr('style.note'),
           textAlign: TextAlign.center,
@@ -1050,7 +1053,7 @@ class _SetEffectBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e = DecorSets.effects[area];
+    final e = game.setEffectAt(area)!;
     final p = game.setProgress(area);
     final tier = game.setTier(area);
     const n = Garden.slotsPerArea;
@@ -1262,7 +1265,7 @@ class _StyleCard extends StatelessWidget {
         ? '[[coin]] ${fmt(game.styleCost(area, slot))}'
         : Garden.isSeasonStyle(style)
         ? '[[diamond]] ${Garden.seasonGems}'
-        : '[[diamond]] ${Garden.styleGems(area)}';
+        : '[[diamond]] ${game.styleGemsAt(area)}';
     // 살 수 없으면(코인 · 다이아 부족) 흐린 버튼
     final affordable =
         owned ||
@@ -1271,9 +1274,9 @@ class _StyleCard extends StatelessWidget {
             : game.gems >=
                   (Garden.isSeasonStyle(style)
                       ? Garden.seasonGems
-                      : Garden.styleGems(area)));
+                      : game.styleGemsAt(area)));
     // 이 디자인 하나가 주는 효과 (D-063): 고급 · 특별 = 구역 세트 효과 조각, 시즌 = 정원 매력
-    final e = area < DecorSets.areas ? DecorSets.effects[area] : null;
+    final e = game.setEffectAt(area);
     final String? effect = Garden.isSeasonStyle(style)
         ? tr('style.pieceCharm', {
             'v': (Garden.seasonPieceBonus * 100).toStringAsFixed(1),

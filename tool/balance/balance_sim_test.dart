@@ -101,6 +101,20 @@ class Sim {
     return r;
   }
 
+  /// 판 위 생산 수입의 사슬별 몫 (D-170: 사과가 수입을 다 먹지 않는지).
+  String chainShare() {
+    final m = {for (final c in Chain.values) c: 0.0};
+    for (final it in g.board) {
+      if (it == null) continue;
+      m[it.chain] = m[it.chain]! + g.itemIncomePerSec(it);
+    }
+    final tot = m.values.fold(0.0, (a, b) => a + b);
+    return [
+      for (final c in Chain.values)
+        '${c.name.substring(0, 2)}${(100 * m[c]! / max(1e-9, tot)).round()}%',
+    ].join(' ');
+  }
+
   void spend(String cat, double before) {
     final d = before - g.coins;
     if (d > 0) coinsOut.add(cat, d);
@@ -594,13 +608,14 @@ class Sim {
     final up = UpgradeType.values.map((t) => g.lv(t)).join('/');
     final fl = [for (final f in g.friends.toList()..sort()) g.friendLevel(f)];
     return 'D$day R${g.renewCount} seeds${g.seedsTotal} Lv${g.level} area${g.currentArea + 1}(${g.placed.length}/8) '
-        'items f${h[Chain.flower]} s${h[Chain.snack]} t${h[Chain.tea]} d${h[Chain.stardust]} '
+        'items f${h[Chain.flower]} s${h[Chain.snack]} t${h[Chain.tea]} d${h[Chain.stardust]} a${h[Chain.fruit]} '
         'coins earned ${earned.toStringAsExponential(2)} spent ${spent.toStringAsExponential(2)} '
         '(sink ${(100 * spent / max(1, earned)).round()}% func ${(100 * funcSpent / max(1, earned)).round()}%) '
         'bal ${g.coins.toStringAsExponential(2)} stars ${g.stars} gems ${g.gems} '
         'spawns paid $paidSpawns free $freeSpawns '
         'upg[$up] lm${[for (var a = 0; a < Landmarks.ids.length; a++) g.landmarkLevel(a)]} cells ${g.cellsPurchased} friends ${fl.join(',')} '
-        'gifts $gifts sells $sells orders ${g.stat(Stat.orders)} | $buyStr| in: $shareStr';
+        'gifts $gifts sells $sells orders ${g.stat(Stat.orders)} | $buyStr| in: $shareStr'
+        ' | board: ${chainShare()}';
   }
 
   String summary() {
@@ -663,6 +678,11 @@ void main() {
   setUp(() {
     Chains.ready = (_) => true; // 찻잎 · 별가루 그림은 assets 에 모두 있다
     Garden.ready = (_) => true;
+    // D-170: SIM_ORCHARD 0 = 과수원 닫힘(지금), 1 = 과수원만 열림, 2 = 과수원 + 사과 상자
+    final orchard =
+        int.tryParse(Platform.environment['SIM_ORCHARD'] ?? '') ?? 0;
+    Tuning.orchardOpen = orchard >= 1;
+    if (orchard == 1) Chains.ready = (c) => c != Chain.fruit;
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
   });
