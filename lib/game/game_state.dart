@@ -564,9 +564,56 @@ class GameState extends ChangeNotifier {
       10 * perkLv(SeedPerk.energyJar) +
       setBonus(SetEffect.energyCap).round();
 
+  /// 씨앗 강화의 지금 최대 단계 (출발 바구니는 다음 회차 상한 − 3 까지, D-181).
+  int perkMax(SeedPerk p) {
+    final d = Renewal.of(p);
+    if (p == SeedPerk.startBasket) {
+      return max(
+        0,
+        min(
+          d.maxLevel,
+          Upgrades.basketTierCap(renewCount + 1) - Renewal.startBasketGap,
+        ),
+      );
+    }
+    return d.maxLevel;
+  }
+
+  bool perkMaxed(SeedPerk p) => perkLv(p) >= perkMax(p);
+
+  /// 이 회차가 되어야 열리는 씨앗 강화 (D-181, [renewCount] = 지금 회차).
+  bool perkLocked(SeedPerk p) => renewCount < Renewal.of(p).needRun;
+
   bool canBuyPerk(SeedPerk p) {
     final d = Renewal.of(p);
-    return perkLv(p) < d.maxLevel && seeds >= d.costAt(perkLv(p));
+    return !perkLocked(p) && !perkMaxed(p) && seeds >= d.costAt(perkLv(p));
+  }
+
+  /// 자동 강화 (D-181): 산 뒤 켜고 끈다.
+  bool autoBuyOn = true;
+  double _autoBuyClock = 0;
+  void setAutoBuy(bool v) {
+    autoBuyOn = v;
+    notifyListeners();
+  }
+
+  /// 자동 강화: 몇 초마다 가장 싼 강화 하나 (바구니 등급 · 끝없는 줄).
+  void _autoBuyTick(double dt) {
+    if (perkLv(SeedPerk.autoBuy) == 0 || !autoBuyOn) return;
+    _autoBuyClock += dt;
+    if (_autoBuyClock < 3) return;
+    _autoBuyClock = 0;
+    UpgradeType? best;
+    var bestCost = double.infinity;
+    for (final t in UpgradeType.values) {
+      if (!canBuyUpgrade(t)) continue;
+      final c = upgradeCost(t);
+      if (c < bestCost) {
+        bestCost = c;
+        best = t;
+      }
+    }
+    if (best != null) buyUpgrade(best);
   }
 
   bool buyPerk(SeedPerk p) {
@@ -588,6 +635,8 @@ class GameState extends ChangeNotifier {
     seedsTotal += got;
     seeds += got;
     renewCount += 1;
+    // 새 회차는 '오래 못 삼' 을 처음부터 잰다 (D-181: 재단장 직전 값이 남아 곧바로 또 추천했다)
+    _noBuySecs = 0;
     for (var i = 0; i < board.length; i++) {
       // 다이아로 산 보관 칸의 아이템은 남긴다
       if (GameConfig.isVault(i)) continue;
@@ -603,12 +652,16 @@ class GameState extends ChangeNotifier {
     ]) {
       upgrades.remove(t);
     }
-    upgrades[UpgradeType.basketTier] = perkLv(SeedPerk.startBasket);
+    upgrades[UpgradeType.basketTier] = min(
+      perkLv(SeedPerk.startBasket),
+      max(0, basketTierCap - Renewal.startBasketGap),
+    );
     basketStep = 0;
     // 정원도 처음부터 (D-178): 놓은 장식 · 구역 진행. 랜드마크 · 산 디자인(스킨) · 친구 · 이야기는 남는다
     _saveAlbum();
     areaBest = areaTop;
-    currentArea = 0;
+    // 정원 기억 (D-181): 앞 구역 몇 개는 꾸민 채로 남는다
+    currentArea = min(perkLv(SeedPerk.gardenMemory), areaBest);
     placed = {};
     basket = 0;
     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
@@ -1051,8 +1104,19 @@ class GameState extends ChangeNotifier {
   bool _basketOpenAlone(int b) {
     if (!Chains.baskets[b].every(Chains.ready)) return false;
     // 이야기 구역 바구니(사과 상자, D-170): 이번 판에 그 구역에 닿았을 때
+    // (사과 상자 기억 D-181: 한 번이라도 닿았으면 1구역부터)
     final id = Chains.basketAreaId[b];
-    if (id != null) return reachedArea(id);
+    if (id != null) {
+      if (perkLv(SeedPerk.appleMemory) > 0) {
+        final i = areaIndexOf(id);
+        if (i != null && i <= areaTop) return true;
+      }
+      return reachedArea(id);
+    }
+    // 바구니 미리 열기 (D-181)
+    if (perkLv(SeedPerk.basketPreopen) > 0) {
+      return level >= Leveling.areaLevel(Chains.basketArea[b]);
+    }
     return currentArea >= Chains.basketArea[b] &&
         level >= Leveling.areaLevel(Chains.basketArea[b]);
   }
@@ -1670,8 +1734,11 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 배움 (D-181): 경험치 +3%씩.
+  double get xpMult => 1 + 0.03 * perkLv(SeedPerk.learning);
+
   void _gainXp(int amount) {
-    xp += amount;
+    xp += (amount * xpMult).round();
     while (xp >= xpToNext) {
       xp -= xpToNext;
       level++;
@@ -1855,6 +1922,7 @@ class GameState extends ChangeNotifier {
     _sampleEarn(dt);
     _regenEnergy(dt);
     _rechargeBaskets(dt);
+    _autoBuyTick(dt);
     _noBuySecs = UpgradeType.values.any(canBuyUpgrade) ? 0 : _noBuySecs + dt;
 
     final ami = autoMergeInterval;
@@ -4429,8 +4497,13 @@ class GameState extends ChangeNotifier {
     // 바구니 등급 계단 (D-180): 등급 사이 레벨 문턱을 계단마다 나눠, 레벨이 오를 때마다 한 계단씩 열린다.
     // 마지막 계단(등급이 오르는 칸)은 예전과 같은 레벨.
     final prev = lv(t) == 0 ? 0 : d.levelFor(lv(t) - 1);
-    return prev +
-        ((need - prev) * (basketStep + 1) / Upgrades.tierSteps).ceil();
+    final step =
+        prev + ((need - prev) * (basketStep + 1) / Upgrades.tierSteps).ceil();
+    // 숙련 (D-181): 등급 12 뒤 레벨 문턱(늦은 계단)을 단계마다 4%씩 줄인다 — 재단장을 거듭할수록 벽이 낮아진다
+    final m = perkLv(SeedPerk.mastery);
+    final base = d.levelFor(Upgrades.of(t).gateLateFrom);
+    if (m == 0 || step <= base) return step;
+    return base + ((step - base) * pow(0.96, m)).ceil();
   }
 
   bool canBuyUpgrade(UpgradeType t) =>
@@ -4927,6 +5000,7 @@ class GameState extends ChangeNotifier {
       'upg2': true,
       'am2': true,
       if (!autoSpawnOn) 'aso': false,
+      if (!autoBuyOn) 'abo': false,
       'energy': energy,
       'ep': energyProgress,
       'adsDay': _adsDay,
@@ -5247,6 +5321,7 @@ class GameState extends ChangeNotifier {
       Upgrades.tierSteps - 1,
     );
     autoSpawnOn = j['aso'] as bool? ?? true;
+    autoBuyOn = j['abo'] as bool? ?? true;
     energy = (j['energy'] as num?)?.toInt() ?? GameConfig.energyStart;
     energyProgress = (j['ep'] as num?)?.toDouble() ?? 0;
     _adsDay = j['adsDay'] as String? ?? '';

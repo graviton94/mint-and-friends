@@ -921,6 +921,7 @@ class Upgrades {
   /// 회차별 바구니 등급 상한 (D-178): 1회차 13(꽃 14단계) · 회차마다 +[Tuning.runCapStep].
   static int basketTierCap(int run) => min(
     basketTierMax,
+    // 회차마다 꼭 1 이상 (D-181: 0.75 로 시험했더니 상한이 그대로인 회차가 생겨 재단장 직후 또 막혔다)
     Tuning.runCapBase + Tuning.runCapStep * max(0, run - 1),
   );
 
@@ -1008,21 +1009,64 @@ enum SeedPerk {
 
   /// 장식 별 할인 (D-178): 단계마다 −5%, 최대 −40%.
   decorDiscount,
+
+  /// 씨앗 나무 (D-181) — 벽 넘기: 등급 12 뒤 바구니 등급 레벨 문턱 −4%씩, 끝없음.
+  mastery,
+
+  /// 배움: 경험치 +10%, 끝없음.
+  learning,
+
+  /// 정원 기억: 재단장해도 앞 구역 장식이 남는다 (단계 = 남는 구역 수, 최대 6).
+  gardenMemory,
+
+  /// 바구니 미리 열기 (해금): 찻잎 · 별가루 바구니가 1구역부터.
+  basketPreopen,
+
+  /// 사과 상자 기억 (해금): 한 번 연 사과 상자가 1구역부터.
+  appleMemory,
+
+  /// 자동 강화 (해금): 가장 싼 강화를 알아서 산다 (켜고 끄기).
+  autoBuy,
 }
 
+/// 씨앗 강화 한 줄 (D-181 씨앗 나무).
+/// 비용: [costs] 가 있으면 그 표, [growth] > 0 이면 base × growth^단계, 아니면 base × (단계 + 1).
 class SeedPerkDef {
   final SeedPerk perk;
   final String icon;
-  final int maxLevel;
-  final int baseCost; // 다음 단계 비용 = baseCost × (단계 + 1)
-  const SeedPerkDef(this.perk, this.icon, this.maxLevel, this.baseCost);
-  int costAt(int lv) => baseCost * (lv + 1);
+  final int maxLevel; // [Renewal.endless] = 끝없음
+  final int baseCost;
+  final double growth;
+  final List<int> costs;
+
+  /// 이 회차(1부터)가 되어야 열린다.
+  final int needRun;
+  final SeedBranch branch;
+  const SeedPerkDef(
+    this.perk,
+    this.icon,
+    this.maxLevel,
+    this.baseCost, {
+    this.growth = 0,
+    this.costs = const [],
+    this.needRun = 1,
+    this.branch = SeedBranch.start,
+  });
+  int costAt(int lv) {
+    if (costs.isNotEmpty) return costs[lv.clamp(0, costs.length - 1)];
+    if (growth > 0) return (baseCost * pow(growth, lv)).round();
+    return baseCost * (lv + 1);
+  }
 }
+
+/// 씨앗 나무 세 갈래: 출발 · 벽 넘기 · 정원과 자동.
+enum SeedBranch { start, wall, garden }
 
 /// 정원 재단장: 바구니 등급 Lv.10 이상이면 판 · 코인 · 바구니 등급 · 생산력/수익 강화를 처음부터 다시 하고
 /// 황금 씨앗을 받는다. 씨앗은 모은 만큼 영구 수입 +10%, 쓰면 영구 강화(씨앗을 써도 수입 배율은 그대로).
 class Renewal {
   static const int needBasketTier = 10;
+  static const int endless = 1 << 30;
 
   /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).
   static const int minSeeds = 3;
@@ -1038,14 +1082,83 @@ class Renewal {
   /// 씨앗 몫이 n 이 되는 누적 코인.
   static double coinsForSeeds(int n) => coinsPerSeedBase * pow(n, 3);
 
+  /// 출발 바구니는 다음 회차 상한보다 이만큼 낮게까지 (D-181).
+  static const int startBasketGap = 3;
+
   static const List<SeedPerkDef> perks = [
-    SeedPerkDef(SeedPerk.startBasket, 'seed_basket', 5, 5),
-    SeedPerkDef(SeedPerk.startCoins, 'seed_coin', 5, 3),
-    SeedPerkDef(SeedPerk.energyJar, 'energy_jar', 10, 4),
-    SeedPerkDef(SeedPerk.autoMemory, 'seed_memory', 1, 8),
-    SeedPerkDef(SeedPerk.moonRest, 'moon', 5, 2),
-    SeedPerkDef(SeedPerk.starWish, 'star', 10, 6),
-    SeedPerkDef(SeedPerk.decorDiscount, 'decorate', 8, 4),
+    // 출발: 다음 회차를 빠르게
+    SeedPerkDef(SeedPerk.startBasket, 'seed_basket', endless, 5, growth: 1.7),
+    SeedPerkDef(SeedPerk.startCoins, 'seed_coin', 10, 3, growth: 1.6),
+    SeedPerkDef(SeedPerk.basketPreopen, 'basket', 1, 60, needRun: 4),
+    SeedPerkDef(SeedPerk.appleMemory, 'apple_crate', 1, 600, needRun: 8),
+    // 벽 넘기: 영구 성장
+    SeedPerkDef(
+      SeedPerk.mastery,
+      'book',
+      endless,
+      20,
+      growth: 1.8,
+      needRun: 2,
+      branch: SeedBranch.wall,
+    ),
+    SeedPerkDef(
+      SeedPerk.learning,
+      'seed_map',
+      endless,
+      10,
+      growth: 1.6,
+      needRun: 2,
+      branch: SeedBranch.wall,
+    ),
+    SeedPerkDef(
+      SeedPerk.starWish,
+      'star',
+      endless,
+      6,
+      growth: 1.5,
+      branch: SeedBranch.wall,
+    ),
+    SeedPerkDef(
+      SeedPerk.energyJar,
+      'energy_jar',
+      20,
+      4,
+      growth: 1.5,
+      branch: SeedBranch.wall,
+    ),
+    // 정원과 자동: 덜 처음부터, 더 편하게
+    SeedPerkDef(
+      SeedPerk.gardenMemory,
+      'garden_album',
+      6,
+      30,
+      costs: [30, 80, 200, 500, 1200, 3000],
+      needRun: 3,
+      branch: SeedBranch.garden,
+    ),
+    SeedPerkDef(
+      SeedPerk.decorDiscount,
+      'decorate',
+      8,
+      4,
+      branch: SeedBranch.garden,
+    ),
+    SeedPerkDef(
+      SeedPerk.autoBuy,
+      'auto',
+      1,
+      150,
+      needRun: 6,
+      branch: SeedBranch.garden,
+    ),
+    SeedPerkDef(
+      SeedPerk.autoMemory,
+      'seed_memory',
+      1,
+      8,
+      branch: SeedBranch.garden,
+    ),
+    SeedPerkDef(SeedPerk.moonRest, 'moon', 5, 2, branch: SeedBranch.garden),
   ];
   static SeedPerkDef of(SeedPerk p) => perks.firstWhere((d) => d.perk == p);
 }

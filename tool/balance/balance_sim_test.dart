@@ -81,7 +81,7 @@ class Sim {
   double? capAt, renewableAt;
   int runPlay = 0, runAtCap = 0, runStall = 0, runNoE = 0, runFull = 0;
   int runSpawns = 0;
-  int runSessions = 0, runBuySessions = 0;
+  int runSessions = 0, runBuySessions = 0, dryStreak = 0;
   final Map<String, int> stallWhy = {};
 
   /// 못 사는 이유 (1분마다): 바구니 등급이 레벨에 막힘 / 상한 / 코인 (다음 강화까지 수입 몇 시간).
@@ -479,6 +479,7 @@ class Sim {
     }
     runSessions++;
     if (buys > b0) runBuySessions++;
+    dryStreak = buys > b0 ? 0 : dryStreak + 1;
     while (areaDay.length < g.currentArea) {
       areaDay.add('${day + 1}.${p.sessionHours.indexOf(hour) + 1}');
     }
@@ -569,6 +570,12 @@ class Sim {
     // 게임의 '추천' 표시를 그대로 따른다: 씨앗이 절반 이상 · 30분 못 삼 · 회차 상한 (D-178/D-180)
     if (Platform.environment['SIM_RENEW'] == 'rec') {
       if (!g.renewRecommended) return;
+    } else if (Platform.environment['SIM_RENEW'] == 'smart') {
+      // 똑똑한 플레이어 (D-181): 추천이거나, 세 번 연속 살 게 없고 씨앗이 10% 이상 늘면
+      if (!g.renewRecommended &&
+          !(dryStreak >= 3 && n >= max(3, g.seedsTotal ~/ 10))) {
+        return;
+      }
     } else if (n < max(3, g.seedsTotal ~/ 2) &&
         !g.upgradeRunCapped(UpgradeType.basketTier)) {
       return;
@@ -593,7 +600,7 @@ class Sim {
     runStart = day;
     capAt = renewableAt = null;
     runPlay = runAtCap = runStall = runNoE = runFull = runSpawns = 0;
-    runSessions = runBuySessions = 0;
+    runSessions = runBuySessions = dryStreak = 0;
     lastBuy = now;
     for (var guard = 0; guard < 50; guard++) {
       final c =

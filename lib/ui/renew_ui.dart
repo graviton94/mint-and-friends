@@ -14,7 +14,6 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
-import 'widgets/prose_text.dart';
 
 /// 정원 재단장 (D-031): 강화 화면 맨 위 칸 · 확인 창 · 완료 창 · 황금 씨앗 강화 시트.
 
@@ -449,8 +448,16 @@ Future<void> showSeedSheet(BuildContext context, GameState game) =>
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12.5, color: Colors.black45),
             ),
-            const SizedBox(height: 6),
-            for (final d in Renewal.perks) _PerkRow(game: game, def: d),
+            // 씨앗 나무 세 갈래 (D-181)
+            for (final b in SeedBranch.values) ...[
+              const SizedBox(height: 10),
+              IconText(
+                tr('seeds.branch.${b.name}'),
+                style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
+              ),
+              for (final d in Renewal.perks)
+                if (d.branch == b) _PerkRow(game: game, def: d),
+            ],
           ],
         ),
       ),
@@ -464,47 +471,59 @@ class _PerkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lv = game.perkLv(def.perk);
-    final maxed = lv >= def.maxLevel;
+    final maxed = game.perkMaxed(def.perk);
+    final locked = game.perkLocked(def.perk);
+    // 강화 도우미 (D-181): 산 뒤에는 켜고 끄는 버튼
+    final toggle = def.perk == SeedPerk.autoBuy && lv > 0;
     return Card(
       color: Colors.white,
-      margin: const EdgeInsets.symmetric(vertical: 5),
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        // 이름 줄 위, 설명은 카드 너비 전체로 한 줄 (D-181: 줄이지 않고 한 줄에)
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ArtImage(Art.icon(def.icon), size: 36),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FitLine(
-                    '${tr('seeds.${def.perk.name}')}  Lv.$lv',
+            Row(
+              children: [
+                ArtImage(Art.icon(def.icon), size: 36),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FitLine(
+                    def.maxLevel == 1
+                        ? tr('seeds.${def.perk.name}')
+                        : '${tr('seeds.${def.perk.name}')}  Lv.$lv',
                     style: const TextStyle(fontSize: 16),
                   ),
-                  // 설명은 다 보여 준다 (줄 수 제한 · 억지 축소 없이, D-139)
-                  ProseText(
-                    tr('seeds.${def.perk.name}.desc'),
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      height: 1.3,
-                      color: Color(0xFF5E6B5E),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                CostButton(
+                  width: 96,
+                  frame: toggle && !game.autoBuyOn
+                      ? 'button_white'
+                      : 'button_gold',
+                  label: toggle
+                      ? tr(game.autoBuyOn ? 'seeds.on' : 'seeds.off')
+                      : locked
+                      ? tr('seeds.needRun', {'n': def.needRun})
+                      : maxed
+                      ? tr('common.max')
+                      : '[[golden_seed]] ${fmt(def.costAt(lv).toDouble())}',
+                  onPressed: toggle
+                      ? () => game.setAutoBuy(!game.autoBuyOn)
+                      : game.canBuyPerk(def.perk)
+                      ? () {
+                          if (game.buyPerk(def.perk)) sfx(Sfx.unlock);
+                        }
+                      : null,
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            CostButton(
-              frame: 'button_gold',
-              label: maxed
-                  ? tr('common.max')
-                  : '[[golden_seed]] ${def.costAt(lv)}',
-              onPressed: game.canBuyPerk(def.perk)
-                  ? () {
-                      if (game.buyPerk(def.perk)) sfx(Sfx.unlock);
-                    }
-                  : null,
+            const SizedBox(height: 4),
+            FitLine(
+              tr('seeds.${def.perk.name}.desc'),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
             ),
           ],
         ),

@@ -35,7 +35,7 @@ void main() {
     g.upgrades[UpgradeType.basketTier] = 13;
     expect(g.upgradeRunCapped(UpgradeType.basketTier), isTrue);
     expect(g.affordableUpgrades(UpgradeType.basketTier), 0);
-    g.renewCount = 2;
+    g.renewCount = 3;
     expect(g.upgradeRunCapped(UpgradeType.basketTier), isFalse);
   });
 
