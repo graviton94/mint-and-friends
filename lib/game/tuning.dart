@@ -34,6 +34,10 @@ class Tuning {
   /// 구역 꾸미기 별 합계 배율 (구역 진행 속도 A/B).
   static double areaStarScale = 1.6;
 
+  /// 회차별 바구니 등급 상한 (D-178): 1회차 [runCapBase] · 회차마다 +[runCapStep].
+  static int runCapBase = 13;
+  static int runCapStep = 2;
+
   /// 이 버전 코드보다 낮은 앱은 필수 업데이트 (전체 화면). 0 = 없음.
   static int minVersionCode = 0;
 
@@ -60,6 +64,8 @@ class Tuning {
     'cleanup_chance': (0, 1, (v) => cleanupChance = v.toDouble()),
     'easy_order_chance': (0, 1, (v) => easyOrderChance = v.toDouble()),
     'market_price_base': (1, 100, (v) => marketPriceBase = v.toInt()),
+    'run_cap_base': (5, 40, (v) => runCapBase = v.toInt()),
+    'run_cap_step': (1, 10, (v) => runCapStep = v.toInt()),
     'area_star_scale': (0.3, 3, (v) => areaStarScale = v.toDouble()),
     'coin_scale': (0.1, 10, (v) => coinScale = v.toDouble()),
     'seed_income': (0.01, 1, (v) => seedIncome = v.toDouble()),
@@ -83,6 +89,8 @@ class Tuning {
     'easy_order_chance': 0.33,
     'market_price_base': 10,
     'area_star_scale': 1.6,
+    'run_cap_base': 13,
+    'run_cap_step': 2,
     'coin_scale': 1.0,
     'seed_income': 0.10,
     'seed_coin_base': 1e9,

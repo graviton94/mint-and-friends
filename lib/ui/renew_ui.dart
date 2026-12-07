@@ -6,6 +6,7 @@ import '../game/format.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
+import 'garden/garden_scene.dart';
 import 'share_card.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
@@ -152,19 +153,25 @@ class RenewCard extends StatelessWidget {
                     'button_gold',
                   ),
                   onPressed: ready ? onOpen : null,
-                  child: IconText(
-                    '[[renew]] ${tr('renew.open')}',
-                    style: const TextStyle(fontSize: 17),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: IconText(
+                      '[[renew]] ${tr('renew.open')}',
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 17),
+                    ),
                   ),
                 ),
               ),
               if (game.renewCount > 1) ...[
                 const SizedBox(width: 8),
-                Expanded(
+                // 씨앗 버튼은 글자만큼: 재단장 버튼 글자가 두 줄로 꺾이지 않게
+                IntrinsicWidth(
                   child: FilledButton(
                     style: framedButton(
                       FilledButton.styleFrom(
-                        minimumSize: const Size(0, 50),
+                        minimumSize: const Size(96, 50),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         backgroundColor: Colors.white,
                         foregroundColor: const Color(0xFF4A3A22),
                       ),
@@ -180,6 +187,20 @@ class RenewCard extends StatelessWidget {
               ],
             ],
           ),
+          // 정원 앨범 (D-178): 재단장 전 정원들. 버튼 줄이 좁아지지 않게 따로 한 줄
+          if (game.gardens.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            TextButton(
+              style: cancelButton().copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+              ),
+              onPressed: () => showGardenAlbum(context, game),
+              child: IconText(
+                '[[$gardenAlbumIcon]] ${tr('gardens.title')}  ${game.gardens.length}',
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -195,7 +216,9 @@ Future<bool?> showRenewConfirm(
   final n = game.renewSeedsPreview;
   final adN = (n * Renewal.adBonus).round();
   final after = 1 + Renewal.seedIncome * (game.seedsTotal + n);
-  Widget column(String title, String body, Color bg, Color ink) => Expanded(
+  // 버려지는 것 · 남는 것: 한 줄이 좁은 폭에서 꺾이지 않게 위아래로 (D-178)
+  Widget column(String title, String body, Color bg, Color ink) => SizedBox(
+    width: double.infinity,
     child: Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -229,9 +252,10 @@ Future<bool?> showRenewConfirm(
         mainAxisSize: MainAxisSize.min,
         children: [
           PopupHero(
+            // 버려지는 것 · 남는 것 목록이 한 화면에 보이게 조금 작게 (D-178)
             art: GlowHalo(
-              size: 170,
-              child: ArtImage(Art.frame('renew_hero'), size: 150),
+              size: 130,
+              child: ArtImage(Art.frame('renew_hero'), size: 112),
             ),
             big: '[[golden_seed]] +$n',
             note: tr('renew.multChange', {
@@ -240,8 +264,8 @@ Future<bool?> showRenewConfirm(
             }),
           ),
           const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               column(
                 tr('renew.resetTitle'),
@@ -249,7 +273,7 @@ Future<bool?> showRenewConfirm(
                 const Color(0xFFFBE9E4),
                 const Color(0xFFA2462E),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 8),
               column(
                 tr('renew.keepTitle'),
                 tr('renew.keepBody'),
@@ -258,6 +282,22 @@ Future<bool?> showRenewConfirm(
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          // 정원도 처음부터 (D-178): 앨범에 남고, 산 디자인은 다시 놓으면 그대로
+          for (final note in [
+            tr('renew.gardenNote'),
+            tr('renew.capNote', {
+              'n': Upgrades.basketTierCap(game.renewCount + 1),
+            }),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: IconText(
+                note,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF6B5A44)),
+              ),
+            ),
         ],
       ),
       actions: [
@@ -464,6 +504,105 @@ class _PerkRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 정원 앨범 그림: 전용 그림이 들어오면 그것, 아니면 앨범.
+String get gardenAlbumIcon =>
+    Art.has('assets/art/icons/garden_album.webp') ? 'garden_album' : 'album';
+
+/// 정원 앨범 (D-178): 재단장 직전의 정원을 한 장씩 (최근 것부터). 보기만.
+Future<void> showGardenAlbum(BuildContext context, GameState game) {
+  sfx(Sfx.open);
+  return showGameSheet(
+    context,
+    game,
+    () => SheetFrame(
+      title: tr('gardens.title'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (game.gardens.isEmpty)
+            IconText(
+              tr('gardens.empty'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, color: Color(0xFF6B5638)),
+            ),
+          for (final g in game.gardens.reversed)
+            _GardenCard(key: ObjectKey(g), game: game, snap: g),
+        ],
+      ),
+    ),
+  );
+}
+
+class _GardenCard extends StatefulWidget {
+  const _GardenCard({super.key, required this.game, required this.snap});
+  final GameState game;
+  final GardenSnap snap;
+
+  @override
+  State<_GardenCard> createState() => _GardenCardState();
+}
+
+class _GardenCardState extends State<_GardenCard> {
+  GameState get game => widget.game;
+  GardenSnap get snap => widget.snap;
+
+  /// 그때 정원으로 만든 일회용 상태 (보기 전용, 카드가 있는 동안 하나).
+  late final GameState _view = _make();
+
+  GameState _make() {
+    final g = GameState()
+      ..level = game.level
+      ..currentArea = snap.areas
+      ..areaBest = game.areaTop
+      ..placed = {...snap.placed}
+      ..decorStyle = {...snap.styles}
+      ..friends = {...game.friends};
+    g.landmarks.addAll(game.landmarks);
+    g.mail.clear();
+    return g;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 가장 멀리 꾸민 구역: 꾸미던 구역에 하나라도 놓았으면 그곳, 아니면 마지막 완성 구역
+    final area = snap.placed.isNotEmpty || snap.areas == 0
+        ? snap.areas
+        : snap.areas - 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IconText(
+            '${tr('gardens.run', {'n': snap.run})}  ·  '
+            '${tr('gardens.areas', {'n': snap.areas})}',
+            style: const TextStyle(fontSize: 16),
+          ),
+          if (snap.day.isNotEmpty)
+            Text(
+              snap.day,
+              style: const TextStyle(fontSize: 12.5, color: Colors.black45),
+            ),
+          const SizedBox(height: 4),
+          AspectRatio(
+            aspectRatio: GardenScene.aspect,
+            child: IgnorePointer(
+              child: GardenScene(
+                game: _view,
+                area: area,
+                radius: 16,
+                showEmptySlots: false,
+                onSlotTap: (_) {},
+                onVisitorTap: () {},
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

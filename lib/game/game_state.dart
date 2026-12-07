@@ -181,9 +181,60 @@ class FriendJoinedEvent extends GameEvent {
   FriendJoinedEvent(this.friendId);
 }
 
+/// 재단장 뒤 그 친구를 데려온 장식을 다시 놓았다 (D-178: 친구는 떠나지 않는다, 짧은 인사만).
+class FriendBackEvent extends GameEvent {
+  final String friendId;
+  FriendBackEvent(this.friendId);
+}
+
+/// 정원 앨범 한 장 (D-178).
+class GardenSnap {
+  const GardenSnap({
+    required this.run,
+    required this.areas,
+    required this.placed,
+    required this.day,
+    required this.styles,
+  });
+  static const keep = 60;
+
+  /// 몇 회차의 정원인지 · 완성한 구역 수 · 꾸미던 구역에 놓은 슬롯 · 날짜 · 입힌 디자인.
+  final int run;
+  final int areas;
+  final List<int> placed;
+  final String day;
+  final Map<String, int> styles;
+
+  bool isPlaced(int area, int slot) =>
+      area < areas || (area == areas && placed.contains(slot));
+  int styleOf(int area, int slot) => styles['$area:$slot'] ?? 0;
+
+  Map<String, Object> toJson() => {
+    'r': run,
+    'a': areas,
+    if (placed.isNotEmpty) 'p': placed,
+    'd': day,
+    if (styles.isNotEmpty) 's': styles,
+  };
+
+  factory GardenSnap.fromJson(Map j) => GardenSnap(
+    run: (j['r'] as num?)?.toInt() ?? 1,
+    areas: (j['a'] as num?)?.toInt() ?? 0,
+    placed: [for (final e in (j['p'] as List? ?? const [])) (e as num).toInt()],
+    day: '${j['d'] ?? ''}',
+    styles: {
+      for (final e in ((j['s'] as Map?) ?? const {}).entries)
+        '${e.key}': (e.value as num).toInt(),
+    },
+  );
+}
+
 class AreaCompletedEvent extends GameEvent {
   final int area;
-  AreaCompletedEvent(this.area);
+
+  /// 이 구역을 처음 끝냈는가 (재단장 뒤 다시 끝낸 것이 아니라, D-178).
+  final bool first;
+  AreaCompletedEvent(this.area, {this.first = true});
 }
 
 class LevelUpEvent extends GameEvent {
@@ -460,7 +511,10 @@ class GameState extends ChangeNotifier {
   double _noBuySecs = 0;
   bool get renewRecommended =>
       canRenew &&
-      (renewSeedsPreview >= max(3, seedsTotal ~/ 2) || _noBuySecs >= 1800);
+      (renewSeedsPreview >= max(3, seedsTotal ~/ 2) ||
+          _noBuySecs >= 1800 ||
+          // 이번 회차 바구니 등급 상한에 닿았다 (D-178)
+          upgradeRunCapped(UpgradeType.basketTier));
 
   /// 재단장하면 바뀌는 영구 수입 배율.
   double get seedMultiplierAfterRenew =>
@@ -550,6 +604,12 @@ class GameState extends ChangeNotifier {
     }
     upgrades[UpgradeType.basketTier] = perkLv(SeedPerk.startBasket);
     basketStep = 0;
+    // 정원도 처음부터 (D-178): 놓은 장식 · 구역 진행. 랜드마크 · 산 디자인(스킨) · 친구 · 이야기는 남는다
+    _saveAlbum();
+    areaBest = areaTop;
+    currentArea = 0;
+    placed = {};
+    basket = 0;
     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
     coins = lastRun * 0.01 * perkLv(SeedPerk.startCoins);
     runStartCoins = lifetimeCoins;
@@ -607,8 +667,33 @@ class GameState extends ChangeNotifier {
     for (final c in Chain.values) c: Chains.levelOffset(c) > 0 ? 0 : 1,
   };
 
-  int currentArea = 0; // 지금 꾸미는 구역 (이전 구역은 모두 완성)
+  int currentArea = 0; // 이번 회차에 꾸미는 구역 (이번 회차의 이전 구역은 모두 완성)
+
+  /// 지금까지 닿은 가장 먼 구역 (재단장해도 남는다, D-178). 이야기 · 스킨 · 기능 열림은 이것으로.
+  int areaBest = 0;
+  int get areaTop => max(areaBest, currentArea);
   Set<int> placed = {}; // 현재 구역에 설치한 장식 슬롯
+
+  /// 정원 앨범 (D-178): 재단장 직전의 정원 (회차 · 완성한 구역 수 · 그때 입힌 디자인).
+  final List<GardenSnap> gardens = [];
+
+  void _saveAlbum() {
+    if (currentArea <= 0 && placed.isEmpty) return;
+    gardens.add(
+      GardenSnap(
+        run: renewCount - 1,
+        areas: currentArea,
+        placed: placed.toList()..sort(),
+        day: _dayKey(_clock()),
+        styles: {
+          for (final e in decorStyle.entries)
+            if ((int.tryParse(e.key.split(':').first) ?? 99) <= currentArea)
+              e.key: e.value,
+        },
+      ),
+    );
+    if (gardens.length > GardenSnap.keep) gardens.removeAt(0);
+  }
 
   /// 친구 의상: 친구 id → 입은 의상 id, 산 의상 'friend:outfit'.
   Map<String, String> outfits = {};
@@ -944,9 +1029,26 @@ class GameState extends ChangeNotifier {
 
   bool basketOpen(int b) {
     if (b == 0) return true;
-    if (b >= Chains.baskets.length || !Chains.baskets[b].every(Chains.ready)) {
-      return false;
+    if (b >= Chains.baskets.length) return false;
+    // 합친 바구니 (D-178): 그때만 보이고, 합쳐진 바구니들은 숨는다
+    if (Chains.basketMerges.containsKey(b)) return _merged(b);
+    for (final e in Chains.basketMerges.entries) {
+      if (e.value.$1.contains(b) && _merged(e.key)) return false;
     }
+    return _basketOpenAlone(b);
+  }
+
+  bool _merged(int m) {
+    final (parts, after) = Chains.basketMerges[m]!;
+    return Chains.basketArtReady(m) &&
+        Chains.baskets[m].every(Chains.ready) &&
+        basketOpen(after) &&
+        parts.every(_basketOpenAlone);
+  }
+
+  /// 합치기 전 그 바구니가 열릴 자리인지 (합친 것과 상관없이).
+  bool _basketOpenAlone(int b) {
+    if (!Chains.baskets[b].every(Chains.ready)) return false;
     // 이야기 구역 바구니(사과 상자, D-170): 이번 판에 그 구역에 닿았을 때
     final id = Chains.basketAreaId[b];
     if (id != null) return reachedArea(id);
@@ -954,15 +1056,15 @@ class GameState extends ChangeNotifier {
         level >= Leveling.areaLevel(Chains.basketArea[b]);
   }
 
-  /// 이번 판에서 이 구역에 닿았는지 (지금 구역 포함).
-  bool reachedArea(String id) => areaIndexOf(id) != null;
+  /// 이번 회차에 이 구역에 닿았는지 (지금 구역 포함).
+  bool reachedArea(String id) {
+    final i = areaIndexOf(id);
+    return i != null && i <= currentArea;
+  }
 
-  /// 이번 판에서 이 구역을 처음 간 자리 (아직 안 갔으면 null).
+  /// 이 저장본에서 이 구역이 처음 오는 자리 (아직 한 번도 안 갔으면 null). 자리는 회차가 바뀌어도 같다.
   int? areaIndexOf(String id) {
-    final i = Garden.sequence(currentArea)
-        .take(currentArea + 1)
-        .toList()
-        .indexOf(id);
+    final i = Garden.sequence(areaTop).take(areaTop + 1).toList().indexOf(id);
     return i < 0 ? null : i;
   }
 
@@ -978,6 +1080,14 @@ class GameState extends ChangeNotifier {
     ];
     basketsSeen.addAll(fresh);
     return fresh;
+  }
+
+  /// 이 체인이 나오는 열린 바구니 (합친 바구니 포함). 없으면 처음 담기는 바구니.
+  int basketOf(Chain c) {
+    for (final b in openBaskets) {
+      if (Chains.baskets[b].contains(c)) return b;
+    }
+    return max(0, Chains.baskets.indexWhere((b) => b.contains(c)));
   }
 
   List<int> get openBaskets => [
@@ -1144,7 +1254,7 @@ class GameState extends ChangeNotifier {
   /// 강화가 열린 뒤부터 (튜토리얼 첫 몇 분에는 안 보이게).
   bool landmarkOpen(int area) =>
       isUnlocked(Feature.upgrades) &&
-      area <= currentArea &&
+      area <= areaTop &&
       Landmarks.idOf(area) != null;
 
   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).
@@ -1212,7 +1322,7 @@ class GameState extends ChangeNotifier {
 
   /// 구역 세트 단계: 2 = 8자리 모두 특별, 1 = 8자리 모두 고급 이상, 0 = 아직.
   int setTier(int area) {
-    if (setEffectAt(area) == null || area > currentArea) return 0;
+    if (setEffectAt(area) == null || area > areaTop) return 0;
     var tier = 2;
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       if (ownedStyles.contains('$area:$i:2')) continue;
@@ -1270,7 +1380,7 @@ class GameState extends ChangeNotifier {
 
   double setBonus(SetEffect e) {
     final i = setAreaOf(e);
-    if (i < 0 || i > currentArea) return 0;
+    if (i < 0 || i > areaTop) return 0;
     final t = setTier(i);
     final p = setProgress(i);
     // 장식 하나하나 (특별 · 고급) + 8자리를 다 모으면 세트 보너스 (D-063)
@@ -1287,7 +1397,7 @@ class GameState extends ChangeNotifier {
   double get decorScore {
     var n = 0.0;
     for (final a in [
-      for (var a = 0; a < DecorSets.areas && a <= currentArea; a++) a,
+      for (var a = 0; a < DecorSets.areas && a <= areaTop; a++) a,
       for (final id in DecorSets.storyEffects.keys) ?areaIndexOf(id),
     ]) {
       for (var i = 0; i < Garden.slotsPerArea; i++) {
@@ -1315,7 +1425,7 @@ class GameState extends ChangeNotifier {
   int get seasonPiecesOwned {
     var n = 0;
     // 순환 회차 구역에서 산 계절 장식도 화면에 적힌 대로 매력에 더한다 (D-140)
-    for (var a = 0; a <= currentArea; a++) {
+    for (var a = 0; a <= areaTop; a++) {
       for (final st in Garden.seasonStyles.keys) {
         n += seasonSetOwned(a, st);
       }
@@ -1370,7 +1480,7 @@ class GameState extends ChangeNotifier {
   int get completedSeasonSets {
     var n = 0;
     // 순환 회차 구역에서 산 계절 장식도 화면에 적힌 대로 매력에 더한다 (D-140)
-    for (var a = 0; a <= currentArea; a++) {
+    for (var a = 0; a <= areaTop; a++) {
       for (final st in Garden.seasonStyles.keys) {
         if (seasonSetComplete(a, st)) n++;
       }
@@ -1678,7 +1788,7 @@ class GameState extends ChangeNotifier {
   /// 하루 별 부탁 한도: 첫 구역을 끝냈거나, 첫 구역에서도 부탁을 [OrderQuota.freeOrders]번 들어준 뒤부터.
   /// (첫 구역에서 별을 쓰지 않고 머물며 한도 없이 별을 모으던 구멍을 막는다. 튜토리얼 흐름은 그대로)
   bool get quotaActive =>
-      currentArea >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders;
+      areaTop >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders;
   int starOrderLimit(String friendId) {
     _rollQuotaDay();
     return OrderQuota.perFriend +
@@ -2778,7 +2888,10 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 꾸미기
 
-  int decorCost(int slot) => Garden.decorCost(currentArea, slot);
+  int decorCost(int slot) =>
+      (Garden.decorCost(currentArea, slot) *
+              (1 - 0.05 * perkLv(SeedPerk.decorDiscount)))
+          .round();
 
   bool canPlace(int slot) =>
       slot >= 0 &&
@@ -2811,17 +2924,19 @@ class GameState extends ChangeNotifier {
     if (f != null && !friends.contains(f)) {
       friends.add(f);
       _events.add(FriendJoinedEvent(f));
+    } else if (f != null && area < areaBest) {
+      _events.add(FriendBackEvent(f));
     }
     if (placed.length >= Garden.slotsPerArea) {
+      final first = area >= areaBest;
       currentArea++;
-      Garden.visited = Garden.sequence(currentArea)
-          .take(currentArea + 1)
-          .toList();
+      areaBest = areaTop;
+      Garden.visited = Garden.sequence(areaTop).take(areaTop + 1).toList();
       placed = {};
       _openMilestone('area:$currentArea');
       _findDiary(area);
       _bump(Stat.areas);
-      _events.add(AreaCompletedEvent(area));
+      _events.add(AreaCompletedEvent(area, first: first));
     }
     _gainXp(Leveling.xpForDecor(area, slot));
     notifyListeners();
@@ -4299,7 +4414,11 @@ class GameState extends ChangeNotifier {
   int get autoCap =>
       Upgrades.autoCap(renewCount - 1, perkLv(SeedPerk.autoMemory));
   bool upgradeRunCapped(UpgradeType t) =>
-      Upgrades.autoLines.contains(t) && lv(t) >= autoCap;
+      (Upgrades.autoLines.contains(t) && lv(t) >= autoCap) ||
+      (t == UpgradeType.basketTier && lv(t) >= basketTierCap);
+
+  /// 이번 회차의 바구니 등급 상한 (D-178): 회차가 오를수록 높아져, n회차 전에는 30단계에 닿지 않는다.
+  int get basketTierCap => Upgrades.basketTierCap(renewCount);
   int upgradeLevelNeeded(UpgradeType t) => Upgrades.of(t).levelFor(lv(t));
 
   bool canBuyUpgrade(UpgradeType t) =>
@@ -4351,7 +4470,8 @@ class GameState extends ChangeNotifier {
     while (n < cap &&
         l < d.maxLevel &&
         level >= d.levelFor(l) &&
-        !(auto && l >= autoCap)) {
+        !(auto && l >= autoCap) &&
+        !(t == UpgradeType.basketTier && l >= basketTierCap)) {
       final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
       if (c < cost) break;
       c -= cost;
@@ -4450,7 +4570,7 @@ class GameState extends ChangeNotifier {
   // ---------------------------------------------------------------- 결제 묶음 (D-110)
 
   /// 저금통이 보이는지: 첫 구역을 끝낸 뒤부터 (다이아를 쓸 줄 알게 된 다음).
-  bool get piggyOpen => currentArea >= 1;
+  bool get piggyOpen => areaTop >= 1;
   bool get piggyBreakable => piggyGems >= Piggy.minBreak;
   bool get piggyFull => piggyGems >= Piggy.cap;
 
@@ -4734,7 +4854,11 @@ class GameState extends ChangeNotifier {
 
   /// 진행도 비교용 점수 (클라우드와 로컬 중 어느 쪽이 더 진행됐는지).
   double get progressScore =>
-      level * 1e6 + decorCount * 1e3 + log(lifetimeCoins + 1);
+      progressOf(level, renewCount, decorCount, lifetimeCoins);
+
+  /// 저장 둘 중 더 나아간 것: 레벨 → 재단장 회차 → 이번 회차 장식 수 → 번 코인 (D-178).
+  static double progressOf(int level, int renews, int decor, double coins) =>
+      level * 1e8 + renews * 1e5 + decor * 1e2 + log(coins + 1);
 
   Map<String, dynamic> toJson() {
     savedAt = now;
@@ -4747,6 +4871,7 @@ class GameState extends ChangeNotifier {
       'checkInDay': _checkInDay,
       if (stampDays.isNotEmpty) 'stamps': stampDays,
       if (album.isNotEmpty) 'album': album,
+      if (gardens.isNotEmpty) 'gardens': [for (final g in gardens) g.toJson()],
       if (bonusSpecials > 0) 'bonusSp': bonusSpecials,
       if (bookRowsClaimed.isNotEmpty) 'bookRows': bookRowsClaimed.toList(),
       'offers': [for (final o in _offers) o.toJson()],
@@ -4789,7 +4914,8 @@ class GameState extends ChangeNotifier {
       'ads': {for (final e in adsToday.entries) e.key.name: e.value},
       'hi': {for (final e in highest.entries) e.key.name: e.value},
       'area': currentArea,
-      'areaIds': Garden.sequence(currentArea).take(currentArea + 1).toList(),
+      if (areaBest > currentArea) 'areaBest': areaBest,
+      'areaIds': Garden.sequence(areaTop).take(areaTop + 1).toList(),
       'bSeen': basketsSeen.toList(),
       'placed': placed.toList(),
       'basket': basket,
@@ -4989,6 +5115,12 @@ class GameState extends ChangeNotifier {
     album
       ..clear()
       ..addAll([for (final e in (j['album'] as List? ?? const [])) '$e']);
+    gardens
+      ..clear()
+      ..addAll([
+        for (final e in (j['gardens'] as List? ?? const []))
+          if (e is Map) GardenSnap.fromJson(e),
+      ]);
     bonusSpecials = (j['bonusSp'] as num?)?.toInt() ?? 0;
     bookRowsClaimed
       ..clear()
@@ -5107,16 +5239,17 @@ class GameState extends ChangeNotifier {
       highest[c] = (hi[c.name] as num?)?.toInt() ?? 1;
     }
     currentArea = (j['area'] as num?)?.toInt() ?? 0;
+    areaBest = max(currentArea, (j['areaBest'] as num?)?.toInt() ?? 0);
     // 지나온 구역 순서 (D-128). 예전 저장본은 이야기 구역 없이 순환하던 그대로.
     final ids = [for (final x in (j['areaIds'] as List? ?? [])) x as String];
     Garden.visited =
         (ids.isEmpty
-                ? Garden.legacySequence(currentArea)
+                ? Garden.legacySequence(areaTop)
                 : Garden.sequence(
-                    currentArea,
-                    from: ids.take(currentArea + 1).toList(),
+                    areaTop,
+                    from: ids.take(areaTop + 1).toList(),
                   ))
-            .take(currentArea + 1)
+            .take(areaTop + 1)
             .toList();
     _basketsSeen = j['bSeen'] == null
         ? null
@@ -5267,7 +5400,7 @@ class GameState extends ChangeNotifier {
     // (D-140) 예전에는 재단장 한 번이면 1부 전체를 채웠다. 재단장은 정원을 그대로 두므로
     // 아직 끝내지 않은 구역의 페이지는 다시 뺀다 → 그 구역을 끝낼 때 페이지 · 선물이 제대로 온다.
     final done = <int>{};
-    for (final a in Garden.firstAreas(currentArea - 1)) {
+    for (final a in Garden.firstAreas(areaTop - 1)) {
       final p = diaryPageOf(a);
       if (p != null && p <= part1Last) done.add(p);
     }

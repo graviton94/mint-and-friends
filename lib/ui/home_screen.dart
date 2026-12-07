@@ -144,9 +144,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'order': () => _orderInfo(0),
       'newArea': () => showNewAreaDialog(context, game, game.currentArea),
       'newBasket': () => showNewBasketDialog(context, [1]),
+      'mergeBasket': () => showNewBasketDialog(context, [4]),
       'renewConfirm': () => showRenewConfirm(context, game, adFree: false),
       'renewDone': () => showRenewDone(context, game, 3),
       'seed': () => showSeedSheet(context, game),
+      'gardenAlbum': () => showGardenAlbum(context, game),
       'share': () => showShareDialog(context, game, ShareKind.garden),
       for (final m in game.mail.take(3))
         'mail:${m.id}': () => showMailDetail(context, game, m),
@@ -363,6 +365,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             'name': friendName(friendId),
           }),
         );
+      case FriendBackEvent(:final friendId):
+        _toast(
+          tr('toast.friendBack', {
+            'emoji': friendToken(friendId),
+            'name': friendName(friendId),
+          }),
+        );
       case MaxGiftEvent(:final friendId, :final coins, :final stars):
         sfx(Sfx.deliver);
         _toast(
@@ -472,18 +481,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           () => _seasonSetDialog(area, style),
           delay: const Duration(milliseconds: 600),
         );
-      case AreaCompletedEvent(:final area):
+      case AreaCompletedEvent(:final area, :final first):
         _areaFlow = true;
         haptic(Haptic.big);
         _toast(tr('toast.areaDone', {'name': areaName(Garden.areaAt(area))}));
         // 완성한 구역 자랑 카드 (장식 · 친구가 모두 있는 정원) → 첫 구역이면 새싹 정원 패키지 (한 번만)
         Future.delayed(const Duration(milliseconds: 1500), () async {
           if (!mounted) return;
-          await showShareDialog(context, game, ShareKind.area, area: area);
-          if (!mounted) return;
+          // 재단장 뒤 다시 꾸민 구역은 자랑 카드 · 새 구역 축하를 다시 띄우지 않는다 (D-178)
+          if (first) {
+            await showShareDialog(context, game, ShareKind.area, area: area);
+            if (!mounted) return;
+          }
           setState(() => _viewArea = game.currentArea);
           // 새 구역 열림 축하 (D-083)
-          if (Garden.areaAt(game.currentArea).round == 1) {
+          if (first && Garden.areaAt(game.currentArea).round == 1) {
             await showNewAreaDialog(context, game, game.currentArea);
             if (!mounted) return;
           }
@@ -4553,42 +4565,84 @@ Widget _friendsPage(List<String> ids) => Column(
 );
 
 /// ③ 새 바구니: 바구니 그림 + 나오는 아이템 1~4단계.
-Widget _basketPage(int b) => Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    GlowHalo(
-      size: 150,
-      child: ArtImage(Art.icon(Chains.basketIcon[b]), size: 100),
-    ),
-    _pageTitle(tr('basket.newName', {'name': tr('basket.$b')})),
-    Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final c in Chains.baskets[b])
-          for (var lv = 1; lv <= 4; lv++) ...[
-            ArtImage(Art.item(c, lv), size: 40),
-            if (lv < 4)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 1),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 16,
-                  color: Color(0xFFB89A6E),
+Widget _basketPage(int b) {
+  // 합친 바구니 (D-178): 앞의 두 바구니가 하나로 합쳐졌다고 알려 준다
+  final merged = Chains.basketMerges[b]?.$1;
+  final chains = Chains.baskets[b];
+  final steps = chains.length > 1 ? 2 : 4;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      GlowHalo(
+        size: 150,
+        child: ArtImage(Art.icon(Chains.basketIcon[b]), size: 100),
+      ),
+      _pageTitle(
+        tr(merged != null ? 'basket.mergedName' : 'basket.newName', {
+          'name': tr('basket.$b'),
+        }),
+      ),
+      if (merged != null)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (i, p) in merged.indexed) ...[
+              if (i > 0)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  child: Icon(Icons.add_rounded, size: 20, color: _ink),
                 ),
+              ArtImage(Art.icon(Chains.basketIcon[p]), size: 44),
+            ],
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                size: 20,
+                color: Color(0xFFB89A6E),
               ),
+            ),
+            ArtImage(Art.icon(Chains.basketIcon[b]), size: 44),
           ],
-      ],
-    ),
-    const SizedBox(height: 8),
-    IconText(
-      tr('basket.newNote', {
-        'chain': Chains.baskets[b].map(chainName).join(' · '),
-      }),
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 15, color: _ink),
-    ),
-  ],
-);
+        )
+      else
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (ci, c) in chains.indexed) ...[
+              if (ci > 0) const SizedBox(width: 10),
+              for (var lv = 1; lv <= steps; lv++) ...[
+                ArtImage(Art.item(c, lv), size: 40),
+                if (lv < steps)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 1),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: Color(0xFFB89A6E),
+                    ),
+                  ),
+              ],
+            ],
+          ],
+        ),
+      const SizedBox(height: 8),
+      IconText(
+        merged != null
+            ? tr('basket.mergedNote', {
+                'a': tr('basket.${merged.first}'),
+                'b': tr('basket.${merged.last}'),
+                'chain': chains.map(chainName).join(' · '),
+              })
+            : tr('basket.newNote', {
+                'chain': chains.map(chainName).join(' · '),
+              }),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 15, color: _ink),
+      ),
+    ],
+  );
+}
 
 class _Flight {
   _Flight(this.id, this.art, this.from, this.to, this.size);

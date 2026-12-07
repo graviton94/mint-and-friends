@@ -56,6 +56,16 @@ void main() {
     g.ownedOutfits.add('dubu:winter');
     g.effects.add(Starter.effect);
     g.effectOn = Starter.effect;
+    // 정원 앨범 (D-178)
+    g.gardens.add(
+      const GardenSnap(
+        run: 12,
+        areas: 2,
+        placed: [0, 1],
+        day: '2026-12-01',
+        styles: {'0:0': 1},
+      ),
+    );
     return g;
   }
 

@@ -59,6 +59,9 @@ class Art {
                   d.bringsFriend == null ||
                   friend(Friends.byId(d.bringsFriend!)).available,
             ));
+    // 합친 바구니는 그 그림이 들어와야 합친다 (D-178)
+    Chains.basketArtReady = (b) =>
+        has('assets/art/icons/${Chains.basketIcon[b]}.webp');
     // 새 체인은 단계 그림이 모두 들어와야 연다 (꽃 · 간식은 언제나)
     Chains.ready = (c) =>
         c == Chain.flower ||

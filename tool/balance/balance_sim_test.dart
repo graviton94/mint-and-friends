@@ -504,7 +504,11 @@ class Sim {
   void maybeRenew(int day) {
     if (!g.canRenew) return;
     final n = g.renewSeedsPreview;
-    if (n < max(3, g.seedsTotal ~/ 2)) return;
+    // 회차 상한에 닿으면 (D-178) 씨앗이 적어도 한다
+    if (n < max(3, g.seedsTotal ~/ 2) &&
+        !g.upgradeRunCapped(UpgradeType.basketTier)) {
+      return;
+    }
     final got = g.renew(withAd: true);
     renews.add('D${day + 1}:+$got');
     for (var guard = 0; guard < 50; guard++) {

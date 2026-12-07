@@ -1123,11 +1123,7 @@ class _GardenSceneState extends State<GardenScene>
               item: Art.item(o.chain, o.level),
               // 바구니가 여럿이면 어느 바구니에서 나오는지
               basket: game.openBaskets.length > 1
-                  ? Art.icon(
-                      Chains.basketIcon[Chains.baskets.indexWhere(
-                        (b) => b.contains(o.chain),
-                      )],
-                    )
+                  ? Art.icon(Chains.basketIcon[game.basketOf(o.chain)])
                   : null,
               label: ready
                   ? tr('order.deliverShort')

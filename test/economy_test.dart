@@ -882,7 +882,10 @@ void main() {
     expect(g.runCoins, 0);
     // 유지
     expect(g.lv(UpgradeType.energyRegen), 5);
-    expect(g.placed, {0, 1});
+    // 정원도 처음부터 (D-178): 놓은 장식은 앨범에 남고, 친구는 남는다
+    expect(g.placed, isEmpty);
+    expect(g.currentArea, 0);
+    expect(g.gardens.single.placed, [0, 1]);
     expect(g.friends, contains('dubu'));
     expect(g.gems, 77);
     // 씨앗 강화: 출발 바구니

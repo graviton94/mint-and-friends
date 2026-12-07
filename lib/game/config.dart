@@ -551,23 +551,35 @@ class Chains {
     [Chain.tea],
     [Chain.stardust],
     [Chain.fruit],
+    [Chain.tea, Chain.stardust],
   ];
+
+  /// 합친 바구니 (D-178): 화면의 바구니가 셋을 넘지 않게, 새 바구니가 열리면 앞의 둘을 하나로.
+  /// 합친 바구니 → (합쳐지는 바구니들, 이 바구니가 열려 있어야 합친다).
+  /// 4 찻잎 · 별가루: 사과 상자(3)가 열리면. 나오는 것은 반반.
+  static const Map<int, (List<int>, int)> basketMerges = {
+    4: ([1, 2], 3),
+  };
+
+  /// 합친 바구니 그림이 들어왔는지 (Art.init 이 정한다). 없으면 합치지 않고 따로 둔다.
+  static bool Function(int b) basketArtReady = (b) => false;
 
   /// 바구니가 열리는 구역 자리. 사과 상자(3)는 자리 대신 과수원(이야기 구역, 저장본마다 자리가 다름)에
   /// 닿았을 때 연다 ([basketAreaId]).
-  static const List<int> basketArea = [0, 2, 3, 0];
-  static const List<String?> basketAreaId = [null, null, null, 'orchard'];
+  static const List<int> basketArea = [0, 2, 3, 0, 0];
+  static const List<String?> basketAreaId = [null, null, null, 'orchard', null];
 
   /// 구역 바구니(찻잎 · 별가루)는 충전식: 최대 횟수 · 1회 충전 초 (0 = 에너지만).
   /// 짧은 체인(Lv10 = 1단계 512개)이 하루 만에 끝나지 않게 (밸런스 시뮬레이션: 최고 단계 2~3주).
   /// D-031: 체인이 30단계가 되고 부탁이 바구니 등급을 따라가면서 충전식은 고단계 부탁을 막아 없앴다 (0 = 에너지만).
-  static const List<int> basketCharges = [0, 0, 0, 0];
-  static const List<int> basketRechargeSec = [0, 360, 450, 0];
+  static const List<int> basketCharges = [0, 0, 0, 0, 0];
+  static const List<int> basketRechargeSec = [0, 360, 450, 0, 0];
   static const List<String> basketIcon = [
     'basket',
     'tea_basket',
     'star_jar',
     'apple_crate',
+    'tea_star_basket',
   ];
 }
 
@@ -892,6 +904,12 @@ class Upgrades {
   static double autoIdleBonus(int levelSum) =>
       1.8 * pow(min(levelSum, 3 * autoMax) / (3 * autoMax), 1.5).toDouble();
 
+  /// 회차별 바구니 등급 상한 (D-178): 1회차 13(꽃 14단계) · 회차마다 +[Tuning.runCapStep].
+  static int basketTierCap(int run) => min(
+    basketTierMax,
+    Tuning.runCapBase + Tuning.runCapStep * max(0, run - 1),
+  );
+
   static int autoCap(int renews, int memoryPerk) =>
       min(autoMax, 15 + 7 * renews + 7 * memoryPerk);
 
@@ -973,6 +991,9 @@ enum SeedPerk {
   autoMemory,
   moonRest,
   starWish,
+
+  /// 장식 별 할인 (D-178): 단계마다 −5%, 최대 −40%.
+  decorDiscount,
 }
 
 class SeedPerkDef {
@@ -1010,6 +1031,7 @@ class Renewal {
     SeedPerkDef(SeedPerk.autoMemory, 'seed_memory', 1, 8),
     SeedPerkDef(SeedPerk.moonRest, 'moon', 5, 2),
     SeedPerkDef(SeedPerk.starWish, 'star', 10, 6),
+    SeedPerkDef(SeedPerk.decorDiscount, 'decorate', 8, 4),
   ];
   static SeedPerkDef of(SeedPerk p) => perks.firstWhere((d) => d.perk == p);
 }

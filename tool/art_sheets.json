@@ -1551,5 +1551,67 @@
   "files": [
    "assets/art/souvenirs/cocoa.webp"
   ]
+ },
+ "tea_star_basket_icon": {
+  "cols": 1,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/icons/tea_star_basket.webp"
+  ]
+ },
+ "mochi_items": {
+  "cols": 5,
+  "rows": 6,
+  "size": 384,
+  "files": [
+   "assets/art/items/mochi_01.webp",
+   "assets/art/items/mochi_02.webp",
+   "assets/art/items/mochi_03.webp",
+   "assets/art/items/mochi_04.webp",
+   "assets/art/items/mochi_05.webp",
+   "assets/art/items/mochi_06.webp",
+   "assets/art/items/mochi_07.webp",
+   "assets/art/items/mochi_08.webp",
+   "assets/art/items/mochi_09.webp",
+   "assets/art/items/mochi_10.webp",
+   "assets/art/items/mochi_11.webp",
+   "assets/art/items/mochi_12.webp",
+   "assets/art/items/mochi_13.webp",
+   "assets/art/items/mochi_14.webp",
+   "assets/art/items/mochi_15.webp",
+   "assets/art/items/mochi_16.webp",
+   "assets/art/items/mochi_17.webp",
+   "assets/art/items/mochi_18.webp",
+   "assets/art/items/mochi_19.webp",
+   "assets/art/items/mochi_20.webp",
+   "assets/art/items/mochi_21.webp",
+   "assets/art/items/mochi_22.webp",
+   "assets/art/items/mochi_23.webp",
+   "assets/art/items/mochi_24.webp",
+   "assets/art/items/mochi_25.webp",
+   "assets/art/items/mochi_26.webp",
+   "assets/art/items/mochi_27.webp",
+   "assets/art/items/mochi_28.webp",
+   "assets/art/items/mochi_29.webp",
+   "assets/art/items/mochi_30.webp"
+  ]
+ },
+ "mochi_basket_icons": {
+  "cols": 2,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/icons/mochi_box.webp",
+   "assets/art/icons/apple_mochi_basket.webp"
+  ]
+ },
+ "garden_album_icon": {
+  "cols": 1,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/icons/garden_album.webp"
+  ]
  }
 }

@@ -30,13 +30,16 @@ class SaveSummary {
 
   static SaveSummary of(Map<String, dynamic> j) {
     final level = (j['level'] as num?)?.toInt() ?? 1;
-    final area = (j['area'] as num?)?.toInt() ?? 0;
+    final run = (j['area'] as num?)?.toInt() ?? 0;
+    // 재단장하면 이번 회차 구역은 처음부터 (D-178): 보여 주는 구역은 닿은 가장 먼 곳
+    final area = max(run, (j['areaBest'] as num?)?.toInt() ?? 0);
     final placed = (j['placed'] as List?)?.length ?? 0;
+    final renews = (j['renew'] as num?)?.toInt() ?? 1;
     final saved = (j['savedAt'] as num?)?.toInt();
     return SaveSummary(
       level,
       area,
-      level * 1e6 + (area * 8 + placed) * 1e3,
+      GameState.progressOf(level, renews, run * 8 + placed, 0),
       saved == null ? null : DateTime.fromMillisecondsSinceEpoch(saved),
       purchases: (j['buys'] as num?)?.toInt() ?? 0,
       gems: (j['gems'] as num?)?.toInt() ?? 0,
@@ -45,7 +48,10 @@ class SaveSummary {
 
   /// 막 시작한 게임인지 (덮어써도 아깝지 않은지). 결제했으면 아님 (그때는 묻는다).
   bool get isFresh =>
-      level <= 1 && area == 0 && progress < 1e6 + 1e3 && purchases == 0;
+      level <= 1 &&
+      area == 0 &&
+      progress < GameState.progressOf(1, 1, 1, 0) &&
+      purchases == 0;
 }
 
 enum SyncDecision { uploadLocal, useCloud, ask }

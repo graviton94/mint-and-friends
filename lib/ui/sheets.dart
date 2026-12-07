@@ -208,7 +208,7 @@ Future<void> _upgradesSheet(
 
 /// 랜드마크를 세울 수 있고 그림이 있는 구역들.
 List<int> landmarkAreas(GameState game) => [
-  for (var a = 0; a <= game.currentArea; a++)
+  for (var a = 0; a <= game.areaTop; a++)
     if (game.landmarkOpen(a) && Art.landmark(a, 1).available) a,
 ];
 
@@ -1638,7 +1638,7 @@ Future<void> showCollectionSheet(
             style: const TextStyle(fontSize: 13, color: Colors.black54),
           ),
           const SizedBox(height: 6),
-          for (final a in Garden.firstAreas(game.currentArea))
+          for (final a in Garden.firstAreas(game.areaTop))
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
@@ -2683,7 +2683,7 @@ Future<void> _shopSheet(
 List<Widget> _bigSets(BuildContext context, GameState game) {
   final out = <Widget>[];
   // 특별 디자인: 지금 구역부터 거꾸로, 아직 안 산 자리가 있는 첫 구역
-  for (final a in Garden.firstAreas(game.currentArea).reversed) {
+  for (final a in Garden.firstAreas(game.areaTop).reversed) {
     final missing = game.specialSetMissing(a);
     if (missing.length < 2) continue;
     final cost = game.specialSetGems(a);
