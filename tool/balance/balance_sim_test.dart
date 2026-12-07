@@ -75,6 +75,49 @@ class Sim {
   int adsBoost = 0, adsOther = 0;
   final rng = Random(99);
 
+  // ---- 회차 기록 (D-180): 벽(상한) · 재단장 가능 · 실제 재단장 시점과 그 사이 에너지 · 정체
+  final List<String> runLog = [];
+  int runStart = 0;
+  double? capAt, renewableAt;
+  int runPlay = 0, runAtCap = 0, runStall = 0, runNoE = 0, runFull = 0;
+  int runSpawns = 0;
+  final Map<String, int> stallWhy = {};
+
+  /// 못 사는 이유 (1분마다): 바구니 등급이 레벨에 막힘 / 상한 / 코인 (다음 강화까지 수입 몇 시간).
+  void sampleStall() {
+    final t = UpgradeType.basketTier;
+    final tierWhy = g.upgradeMaxed(t)
+        ? 'tierMax'
+        : g.upgradeRunCapped(t)
+        ? 'tierCap'
+        : g.level < g.upgradeLevelNeeded(t)
+        ? 'tierLv'
+        : 'tierCoin';
+    var best = double.infinity;
+    for (final u in UpgradeType.values) {
+      if (g.upgradeFeatureLocked(u) ||
+          g.upgradeMaxed(u) ||
+          g.upgradeCapped(u)) {
+        continue;
+      }
+      best = min(best, g.upgradeCost(u) / max(1, earnPerHour));
+    }
+    final b = best == double.infinity
+        ? 'none'
+        : best < 1
+        ? '<1h'
+        : best < 4
+        ? '1-4h'
+        : best < 12
+        ? '4-12h'
+        : '12h+';
+    stallWhy[tierWhy] = (stallWhy[tierWhy] ?? 0) + 1;
+    stallWhy['next:$b'] = (stallWhy['next:$b'] ?? 0) + 1;
+  }
+
+  late DateTime lastBuy = now;
+  double dayF = 0;
+
   Sim(this.p) {
     now = start.add(Duration(hours: p.sessionHours.first.floor()));
     g = GameState(random: Random(p.seed), clock: () => now)
@@ -257,6 +300,7 @@ class Sim {
       final (cost, cat, fn) = cands.first;
       final before = g.coins;
       buys++;
+      lastBuy = now;
       final grp = cat.startsWith('up:') ? 'upgrade' : cat;
       buysBy[grp] = (buysBy[grp] ?? 0) + 1;
       audit(cat, cost);
@@ -370,6 +414,9 @@ class Sim {
     }
     final sp0 = g.stat(Stat.energySpent);
     final r = track('tap', () => g.tapSpawner());
+    if (r == TapResult.noEnergy) runNoE++;
+    if (r == TapResult.boardFull) runFull++;
+    if (r == TapResult.spawned) runSpawns++;
     if (r == TapResult.spawned) {
       if (g.stat(Stat.energySpent) == sp0) {
         freeSpawns++;
@@ -396,6 +443,17 @@ class Sim {
     for (var s = 0; s < secs; s++) {
       now = now.add(const Duration(seconds: 1));
       track('regen', () => g.tick(1));
+      dayF = day + (hour * 3600 + s) / 86400;
+      runPlay++;
+      if (g.energy >= g.energyCap) runAtCap++;
+      if (now.difference(lastBuy).inMinutes >= 30) {
+        runStall++;
+        if (s % 60 == 0) sampleStall();
+      }
+      if (capAt == null && g.upgradeRunCapped(UpgradeType.basketTier)) {
+        capAt = dayF;
+      }
+      if (renewableAt == null && g.canRenew) renewableAt = dayF;
       final left = (secs - s).toDouble();
       ads(left);
       heavyGems(left);
@@ -504,13 +562,33 @@ class Sim {
   void maybeRenew(int day) {
     if (!g.canRenew) return;
     final n = g.renewSeedsPreview;
-    // 회차 상한에 닿으면 (D-178) 씨앗이 적어도 한다
-    if (n < max(3, g.seedsTotal ~/ 2) &&
+    // 게임의 '추천' 표시를 그대로 따른다: 씨앗이 절반 이상 · 30분 못 삼 · 회차 상한 (D-178/D-180)
+    if (Platform.environment['SIM_RENEW'] == 'rec') {
+      if (!g.renewRecommended) return;
+    } else if (n < max(3, g.seedsTotal ~/ 2) &&
         !g.upgradeRunCapped(UpgradeType.basketTier)) {
       return;
     }
+    final h = g.highest;
+    String d(double? x) => x == null ? '-' : 'D${(x + 1).toStringAsFixed(1)}';
+    String hr(int secs) => (secs / 3600).toStringAsFixed(1);
+    runLog.add(
+      'R${g.renewCount} D${runStart + 1}~${(dayF + 1).toStringAsFixed(1)} '
+      'T${g.lv(UpgradeType.basketTier)}/${g.basketTierCap} 벽${d(capAt)} 가능${d(renewableAt)} '
+      'f${h[Chain.flower]} s${h[Chain.snack]} t${h[Chain.tea]} d${h[Chain.stardust]} '
+      '구역${g.currentArea + 1}(${g.placed.length}) 플레이${hr(runPlay)}h '
+      '에너지꽉참${hr(runAtCap)}h 에너지부족탭$runNoE 판꽉참$runFull 생성$runSpawns '
+      '30분+못삼${hr(runStall)}h 수입${earnPerHour.toStringAsExponential(1)}/h '
+      'Lv${g.level} 다음등급Lv${g.upgradeLevelNeeded(UpgradeType.basketTier)} '
+      '못삼이유${stallWhy.entries.map((e) => '${e.key}=${e.value}').join(',')}',
+    );
+    stallWhy.clear();
     final got = g.renew(withAd: true);
     renews.add('D${day + 1}:+$got');
+    runStart = day;
+    capAt = renewableAt = null;
+    runPlay = runAtCap = runStall = runNoE = runFull = runSpawns = 0;
+    lastBuy = now;
     for (var guard = 0; guard < 50; guard++) {
       final c =
           [
@@ -633,6 +711,8 @@ class Sim {
       'areaEnter(2..): $areaDay',
       'maxDay: ${maxDay.map((k, v) => MapEntry(k.name, v))}',
       'renews(${renews.length}): ${renews.join(' ')}',
+      'runs:',
+      ...runLog,
       'landmarks: ${[for (var a = 0; a < Landmarks.ids.length; a++) g.landmarkLevel(a)]} charm=${g.landmarkCharm.toStringAsFixed(2)}',
       'decor: score=${g.decorScore.toStringAsFixed(1)} tiers=${[for (var a = 0; a < DecorSets.areas; a++) g.setTier(a)]} gm=${g.gardenMultiplier.toStringAsFixed(2)} cap=${g.energyCap} luck=${g.luckyChance.toStringAsFixed(3)}',
       'energyIn: ${fmt(energyIn)} | freeSpawns=$freeSpawns',
