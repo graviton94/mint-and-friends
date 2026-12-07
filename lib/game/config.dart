@@ -692,7 +692,7 @@ class Upgrades {
       endFrom: 24,
       endGrowth: 3.0,
     ),
-    // 체인별 생산력: 끝없음, 단계당 +5% · 25단계마다 ×2, 가격 ×1.28
+    // 체인별 생산력: 끝없음, 단계당 +5% · 25단계마다 ×2, 가격 ×1.22 (D-180)
     UpgradeDef(
       UpgradeType.flowerPower,
       'item:flower:6',
