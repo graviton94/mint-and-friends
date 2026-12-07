@@ -1141,6 +1141,8 @@
   "pass.value.gems": "Gem ads ×{n}",
   "pass.value.daily": "Daily gems",
   "pass.value.note": "* If every ad is used daily · in-game gem value",
+  "board.new": "New!",
+  "settings.mergeHint": "Show merge pairs",
   "board.lucky": "Lucky +1",
   "board.luckyBig": "Jackpot +{n}",
   "lore.flower.1": "Mint tucked it behind an ear, then lost it.",

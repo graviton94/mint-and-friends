@@ -4679,6 +4679,7 @@ Future<void> showSettingsSheet(
                     a.setHaptic(v);
                     if (v) haptic(Haptic.tap);
                   }),
+                  sw(tr('settings.mergeHint'), a.mergeHintOn, a.setMergeHint),
                   if (game != null && game.effects.contains(Starter.effect))
                     sw(
                       tr('settings.effect'),

@@ -267,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case SpecialFoundEvent(:final cell, :final kind, :final first):
         sfx(Sfx.unlock);
+        haptic(Haptic.tap);
         final it = game.board[cell];
         // 처음 나온 종류만 설명 카드 (그 뒤로는 판 위 연출만)
         if (it != null && first) {
@@ -296,7 +297,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           });
         }
       case DiscoveryEvent(:final chain, :final level, :final bonus):
-        sfx(Sfx.coin);
+        // 새 단계 발견은 판에서 가장 중요한 순간: 소리 · 쿵쿵 진동 (D-190)
+        sfx(level >= Chains.maxLevel(chain) ? Sfx.levelup : Sfx.unlock);
+        haptic(Haptic.double);
         final d = Chains.item(chain, level);
         TopToast.celebrate(
           context,
@@ -328,6 +331,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         :final xp,
       ):
         sfx(Sfx.deliver);
+        haptic(Haptic.tap);
         _tutorialEvent(e);
         final done = game.quotaActive && game.starOrdersLeft(friendId) == 0;
         final thanks = stars > 0
@@ -357,6 +361,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case DecorPlacedEvent(:final area, :final slot):
         sfx(Sfx.place);
+        haptic(Haptic.big);
         _tutorialEvent(e);
         final d = Garden.areaAt(area).decor[slot];
         // 장식 설치 축하 창: 장식 그림 + 이름 + 정원 매력 (구역 완성은 따로 축하)
@@ -374,6 +379,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         setState(() => _viewArea = area);
         widget.ads.maybeShowInterstitial();
       case FriendJoinedEvent(:final friendId):
+        haptic(Haptic.big);
         _toast(
           tr('toast.friendJoined', {
             'emoji': friendToken(friendId),
@@ -403,6 +409,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       case StampEvent(:final n):
         sfx(Sfx.unlock);
+        haptic(Haptic.tap);
         TopToast.celebrate(
           context,
           art: ArtImage(Art.icon('stamp'), size: 52),

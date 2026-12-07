@@ -1141,6 +1141,8 @@
   "pass.value.gems": "ダイヤ広告 {n}回",
   "pass.value.daily": "毎日ダイヤ",
   "pass.value.note": "※毎日広告を全部使った場合・ゲーム内ダイヤ換算",
+  "board.new": "はじめて!",
+  "settings.mergeHint": "合成ペアを表示",
   "board.lucky": "ラッキー +1",
   "board.luckyBig": "大当たり +{n}",
   "lore.flower.1": "ミントが耳にさして、なくしたたねだって。",

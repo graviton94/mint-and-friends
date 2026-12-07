@@ -71,6 +71,7 @@ class AudioService extends ChangeNotifier {
   static const String _musicKey = 'audio_music_on';
   static const String _sfxKey = 'audio_sfx_on';
   static const String _hapticKey = 'haptic_on';
+  static const String _mergeHintKey = 'merge_hint_on';
   static const String _bgmAsset = 'audio/bgm_garden.ogg';
   static const double musicVolume = 0.45;
   static const double sfxVolume = 0.9;
@@ -84,6 +85,10 @@ class AudioService extends ChangeNotifier {
   /// 진동 (D-114): 손으로 합칠 때 아주 약하게, 큰 순간에만 조금 세게. 설정에서 끌 수 있다.
   bool _hapticOn = true;
   bool get hapticOn => _hapticOn;
+
+  /// 합칠 수 있는 짝에 옅은 테두리 (D-190). 설정에서 끌 수 있다.
+  bool _mergeHintOn = true;
+  bool get mergeHintOn => _mergeHintOn;
 
   bool _ready = false;
   Future<void>? _initFuture;
@@ -108,6 +113,7 @@ class AudioService extends ChangeNotifier {
       _musicOn = prefs.getBool(_musicKey) ?? true;
       _sfxOn = prefs.getBool(_sfxKey) ?? true;
       _hapticOn = prefs.getBool(_hapticKey) ?? true;
+      _mergeHintOn = prefs.getBool(_mergeHintKey) ?? true;
       notifyListeners();
     } catch (_) {}
     // 단계마다 따로 감싼다: 한 단계(저지연 모드 · 오디오 컨텍스트 · 미리 풀기)가 실패해도
@@ -182,6 +188,13 @@ class AudioService extends ChangeNotifier {
     _sfxOn = on;
     notifyListeners();
     await _save(_sfxKey, on);
+  }
+
+  Future<void> setMergeHint(bool on) async {
+    if (_mergeHintOn == on) return;
+    _mergeHintOn = on;
+    notifyListeners();
+    await _save(_mergeHintKey, on);
   }
 
   Future<void> setHaptic(bool on) async {
@@ -294,8 +307,9 @@ Sfx mergeSfx(int level) => switch (level) {
 /// 짧게 쓰는 효과음 호출: `sfx(Sfx.merge)`.
 void sfx(Sfx s) => AudioService.instance.play(s);
 
-/// 진동 세기: 톡(손으로 합치기) · 쿵(최고 단계 · 행운 · 레벨업 · 새 구역).
-enum Haptic { tap, big }
+/// 진동 세기: 톡(손으로 합치기) · 쿵(최고 단계 · 행운 · 레벨업 · 새 구역)
+/// · 쿵쿵(새 단계 발견 · 전설, D-190: 두 번 이어서).
+enum Haptic { tap, big, double }
 
 void haptic(Haptic h) {
   if (!AudioService.instance.hapticOn) return;
@@ -304,5 +318,10 @@ void haptic(Haptic h) {
       HapticFeedback.lightImpact();
     case Haptic.big:
       HapticFeedback.mediumImpact();
+    case Haptic.double:
+      HapticFeedback.heavyImpact();
+      Future.delayed(const Duration(milliseconds: 140), () {
+        if (AudioService.instance.hapticOn) HapticFeedback.mediumImpact();
+      });
   }
 }

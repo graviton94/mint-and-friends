@@ -1141,6 +1141,8 @@
   "pass.value.gems": "Anuncios de gemas ×{n}",
   "pass.value.daily": "Gemas diarias",
   "pass.value.note": "* Usando todos los anuncios cada día · valor en gemas del juego",
+  "board.new": "¡Nuevo!",
+  "settings.mergeHint": "Mostrar parejas",
   "board.lucky": "¡Suerte! +1",
   "board.luckyBig": "¡Premio! +{n}",
   "lore.flower.1": "Menta la llevaba en la oreja y la perdió.",

@@ -147,7 +147,10 @@ class DiscoveryEvent extends GameEvent {
   final Chain chain;
   final int level;
   final double bonus;
-  DiscoveryEvent(this.chain, this.level, this.bonus);
+
+  /// 새 단계가 나온 칸 (판 위 '처음!' 연출, D-190). 모르면 -1.
+  final int cell;
+  DiscoveryEvent(this.chain, this.level, this.bonus, {this.cell = -1});
 }
 
 class MaxMergeEvent extends GameEvent {
@@ -2151,7 +2154,7 @@ class GameState extends ChangeNotifier {
       );
     }
     _trace('spawn', '${chain.name},$lvl,$basket');
-    _checkDiscovery(chain, lvl);
+    _checkDiscovery(chain, lvl, cell: cell);
     return cell;
   }
 
@@ -2270,12 +2273,12 @@ class GameState extends ChangeNotifier {
     return best;
   }
 
-  void _checkDiscovery(Chain chain, int lvl) {
+  void _checkDiscovery(Chain chain, int lvl, {int cell = -1}) {
     if (lvl > (highest[chain] ?? 1)) {
       highest[chain] = lvl;
       final bonus = GameConfig.discoveryBonusOf(chain, lvl) * _coinMult;
       _earn(bonus);
-      _events.add(DiscoveryEvent(chain, lvl, bonus));
+      _events.add(DiscoveryEvent(chain, lvl, bonus, cell: cell));
       _gainXp(Leveling.xpForDiscovery);
     }
   }
@@ -2357,7 +2360,7 @@ class GameState extends ChangeNotifier {
         _events.add(SpecialFoundEvent(to, sp, first: specialSeen.add(sp)));
       }
     }
-    _checkDiscovery(b.chain, b.level);
+    _checkDiscovery(b.chain, b.level, cell: to);
     _gainXp(Leveling.xpForMerge(b.level));
     if (relLevel(b.chain, b.level) >= GameConfig.bubbleMinLevel &&
         !board.any((it) => it != null && it.isBubble) &&
@@ -2414,6 +2417,23 @@ class GameState extends ChangeNotifier {
 
   /// 다음 자동 합치기가 합칠 한 쌍 (받는 칸, 사라지는 칸). 없으면 null.
   /// 가장 낮은 레벨의 같은 아이템 한 쌍. 부탁에 필요한 아이템은 건드리지 않는다.
+  /// 지금 손으로 합칠 수 있는 칸들 (같은 종류 · 같은 단계가 둘 이상, D-190).
+  /// 보관 칸 · 잠긴 칸 · 비눗방울 · 최고 단계는 뺀다. 판 위 옅은 테두리 힌트에 쓴다.
+  Set<int> get mergeHintCells {
+    final groups = <int, List<int>>{};
+    for (var i = 0; i < board.length; i++) {
+      final it = board[i];
+      if (it == null || it.isBubble) continue;
+      if (GameConfig.isVault(i) || !isCellOpen(i)) continue;
+      if (it.level >= Chains.maxLevel(it.chain)) continue;
+      (groups[it.chain.index * 1000 + it.level] ??= []).add(i);
+    }
+    return {
+      for (final g in groups.values)
+        if (g.length >= 2) ...g,
+    };
+  }
+
   (int, int)? get nextAutoMergePair {
     final groups = <String, List<int>>{};
     for (var i = 0; i < board.length; i++) {

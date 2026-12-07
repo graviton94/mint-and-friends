@@ -60,6 +60,9 @@ class _Burst {
   /// 반짝 연출 (D-159): 1 선물 등장 · 2 무지개 등장 · 3 선물 열림 · 4 무지개 2단계
   final int special;
   final Reward? reward;
+
+  /// 새 단계를 처음 만들었다 (D-190): 빛줄기 + '처음!' 글자.
+  final bool discovery;
   _Burst(
     this.cell,
     this.key,
@@ -68,6 +71,7 @@ class _Burst {
     this.jump = 1,
     this.special = 0,
     this.reward,
+    this.discovery = false,
   });
 }
 
@@ -158,12 +162,22 @@ class _BoardViewState extends State<BoardView> {
           special: rainbow ? 4 : 3,
           reward: e.reward,
         ),
+        DiscoveryEvent(:final cell) when cell >= 0 => _Burst(
+          cell,
+          _burstKey++,
+          e.level,
+          discovery: true,
+        ),
         _ => null,
       };
       if (b != null) {
         setState(() => _bursts.add(b));
         Future.delayed(
-          Duration(milliseconds: b.special != 0 || b.jump >= 2 ? 1800 : 750),
+          Duration(
+            milliseconds: b.special != 0 || b.jump >= 2 || b.discovery
+                ? 1800
+                : 750,
+          ),
           () {
             if (mounted) setState(() => _bursts.remove(b));
           },
@@ -334,7 +348,9 @@ class _BoardViewState extends State<BoardView> {
                       key: ValueKey('fx${b.key}'),
                       b.cell,
                       IgnorePointer(
-                        child: b.special != 0
+                        child: b.discovery
+                            ? _DiscoveryFx(key: ValueKey(b.key), size: cell)
+                            : b.special != 0
                             ? _SpecialFx(
                                 key: ValueKey(b.key),
                                 size: cell,
@@ -489,6 +505,7 @@ class _BoardViewState extends State<BoardView> {
     required bool selected,
     required bool wanted,
     bool ready = false,
+    bool hint = false,
   }) {
     final perHour = game.itemIncomePerHour(it);
     final secs = it.isBubble
@@ -506,6 +523,7 @@ class _BoardViewState extends State<BoardView> {
       ready,
       secs,
       perHour,
+      hint,
     );
     final hit = _tiles[it.id];
     if (hit != null && hit.$1 == sig) return hit.$2;
@@ -517,6 +535,7 @@ class _BoardViewState extends State<BoardView> {
       selected: selected,
       wanted: wanted,
       ready: ready,
+      hint: hint,
       now: game.now,
       perHour: perHour,
     );
@@ -527,6 +546,10 @@ class _BoardViewState extends State<BoardView> {
   List<Widget> _itemLayer(double cell, Offset Function(int) origin) {
     final wanted = {for (final o in game.orders) '${o.chain.index}-${o.level}'};
     final ready = game.readyCells;
+    // 합칠 수 있는 짝: 옅은 테두리 (D-190, 설정에서 끌 수 있다)
+    final hints = AudioService.instance.mergeHintOn
+        ? game.mergeHintCells
+        : const <int>{};
     // 곧 자동으로 합쳐질 두 칸: 차오를수록 흔들흔들 (D-099)
     final pair = game.autoMergeInterval == null ? null : game.nextAutoMergePair;
     final out = <Widget>[];
@@ -557,6 +580,7 @@ class _BoardViewState extends State<BoardView> {
                 !it.isBubble &&
                 wanted.contains('${it.chain.index}-${it.level}'),
             ready: ready.contains(i),
+            hint: hints.contains(i),
           ),
         ),
       );
@@ -620,7 +644,11 @@ class ItemTile extends StatelessWidget {
     this.now,
     this.perHour,
     this.wiggle = 0,
+    this.hint = false,
   });
+
+  /// 판 위에 같은 짝이 있다 (D-190): 옅은 테두리.
+  final bool hint;
 
   /// 자동 합치기 차오름 (0~1): 아이템 그림만 흔들흔들 (레벨 · 수익 꼬리표는 그대로, D-099).
   final double wiggle;
@@ -645,6 +673,15 @@ class ItemTile extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         if (ready && !selected) _ReadyGlow(size: size),
+        if (hint && !ready && !selected && !lifted)
+          Container(
+            margin: EdgeInsets.all(size * 0.045),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(size * 0.2),
+              color: const Color(0x1F7CC95A),
+              border: Border.all(color: const Color(0xA67CC95A), width: 2),
+            ),
+          ),
         if (selected)
           Container(
             margin: EdgeInsets.all(size * 0.03),
@@ -1004,6 +1041,130 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => false;
 }
 
+/// 새 단계 발견 (D-190): 하얀 번쩍 → 금빛 빛줄기가 돌며 퍼지고 '처음!' 이 떠오른다.
+class _DiscoveryFx extends StatelessWidget {
+  const _DiscoveryFx({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1700),
+      builder: (_, v, _) {
+        final fade = v < 0.6 ? 1.0 : (1 - v) / 0.4;
+        // 칸 크기에 묶이지 않게: 빛줄기는 칸 밖으로 퍼진다
+        return OverflowBox(
+          maxWidth: size * 4,
+          maxHeight: size * 4,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: fade.clamp(0.0, 1.0) * 0.9,
+                child: Transform.rotate(
+                  angle: v * 1.4,
+                  child: CustomPaint(
+                    size: Size.square(
+                      size * (1.6 + 1.8 * Curves.easeOut.transform(v)),
+                    ),
+                    painter: const _RaysPainter(),
+                  ),
+                ),
+              ),
+              // 처음 0.25초: 하얀 번쩍
+              if (v < 0.25)
+                Opacity(
+                  opacity: 1 - v / 0.25,
+                  child: Container(
+                    width: size * (0.9 + v * 1.6),
+                    height: size * (0.9 + v * 1.6),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                      ),
+                    ),
+                  ),
+                ),
+              Transform.translate(
+                offset: Offset(
+                  0,
+                  -size * (0.25 + 0.4 * Curves.easeOut.transform(v)),
+                ),
+                child: Transform.scale(
+                  scale: v < 0.15
+                      ? 0.6 + v / 0.15 * 0.5
+                      : 1.1 - min(0.1, v - 0.15),
+                  child: Opacity(
+                    opacity: fade.clamp(0.0, 1.0),
+                    child: Text(
+                      tr('board.new'),
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      style: TextStyle(
+                        fontSize: size * 0.36,
+                        color: Colors.white,
+                        shadows: const [
+                          Shadow(
+                            color: Color(0xFFD2691E),
+                            offset: Offset(1.5, 0),
+                          ),
+                          Shadow(
+                            color: Color(0xFFD2691E),
+                            offset: Offset(-1.5, 0),
+                          ),
+                          Shadow(
+                            color: Color(0xFFD2691E),
+                            offset: Offset(0, 1.5),
+                          ),
+                          Shadow(
+                            color: Color(0xFFD2691E),
+                            offset: Offset(0, -1.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RaysPainter extends CustomPainter {
+  const _RaysPainter();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.width / 2;
+    final p = Paint()
+      ..shader = RadialGradient(
+        colors: const [Color(0xFFFFF6C2), Color(0xCCFFC23D), Color(0x00FFB020)],
+        stops: const [0.15, 0.55, 1],
+      ).createShader(Rect.fromCircle(center: c, radius: r));
+    const n = 12;
+    for (var i = 0; i < n; i++) {
+      final a = i * 2 * pi / n;
+      final w = pi / n * 0.55;
+      final path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + r * cos(a - w), c.dy + r * sin(a - w))
+        ..lineTo(c.dx + r * cos(a + w), c.dy + r * sin(a + w))
+        ..close();
+      canvas.drawPath(path, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RaysPainter old) => false;
+}
+
 /// 행운 바구니 (+1단계)가 나왔을 때 (D-080): 금빛 후광이 번지고 '+1' 이 떠오른다.
 class _LuckyFx extends StatelessWidget {
   const _LuckyFx({
@@ -1023,52 +1184,68 @@ class _LuckyFx extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: big ? 1600 : 750),
-      builder: (_, v, _) => Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Opacity(
-            opacity: (1 - v * v).clamp(0.0, 1.0),
-            child: Container(
-              width: size * (1.0 + (big ? 1.6 : 0.6) * v),
-              height: size * (1.0 + (big ? 1.6 : 0.6) * v),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: big
-                      ? const [
-                          Color(0xFFFFF3B0),
-                          Color(0xFFFFC23D),
-                          Color(0x00FF9F1C),
-                        ]
-                      : const [Color(0xFFFFD34D), Color(0x00FFE27A)],
-                ),
-              ),
-            ),
-          ),
-          if (label)
-            Transform.translate(
-              offset: Offset(0, -size * (0.2 + 0.45 * v)),
-              child: Opacity(
-                opacity: v < 0.7 ? 1 : (1 - v) / 0.3,
-                child: Text(
-                  big ? tr('board.luckyBig', {'n': jump}) : tr('board.lucky'),
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: TextStyle(
-                    fontSize: size * (big ? 0.32 : 0.24),
-                    color: Colors.white,
-                    shadows: const [
-                      Shadow(color: Color(0xFFB8860B), offset: Offset(1.5, 0)),
-                      Shadow(color: Color(0xFFB8860B), offset: Offset(-1.5, 0)),
-                      Shadow(color: Color(0xFFB8860B), offset: Offset(0, 1.5)),
-                      Shadow(color: Color(0xFFB8860B), offset: Offset(0, -1.5)),
-                    ],
+      builder: (_, v, _) => OverflowBox(
+        maxWidth: size * 4,
+        maxHeight: size * 4,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Opacity(
+              opacity: (1 - v * v).clamp(0.0, 1.0),
+              child: Container(
+                width: size * (1.0 + (big ? 1.6 : 0.3) * v),
+                height: size * (1.0 + (big ? 1.6 : 0.3) * v),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: big
+                        ? const [
+                            Color(0xFFFFF3B0),
+                            Color(0xFFFFC23D),
+                            Color(0x00FF9F1C),
+                          ]
+                        : const [Color(0xFFFFD34D), Color(0x00FFE27A)],
                   ),
                 ),
               ),
             ),
-        ],
+            if (label)
+              Transform.translate(
+                offset: Offset(0, -size * (0.2 + 0.45 * v)),
+                child: Opacity(
+                  opacity: v < 0.7 ? 1 : (1 - v) / 0.3,
+                  child: Text(
+                    big ? tr('board.luckyBig', {'n': jump}) : tr('board.lucky'),
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: TextStyle(
+                      fontSize: size * (big ? 0.32 : 0.24),
+                      color: Colors.white,
+                      shadows: const [
+                        Shadow(
+                          color: Color(0xFFB8860B),
+                          offset: Offset(1.5, 0),
+                        ),
+                        Shadow(
+                          color: Color(0xFFB8860B),
+                          offset: Offset(-1.5, 0),
+                        ),
+                        Shadow(
+                          color: Color(0xFFB8860B),
+                          offset: Offset(0, 1.5),
+                        ),
+                        Shadow(
+                          color: Color(0xFFB8860B),
+                          offset: Offset(0, -1.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
