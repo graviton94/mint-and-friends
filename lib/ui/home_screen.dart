@@ -1542,7 +1542,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (it == null || it.isBubble) continue;
       byChain[it.chain] =
           (byChain[it.chain] ?? 0) +
-          GameConfig.incomeOf(it.chain, it.level) *
+          game.incomeOf(it.chain, it.level) *
               Upgrades.chainPower(game.lv(Upgrades.powerOf(it.chain))) *
               3600;
     }

@@ -44,9 +44,11 @@ class GameConfig {
     // 7장 사과 (D-170): 과수원에서 열린다. 8 · 4 는 재단장이 7% 넘게 빨라져 3 (시뮬, 찻잎과 같은 값)
     Chain.fruit: 3,
   };
-  static double valueOf(Chain c, int level) =>
+
+  /// [bonus]: 바구니 등급이 그 체인의 상한([Chains.spawnCap])을 넘은 만큼 (D-176, [GameState.rankBonus]).
+  static double valueOf(Chain c, int level, [int bonus = 0]) =>
       chainValue[c]! *
-      pow(valueGrowth, level + Chains.levelOffset(c) - 1) *
+      pow(valueGrowth, level + Chains.levelOffset(c) + bonus - 1) *
       Tuning.coinScale;
 
   /// 지금 수입에 맞춰 주는 보상(업적 코인 · 친구 선물 코인)의 배율 (D-145).
@@ -54,10 +56,12 @@ class GameConfig {
   static const double incomeRewardScale = 1.5;
 
   /// 판 위 아이템 1개의 초당 방치 수익: 시간당 가치 1배.
-  static double incomeOf(Chain c, int level) => valueOf(c, level) / 3600;
+  static double incomeOf(Chain c, int level, [int bonus = 0]) =>
+      valueOf(c, level, bonus) / 3600;
 
   /// 부탁 보상 코인: 가치 2배 (2시간치 방치 수익).
-  static double orderCoinsOf(Chain c, int level) => 2 * valueOf(c, level);
+  static double orderCoinsOf(Chain c, int level, [int bonus = 0]) =>
+      2 * valueOf(c, level, bonus);
 
   /// 판매 가격: 가치의 절반 (최소 1).
   static double sellValueOf(Chain c, int level) =>
@@ -67,7 +71,8 @@ class GameConfig {
   static const Duration sellUndoWindow = Duration(seconds: 6);
 
   /// 최고 레벨 두 개를 합치면 사라지면서 지급되는 코인.
-  static double maxMergePayoutOf(Chain c, int level) => 3 * valueOf(c, level);
+  static double maxMergePayoutOf(Chain c, int level, [int bonus = 0]) =>
+      3 * valueOf(c, level, bonus);
 
   /// 최고 단계 아이템을 친구에게 선물할 때 코인 (하트 +1 과 함께).
   static double maxGiftCoinsOf(Chain c, int level) => 2 * valueOf(c, level);
@@ -524,6 +529,12 @@ class Chains {
   /// 사과 체인의 단계 이동 (D-170, 시뮬로 정함).
   static const int fruitOffset = 17;
 
+  /// 바구니에서 나오는 단계의 상한 (D-176): 최고 단계까지 늘 합칠 거리를 남긴다.
+  /// 바구니 등급이 이보다 더 오르면 단계 대신 그 체인 아이템의 가치가 한 등급씩 오른다
+  /// ([GameState.rankBonus]) → 바구니마다 같은 등급에서 같은 눈금의 수입 (앞 체인이 뒤처지지 않게).
+  static const int spawnHeadroom = 5;
+  static int spawnCap(Chain c) => maxLevel(c) - spawnHeadroom;
+
   static ItemDef item(Chain c, int level) {
     final l = level.clamp(1, maxLevel(c));
     final e = _emoji[c]!;
@@ -614,14 +625,21 @@ class UpgradeDef {
     this.gateStep = 0,
     this.lateFrom = 1 << 30,
     this.lateGrowth = 1,
+    this.endFrom = 1 << 30,
+    this.endGrowth = 1,
   });
+
+  /// 아주 높은 단계 (D-176 바구니 등급 25 ~): [endFrom] 단계부터는 단계마다 ×[endGrowth].
+  final int endFrom;
+  final double endGrowth;
 
   double costAt(int level) =>
       (level == 0 && unlockCost > 0
           ? unlockCost
           : baseCost *
                 pow(costGrowth, level) *
-                pow(lateGrowth / costGrowth, max(0, level - lateFrom))) *
+                pow(lateGrowth / costGrowth, max(0, level - lateFrom)) *
+                pow(endGrowth / lateGrowth, max(0, level - endFrom))) *
       Tuning.coinScale;
   int levelFor(int nextLevel) => gateStart + (gateStep * nextLevel).floor();
   String get key => 'upgrade.${type.name}';
@@ -631,19 +649,24 @@ class UpgradeDef {
 /// 뒤 단계일수록 가성비가 나빠지고(코인 소모처), 새 강화 줄은 비싸게 연다.
 /// 수입은 아이템 가치(단계마다 ×2.2)로 불어나고, 가격도 지수로 따라 오른다 (총수입 ↔ 총지출).
 class Upgrades {
+  /// 바구니 등급 최고 단계 (D-176: 24 → 40). 25부터는 꽃 · 간식이 단계 대신 가치가 오른다
+  /// ([Chains.spawnCap]), 사과(보정 17)는 40에서 24단계까지 나와 30단계에 닿는다.
+  static const int basketTierMax = 40;
   static const List<UpgradeDef> all = [
     // 바구니 등급: 바구니에서 나오는 기본 단계 +1 (부탁 · 수입이 한 단계씩 올라간다). 단계마다 가격 ×2.75
     // (수입은 단계당 ×2.2 → 갈수록 오래 모아야 한다). Lv 3 · 6 · 9 … (최고 단계 도달 약 6~9개월, 1년 시뮬)
     UpgradeDef(
       UpgradeType.basketTier,
       'basket',
-      24,
+      basketTierMax,
       400,
       4.0,
       gateStart: 3,
       gateStep: 2,
       lateFrom: 12,
       lateGrowth: 6.0,
+      endFrom: 24,
+      endGrowth: 3.0,
     ),
     // 체인별 생산력: 끝없음, 단계당 +5% · 25단계마다 ×2, 가격 ×1.28
     UpgradeDef(
@@ -1662,8 +1685,8 @@ class DailyShop {
   static const int slots = 4;
 
   /// 가격: 아이템 에너지값 × (10 + 2·레벨) — 레벨이 오를수록 코인 가치 하락을 따라간다.
-  static int price(Chain c, int itemLevel, int playerLevel) =>
-      (GameConfig.valueOf(c, itemLevel) *
+  static int price(Chain c, int itemLevel, int playerLevel, [int bonus = 0]) =>
+      (GameConfig.valueOf(c, itemLevel, bonus) *
               (Tuning.marketPriceBase + 2 * playerLevel) /
               4)
           .round();

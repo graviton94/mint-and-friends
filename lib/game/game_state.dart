@@ -1075,14 +1075,30 @@ class GameState extends ChangeNotifier {
   int get spawnLevel => 1 + lv(UpgradeType.basketTier);
 
   /// 그 체인 바구니에서 나오는 단계 (늦게 열리는 체인은 1단계부터, D-053).
-  int spawnLevelOf(Chain c) => max(1, spawnLevel - Chains.levelOffset(c));
+  /// 상한([Chains.spawnCap])을 넘지 않는다 (D-176).
+  int spawnLevelOf(Chain c) =>
+      (spawnLevel - Chains.levelOffset(c)).clamp(1, Chains.spawnCap(c));
 
-  /// 등급 비교용 단계 (체인 사이 공통 눈금): 단계 + 체인 보정.
-  int rankOf(Chain c, int level) => level + Chains.levelOffset(c);
+  /// 바구니 등급이 그 체인의 상한을 넘은 만큼: 그 체인 아이템 가치가 이만큼 높은 등급으로 셈 (D-176).
+  int rankBonus(Chain c) =>
+      max(0, spawnLevel - Chains.levelOffset(c) - Chains.spawnCap(c));
+
+  /// 이 아이템의 가치 · 초당 수익 (등급 보너스 포함).
+  double valueOf(Chain c, int level) =>
+      GameConfig.valueOf(c, level, rankBonus(c));
+  double incomeOf(Chain c, int level) =>
+      GameConfig.incomeOf(c, level, rankBonus(c));
+
+  /// 등급 비교용 단계 (체인 사이 공통 눈금): 단계 + 체인 보정 + 등급 보너스.
+  int rankOf(Chain c, int level) =>
+      level + Chains.levelOffset(c) + rankBonus(c);
 
   /// 공통 눈금 단계를 그 체인의 단계로.
   int levelAtRank(Chain c, int rank) =>
-      (rank - Chains.levelOffset(c)).clamp(1, Chains.maxLevel(c));
+      (rank - Chains.levelOffset(c) - rankBonus(c)).clamp(
+        1,
+        Chains.maxLevel(c),
+      );
 
   /// 바구니 기준 상대 단계 (부탁 별 · 경험치는 이 값으로: 등급이 올라도 별 · 레벨 속도는 그대로).
   int relLevel(Chain c, int level) => max(1, level - spawnLevelOf(c) + 1);
@@ -1405,7 +1421,7 @@ class GameState extends ChangeNotifier {
   /// 아이템 1개의 초당 방치 수익 (단계 × 종류별 생산력 × 수익 강화 · 버프).
   double itemIncomePerSec(Item it) => it.isBubble
       ? 0
-      : GameConfig.incomeOf(it.chain, it.level) *
+      : incomeOf(it.chain, it.level) *
             Upgrades.chainPower(lv(Upgrades.powerOf(it.chain))) *
             _incomeMult;
 
@@ -2102,7 +2118,9 @@ class GameState extends ChangeNotifier {
     _quest(QuestKind.merge);
     board[from] = null;
     if (b.level >= Chains.maxLevel(b.chain)) {
-      final payout = GameConfig.maxMergePayoutOf(b.chain, b.level) * _coinMult;
+      final payout =
+          GameConfig.maxMergePayoutOf(b.chain, b.level, rankBonus(b.chain)) *
+          _coinMult;
       board[to] = null;
       _earn(payout);
       _bump(Stat.maxMerges);
@@ -2669,7 +2687,7 @@ class GameState extends ChangeNotifier {
 
   /// 부탁 코인도 생산력 · 수익 강화를 따라 커진다 (부탁이 수입에서 밀려나지 않게).
   double orderCoins(Order o) =>
-      GameConfig.orderCoinsOf(o.chain, o.level) *
+      GameConfig.orderCoinsOf(o.chain, o.level, rankBonus(o.chain)) *
       Upgrades.chainPower(lv(Upgrades.powerOf(o.chain))) *
       _incomeMult *
       _coinMult *
@@ -3811,7 +3829,7 @@ class GameState extends ChangeNotifier {
           ShopOffer(
             o.chain,
             o.level - 1,
-            DailyShop.price(o.chain, o.level - 1, level),
+            DailyShop.price(o.chain, o.level - 1, level, rankBonus(o.chain)),
             kind: 2,
           ),
         );
@@ -3822,7 +3840,7 @@ class GameState extends ChangeNotifier {
           spawnLevelOf(c) + 1,
           levelAtRank(c, center - 2 + _rng.nextInt(2)),
         ).clamp(1, Chains.maxLevel(c));
-        list.add(ShopOffer(c, l, DailyShop.price(c, l, level)));
+        list.add(ShopOffer(c, l, DailyShop.price(c, l, level, rankBonus(c))));
       }
       // 고단계 두 칸: 다이아로 사기 · 광고 보고 받기
       list.add(at(pick(), Gems.marketGemLevelUp, Gems.marketGemPrice, kind: 3));

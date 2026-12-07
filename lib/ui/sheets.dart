@@ -1595,7 +1595,13 @@ Future<void> showCollectionSheet(
             runSpacing: 6,
             children: [
               for (final (c, lv) in fresh)
-                _ItemChip(chain: c, level: lv, found: true, isNew: true),
+                _ItemChip(
+                  chain: c,
+                  level: lv,
+                  found: true,
+                  isNew: true,
+                  bonus: game.rankBonus(c),
+                ),
             ],
           ),
           const SizedBox(height: 14),
@@ -1779,6 +1785,7 @@ class _BookRow extends StatelessWidget {
                     level: lv,
                     found: found(lv),
                     isNew: isNew(lv),
+                    bonus: game.rankBonus(chain),
                   ),
                 ),
               ),
@@ -2090,16 +2097,18 @@ class _ItemChip extends StatelessWidget {
     required this.level,
     required this.found,
     this.isNew = false,
+    this.bonus = 0,
   });
   final Chain chain;
   final int level;
   final bool found;
   final bool isNew;
+  final int bonus;
 
   @override
   Widget build(BuildContext context) {
     final chip = GestureDetector(
-      onTap: () => showItemInfo(context, chain, level, found),
+      onTap: () => showItemInfo(context, chain, level, found, bonus: bonus),
       child: Container(
         width: 46,
         height: 46,
@@ -2212,8 +2221,9 @@ Future<void> showItemInfo(
   BuildContext context,
   Chain chain,
   int level,
-  bool found,
-) => showDialog<void>(
+  bool found, {
+  int bonus = 0,
+}) => showDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
     title: IconText(
@@ -2241,7 +2251,7 @@ Future<void> showItemInfo(
         IconText(
           found
               ? tr('book.itemIncome', {
-                  'v': fmt(GameConfig.incomeOf(chain, level) * 3600),
+                  'v': fmt(GameConfig.incomeOf(chain, level, bonus) * 3600),
                 })
               : tr('book.itemHint'),
           textAlign: TextAlign.center,
