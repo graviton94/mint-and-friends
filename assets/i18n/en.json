@@ -1660,6 +1660,7 @@
   "patch.1.0.33": "• We'll sometimes suggest turning on notifications (a diamond gift the first time)\n• Write a review from Settings\n• Saving and friend updates are lighter on data",
   "update.settings": "Update to the new version",
   "patch.1.0.34": "• Update to the new version right from Settings\n• Settings has a cleaner new look\n• Notification quiet hours are now clearer",
+  "patch.1.0.35": "• Official launch! Closed-test progress is cleared and you start a fresh garden. Thank you for playing with us\n• Basket tiers now go up to 40, climbing 10 steps per tier\n• Each renewal raises the tier cap, and your gardens are kept in the garden album\n• Golden seed tree: endless upgrades and new features (upgrade helper, garden memory and more)\n• New upgrade screen. Hold a button to keep upgrading\n• Garden Pass now adds XP +20%",
   "settings.general": "Notifications & Sound",
   "settings.help": "Help & Info",
   "seeds.decorDiscount": "Decor discount",
