@@ -1529,7 +1529,7 @@
   "special.foundRainbow": "ラッキー！にじいろきらりアイテム！",
   "special.foundRainbow.sub": "合成すると一気に2段階アップ。",
   "upgrade.nextTier": "昇格まで{n}",
-  "upgrade.basketStep": "かご昇格 {n}/5",
+  "upgrade.basketStep": "かご昇格 {n}/{m}",
   "upgrade.basketStepSub": "1段上が出る確率 +{p}%",
   "upgrade.sparkHit": "{name} ボーナス!",
   "upgrade.sparkStepSub": "Lv.{lv}・きらり1日+1個",

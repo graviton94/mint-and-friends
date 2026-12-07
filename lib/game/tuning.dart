@@ -34,9 +34,9 @@ class Tuning {
   /// 구역 꾸미기 별 합계 배율 (구역 진행 속도 A/B).
   static double areaStarScale = 1.6;
 
-  /// 회차별 바구니 등급 상한 (D-178): 1회차 [runCapBase] · 회차마다 +[runCapStep].
+  /// 회차별 바구니 등급 상한 (D-178 · D-180): 1회차 [runCapBase] · 회차마다 +[runCapStep].
   static int runCapBase = 13;
-  static int runCapStep = 2;
+  static int runCapStep = 1;
 
   /// 이 버전 코드보다 낮은 앱은 필수 업데이트 (전체 화면). 0 = 없음.
   static int minVersionCode = 0;
@@ -90,7 +90,7 @@ class Tuning {
     'market_price_base': 10,
     'area_star_scale': 1.6,
     'run_cap_base': 13,
-    'run_cap_step': 2,
+    'run_cap_step': 1,
     'coin_scale': 1.0,
     'seed_income': 0.10,
     'seed_coin_base': 1e9,

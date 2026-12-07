@@ -1530,7 +1530,7 @@
   "special.foundRainbow": "행운! 무지개 반짝 아이템!",
   "special.foundRainbow.sub": "합치면 한 번에 2단계 올라가요.",
   "upgrade.nextTier": "등급업까지 {n}",
-  "upgrade.basketStep": "바구니 등급업 {n}/5",
+  "upgrade.basketStep": "바구니 등급업 {n}/{m}",
   "upgrade.basketStepSub": "한 단계 높게 나올 확률 +{p}%",
   "upgrade.sparkHit": "{name} 보너스!",
   "upgrade.sparkStepSub": "Lv.{lv} · 반짝 하루 +1개",

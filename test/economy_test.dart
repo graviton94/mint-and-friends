@@ -287,8 +287,8 @@ void main() {
     g.upgrades[UpgradeType.basketTier] = 4;
     g.level = 40;
     g.coins = 1e12;
-    // D-151: 다섯 번째 계단에서 등급이 오른다
-    for (var i = 0; i < 5; i++) {
+    // D-151 · D-180: 마지막 계단에서 등급이 오른다
+    for (var i = 0; i < Upgrades.tierSteps; i++) {
       expect(g.buyUpgrade(UpgradeType.basketTier), isTrue);
     }
     expect(g.orders.first.friendId, 'bori');

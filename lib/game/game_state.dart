@@ -512,7 +512,8 @@ class GameState extends ChangeNotifier {
   bool get renewRecommended =>
       canRenew &&
       (renewSeedsPreview >= max(3, seedsTotal ~/ 2) ||
-          _noBuySecs >= 1800 ||
+          // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
+          _noBuySecs >= 4 * 3600 ||
           // 이번 회차 바구니 등급 상한에 닿았다 (D-178)
           upgradeRunCapped(UpgradeType.basketTier));
 
@@ -645,7 +646,7 @@ class GameState extends ChangeNotifier {
   List<Item?> storage = List<Item?>.filled(Storage.startSlots, null);
   int _nextId = 1;
 
-  /// 바구니 등급 한 칸 안의 계단 (0~4, D-151). 다섯 번째 계단에서 등급이 오른다.
+  /// 바구니 등급 한 칸 안의 계단 (0 ~ [Upgrades.tierSteps] − 1, D-151 · D-180). 마지막 계단에서 등급이 오른다.
   int basketStep = 0;
 
   final Map<UpgradeType, int> upgrades = {
@@ -4377,7 +4378,7 @@ class GameState extends ChangeNotifier {
   double upgradeCost(UpgradeType t) {
     final d = Upgrades.of(t);
     final step = t == UpgradeType.basketTier
-        ? Upgrades.tierStepShare[basketStep.clamp(0, 4)]
+        ? Upgrades.tierStepShare[basketStep.clamp(0, Upgrades.tierSteps - 1)]
         : 1.0;
     return d.costAt(lv(t)) *
         step *
@@ -4415,11 +4416,22 @@ class GameState extends ChangeNotifier {
       Upgrades.autoCap(renewCount - 1, perkLv(SeedPerk.autoMemory));
   bool upgradeRunCapped(UpgradeType t) =>
       (Upgrades.autoLines.contains(t) && lv(t) >= autoCap) ||
-      (t == UpgradeType.basketTier && lv(t) >= basketTierCap);
+      (t == UpgradeType.basketTier &&
+          basketTierCap < Upgrades.basketTierMax &&
+          lv(t) >= basketTierCap);
 
   /// 이번 회차의 바구니 등급 상한 (D-178): 회차가 오를수록 높아져, n회차 전에는 30단계에 닿지 않는다.
   int get basketTierCap => Upgrades.basketTierCap(renewCount);
-  int upgradeLevelNeeded(UpgradeType t) => Upgrades.of(t).levelFor(lv(t));
+  int upgradeLevelNeeded(UpgradeType t) {
+    final d = Upgrades.of(t);
+    final need = d.levelFor(lv(t));
+    if (t != UpgradeType.basketTier) return need;
+    // 바구니 등급 계단 (D-180): 등급 사이 레벨 문턱을 계단마다 나눠, 레벨이 오를 때마다 한 계단씩 열린다.
+    // 마지막 계단(등급이 오르는 칸)은 예전과 같은 레벨.
+    final prev = lv(t) == 0 ? 0 : d.levelFor(lv(t) - 1);
+    return prev +
+        ((need - prev) * (basketStep + 1) / Upgrades.tierSteps).ceil();
+  }
 
   bool canBuyUpgrade(UpgradeType t) =>
       !upgradeFeatureLocked(t) &&
@@ -4437,8 +4449,8 @@ class GameState extends ChangeNotifier {
   bool _buyUpgradeOnce(UpgradeType t) {
     if (!canBuyUpgrade(t)) return false;
     coins -= upgradeCost(t);
-    // 바구니 등급 (D-151): 1~4계단은 확률만 오르고, 다섯 번째에 등급이 오른다
-    if (t == UpgradeType.basketTier && basketStep < 4) {
+    // 바구니 등급 (D-151): 앞 계단은 확률만 오르고, 마지막 계단에서 등급이 오른다
+    if (t == UpgradeType.basketTier && basketStep < Upgrades.tierSteps - 1) {
       basketStep++;
       _bump(Stat.upgradesBought);
       _events.add(UpgradeMilestoneEvent(t, -basketStep));
@@ -5230,7 +5242,10 @@ class GameState extends ChangeNotifier {
         lv(UpgradeType.offlineCap) * 4,
       );
     }
-    basketStep = ((j['bStep'] as num?)?.toInt() ?? 0).clamp(0, 4);
+    basketStep = ((j['bStep'] as num?)?.toInt() ?? 0).clamp(
+      0,
+      Upgrades.tierSteps - 1,
+    );
     autoSpawnOn = j['aso'] as bool? ?? true;
     energy = (j['energy'] as num?)?.toInt() ?? GameConfig.energyStart;
     energyProgress = (j['ep'] as num?)?.toDouble() ?? 0;

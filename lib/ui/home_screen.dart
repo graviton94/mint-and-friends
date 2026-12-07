@@ -556,7 +556,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 보너스 (D-151): 바구니 등급업 칸은 level 이 음수(-칸)
         final (title, sub) = switch (type) {
           UpgradeType.basketTier when level < 0 => (
-            tr('upgrade.basketStep', {'n': -level}),
+            tr('upgrade.basketStep', {'n': -level, 'm': Upgrades.tierSteps}),
             tr('upgrade.basketStepSub', {
               'p': (Upgrades.tierStepLucky * 100 * -level).round(),
             }),

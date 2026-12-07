@@ -81,6 +81,7 @@ class Sim {
   double? capAt, renewableAt;
   int runPlay = 0, runAtCap = 0, runStall = 0, runNoE = 0, runFull = 0;
   int runSpawns = 0;
+  int runSessions = 0, runBuySessions = 0;
   final Map<String, int> stallWhy = {};
 
   /// 못 사는 이유 (1분마다): 바구니 등급이 레벨에 막힘 / 상한 / 코인 (다음 강화까지 수입 몇 시간).
@@ -438,6 +439,7 @@ class Sim {
     if (off != null) track('offline', () => g.grantOffline(off, doubled: true));
     housekeeping();
     final sp0 = freeSpawns + paidSpawns;
+    final b0 = buys;
     final secs = p.sessionMin * 60;
     var acc = 0.0;
     for (var s = 0; s < secs; s++) {
@@ -475,6 +477,8 @@ class Sim {
         housekeeping();
       }
     }
+    runSessions++;
+    if (buys > b0) runBuySessions++;
     while (areaDay.length < g.currentArea) {
       areaDay.add('${day + 1}.${p.sessionHours.indexOf(hour) + 1}');
     }
@@ -578,6 +582,7 @@ class Sim {
       'f${h[Chain.flower]} s${h[Chain.snack]} t${h[Chain.tea]} d${h[Chain.stardust]} '
       '구역${g.currentArea + 1}(${g.placed.length}) 플레이${hr(runPlay)}h '
       '에너지꽉참${hr(runAtCap)}h 에너지부족탭$runNoE 판꽉참$runFull 생성$runSpawns '
+      '산세션$runBuySessions/$runSessions '
       '30분+못삼${hr(runStall)}h 수입${earnPerHour.toStringAsExponential(1)}/h '
       'Lv${g.level} 다음등급Lv${g.upgradeLevelNeeded(UpgradeType.basketTier)} '
       '못삼이유${stallWhy.entries.map((e) => '${e.key}=${e.value}').join(',')}',
@@ -588,6 +593,7 @@ class Sim {
     runStart = day;
     capAt = renewableAt = null;
     runPlay = runAtCap = runStall = runNoE = runFull = runSpawns = 0;
+    runSessions = runBuySessions = 0;
     lastBuy = now;
     for (var guard = 0; guard < 50; guard++) {
       final c =

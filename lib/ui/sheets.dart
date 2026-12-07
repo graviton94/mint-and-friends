@@ -596,7 +596,9 @@ class _UpgradeRow extends StatelessWidget {
                     if (t == UpgradeType.basketTier && !maxed) ...[
                       const SizedBox(height: 3),
                       IconText(
-                        tr('upgrade.nextTier', {'n': 5 - game.basketStep}),
+                        tr('upgrade.nextTier', {
+                          'n': Upgrades.tierSteps - game.basketStep,
+                        }),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 12,
@@ -606,11 +608,13 @@ class _UpgradeRow extends StatelessWidget {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          for (var i = 0; i < 5; i++)
+                          for (var i = 0; i < Upgrades.tierSteps; i++)
                             Expanded(
                               child: Container(
                                 height: 8,
-                                margin: EdgeInsets.only(right: i < 4 ? 3 : 0),
+                                margin: EdgeInsets.only(
+                                  right: i < Upgrades.tierSteps - 1 ? 3 : 0,
+                                ),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(4),
                                   color: i < game.basketStep

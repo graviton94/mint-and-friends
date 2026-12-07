@@ -688,7 +688,7 @@ class Upgrades {
       gateLateFrom: 12,
       gateLateStep: 5.0,
       lateFrom: 12,
-      lateGrowth: 6.0,
+      lateGrowth: 5.0,
       endFrom: 24,
       endGrowth: 3.0,
     ),
@@ -698,14 +698,14 @@ class Upgrades {
       'item:flower:6',
       Upgrades.endless,
       150,
-      1.28,
+      1.22,
     ),
     UpgradeDef(
       UpgradeType.snackPower,
       'item:snack:6',
       Upgrades.endless,
       200,
-      1.28,
+      1.22,
       feature: Feature.snack,
       gateStart: 3,
     ),
@@ -714,7 +714,7 @@ class Upgrades {
       'item:tea:6',
       Upgrades.endless,
       2000,
-      1.28,
+      1.22,
       unlockCost: 20000,
       gateStart: 10,
     ),
@@ -723,7 +723,7 @@ class Upgrades {
       'item:stardust:6',
       Upgrades.endless,
       8000,
-      1.28,
+      1.22,
       unlockCost: 150000,
       gateStart: 15,
     ),
@@ -843,7 +843,7 @@ class Upgrades {
       'item:fruit:6',
       Upgrades.endless,
       30000,
-      1.28,
+      1.22,
       unlockCost: 1000000,
       gateStart: 30,
     ),
@@ -870,12 +870,26 @@ class Upgrades {
   /// 끝없는 강화는 강화 단계 이만큼마다 바구니 등급 물가를 한 계단 따라간다 (D-160).
   static const int endlessPriceStep = 2;
 
-  /// 바구니 등급 한 칸을 5계단으로 (D-151): 계단마다 가격 몫. 합 1.25 (계단을 하나씩 살 수 있어
-  /// 예전 한 번에 모으던 값 그대로면 등급이 너무 빨리 올랐다, 시뮬로 맞춤).
-  static const List<double> tierStepShare = [0.10, 0.15, 0.20, 0.30, 0.50];
+  /// 바구니 등급 한 칸을 10계단으로 (D-151 다섯 → D-180 열): 계단마다 가격 몫. 합 1.25 (계단을 하나씩 살 수 있어
+  /// 예전 한 번에 모으던 값 그대로면 등급이 너무 빨리 올랐다, 시뮬로 맞춤). 계단마다 레벨 문턱도 나눠 연다.
+  static const List<double> tierStepShare = [
+    0.05,
+    0.06,
+    0.07,
+    0.09,
+    0.10,
+    0.12,
+    0.14,
+    0.16,
+    0.20,
+    0.26,
+  ];
 
-  /// 계단마다 바구니에서 한 단계 높게 나올 확률 +2.5%p (1~4계단, 최대 10% = 예전 바구니 품질 줄 최대와 같다).
-  static const double tierStepLucky = 0.025;
+  /// 계단마다 바구니에서 한 단계 높게 나올 확률 (최대 10% = 예전 바구니 품질 줄 최대와 같다).
+  static double get tierStepLucky => 0.10 / (tierSteps - 1);
+
+  /// 등급 한 칸의 계단 수.
+  static int get tierSteps => tierStepShare.length;
 
   static UpgradeType sparkOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerSpark,

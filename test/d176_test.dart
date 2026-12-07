@@ -67,7 +67,7 @@ void main() {
 
   test('등급 25부터 가격은 단계마다 ×3', () {
     final d = Upgrades.of(UpgradeType.basketTier);
-    expect(d.costAt(24) / d.costAt(23), closeTo(6, 1e-6));
+    expect(d.costAt(24) / d.costAt(23), closeTo(5, 1e-6));
     expect(d.costAt(25) / d.costAt(24), closeTo(3, 1e-6));
     expect(d.costAt(40) / d.costAt(39), closeTo(3, 1e-6));
   });
@@ -79,5 +79,27 @@ void main() {
     }
     expect(d.levelFor(13), 27 + 5);
     expect(d.levelFor(24), 27 + 5 * 12);
+  });
+
+  test('D-180: 등급 한 칸은 10계단, 계단마다 레벨 문턱이 조금씩 오른다', () {
+    expect(Upgrades.tierSteps, 10);
+    final g = make();
+    final d = Upgrades.of(UpgradeType.basketTier);
+    g.upgrades[UpgradeType.basketTier] = 20;
+    final prev = d.levelFor(19);
+    final need = d.levelFor(20);
+    var last = prev;
+    for (var s = 0; s < Upgrades.tierSteps; s++) {
+      g.basketStep = s;
+      final n = g.upgradeLevelNeeded(UpgradeType.basketTier);
+      expect(n, greaterThanOrEqualTo(last), reason: '$s');
+      expect(n, lessThanOrEqualTo(need), reason: '$s');
+      last = n;
+    }
+    expect(last, need);
+    expect(
+      Upgrades.tierStepLucky * (Upgrades.tierSteps - 1),
+      closeTo(0.10, 1e-9),
+    );
   });
 }

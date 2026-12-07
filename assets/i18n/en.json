@@ -1529,7 +1529,7 @@
   "special.foundRainbow": "Lucky! Rainbow sparkle item!",
   "special.foundRainbow.sub": "Merge it to jump up 2 levels.",
   "upgrade.nextTier": "{n} to tier up",
-  "upgrade.basketStep": "Basket tier up {n}/5",
+  "upgrade.basketStep": "Basket tier up {n}/{m}",
   "upgrade.basketStepSub": "Higher-level chance +{p}%",
   "upgrade.sparkHit": "{name} bonus!",
   "upgrade.sparkStepSub": "Lv.{lv} · +1 sparkle a day",

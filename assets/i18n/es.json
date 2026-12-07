@@ -1529,7 +1529,7 @@
   "special.foundRainbow": "¡Suerte! ¡Objeto arcoíris!",
   "special.foundRainbow.sub": "Combínalo: sube 2 niveles.",
   "upgrade.nextTier": "{n} para subir",
-  "upgrade.basketStep": "Subida de cesta {n}/5",
+  "upgrade.basketStep": "Subida de cesta {n}/{m}",
   "upgrade.basketStepSub": "Prob. de nivel superior +{p}%",
   "upgrade.sparkHit": "¡Bono de {name}!",
   "upgrade.sparkStepSub": "Nv.{lv} · +1 destello al día",
