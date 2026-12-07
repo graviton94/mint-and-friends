@@ -321,7 +321,7 @@ class LandmarkRow extends StatelessWidget {
                 ),
                 title: tr('upgrade.maxDone', {
                   'name': tr('landmark.$id'),
-                  'from': lv,
+                  'from': game.landmarkLevel(area) - n,
                   'to': game.landmarkLevel(area),
                 }),
                 sub: tr('landmark.charmMax', {
@@ -544,15 +544,52 @@ class HoldBuyButton extends StatefulWidget {
 }
 
 class _HoldBuyButtonState extends State<HoldBuyButton> {
+  // D-188: 길게 누르기 인식기 대신 손가락을 직접 본다. 예전엔 강화 창 스크롤 · 버튼 자체의
+  // 누르기와 다투어 꾹 눌러도 자주 한 번만 샀다.
+  static const _holdAfter = Duration(milliseconds: 300);
+  static const _slop = 14.0;
   Timer? _timer;
   int _bought = 0;
   bool _holding = false;
+  bool _down = false;
+  Offset _from = Offset.zero;
 
-  void _start() {
+  void _pointerDown(PointerDownEvent e) {
     if (!widget.canBuy) return;
-    _holding = true;
-    _bought = 0;
-    _step();
+    _down = true;
+    _from = e.position;
+    _timer?.cancel();
+    _timer = Timer(_holdAfter, () {
+      if (!_down || !mounted) return;
+      _holding = true;
+      _bought = 0;
+      _step();
+    });
+  }
+
+  void _pointerMove(PointerMoveEvent e) {
+    // 스크롤하려고 끈 것: 누르기 취소 (이미 사고 있으면 그대로 계속)
+    if (_down && !_holding && (e.position - _from).distance > _slop) {
+      _down = false;
+      _timer?.cancel();
+    }
+  }
+
+  void _pointerUp(PointerUpEvent e) {
+    final tap = _down && !_holding;
+    _down = false;
+    _timer?.cancel();
+    if (_holding) return _stop();
+    if (tap && widget.canBuy && widget.buy()) {
+      HapticFeedback.selectionClick();
+      sfx(Sfx.levelup);
+    }
+  }
+
+  void _pointerCancel(PointerCancelEvent e) {
+    _down = false;
+    _timer?.cancel();
+    _stop();
   }
 
   void _step() {
@@ -565,7 +602,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
       sfx(Sfx.levelup);
       return _stop();
     }
-    final ms = max(60, (320 * pow(0.86, _bought)).round());
+    final ms = max(60, (260 * pow(0.85, _bought)).round());
     _timer = Timer(Duration(milliseconds: ms), _step);
   }
 
@@ -586,21 +623,17 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
 
   @override
   Widget build(BuildContext context) => Listener(
-    onPointerUp: (_) => _stop(),
-    onPointerCancel: (_) => _stop(),
-    child: GestureDetector(
-      onLongPressStart: (_) => _start(),
-      child: CostButton(
-        width: _kBuyW,
-        height: 40,
-        frame: widget.frame,
-        label: widget.label,
-        onPressed: widget.canBuy
-            ? () {
-                if (widget.buy()) sfx(Sfx.levelup);
-              }
-            : null,
-      ),
+    onPointerDown: _pointerDown,
+    onPointerMove: _pointerMove,
+    onPointerUp: _pointerUp,
+    onPointerCancel: _pointerCancel,
+    // 버튼 모양(눌림 · 회색)만 쓰고, 사기는 위에서 직접 한다
+    child: CostButton(
+      width: _kBuyW,
+      height: 40,
+      frame: widget.frame,
+      label: widget.label,
+      onPressed: widget.canBuy ? () {} : null,
     ),
   );
 }
@@ -620,7 +653,6 @@ class _UpgradeBuy extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = type;
     final every = Upgrades.milestoneEvery(t);
-    final from = game.lv(t);
     // 처음 두 번 이상 살 수 있게 되면 한 번만 알려 준다 (D-182)
     final tip = _holdTipType(game) == t;
     final button = HoldBuyButton(
@@ -637,7 +669,7 @@ class _UpgradeBuy extends StatelessWidget {
           art: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 52),
           title: tr('upgrade.maxDone', {
             'name': upgradeTitle(t),
-            'from': from,
+            'from': game.lv(t) - n,
             'to': game.lv(t),
           }),
           sub: upgradeLine(t, game.lv(t), maxed: game.upgradeMaxed(t)),
@@ -1114,7 +1146,9 @@ class _LevelPulseState extends State<_LevelPulse>
     child: widget.child,
     builder: (context, child) {
       final v = _c.value;
-      if (v == 0 || v == 1) return child!;
+      // 쉬는 때도 같은 모양(Stack · Transform · DecoratedBox)으로 둔다 (D-188): 예전엔 그냥 child 를
+      // 돌려줘 단계가 오를 때마다 안쪽 버튼이 새로 만들어졌고, 꾹 누르기가 한 번 사고 끊겼다.
+      final still = v == 0 || v == 1;
       // 0~0.25: 커지며 금빛, 0.25~1: 천천히 돌아온다
       final k = v < 0.25 ? v / 0.25 : 1 - (v - 0.25) / 0.75;
       final glow = Curves.easeOut.transform(k.clamp(0.0, 1.0));
@@ -1139,41 +1173,42 @@ class _LevelPulseState extends State<_LevelPulse>
             ),
           ),
           // 새 단계가 칸 위로 떠오른다
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 6 - 34 * Curves.easeOut.transform(v),
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: v < 0.7 ? 1 : (1 - (v - 0.7) / 0.3),
-                child: Center(
-                  child: Stack(
-                    children: [
-                      Text(
-                        '${widget.label}!',
-                        style: TextStyle(
-                          fontSize: 22,
-                          height: 1,
-                          foreground: Paint()
-                            ..style = PaintingStyle.stroke
-                            ..strokeWidth = 4
-                            ..color = const Color(0xFFB8860B),
+          if (!still)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 6 - 34 * Curves.easeOut.transform(v),
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: v < 0.7 ? 1 : (1 - (v - 0.7) / 0.3),
+                  child: Center(
+                    child: Stack(
+                      children: [
+                        Text(
+                          '${widget.label}!',
+                          style: TextStyle(
+                            fontSize: 22,
+                            height: 1,
+                            foreground: Paint()
+                              ..style = PaintingStyle.stroke
+                              ..strokeWidth = 4
+                              ..color = const Color(0xFFB8860B),
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${widget.label}!',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          height: 1,
-                          color: Colors.white,
+                        Text(
+                          '${widget.label}!',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            height: 1,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       );
     },

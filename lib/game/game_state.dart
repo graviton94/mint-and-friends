@@ -1866,8 +1866,11 @@ class GameState extends ChangeNotifier {
 
   /// 하루 별 부탁 한도: 첫 구역을 끝냈거나, 첫 구역에서도 부탁을 [OrderQuota.freeOrders]번 들어준 뒤부터.
   /// (첫 구역에서 별을 쓰지 않고 머물며 한도 없이 별을 모으던 구멍을 막는다. 튜토리얼 흐름은 그대로)
+  /// 하루 별 부탁 한도. 설치한 날(플레이 1일째)은 없다 (D-187): 첫 구역에서 오늘 한도를 다 써
+  /// 둘째 구역에 닿자마자 부탁이 하나도 없던 문제. 첫날은 에너지만이 벽.
   bool get quotaActive =>
-      areaTop >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders;
+      (stats[Stat.daysPlayed] ?? 0) != 1 &&
+      (areaTop >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders);
   int starOrderLimit(String friendId) {
     _rollQuotaDay();
     return OrderQuota.perFriend +

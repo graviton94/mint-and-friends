@@ -60,7 +60,10 @@ void main() {
       expect(g.level >= 1 && g.xp >= 0, isTrue, reason: '레벨 $r');
       // 부탁은 늘 3개, 단 첫 구역 뒤에는 오늘 별 부탁을 다 쓴 친구가 부탁하지 않아 줄 수 있다
       expect(
-        g.orders.length == GameConfig.orderSlots ||
+        // 한도가 없을 때(첫날 · 첫 구역)는 쉬는 친구가 있어도 적어도 하나 (D-187)
+        (g.orders.isNotEmpty &&
+                g.orders.length <=
+                    min(GameConfig.orderSlots, g.friends.length)) ||
             (g.quotaActive && g.orders.length < GameConfig.orderSlots),
         isTrue,
         reason: '부탁 수 $r',

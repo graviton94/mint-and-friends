@@ -499,6 +499,13 @@ void main() {
     final o = g.orders[0];
     expect(g.quotaActive, isFalse);
     expect(g.starOrdersLeft(o.friendId), greaterThan(10));
+    // 설치한 날은 구역과 상관없이 한도 없음 (D-187)
+    g.tick(1);
+    g.currentArea = 1;
+    expect(g.stat(Stat.daysPlayed), 1);
+    expect(g.quotaActive, isFalse);
+    g.currentArea = 0;
+    g.stats[Stat.daysPlayed] = 2;
     g.currentArea = 1;
     expect(g.starOrdersLeft(o.friendId), OrderQuota.perFriend);
     for (var k = 0; k < OrderQuota.perFriend; k++) {
