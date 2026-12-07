@@ -549,6 +549,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             sub: tr('landmark.charmMax', {
               'pct': (Landmarks.charm(level) * 100).round(),
             }),
+            group: 'landmark',
           );
         }
       case UpgradeMilestoneEvent(:final type, :final level):
@@ -589,6 +590,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           art: ArtImage(IconText.resolve(Upgrades.of(type).icon), size: 56),
           title: title.trim(),
           sub: sub,
+          group: 'upgrade',
         );
       case EnergyEmptyEvent() ||
           AdRewardEvent() ||

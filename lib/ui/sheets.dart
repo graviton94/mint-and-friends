@@ -328,6 +328,7 @@ class LandmarkRow extends StatelessWidget {
                   'pct': (Landmarks.charm(game.landmarkLevel(area)) * 100)
                       .round(),
                 }),
+                group: 'landmark',
               ),
             ),
           ],
@@ -640,6 +641,7 @@ class _UpgradeBuy extends StatelessWidget {
             'to': game.lv(t),
           }),
           sub: upgradeLine(t, game.lv(t), maxed: game.upgradeMaxed(t)),
+          group: 'upgrade',
         );
       },
     );

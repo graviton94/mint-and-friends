@@ -85,6 +85,7 @@ class TopToast {
     required String title,
     required String sub,
     String? note,
+    String? group,
   }) {
     final overlay =
         Overlay.maybeOf(context, rootOverlay: true) ??
@@ -92,13 +93,24 @@ class TopToast {
         Navigator.maybeOf(context, rootNavigator: true)?.overlay;
     if (overlay == null) return;
     // 한꺼번에 여러 장(부탁 전달 → 도장 · 앨범 · 부탁 횟수 보상 …)이면 겹치지 않게 차례로
-    _cardQueue.add(() => _celebrateNow(overlay, art, title, sub, note));
+    // 같은 묶음(group)은 마지막 한 장만: 강화를 연달아 사면 카드가 뒤늦게 하나씩 100장 뜨던 문제 (D-186)
+    if (group != null) {
+      _cardQueue.removeWhere((c) => c.$1 == group);
+      if (_showingGroup == group) _finishNow?.call();
+    }
+    _cardQueue.add((
+      group,
+      () => _celebrateNow(overlay, art, title, sub, note, group),
+    ));
     if (!celebrating.value) _nextCard();
   }
 
+  static String? _showingGroup;
+  static VoidCallback? _finishNow;
+
   /// 축하 카드가 떠 있는 동안 true (홈 화면의 한 줄 알림이 카드 아래로 비켜선다).
   static final ValueNotifier<bool> celebrating = ValueNotifier(false);
-  static final List<VoidCallback> _cardQueue = [];
+  static final List<(String?, VoidCallback)> _cardQueue = [];
 
   static void _nextCard() {
     if (_cardQueue.isEmpty) {
@@ -106,7 +118,7 @@ class TopToast {
       return;
     }
     celebrating.value = true;
-    _cardQueue.removeAt(0)();
+    _cardQueue.removeAt(0).$2();
   }
 
   static void _celebrateNow(
@@ -115,6 +127,7 @@ class TopToast {
     String title,
     String sub,
     String? note,
+    String? group,
   ) {
     if (!overlay.mounted) {
       _nextCard();
@@ -202,11 +215,22 @@ class TopToast {
       ),
     );
     overlay.insert(e);
-    // 기다리는 카드가 있으면 조금 짧게
-    final ms = _cardQueue.isEmpty ? 2800 : 1900;
-    Future.delayed(Duration(milliseconds: ms), () {
+    var done = false;
+    void finish() {
+      if (done) return;
+      done = true;
+      if (_finishNow == finish) {
+        _finishNow = null;
+        _showingGroup = null;
+      }
       e.remove();
       Future.delayed(const Duration(milliseconds: 120), _nextCard);
-    });
+    }
+
+    _showingGroup = group;
+    _finishNow = finish;
+    // 기다리는 카드가 있으면 조금 짧게
+    final ms = _cardQueue.isEmpty ? 2800 : 1900;
+    Future.delayed(Duration(milliseconds: ms), finish);
   }
 }
