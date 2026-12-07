@@ -13,7 +13,7 @@ import urllib.request
 ALLOWED = {
     'latest_version_code', 'min_version_code', 'order_quota_per_friend',
     'energy_regen_seconds', 'energy_ad_amount', 'refill_base', 'refill_step', 'refill_max',
-    'rescue_chance', 'easy_order_chance', 'market_price_base', 'area_star_scale',
+    'rescue_chance', 'easy_order_chance', 'order_level_shift', 'market_price_base', 'area_star_scale',
     'coin_scale', 'seed_income', 'seed_coin_base',
 }
 

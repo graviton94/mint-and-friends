@@ -274,7 +274,10 @@ class SpecialFoundEvent extends GameEvent {
 /// 바구니에서 한 단계 높은 아이템이 나왔다 (행운, D-080).
 class LuckySpawnEvent extends GameEvent {
   final int cell;
-  LuckySpawnEvent(this.cell);
+
+  /// 몇 단계 높게 (1 보통, 2 대박).
+  final int jump;
+  LuckySpawnEvent(this.cell, {this.jump = 1});
 }
 
 class BubbleEvent extends GameEvent {
@@ -2126,7 +2129,12 @@ class GameState extends ChangeNotifier {
     final inTutorial = tutorial >= 0 && tutorial < 99;
     final lucky =
         debugAlwaysLucky || (!inTutorial && _rng.nextDouble() < luckyChance);
-    if (lucky) lvl += 1;
+    final jump = !lucky
+        ? 0
+        : _rng.nextDouble() < GameConfig.luckyJackpotChance
+        ? 2
+        : 1;
+    lvl += jump;
     lvl = min(lvl, Chains.maxLevel(chain));
     // 반짝 아이템 (D-150): 튜토리얼 중에는 없음
     var special = inTutorial ? 0 : _rollSpecial(chain);
@@ -2136,7 +2144,7 @@ class GameState extends ChangeNotifier {
       special = 1;
     }
     board[cell] = Item(_nextId++, chain, lvl, special: special);
-    if (lucky) _events.add(LuckySpawnEvent(cell));
+    if (lucky) _events.add(LuckySpawnEvent(cell, jump: jump));
     if (special != 0) {
       _events.add(
         SpecialFoundEvent(cell, special, first: specialSeen.add(special)),
@@ -2231,7 +2239,16 @@ class GameState extends ChangeNotifier {
       final cost = nextDecorCost ?? Garden.decorCost(currentArea, 0);
       return Reward(stars: max(1, (cost * 0.02).round()));
     }
-    if (r < 0.45) {
+    if (r < 0.15 + GameConfig.specialJackpotChance) {
+      return Reward(
+        coins: max(
+          1,
+          (hourlyIncome * GameConfig.specialJackpotHours * size).round(),
+        ),
+        energy: (GameConfig.specialJackpotEnergy * size).round(),
+      );
+    }
+    if (r < 0.46) {
       return Reward(energy: (GameConfig.specialGiftEnergy * size).round());
     }
     return Reward(
@@ -2772,7 +2789,11 @@ class GameState extends ChangeNotifier {
   }
 
   /// 부탁 단계의 중심: 바구니 기본 단계 + 레벨에 따른 폭 (Lv1 ≈ +1.5, Lv20 이상 +6.5).
-  double get orderCenter => spawnLevel - 1 + Leveling.orderLevelCenter(level);
+  double get orderCenter =>
+      spawnLevel -
+      1 +
+      Leveling.orderLevelCenter(level) +
+      Tuning.orderLevelShift;
 
   Order _newOrder({Chain? preferChain}) {
     final askers = _askers;

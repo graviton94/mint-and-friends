@@ -236,6 +236,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           Future.delayed(const Duration(milliseconds: 450), () {
             if (mounted) _flyReward(cell, reward);
           });
+          // 대박 (코인 + 에너지 함께, 선물 4%, D-189): 크게 알린다
+          if (reward.coins > 0 && reward.energy > 0) {
+            Future.delayed(const Duration(milliseconds: 700), () {
+              if (!mounted) return;
+              sfx(Sfx.levelup);
+              haptic(Haptic.big);
+              TopToast.celebrate(
+                context,
+                art: ArtImage(Art.icon('gift'), size: 58),
+                title: tr('special.jackpotTitle'),
+                sub:
+                    '[[coin]]+${fmt(reward.coins.toDouble())}  [[energy]]+${reward.energy}',
+              );
+            });
+          }
           // 다이아는 드물어서 크게 (선물 3%)
           if (reward.gems > 0) {
             Future.delayed(const Duration(milliseconds: 700), () {
@@ -512,9 +527,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         haptic(Haptic.big);
         _levelUps.add(e);
         _showLevelUps();
-      case LuckySpawnEvent():
-        sfx(Sfx.merge2);
-        haptic(Haptic.big); // 행운 바구니: 종소리 하나 (D-080)
+      case LuckySpawnEvent(:final jump):
+        // 행운 바구니: 종소리 하나 (D-080), 대박은 더 크게 (D-189)
+        sfx(jump >= 2 ? Sfx.mergeBig : Sfx.merge2);
+        haptic(Haptic.big);
       case BubbleEvent():
         sfx(Sfx.bubble);
         _toast(tr('toast.bubble'));
@@ -3260,10 +3276,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               key: _kDecor,
               icon: 'decorate',
               label: tr('menu.decorate'),
+              // 다음 장식까지 (D-189): 모자라면 '가진 별/값', 모이면 값만 (칸이 금빛으로)
               sub: nextCost == null
                   ? '[[check]]'
-                  // 다음 장식 값만 (가진 별은 위 칸에 있다, 좁은 칸에서 글씨가 작아지지 않게 D-139)
-                  : '[[star]] ${fmt(nextCost.toDouble())}',
+                  : game.stars >= nextCost
+                  ? '[[star]] ${fmt(nextCost.toDouble())}'
+                  : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(nextCost.toDouble())}',
               badge: canDecorate || game.designDotAny,
               fill: nextCost == null || nextCost <= 0
                   ? null
@@ -3730,13 +3748,33 @@ class _BarTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(15.5),
               child: Stack(
                 children: [
-                  // 차오름은 테두리 안쪽에만 (D-148)
+                  // 차오름은 테두리 안쪽에만 (D-148). 다 차면 금빛 (D-189)
                   if (fill != null)
                     Positioned.fill(
                       child: FractionallySizedBox(
                         alignment: Alignment.centerLeft,
                         widthFactor: fill,
-                        child: const ColoredBox(color: Color(0x6680C95A)),
+                        child: ColoredBox(
+                          color: fill! >= 1
+                              ? const Color(0x80FFC93C)
+                              : const Color(0x4D80C95A),
+                        ),
+                      ),
+                    ),
+                  // 아래 얇은 막대: 다음 장식까지 얼마나 모였는지 한눈에 (D-189)
+                  if (fill != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 5,
+                      child: ColoredBox(
+                        color: const Color(0x22000000),
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: fill,
+                          child: const ColoredBox(color: Color(0xFFE0A21C)),
+                        ),
                       ),
                     ),
                   // Stack 안에서 칸 전체를 차지해야 좌우 가운데가 맞는다 (전에는 왼쪽에 붙었다)

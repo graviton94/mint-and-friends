@@ -784,6 +784,12 @@ void main() {
     if (orchard == 1) Chains.ready = (c) => c != Chain.fruit;
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
+    final q = int.tryParse(Platform.environment['SIM_QUOTA'] ?? '');
+    if (q != null) Tuning.orderQuotaPerFriend = q;
+    final sh = double.tryParse(Platform.environment['SIM_SHIFT'] ?? '');
+    if (sh != null) Tuning.orderLevelShift = sh;
+    final ez = double.tryParse(Platform.environment['SIM_EASY'] ?? '');
+    if (ez != null) Tuning.easyOrderChance = ez;
   });
 
   test('profiles', () {

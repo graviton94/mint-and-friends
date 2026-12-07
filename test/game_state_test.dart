@@ -640,6 +640,8 @@ void main() {
     final g = make();
     g.board.fillRange(0, g.board.length, null);
     g.highest[Chain.flower] = 10;
+    // 부탁이 3단계 꽃을 원하면 그 아이템은 자동 합치기에서 빠진다 (D-189 부탁이 낮아짐)
+    g.orders.clear();
     final c = open;
     g.board[c[0]] = flower(1, 2);
     g.board[c[1]] = flower(2, 2);

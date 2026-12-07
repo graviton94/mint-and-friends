@@ -86,6 +86,9 @@ class GameConfig {
   /// 바구니에서 2단계가 나올 확률 (기본). 바구니 품질 강화로 더 오른다.
   static const double luckySpawnChance = 0.08;
 
+  /// 행운 대박 (D-189): 행운이 터질 때 이 확률로 +2단계. 기대값은 거의 그대로(+2% 남짓), 가끔 크게 반갑게.
+  static const double luckyJackpotChance = 0.08;
+
   /// 합칠 때 같은 아이템이 든 비눗방울이 생길 확률. 광고를 보면 꺼내서 가질 수 있다.
   /// 비눗방울: 합치기(4단계 이상) 3%, 판에 하나만, 빈칸이 4칸 이상일 때만, 5분에 한 번까지 (진행을 막지 않게).
   static const double bubbleChance = 0.03;
@@ -93,8 +96,14 @@ class GameConfig {
   /// 반짝 아이템 (D-150): 바구니에서 나올 확률 (강화 전 기본), 선물 보상 크기, 열리는 레벨.
   static const double specialGiftChance = 0.01;
   static const double specialRainbowChance = 0.005;
-  static const int specialGiftEnergy = 5;
-  static const double specialGiftHours = 0.05;
+
+  /// 선물 보상 (D-189: 평균은 그대로, 가끔 대박): 에너지 27% · 코인 54% · 대박 4%(코인 ×10 + 에너지).
+  /// 예전 평균: 에너지 0.30 × 5 = 1.5, 코인 0.55 × 0.05 = 0.0275 시간.
+  static const int specialGiftEnergy = 4;
+  static const double specialGiftHours = 0.0287;
+  static const double specialJackpotChance = 0.04;
+  static const double specialJackpotHours = 0.3;
+  static const int specialJackpotEnergy = 10;
   static const int specialMinLevel = 6;
 
   /// 직접 합칠 때 반짝 확률 = 바구니 확률 × 이 값 (D-159, 하루 상한은 같이 쓴다)
@@ -254,7 +263,10 @@ class Invite {
 }
 
 class OrderQuota {
-  static int get perFriend => Tuning.orderQuotaPerFriend; // 원격 조정 가능
+  /// 원격 조정 가능. 부탁 단계를 낮추면(D-189) 한 부탁이 작아지니 한도를 그만큼 늘려 하루 별은 그대로
+  /// (원격 값 4 + 단계 −1 → 8).
+  static int get perFriend =>
+      (Tuning.orderQuotaPerFriend * pow(2, -Tuning.orderLevelShift)).round();
 
   /// 처음 이만큼은 한도 없이 (튜토리얼 · 첫 구역 초반).
   static const int freeOrders = 20;

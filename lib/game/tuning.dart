@@ -15,6 +15,9 @@ class Tuning {
   /// 낮은 단계 부탁 확률 (판에 남는 낮은 아이템 소모처).
   static double easyOrderChance = 0.33;
 
+  /// 부탁 단계 중심 이동 (D-189): 음수면 부탁이 낮아져 더 자주 전달한다. 별 · 코인은 에너지 비례라 하루 별은 그대로.
+  static double orderLevelShift = -1;
+
   /// 구조 부탁 확률.
   static double rescueChance = 0.25;
 
@@ -63,6 +66,7 @@ class Tuning {
     'rescue_chance': (0, 1, (v) => rescueChance = v.toDouble()),
     'cleanup_chance': (0, 1, (v) => cleanupChance = v.toDouble()),
     'easy_order_chance': (0, 1, (v) => easyOrderChance = v.toDouble()),
+    'order_level_shift': (-3, 2, (v) => orderLevelShift = v.toDouble()),
     'market_price_base': (1, 100, (v) => marketPriceBase = v.toInt()),
     'run_cap_base': (5, 40, (v) => runCapBase = v.toInt()),
     'run_cap_step': (1, 10, (v) => runCapStep = v.toInt()),
@@ -87,6 +91,7 @@ class Tuning {
     'rescue_chance': 0.25,
     'cleanup_chance': 0.15,
     'easy_order_chance': 0.33,
+    'order_level_shift': -1,
     'market_price_base': 10,
     'area_star_scale': 1.6,
     'run_cap_base': 13,

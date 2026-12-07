@@ -55,6 +55,7 @@ class _Burst {
   final int key;
   final int level; // 0 = 행운 바구니
   final bool label; // 행운 글자를 띄울지 (연달아 나오면 첫 번째만)
+  final int jump; // 행운 단계 (2 = 대박)
 
   /// 반짝 연출 (D-159): 1 선물 등장 · 2 무지개 등장 · 3 선물 열림 · 4 무지개 2단계
   final int special;
@@ -64,6 +65,7 @@ class _Burst {
     this.key,
     this.level, {
     this.label = true,
+    this.jump = 1,
     this.special = 0,
     this.reward,
   });
@@ -140,11 +142,13 @@ class _BoardViewState extends State<BoardView> {
     _sub = game.events.listen((e) {
       final b = switch (e) {
         MergedEvent() => _Burst(e.cell, _burstKey++, e.level),
-        LuckySpawnEvent() => _Burst(
+        LuckySpawnEvent(:final jump) => _Burst(
           e.cell,
           _burstKey++,
           0,
-          label: _luckyLabelOk(),
+          // 대박은 늘 글자 (보통 행운 글자는 1.5초에 한 번)
+          label: jump >= 2 || _luckyLabelOk(),
+          jump: jump,
         ),
         SpecialFoundEvent() => _Burst(e.cell, _burstKey++, 0, special: e.kind),
         SpecialMergeEvent(:final rainbow) => _Burst(
@@ -158,9 +162,12 @@ class _BoardViewState extends State<BoardView> {
       };
       if (b != null) {
         setState(() => _bursts.add(b));
-        Future.delayed(Duration(milliseconds: b.special != 0 ? 1800 : 750), () {
-          if (mounted) setState(() => _bursts.remove(b));
-        });
+        Future.delayed(
+          Duration(milliseconds: b.special != 0 || b.jump >= 2 ? 1800 : 750),
+          () {
+            if (mounted) setState(() => _bursts.remove(b));
+          },
+        );
       }
     });
   }
@@ -339,6 +346,7 @@ class _BoardViewState extends State<BoardView> {
                                 key: ValueKey(b.key),
                                 size: cell,
                                 label: b.label,
+                                jump: b.jump,
                               )
                             : _BurstFx(
                                 key: ValueKey(b.key),
@@ -580,9 +588,9 @@ class _BoardViewState extends State<BoardView> {
     // 손으로 합쳤을 때만 진동 (자동 합치기 · 바구니는 없음, D-114)
     if (r == MoveResult.merged) {
       final it = game.board[target];
-      // 최고 단계를 막 만들었으면 조금 세게
+      // 최고 단계 · 높은 단계(8 이상, D-189)를 막 만들었으면 조금 세게
       haptic(
-        it != null && it.level >= Chains.maxLevel(it.chain)
+        it != null && (it.level >= 8 || it.level >= Chains.maxLevel(it.chain))
             ? Haptic.big
             : Haptic.tap,
       );
@@ -998,15 +1006,23 @@ class _RingPainter extends CustomPainter {
 
 /// 행운 바구니 (+1단계)가 나왔을 때 (D-080): 금빛 후광이 번지고 '+1' 이 떠오른다.
 class _LuckyFx extends StatelessWidget {
-  const _LuckyFx({super.key, required this.size, this.label = true});
+  const _LuckyFx({
+    super.key,
+    required this.size,
+    this.label = true,
+    this.jump = 1,
+  });
   final double size;
   final bool label;
+  final int jump;
 
   @override
   Widget build(BuildContext context) {
+    // 대박(+2): 후광이 더 크고 오래, 글자도 크게 (D-189)
+    final big = jump >= 2;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 750),
+      duration: Duration(milliseconds: big ? 1600 : 750),
       builder: (_, v, _) => Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
@@ -1014,12 +1030,18 @@ class _LuckyFx extends StatelessWidget {
           Opacity(
             opacity: (1 - v * v).clamp(0.0, 1.0),
             child: Container(
-              width: size * (1.0 + 0.6 * v),
-              height: size * (1.0 + 0.6 * v),
+              width: size * (1.0 + (big ? 1.6 : 0.6) * v),
+              height: size * (1.0 + (big ? 1.6 : 0.6) * v),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [const Color(0xFFFFD34D), const Color(0x00FFE27A)],
+                  colors: big
+                      ? const [
+                          Color(0xFFFFF3B0),
+                          Color(0xFFFFC23D),
+                          Color(0x00FF9F1C),
+                        ]
+                      : const [Color(0xFFFFD34D), Color(0x00FFE27A)],
                 ),
               ),
             ),
@@ -1030,11 +1052,11 @@ class _LuckyFx extends StatelessWidget {
               child: Opacity(
                 opacity: v < 0.7 ? 1 : (1 - v) / 0.3,
                 child: Text(
-                  tr('board.lucky'),
+                  big ? tr('board.luckyBig', {'n': jump}) : tr('board.lucky'),
                   softWrap: false,
                   overflow: TextOverflow.visible,
                   style: TextStyle(
-                    fontSize: size * 0.24,
+                    fontSize: size * (big ? 0.32 : 0.24),
                     color: Colors.white,
                     shadows: const [
                       Shadow(color: Color(0xFFB8860B), offset: Offset(1.5, 0)),
