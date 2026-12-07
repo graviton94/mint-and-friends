@@ -147,6 +147,7 @@ class RenewCard extends StatelessWidget {
                   style: framedButton(
                     FilledButton.styleFrom(
                       minimumSize: const Size(0, 50),
+                      fixedSize: const Size.fromHeight(50),
                       backgroundColor: const Color(0xFFF2C14E),
                       foregroundColor: const Color(0xFF5A3A08),
                     ),
@@ -171,6 +172,7 @@ class RenewCard extends StatelessWidget {
                     style: framedButton(
                       FilledButton.styleFrom(
                         minimumSize: const Size(96, 50),
+                        fixedSize: const Size.fromHeight(50),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         backgroundColor: Colors.white,
                         foregroundColor: const Color(0xFF4A3A22),
@@ -191,8 +193,10 @@ class RenewCard extends StatelessWidget {
           if (game.gardens.isNotEmpty) ...[
             const SizedBox(height: 6),
             TextButton(
+              // 재단장 · 씨앗 버튼과 같은 높이 (50)
               style: cancelButton().copyWith(
-                minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+                minimumSize: const WidgetStatePropertyAll(Size(0, 50)),
+                fixedSize: const WidgetStatePropertyAll(Size.fromHeight(50)),
               ),
               onPressed: () => showGardenAlbum(context, game),
               child: IconText(

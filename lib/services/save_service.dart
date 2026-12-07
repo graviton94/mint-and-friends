@@ -263,6 +263,12 @@ class SaveService extends ChangeNotifier {
   bool loadLocal(GameState game) {
     final raw = _prefs.getString(_key);
     if (raw == null) return false;
+    if (_preLaunch(raw)) {
+      // 정식 출시 리셋 (D-179): 비공개 테스트 저장은 따로 남겨 두고 새로 시작
+      _prefs.setString('${_key}_prelaunch', raw);
+      _prefs.remove(_key);
+      return false;
+    }
     var ok = false;
     try {
       ok = game.load(raw);
@@ -290,12 +296,26 @@ class SaveService extends ChangeNotifier {
 
   Future<Map<String, dynamic>?> _fetchCloud(String id) async {
     final f = _fetchOverride;
-    if (f != null) return f(id);
+    if (f != null) {
+      final j = await f(id);
+      return j == null || GameState.isPreLaunch(j) ? null : j;
+    }
     final data = await (_store ?? _firestore).read(id);
     _stamp = data?['stamp'] as String?;
     final raw = data?['data'] as String?;
     if (raw == null) return null;
-    return jsonDecode(raw) as Map<String, dynamic>;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    // 정식 출시 리셋 (D-179): 비공개 테스트 클라우드 저장은 없는 것으로 (새 게임이 덮어쓴다)
+    return GameState.isPreLaunch(j) ? null : j;
+  }
+
+  static bool _preLaunch(String raw) {
+    try {
+      final j = jsonDecode(raw);
+      return j is Map && GameState.isPreLaunch(j);
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _writeCloud(String id, String json, GameState game) async {
@@ -325,7 +345,7 @@ class SaveService extends ChangeNotifier {
     ForeignWrite f,
   ) async {
     final raw = f.raw;
-    if (raw == null) {
+    if (raw == null || _preLaunch(raw)) {
       _stamp = f.stamp;
       await _writeCloud(id, game.encode(), game);
       return;

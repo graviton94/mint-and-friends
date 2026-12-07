@@ -822,7 +822,7 @@
   "renew.preview": "Renew now for golden seeds +{n}",
   "renew.need": "From basket tier Lv.{n} (now Lv.{now})",
   "renew.mult": "Permanent income ×{v}",
-  "renew.open": "Learn about renewal",
+  "renew.open": "Renew",
   "renew.multChange": "Permanent income ×{a} → ×{b} (kept)",
   "renew.resetTitle": "Starts over",
   "renew.resetBody": "Board items\nCoins\nBasket grade\nPower · income upgrades\nPlaced decor · areas (back to area 1)\nAuto merge (without Memory)",

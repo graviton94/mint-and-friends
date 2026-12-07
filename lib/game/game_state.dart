@@ -4845,6 +4845,12 @@ class GameState extends ChangeNotifier {
 
   static const int saveVersion = 3;
 
+  /// 정식 출시 리셋 (D-179): 이 값보다 낮은(또는 없는) 저장은 비공개 테스트 저장이라 새로 시작한다.
+  /// 테스터 동의를 받았다. 기기 · 클라우드 모두. 다시 올리면 모든 사람이 한 번 더 처음부터.
+  static const int launchEpoch = 1;
+  static bool isPreLaunch(Map j) =>
+      ((j['epoch'] as num?)?.toInt() ?? 0) < launchEpoch;
+
   /// 경제 규칙 판. 2 = 부탁 별이 에너지에 비례.
   static const int econVersion = 3;
 
@@ -4864,6 +4870,7 @@ class GameState extends ChangeNotifier {
     savedAt = now;
     return {
       'v': saveVersion,
+      'epoch': launchEpoch,
       'coins': coins,
       'stars': stars,
       'gems': gems,

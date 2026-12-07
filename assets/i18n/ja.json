@@ -822,7 +822,7 @@
   "renew.preview": "今リニューアルすると黄金の種 +{n}",
   "renew.need": "かごランク Lv.{n}から (いま Lv.{now})",
   "renew.mult": "永久収入 ×{v}",
-  "renew.open": "リニューアルを見る",
+  "renew.open": "リニューアル",
   "renew.multChange": "永久収入 ×{a} → ×{b} (ずっと続く)",
   "renew.resetTitle": "最初から",
   "renew.resetBody": "盤のアイテム\nコイン\nかごの等級\n生産力・収入の強化\n置いたかざり・エリア (1エリアから)\n自動合成 (記憶の強化がなければ)",

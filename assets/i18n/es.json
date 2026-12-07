@@ -822,7 +822,7 @@
   "renew.preview": "Renueva ahora: Semillas doradas +{n}",
   "renew.need": "Desde nivel de cesta Nv.{n} (ahora Nv.{now})",
   "renew.mult": "Ingresos permanentes ×{v}",
-  "renew.open": "Saber más de renovar",
+  "renew.open": "Renovar",
   "renew.multChange": "Ingreso permanente ×{a} → ×{b} (se queda)",
   "renew.resetTitle": "Se reinicia",
   "renew.resetBody": "Objetos del tablero\nMonedas\nNivel de cesta\nMejoras de producción · ingresos\nDecoración y zonas (desde la zona 1)\nFusión automática (sin Memoria)",

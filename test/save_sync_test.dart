@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:math';
 
@@ -91,6 +92,28 @@ void main() {
     setUp(() {
       now = t0;
       writes.clear();
+    });
+
+    test('정식 출시 리셋 (D-179): 비공개 테스트 저장은 기기 · 클라우드 모두 새로 시작', () async {
+      final old = make(level: 20).toJson()..remove('epoch');
+      final cloudOld = make(level: 30).toJson()..remove('epoch');
+      final save = await service({
+        'save_v3': jsonEncode(old),
+        'save_owner': 'u',
+      }, fetch: (_) async => cloudOld);
+      final g = make();
+      expect(save.loadLocal(g), isFalse);
+      expect(g.level, 1);
+      final ok = await save.attach(
+        'u',
+        g,
+        askUser: (_, _) async => fail('묻지 않는다'),
+      );
+      expect(ok, isTrue);
+      expect(g.level, 1);
+      expect(writes, ['u']); // 새 게임이 테스트 저장을 덮어쓴다
+      // 새 저장은 다시 불러와진다
+      expect(GameState.isPreLaunch(g.toJson()), isFalse);
     });
 
     test('오래된 기기 저장은 같은 계정의 더 새 클라우드 저장을 덮어쓰지 않는다', () async {

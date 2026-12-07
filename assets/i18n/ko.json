@@ -823,7 +823,7 @@
   "renew.preview": "지금 하면 황금 씨앗 +{n}",
   "renew.need": "바구니 등급 Lv.{n}부터 (지금 Lv.{now})",
   "renew.mult": "영구 수입 ×{v}",
-  "renew.open": "재단장 알아보기",
+  "renew.open": "재단장",
   "renew.multChange": "영구 수입 ×{a} → ×{b} (계속 유지)",
   "renew.resetTitle": "처음부터 다시",
   "renew.resetBody": "판 위 아이템\n코인\n바구니 등급\n생산력 · 수익 강화\n놓은 장식 · 구역 (1구역부터)\n자동 합치기 (기억 강화가 없으면)",
