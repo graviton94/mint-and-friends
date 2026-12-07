@@ -124,6 +124,8 @@ class Sim {
     g = GameState(random: Random(p.seed), clock: () => now)
       ..tutorial = 99; // 튜토리얼 끝난 플레이어 (튜토리얼 중엔 행운 없음, D-101)
     if (p.starterGems > 0) g.grantGems(p.starterGems);
+    // 과금 유저 (D-181): 1년 내내 정원 패스
+    if (p.spendGems) g.passUntil = start.add(const Duration(days: 400));
   }
 
   /// 호출 전후 차이로 에너지 · 코인 · 별 출처를 기록한다.
