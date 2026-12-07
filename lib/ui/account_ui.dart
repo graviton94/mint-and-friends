@@ -16,6 +16,7 @@ import 'start_screens.dart' show TitleLogo;
 import 'theme.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/settings_kit.dart';
 
 /// 첫 실행 로그인 화면: 카카오 / Google / 게스트.
 ///
@@ -460,67 +461,57 @@ class AccountSection extends StatelessWidget {
           }),
           SyncStatus.error => tr('account.offline'),
         };
-        return Card(
-          color: Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  p == LoginProvider.guest
-                      ? tr('account.guest')
-                      : tr('account.signedIn', {
-                          'provider': tr('account.provider.${p.name}'),
-                        }),
-                  style: const TextStyle(fontSize: 17),
-                ),
-                Text(
-                  status,
-                  style: const TextStyle(fontSize: 13, color: Colors.black45),
-                ),
-                if (p == LoginProvider.guest &&
-                    (auth.googleEnabled || auth.kakaoEnabled)) ...[
-                  const SizedBox(height: 8),
-                  IconText(
-                    tr('account.linkHint'),
-                    style: const TextStyle(fontSize: 14),
+        // 설정의 계정 영역 (패널은 설정이 감싼다, D-175): 버튼은 모두 settings_kit
+        return SetColumn(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p == LoginProvider.guest
+                        ? tr('account.guest')
+                        : tr('account.signedIn', {
+                            'provider': tr('account.provider.${p.name}'),
+                          }),
+                    style: const TextStyle(fontSize: 17),
                   ),
-                  const SizedBox(height: 6),
-                  if (auth.kakaoEnabled)
-                    OutlinedButton(
-                      onPressed: auth.busy ? null : onLinkKakao,
-                      child: IconText('[[kakao]] ${tr('account.linkKakao')}'),
-                    ),
-                  if (auth.googleEnabled)
-                    OutlinedButton(
-                      onPressed: auth.busy ? null : onLinkGoogle,
-                      child: IconText('[[google]] ${tr('account.linkGoogle')}'),
-                    ),
-                ],
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: auth.busy ? null : onSignOut,
-                        child: IconText(tr('account.logout')),
-                      ),
-                    ),
-                    Expanded(
-                      child: TextButton(
-                        onPressed: auth.busy ? null : onDelete,
-                        child: IconText(
-                          tr('account.delete'),
-                          style: const TextStyle(color: Colors.redAccent),
-                        ),
-                      ),
+                  Text(
+                    status,
+                    style: const TextStyle(fontSize: 13, color: Colors.black45),
+                  ),
+                  if (p == LoginProvider.guest &&
+                      (auth.googleEnabled || auth.kakaoEnabled)) ...[
+                    const SizedBox(height: 6),
+                    IconText(
+                      tr('account.linkHint'),
+                      style: const TextStyle(fontSize: 14),
                     ),
                   ],
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            if (p == LoginProvider.guest && auth.kakaoEnabled)
+              SetButton(
+                '[[kakao]] ${tr('account.linkKakao')}',
+                onPressed: auth.busy ? null : onLinkKakao,
+              ),
+            if (p == LoginProvider.guest && auth.googleEnabled)
+              SetButton(
+                '[[google]] ${tr('account.linkGoogle')}',
+                onPressed: auth.busy ? null : onLinkGoogle,
+              ),
+            SetButton(
+              tr('account.logout'),
+              onPressed: auth.busy ? null : onSignOut,
+            ),
+            SetButton(
+              tr('account.delete'),
+              kind: SetKind.danger,
+              onPressed: auth.busy ? null : onDelete,
+            ),
+          ],
         );
       },
     );

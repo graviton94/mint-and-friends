@@ -1658,5 +1658,7 @@
   "settings.review": "Escribir una reseña",
   "patch.1.0.33": "• Si tienes las notificaciones desactivadas, a veces te sugeriremos activarlas (regalo de diamantes la primera vez)\n• Ya puedes escribir una reseña desde Ajustes\n• Guardar y las novedades de amigos usan menos datos",
   "update.settings": "Actualizar a la nueva versión",
-  "patch.1.0.34": "• Actualiza a la nueva versión desde Ajustes\n• Las horas de silencio de las notificaciones son más claras"
+  "patch.1.0.34": "• Actualiza a la nueva versión desde Ajustes\n• Ajustes tiene un aspecto más ordenado\n• Las horas de silencio de las notificaciones son más claras",
+  "settings.general": "Avisos y sonido",
+  "settings.help": "Ayuda e información"
 }

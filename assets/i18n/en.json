@@ -1658,5 +1658,7 @@
   "settings.review": "Write a review",
   "patch.1.0.33": "• We'll sometimes suggest turning on notifications (a diamond gift the first time)\n• Write a review from Settings\n• Saving and friend updates are lighter on data",
   "update.settings": "Update to the new version",
-  "patch.1.0.34": "• Update to the new version right from Settings\n• Notification quiet hours are now clearer"
+  "patch.1.0.34": "• Update to the new version right from Settings\n• Settings has a cleaner new look\n• Notification quiet hours are now clearer",
+  "settings.general": "Notifications & Sound",
+  "settings.help": "Help & Info"
 }

@@ -27,6 +27,7 @@ import 'widgets/reward_popup.dart';
 import 'widgets/sprout_scrollbar.dart';
 import '../services/prompt_service.dart';
 import '../services/update_service.dart';
+import 'widgets/settings_kit.dart';
 
 /// 게임 공통 아래 시트 (패널 프레임, 언어 · 상태가 바뀌면 다시 그림).
 Future<void> showGameSheet(
@@ -4218,169 +4219,138 @@ Future<void> showSettingsSheet(
   listen,
   () => SheetFrame(
     title: tr('settings.title'),
+    // 설정 화면은 영역 · 버튼을 모두 settings_kit 하나로 (D-175: 높이 · 모양이 제각각이었다)
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListenableBuilder(
-          listenable: AudioService.instance,
-          builder: (context, _) => Column(
-            children: [
-              ListenableBuilder(
-                listenable: NotifyService.instance,
-                builder: (context, _) => SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
+        SetSection(
+          title: tr('settings.general'),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              AudioService.instance,
+              NotifyService.instance,
+            ]),
+            builder: (context, _) {
+              Widget sw(
+                String title,
+                bool value,
+                ValueChanged<bool> onChanged, {
+                String? note,
+              }) => SwitchListTile(
+                contentPadding: const EdgeInsets.only(left: 4),
+                dense: true,
+                title: Text(title, style: const TextStyle(fontSize: 18)),
+                subtitle: note == null
+                    ? null
+                    : Text(note, style: const TextStyle(fontSize: 13)),
+                value: value,
+                onChanged: onChanged,
+              );
+              final a = AudioService.instance;
+              return Column(
+                children: [
+                  sw(
                     tr('settings.notify'),
-                    style: const TextStyle(fontSize: 18),
+                    NotifyService.instance.on,
+                    NotifyService.instance.setOn,
+                    note: tr('settings.notifyNote', NotifyService.hoursArgs),
                   ),
-                  subtitle: Text(
-                    tr('settings.notifyNote', NotifyService.hoursArgs),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  value: NotifyService.instance.on,
-                  onChanged: NotifyService.instance.setOn,
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  tr('settings.music'),
-                  style: const TextStyle(fontSize: 18),
-                ),
-                value: AudioService.instance.musicOn,
-                onChanged: AudioService.instance.setMusic,
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  tr('settings.sfx'),
-                  style: const TextStyle(fontSize: 18),
-                ),
-                value: AudioService.instance.sfxOn,
-                onChanged: (v) {
-                  AudioService.instance.setSfx(v);
-                  if (v) sfx(Sfx.tap);
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  tr('settings.haptic'),
-                  style: const TextStyle(fontSize: 18),
-                ),
-                value: AudioService.instance.hapticOn,
-                onChanged: (v) {
-                  AudioService.instance.setHaptic(v);
-                  if (v) haptic(Haptic.tap);
-                },
-              ),
-              if (game != null && game.effects.contains(Starter.effect))
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    tr('settings.effect'),
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                  value: game.effectOn == Starter.effect,
-                  onChanged: (v) => game.setEffect(v ? Starter.effect : null),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        IconText(tr('settings.language'), style: const TextStyle(fontSize: 18)),
-        const SizedBox(height: 6),
-        // 언어 4개는 늘 한 줄로 같은 폭 (D-106: 일본어 글꼴에서 두 줄로 넘어갔다)
-        Row(
-          children: [
-            for (final (i, e) in L10n.supported.entries.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: ChoiceChip(
-                  showCheckmark: false,
-                  labelPadding: EdgeInsets.zero,
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  label: SizedBox(
-                    width: double.infinity,
-                    // 칩 안에서는 LayoutBuilder 를 쓸 수 없다 (칩이 크기를 미리 재므로) → 그냥 줄이기
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        e.value,
-                        maxLines: 1,
-                        style: const TextStyle(fontSize: 16),
-                      ),
+                  sw(tr('settings.music'), a.musicOn, a.setMusic),
+                  sw(tr('settings.sfx'), a.sfxOn, (v) {
+                    a.setSfx(v);
+                    if (v) sfx(Sfx.tap);
+                  }),
+                  sw(tr('settings.haptic'), a.hapticOn, (v) {
+                    a.setHaptic(v);
+                    if (v) haptic(Haptic.tap);
+                  }),
+                  if (game != null && game.effects.contains(Starter.effect))
+                    sw(
+                      tr('settings.effect'),
+                      game.effectOn == Starter.effect,
+                      (v) => game.setEffect(v ? Starter.effect : null),
                     ),
-                  ),
-                  selected: L10n.instance.lang == e.key,
-                  onSelected: (_) => L10n.instance.setLanguage(e.key),
+                ],
+              );
+            },
+          ),
+        ),
+        // 언어 4개는 늘 한 줄로 같은 폭 (D-106), 고른 것은 연두 · 나머지는 흰 캡슐
+        SetSection(
+          title: tr('settings.language'),
+          child: SetGrid(
+            children: [
+              for (final e in L10n.supported.entries)
+                SetButton(
+                  e.value,
+                  kind: L10n.instance.lang == e.key
+                      ? SetKind.primary
+                      : SetKind.secondary,
+                  onPressed: () => L10n.instance.setLanguage(e.key),
                 ),
-              ),
             ],
-          ],
-        ),
-        const SizedBox(height: 18),
-        IconText(tr('settings.account'), style: const TextStyle(fontSize: 18)),
-        const SizedBox(height: 6),
-        accountSection(),
-        const SizedBox(height: 18),
-        // 문제 알리기: 글 + 진단이 운영팀에 바로 간다
-        Builder(
-          builder: (ctx) => OutlinedButton.icon(
-            onPressed: () =>
-                showReportDialog(ctx, version: version, game: game),
-            icon: ArtImage(Art.icon('letter'), size: 22),
-            label: IconText(
-              tr('report.button'),
-              style: const TextStyle(fontSize: 16),
-            ),
           ),
         ),
-        const SizedBox(height: 10),
-        // 플레이 스토어 페이지 (리뷰 쓰기, D-171): 사용자가 누를 때만, 보상 없음
-        OutlinedButton.icon(
-          onPressed: Prompts.openStore,
-          icon: ArtImage(Art.icon('heart'), size: 22),
-          label: IconText(
-            tr('settings.review'),
-            style: const TextStyle(fontSize: 16),
+        SetSection(title: tr('settings.account'), child: accountSection()),
+        SetSection(
+          title: tr('settings.help'),
+          child: SetColumn(
+            children: [
+              // 새 버전이 있으면 업데이트 (알림 창을 닫았어도 여기서, D-173)
+              ListenableBuilder(
+                listenable: UpdateService.instance,
+                builder: (context, _) {
+                  final u = UpdateService.instance;
+                  final (label, onTap) = switch (u.phase) {
+                    UpdatePhase.available || UpdatePhase.failed => (
+                      tr('update.settings'),
+                      u.startFromSettings,
+                    ),
+                    UpdatePhase.downloading => (
+                      tr('update.pill', {'pct': (u.progress * 100).round()}),
+                      null,
+                    ),
+                    UpdatePhase.downloaded => (
+                      tr('update.pillReady'),
+                      u.complete,
+                    ),
+                    UpdatePhase.none => ('', null),
+                  };
+                  if (label.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: kSetGap),
+                    child: SetButton(
+                      label,
+                      kind: SetKind.primary,
+                      onPressed: onTap,
+                    ),
+                  );
+                },
+              ),
+              ...[
+                // 문제 알리기: 글 + 진단이 운영팀에 바로 간다
+                Builder(
+                  builder: (ctx) => SetButton(
+                    '[[letter]] ${tr('report.button')}',
+                    onPressed: () =>
+                        showReportDialog(ctx, version: version, game: game),
+                  ),
+                ),
+                // 플레이 스토어 페이지 (리뷰 쓰기, D-171): 사용자가 누를 때만, 보상 없음
+                SetButton(
+                  '[[heart]] ${tr('settings.review')}',
+                  onPressed: Prompts.openStore,
+                ),
+              ],
+              if (version.isNotEmpty)
+                IconText(
+                  tr('settings.version', {'v': version}),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.black45),
+                ),
+            ],
           ),
         ),
-        // 새 버전이 있으면 업데이트 버튼 (알림 창을 닫았어도 여기서, D-173)
-        ListenableBuilder(
-          listenable: UpdateService.instance,
-          builder: (context, _) {
-            final u = UpdateService.instance;
-            final (label, onTap) = switch (u.phase) {
-              UpdatePhase.available || UpdatePhase.failed => (
-                tr('update.settings'),
-                u.startFromSettings,
-              ),
-              UpdatePhase.downloading => (
-                tr('update.pill', {'pct': (u.progress * 100).round()}),
-                null,
-              ),
-              UpdatePhase.downloaded => (tr('update.pillReady'), u.complete),
-              UpdatePhase.none => ('', null),
-            };
-            if (label.isEmpty) return const SizedBox();
-            return Padding(
-              padding: const EdgeInsets.only(top: 18),
-              child: FilledButton(
-                onPressed: onTap,
-                child: IconText(label, style: const TextStyle(fontSize: 17)),
-              ),
-            );
-          },
-        ),
-        if (version.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          IconText(
-            tr('settings.version', {'v': version}),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.black45),
-          ),
-        ],
       ],
     ),
   ),
