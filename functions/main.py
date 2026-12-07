@@ -120,6 +120,7 @@ def _delete_social(db, uid: str) -> None:
                 db.collection('inbox').document(uid).collection('items')):
         for doc in col.list_documents(page_size=200):
             doc.delete()
+    db.collection('inbox').document(uid).delete()  # 선물함 표지 (D-172)
 
 
 # ---------------------------------------------------------------- 친구 선물
@@ -191,6 +192,8 @@ def _gift_txn(txn, db, sender: str, to: str, day: str, sday: str, from_name: str
         'fromName': from_name,
         'reward': GIFT_REWARD,
         'at': firestore.SERVER_TIMESTAMP,
+        # 오래 안 들어온 사람의 선물함이 끝없이 쌓이지 않게 30일 뒤 자동 삭제 (TTL, D-172)
+        'expireAt': datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=30),
     })
     # 앱의 '오늘 보냄' 표시는 기기 날짜로 비교하므로 기기 날짜를 적는다 (제한과는 무관)
     txn.set(friend_ref, {'lastGiftSentDay': day}, merge=True)
@@ -207,8 +210,8 @@ def sendGift(req: https_fn.CallableRequest) -> dict:  # noqa: N802 (앱에서 �
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, 'bad recipient')
     day = _check_day(data.get('day'))
     db = firestore.client()
-    if not db.collection('profiles').document(to).get().exists:
-        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.NOT_FOUND, 'no such player')
+    # 받는 사람 확인은 트랜잭션의 친구 관계(users/{sender}/friends/{to})로 충분하다 (읽기 1번 줄임, D-172).
+    # 계정을 지운 친구는 앱이 친구 목록을 불러올 때 관계를 지운다.
     me = db.collection('profiles').document(sender).get()
     from_name = str((me.to_dict() or {}).get('name') or '')[:24] if me.exists else ''
     sday = _server_day()

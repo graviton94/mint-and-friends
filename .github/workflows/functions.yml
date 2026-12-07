@@ -105,11 +105,12 @@ jobs:
             exit 1
           fi
 
-      # 선물 기록(gifts · giftCounts)은 3일 뒤 자동 삭제 (expireAt TTL). 켜져 있으면 그대로 (D-172)
-      - name: Firestore TTL (gifts, giftCounts)
+      # 선물 기록(gifts · giftCounts)은 3일, 받은 선물함(inbox/*/items)은 30일 뒤 자동 삭제 (expireAt TTL).
+      # items 는 같은 이름의 하위 컬렉션(revocations/*/items)도 있지만 expireAt 가 없는 문서는 지워지지 않는다 (D-172)
+      - name: Firestore TTL (gifts, giftCounts, items)
         if: steps.sa.outputs.ok == 'true'
         run: |
-          for g in gifts giftCounts; do
+          for g in gifts giftCounts items; do
             state=$(gcloud firestore fields ttls list --project "$PROJECT" --collection-group="$g" \
               --format='value(ttlConfig.state)' 2>/dev/null | head -1 || true)
             if [ "$state" = "ACTIVE" ] || [ "$state" = "CREATING" ]; then echo "$g: TTL $state"; continue; fi

@@ -121,10 +121,17 @@ class SocialConfig {
   static const int recommendPool = 15;
 
   /// 프로필은 바뀌었을 때만, 그래도 최소 이 간격으로.
-  static const Duration profileMinGap = Duration(minutes: 2);
+  static const Duration profileMinGap = Duration(minutes: 10);
   static const Duration profileRefresh = Duration(hours: 12);
   // 서버 비용 (D-172): 앱으로 돌아올 때마다 읽던 것을 간격을 두고. 친구 화면을 열면 바로 새로 읽는다.
-  static const Duration noticeGap = Duration(hours: 3);
+  static const Duration noticeGap = Duration(hours: 6);
+
+  /// 앱으로 돌아올 때 친구 목록은 이만큼 · 날이 바뀌면 (빨간 점용). 친구 화면은 [friendsGap].
+  static const Duration friendsBackGap = Duration(hours: 6);
+
+  /// 초대 확인: 초대 글을 공유한 뒤 이 기간 동안만 (보상 조건은 7일 · 레벨).
+  static const Duration inviteWatch = Duration(days: 45);
+  static const String inviteSharedKey = 'invite_shared_at';
   static const Duration friendsGap = Duration(minutes: 30);
   static const Duration refreshGap = Duration(minutes: 10);
   static const Duration inviteGap = Duration(hours: 1);
@@ -823,7 +830,12 @@ class SocialService extends ChangeNotifier {
       avatar: avatar,
       prev: prev,
     );
-    await _writeProfile(force: true);
+    // 서버에 있는 것과 같고 최근(12시간 안)에 쓴 것이면 다시 쓰지 않는다 (서버 비용, D-172)
+    if (prev != null && prev.updatedAt > 0) {
+      _lastProfileSig = jsonEncode(prev.toMap());
+      _lastProfileAt = DateTime.fromMillisecondsSinceEpoch(prev.updatedAt);
+    }
+    await _writeProfile(force: prev == null);
     notifyListeners();
   }
 
@@ -930,6 +942,26 @@ class SocialService extends ChangeNotifier {
 
   DateTime? _lastInvitesAt;
 
+  /// 초대 글을 최근에 공유했거나, 아직 보상을 못 받은 초대 친구가 있을 때만 초대를 확인한다.
+  bool _inviteWatching(DateTime now) {
+    final at = prefs.getInt(SocialConfig.inviteSharedKey);
+    if (at != null &&
+        now.difference(DateTime.fromMillisecondsSinceEpoch(at)) <
+            SocialConfig.inviteWatch) {
+      return true;
+    }
+    return invitees.any((f) => !f.profile.inviteDone());
+  }
+
+  /// 초대 글 · 링크를 공유했다 (그 뒤 한동안 초대를 확인한다).
+  static Future<void> markInviteShared() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt(
+      SocialConfig.inviteSharedKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
   Future<void> _refresh(GameState game, bool force) async {
     try {
       await ensureProfile(game);
@@ -941,8 +973,9 @@ class SocialService extends ChangeNotifier {
       final now = _clock();
       final last = _lastInvitesAt;
       if (force ||
-          last == null ||
-          now.difference(last) >= SocialConfig.inviteGap) {
+          (_inviteWatching(now) &&
+              (last == null ||
+                  now.difference(last) >= SocialConfig.inviteGap))) {
         _lastInvitesAt = now;
         await checkInvites(game);
       }
@@ -952,7 +985,7 @@ class SocialService extends ChangeNotifier {
     for (final step in [
       () => pullInbox(game),
       () => pullNotices(game, force: force),
-      () => loadFriends(force: force),
+      () => loadFriends(force: force, maxAge: SocialConfig.friendsBackGap),
     ]) {
       try {
         await step();
@@ -1013,14 +1046,19 @@ class SocialService extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 친구
 
-  Future<void> loadFriends({bool force = false}) async {
+  Future<void> loadFriends({
+    bool force = false,
+    Duration maxAge = SocialConfig.friendsGap,
+  }) async {
     final u = _check();
     if (u == null) return;
     final now = _clock();
+    final last = _lastFriendsAt;
     if (!force &&
         friendsLoaded &&
-        _lastFriendsAt != null &&
-        now.difference(_lastFriendsAt!) < SocialConfig.friendsGap) {
+        last != null &&
+        now.difference(last) < maxAge &&
+        last.day == now.day) {
       return;
     }
     loading = true;

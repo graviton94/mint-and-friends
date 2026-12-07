@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -14,6 +15,7 @@ import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
+import '../services/social_service.dart';
 import 'share_card.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
@@ -117,6 +119,7 @@ Future<void> _share(
 ) async {
   sfx(Sfx.tap);
   final code = ShareInfo.code();
+  unawaited(SocialService.markInviteShared()); // 초대 확인을 한동안 켠다
   final text = trPlain(
     code == null || code.isEmpty ? 'share.textNoCode' : 'share.text',
     {'code': code ?? '', 'link': Invite.link(code)},
@@ -251,6 +254,7 @@ Future<void> _shareText(
 ) async {
   sfx(Sfx.tap);
   final code = ShareInfo.code();
+  unawaited(SocialService.markInviteShared()); // 초대 확인을 한동안 켠다
   final text = trPlain(
     code == null || code.isEmpty ? 'share.textNoCode' : 'share.text',
     {'code': code ?? '', 'link': Invite.link(code)},

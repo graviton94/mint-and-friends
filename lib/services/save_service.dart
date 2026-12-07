@@ -145,9 +145,10 @@ class SaveService extends ChangeNotifier {
   static const _key = 'save_v3';
   static const _ownerKey = 'save_owner';
 
-  /// 주기 업로드 간격 (서버 비용, D-172): 중요한 순간 · 앱을 내릴 때는 바로 올리므로 5분이면 충분.
+  /// 주기 업로드 간격 (서버 비용, D-172): 레벨업 · 구역 완성 · 앱을 내릴 때(앱이 꺼지기 전에 늘 온다)는
+  /// 바로 올리므로, 주기 업로드는 앱이 갑자기 죽을 때를 위한 안전망 — 15분이면 충분.
   /// 기기 저장은 5초마다라 앱이 죽어도 진행은 기기에 남는다.
-  static const Duration cloudInterval = Duration(minutes: 5);
+  static const Duration cloudInterval = Duration(minutes: 15);
 
   /// 장식 놓기처럼 자주 일어나는 순간은 이 간격 안이면 다음 주기에 맡긴다.
   static const Duration soonGap = Duration(seconds: 30);

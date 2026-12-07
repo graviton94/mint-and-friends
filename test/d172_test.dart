@@ -20,7 +20,7 @@ void main() {
   });
 
   test('서버 비용 간격', () {
-    expect(SaveService.cloudInterval, const Duration(minutes: 5));
+    expect(SaveService.cloudInterval, const Duration(minutes: 15));
     expect(SocialConfig.refreshGap, const Duration(minutes: 10));
     expect(
       SocialConfig.recommendPool,

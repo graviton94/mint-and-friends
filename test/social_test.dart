@@ -367,6 +367,9 @@ void main() {
       await s.syncProfile(g);
       expect(server.profileWrites, 1);
       g.level = 3;
+      await s.syncProfile(g); // 바뀌었어도 10분 안이면 아직 (서버 비용, D-172)
+      expect(server.profileWrites, 1);
+      now = now.add(const Duration(minutes: 10));
       await s.syncProfile(g);
       expect(server.profileWrites, 2);
       expect(server.profiles['u1']!['level'], 3);
