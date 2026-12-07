@@ -204,15 +204,64 @@ class _BoardViewState extends State<BoardView> {
     }
     final global = board.localToGlobal(_dragPos - _grabOffset);
     final local = overlayBox.globalToLocal(global);
-    return Positioned(
-      left: local.dx,
-      top: local.dy,
-      width: _cellSize,
-      height: _cellSize,
+    final cell = _cellSize;
+    // 합치면 처음 보는 단계 (D-191): 머리 위에 '?' 그림자 + 발견 보상. 짝 위에 오면 커지고 금빛
+    final bonus = game.nextDiscoveryBonus(it);
+    var onPartner = false;
+    if (bonus != null) {
+      const pad = 5.0;
+      final col = ((_dragPos.dx - pad) / cell).floor();
+      final row = ((_dragPos.dy - pad) / cell).floor();
+      if (col >= 0 &&
+          row >= 0 &&
+          col < GameConfig.cols &&
+          row < GameConfig.rows) {
+        final i = row * GameConfig.cols + col;
+        final t = game.board[i];
+        onPartner =
+            i != from &&
+            t != null &&
+            !t.isBubble &&
+            t.chain == it.chain &&
+            t.level == it.level &&
+            game.isCellOpen(i);
+      }
+    }
+    return Positioned.fill(
       child: IgnorePointer(
-        child: Transform.scale(
-          scale: 1.15,
-          child: ItemTile(item: it, size: _cellSize, lifted: true),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: local.dx,
+              top: local.dy,
+              width: cell,
+              height: cell,
+              child: Transform.scale(
+                scale: 1.15,
+                child: ItemTile(item: it, size: cell, lifted: true),
+              ),
+            ),
+            if (bonus != null)
+              Positioned(
+                left: local.dx - cell * 0.6,
+                top: local.dy - cell * 0.98,
+                width: cell * 2.2,
+                height: cell * 0.8,
+                child: Center(
+                  child: AnimatedScale(
+                    scale: onPartner ? 1.15 : 1,
+                    duration: const Duration(milliseconds: 140),
+                    child: NextMystery(
+                      item: it,
+                      bonus: bonus,
+                      size: cell * 0.5,
+                      hot: onPartner,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -505,7 +554,7 @@ class _BoardViewState extends State<BoardView> {
     required bool selected,
     required bool wanted,
     bool ready = false,
-    bool hint = false,
+    int hint = 0,
   }) {
     final perHour = game.itemIncomePerHour(it);
     final secs = it.isBubble
@@ -550,6 +599,12 @@ class _BoardViewState extends State<BoardView> {
     final hints = AudioService.instance.mergeHintOn
         ? game.mergeHintCells
         : const <int>{};
+    // 그중 합치면 처음 보는 단계가 나오는 짝 (D-191): '?' 표시
+    bool fresh(int i) {
+      final it = game.board[i];
+      return it != null && game.nextDiscoveryBonus(it) != null;
+    }
+
     // 곧 자동으로 합쳐질 두 칸: 차오를수록 흔들흔들 (D-099)
     final pair = game.autoMergeInterval == null ? null : game.nextAutoMergePair;
     final out = <Widget>[];
@@ -580,7 +635,7 @@ class _BoardViewState extends State<BoardView> {
                 !it.isBubble &&
                 wanted.contains('${it.chain.index}-${it.level}'),
             ready: ready.contains(i),
-            hint: hints.contains(i),
+            hint: hints.contains(i) ? (fresh(i) ? 2 : 1) : 0,
           ),
         ),
       );
@@ -644,11 +699,11 @@ class ItemTile extends StatelessWidget {
     this.now,
     this.perHour,
     this.wiggle = 0,
-    this.hint = false,
+    this.hint = 0,
   });
 
-  /// 판 위에 같은 짝이 있다 (D-190): 옅은 테두리.
-  final bool hint;
+  /// 판 위에 같은 짝이 있다 (D-190): 1 옅은 테두리, 2 합치면 처음 보는 단계 ('?' 표시, D-191).
+  final int hint;
 
   /// 자동 합치기 차오름 (0~1): 아이템 그림만 흔들흔들 (레벨 · 수익 꼬리표는 그대로, D-099).
   final double wiggle;
@@ -673,7 +728,7 @@ class ItemTile extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         if (ready && !selected) _ReadyGlow(size: size),
-        if (hint && !ready && !selected && !lifted)
+        if (hint > 0 && !ready && !selected && !lifted)
           Container(
             margin: EdgeInsets.all(size * 0.045),
             decoration: BoxDecoration(
@@ -814,6 +869,12 @@ class ItemTile extends StatelessWidget {
             right: size * 0.06,
             top: size * 0.04,
             child: ArtImage(Art.icon('letter'), size: size * 0.26),
+          ),
+        if (hint == 2 && !bubble && !lifted)
+          Positioned(
+            left: size * 0.07,
+            top: size * 0.06,
+            child: _QBadge(size: size * 0.24),
           ),
       ],
     );
@@ -1039,6 +1100,119 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) => false;
+}
+
+/// 합치면 처음 보는 단계 (D-191): 작은 '?' 동그라미.
+class _QBadge extends StatelessWidget {
+  const _QBadge({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: const Color(0xFF8E6FD8),
+      border: Border.all(color: Colors.white, width: 1.5),
+    ),
+    child: Text(
+      '?',
+      softWrap: false,
+      style: TextStyle(fontSize: size * 0.66, height: 1, color: Colors.white),
+    ),
+  );
+}
+
+/// 다음 단계 수수께끼 (D-191): 아직 못 본 다음 단계의 검은 그림자 + '?' + 발견 보상 코인.
+/// 끄는 아이템 머리 위 · 고른 아이템 카드에 쓴다. [hot] 이면 금빛 (짝 위에 올렸다).
+class NextMystery extends StatelessWidget {
+  const NextMystery({
+    super.key,
+    required this.item,
+    required this.bonus,
+    required this.size,
+    this.hot = false,
+    this.showBonus = true,
+  });
+  final Item item;
+  final double bonus;
+  final double size;
+  final bool hot;
+  final bool showBonus;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = Art.item(item.chain, item.level + 1);
+    final shadow = SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ColorFiltered(
+            colorFilter: const ColorFilter.mode(
+              Color(0xFF4A3B5C),
+              BlendMode.srcIn,
+            ),
+            child: ArtImage(next, size: size),
+          ),
+          Text(
+            '?',
+            softWrap: false,
+            style: TextStyle(
+              fontSize: size * 0.55,
+              height: 1,
+              color: Colors.white,
+              shadows: const [Shadow(color: Color(0xFF4A3B5C), blurRadius: 3)],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!showBonus) return shadow;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        size * 0.12,
+        size * 0.08,
+        size * 0.24,
+        size * 0.08,
+      ),
+      decoration: BoxDecoration(
+        color: hot ? const Color(0xFFFFF3C4) : const Color(0xF2FFFBF0),
+        borderRadius: BorderRadius.circular(size),
+        border: Border.all(
+          color: hot ? const Color(0xFFE9B528) : const Color(0xFF8E6FD8),
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: hot ? const Color(0x88FFD34D) : const Color(0x33000000),
+            blurRadius: hot ? 10 : 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          shadow,
+          SizedBox(width: size * 0.1),
+          ArtImage(Art.coin, size: size * 0.42),
+          Text(
+            '+${fmt(bonus)}',
+            softWrap: false,
+            style: TextStyle(
+              fontSize: size * 0.4,
+              height: 1.1,
+              color: const Color(0xFF7A5A12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 새 단계 발견 (D-190): 하얀 번쩍 → 금빛 빛줄기가 돌며 퍼지고 '처음!' 이 떠오른다.

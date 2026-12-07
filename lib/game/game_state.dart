@@ -2417,6 +2417,14 @@ class GameState extends ChangeNotifier {
 
   /// 다음 자동 합치기가 합칠 한 쌍 (받는 칸, 사라지는 칸). 없으면 null.
   /// 가장 낮은 레벨의 같은 아이템 한 쌍. 부탁에 필요한 아이템은 건드리지 않는다.
+  /// 이 아이템을 합치면 처음 보는 단계가 나오나 (D-191): 그 발견 보상 코인, 아니면 null.
+  double? nextDiscoveryBonus(Item it) {
+    final n = it.level + 1;
+    if (it.isBubble || n > Chains.maxLevel(it.chain)) return null;
+    if (n <= (highest[it.chain] ?? 1)) return null;
+    return GameConfig.discoveryBonusOf(it.chain, n) * _coinMult;
+  }
+
   /// 지금 손으로 합칠 수 있는 칸들 (같은 종류 · 같은 단계가 둘 이상, D-190).
   /// 보관 칸 · 잠긴 칸 · 비눗방울 · 최고 단계는 뺀다. 판 위 옅은 테두리 힌트에 쓴다.
   Set<int> get mergeHintCells {
