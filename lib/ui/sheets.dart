@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/top_toast.dart';
@@ -164,17 +166,42 @@ Future<void> _upgradesSheet(
       children: [
         if (onRenew != null && RenewCard.visible(game))
           RenewCard(game: game, onOpen: onRenew),
-        for (final u in Upgrades.all)
-          // 바구니 품질은 바구니 등급 계단으로 합쳤다 (D-151, 예전에 산 단계 효과는 그대로 남는다)
-          // 사과 강화 (D-170): 사과 상자가 열리기 전엔 보이지 않는다
-          if (u.type != UpgradeType.spawnLevel && !game.upgradeHidden(u.type))
-            _UpgradeRow(
-              key: u.type == focus ? focusKey : null,
-              game: game,
-              def: u,
-              unit: unit,
-              focused: u.type == focus,
-            ),
+        // 강화 카드 (D-182): 바구니 등급 · 사슬 카드 · 안 연 사슬 · 편의 타일
+        _BasketTierCard(
+          key: focus == UpgradeType.basketTier ? focusKey : null,
+          game: game,
+          unit: unit,
+          focused: focus == UpgradeType.basketTier,
+        ),
+        for (final c in Chain.values)
+          if (!game.upgradeHidden(Upgrades.powerOf(c)))
+            if (game.lv(Upgrades.powerOf(c)) == 0 &&
+                Upgrades.of(Upgrades.powerOf(c)).unlockCost > 0)
+              _ClosedChainRow(
+                key: focus == Upgrades.powerOf(c) ? focusKey : null,
+                game: game,
+                chain: c,
+                unit: unit,
+                focused: focus == Upgrades.powerOf(c),
+              )
+            else
+              _ChainCard(
+                key:
+                    focus == Upgrades.powerOf(c) || focus == Upgrades.sparkOf(c)
+                    ? focusKey
+                    : null,
+                game: game,
+                chain: c,
+                unit: unit,
+                focus: focus,
+              ),
+        const SizedBox(height: 8),
+        IconText(
+          tr('upgrade.utility'),
+          style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
+        ),
+        const SizedBox(height: 2),
+        _UtilityCard(game: game, unit: unit, focus: focus, focusKey: focusKey),
         // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
         if (landmarkAreas(game).isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -226,20 +253,6 @@ class LandmarkRow extends StatelessWidget {
         Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length];
     final now = Landmarks.charm(lv), next = Landmarks.charm(lv + 1);
     final nextStage = Landmarks.stageAt.where((s) => s > lv).firstOrNull;
-    var bulk = 0;
-    {
-      // 살 수 있는 만큼 (가격은 수입 기준이라 올리면 수입과 함께 조금 오른다: 근사)
-      var c = game.coins;
-      var l = lv;
-      final hour = game.hourlyIncome;
-      while (l < game.landmarkCap && bulk < 99) {
-        final cost = hour * Landmarks.hoursAt(l);
-        if (c < cost) break;
-        c -= cost;
-        l++;
-        bulk++;
-      }
-    }
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 5),
@@ -283,58 +296,39 @@ class LandmarkRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CostButton(
-                  label: lv == 0
-                      ? '${tr('landmark.build')} [[star]]${game.landmarkBuildStars(area)}'
-                      : maxed
-                      ? tr('common.max')
-                      : game.landmarkCapped(area)
-                      ? tr('upgrade.needLevel', {'n': lv + 6})
-                      : '[[coin]] ${fmt(game.landmarkCost(area))}',
-                  onPressed: lv == 0
-                      ? (game.canBuildLandmark(area)
-                            ? () => game.buildLandmark(area)
-                            : null)
-                      : game.canUpgradeLandmark(area)
-                      ? () => game.upgradeLandmark(area)
-                      : null,
+            // 꾹 누르면 계속 올린다 (D-182, 일괄 버튼 대신)
+            HoldBuyButton(
+              label: lv == 0
+                  ? '${tr('landmark.build')} [[star]]${game.landmarkBuildStars(area)}'
+                  : maxed
+                  ? tr('common.max')
+                  : game.landmarkCapped(area)
+                  ? tr('upgrade.needLevel', {'n': lv + 6})
+                  : '[[coin]] ${fmt(game.landmarkCost(area))}',
+              canBuy: lv == 0
+                  ? game.canBuildLandmark(area)
+                  : game.canUpgradeLandmark(area),
+              buy: () => game.landmarkLevel(area) == 0
+                  ? game.buildLandmark(area)
+                  : game.upgradeLandmark(area),
+              stopAfter: () =>
+                  Landmarks.stageAt.contains(game.landmarkLevel(area)),
+              onHoldDone: (n) => TopToast.celebrate(
+                context,
+                art: ArtImage(
+                  Art.landmark(area, game.landmarkLevel(area)),
+                  size: 56,
                 ),
-                if (bulk >= 2 && lv >= 1) ...[
-                  const SizedBox(height: 4),
-                  CostButton(
-                    label: tr('upgrade.max', {'n': bulk}),
-                    height: 34,
-                    frame: 'button_gold',
-                    onPressed: () {
-                      final before = game.landmarkLevel(area);
-                      if (game.upgradeLandmarkMax(area) > 0) {
-                        sfx(Sfx.levelup);
-                        TopToast.celebrate(
-                          context,
-                          art: ArtImage(
-                            Art.landmark(area, game.landmarkLevel(area)),
-                            size: 56,
-                          ),
-                          title: tr('upgrade.maxDone', {
-                            'name': tr('landmark.$id'),
-                            'from': before,
-                            'to': game.landmarkLevel(area),
-                          }),
-                          sub: tr('landmark.charmMax', {
-                            'pct':
-                                (Landmarks.charm(game.landmarkLevel(area)) *
-                                        100)
-                                    .round(),
-                          }),
-                        );
-                      }
-                    },
-                  ),
-                ],
-              ],
+                title: tr('upgrade.maxDone', {
+                  'name': tr('landmark.$id'),
+                  'from': lv,
+                  'to': game.landmarkLevel(area),
+                }),
+                sub: tr('landmark.charmMax', {
+                  'pct': (Landmarks.charm(game.landmarkLevel(area)) * 100)
+                      .round(),
+                }),
+              ),
             ),
           ],
         ),
@@ -497,207 +491,576 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
       ),
     );
 
-class _UpgradeRow extends StatelessWidget {
-  const _UpgradeRow({
+// ---------------------------------------------------------------- 강화 카드 (D-182)
+// 사슬마다 생산력 · 반짝을 한 카드에, 안 연 사슬은 얇은 한 줄, 편의 강화는 두 칸 타일.
+// 버튼은 모두 같은 너비 [_kBuyW]. 한 번 누르면 1단계, 꾹 누르면 계속 (보너스 · 등급업에서 멈춤).
+
+const double _kBuyW = 96;
+const _kEffect = TextStyle(fontSize: 13, color: Color(0xFF2F6B45));
+const _kSub = TextStyle(fontSize: 12, color: Color(0xFFB0640A));
+
+/// 강화 버튼 글자: 못 사는 이유는 버튼 안에서 (레벨 · 재단장 · 최대 · 코인).
+String _upgradeButtonLabel(GameState game, UpgradeType t, UnitFmt unit) {
+  final def = Upgrades.of(t);
+  if (game.upgradeFeatureLocked(t)) {
+    final f = Leveling.unlockLevel[def.feature ?? Feature.upgrades]!;
+    return tr('common.lockedLevel', {'n': f});
+  }
+  if (game.upgradeMaxed(t)) return tr('common.max');
+  if (game.upgradeRunCapped(t)) return tr('upgrade.needRenew');
+  if (game.upgradeCapped(t)) {
+    return tr('upgrade.needLevel', {'n': game.upgradeLevelNeeded(t)});
+  }
+  return '[[coin]] ${unit(game.upgradeCost(t))}';
+}
+
+/// 꾹 누르면 계속 사는 버튼 (D-182). 0.4초 뒤부터, 점점 빨라진다.
+class HoldBuyButton extends StatefulWidget {
+  const HoldBuyButton({
+    super.key,
+    required this.label,
+    required this.canBuy,
+    required this.buy,
+    this.stopAfter,
+    this.onHoldDone,
+    this.frame = 'button_green',
+  });
+  final String label;
+  final bool canBuy;
+
+  /// 한 단계 사기. 못 샀으면 false.
+  final bool Function() buy;
+
+  /// 방금 산 단계에서 멈출지 (보너스 · 등급업).
+  final bool Function()? stopAfter;
+
+  /// 꾹 눌러 n 단계 산 뒤 (2단계 이상일 때만).
+  final void Function(int n)? onHoldDone;
+  final String frame;
+
+  @override
+  State<HoldBuyButton> createState() => _HoldBuyButtonState();
+}
+
+class _HoldBuyButtonState extends State<HoldBuyButton> {
+  Timer? _timer;
+  int _bought = 0;
+  bool _holding = false;
+
+  void _start() {
+    if (!widget.canBuy) return;
+    _holding = true;
+    _bought = 0;
+    _step();
+  }
+
+  void _step() {
+    if (!_holding || !mounted) return;
+    if (!widget.buy()) return _stop();
+    _bought++;
+    HapticFeedback.selectionClick();
+    if (_bought == 1) sfx(Sfx.levelup);
+    if (widget.stopAfter?.call() ?? false) {
+      sfx(Sfx.levelup);
+      return _stop();
+    }
+    final ms = max(60, (320 * pow(0.86, _bought)).round());
+    _timer = Timer(Duration(milliseconds: ms), _step);
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+    if (!_holding) return;
+    _holding = false;
+    if (_bought >= 2) widget.onHoldDone?.call(_bought);
+    _bought = 0;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerUp: (_) => _stop(),
+    onPointerCancel: (_) => _stop(),
+    child: GestureDetector(
+      onLongPressStart: (_) => _start(),
+      child: CostButton(
+        width: _kBuyW,
+        height: 40,
+        frame: widget.frame,
+        label: widget.label,
+        onPressed: widget.canBuy
+            ? () {
+                if (widget.buy()) sfx(Sfx.levelup);
+              }
+            : null,
+      ),
+    ),
+  );
+}
+
+/// 강화 한 단계를 꾹 누르기로 사는 버튼 (강화 줄 공통).
+class _UpgradeBuy extends StatelessWidget {
+  const _UpgradeBuy({
+    required this.game,
+    required this.type,
+    required this.unit,
+  });
+  final GameState game;
+  final UpgradeType type;
+  final UnitFmt unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = type;
+    final every = Upgrades.milestoneEvery(t);
+    final from = game.lv(t);
+    // 처음 두 번 이상 살 수 있게 되면 한 번만 알려 준다 (D-182)
+    final tip = _holdTipType(game) == t;
+    final button = HoldBuyButton(
+      label: _upgradeButtonLabel(game, t, unit),
+      canBuy: game.canBuyUpgrade(t),
+      buy: () => game.buyUpgrade(t),
+      stopAfter: () => t == UpgradeType.basketTier
+          ? game.basketStep == 0
+          : every != null && game.lv(t) % every == 0,
+      onHoldDone: (n) {
+        game.markTip('holdBuy');
+        TopToast.celebrate(
+          context,
+          art: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 52),
+          title: tr('upgrade.maxDone', {
+            'name': upgradeTitle(t),
+            'from': from,
+            'to': game.lv(t),
+          }),
+          sub: upgradeLine(t, game.lv(t), maxed: game.upgradeMaxed(t)),
+        );
+      },
+    );
+    if (!tip) return button;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        Positioned(
+          right: 0,
+          bottom: 44,
+          child: IgnorePointer(child: _HoldTip()),
+        ),
+      ],
+    );
+  }
+}
+
+/// 강화 창 차례(바구니 → 사슬 → 편의)로 처음 두 번 이상 살 수 있는 줄 하나에만 말풍선.
+UpgradeType? _holdTipType(GameState game) {
+  if (game.tipsSeen.contains('holdBuy')) return null;
+  final order = [
+    UpgradeType.basketTier,
+    for (final c in Chain.values) ...[Upgrades.powerOf(c), Upgrades.sparkOf(c)],
+    ..._UtilityCard.types,
+  ];
+  for (final t in order) {
+    if (game.upgradeHidden(t) || game.upgradeFeatureLocked(t)) continue;
+    if (game.affordableUpgrades(t) >= 2) return t;
+  }
+  return null;
+}
+
+class _HoldTip extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: const Color(0xFF3B2F23),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      tr('upgrade.holdTip'),
+      maxLines: 1,
+      style: const TextStyle(fontSize: 12, color: Colors.white),
+    ),
+  );
+}
+
+/// 강화 카드 테두리 (새로 연 기능 안내 강조 포함, D-060).
+Widget _upgradeCard({
+  required Widget child,
+  bool focused = false,
+  EdgeInsets padding = const EdgeInsets.fromLTRB(10, 8, 10, 8),
+}) => Card(
+  color: focused ? const Color(0xFFFFF6D8) : Colors.white,
+  margin: const EdgeInsets.symmetric(vertical: 4),
+  shape: focused
+      ? RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFFF2B53A), width: 3),
+        )
+      : null,
+  child: Padding(padding: padding, child: child),
+);
+
+/// 계단 막대: n 칸 중 앞 on 칸이 찬다.
+Widget _stepBar(int on, int n, {double height = 6}) => Row(
+  children: [
+    for (var i = 0; i < n; i++)
+      Expanded(
+        child: Container(
+          height: height,
+          margin: EdgeInsets.only(right: i < n - 1 ? 2 : 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(3),
+            color: i < on ? const Color(0xFFF2B53A) : const Color(0xFFEDE3CC),
+          ),
+        ),
+      ),
+  ],
+);
+
+/// 바구니 등급 카드: 다른 카드와 같은 높이, 계단은 얇은 10칸 막대 (D-182).
+class _BasketTierCard extends StatelessWidget {
+  const _BasketTierCard({
     super.key,
     required this.game,
-    required this.def,
     required this.unit,
     this.focused = false,
   });
   final GameState game;
-  final UpgradeDef def;
   final UnitFmt unit;
   final bool focused;
 
   @override
   Widget build(BuildContext context) {
-    final t = def.type;
+    const t = UpgradeType.basketTier;
+    final def = Upgrades.of(t);
     final lv = game.lv(t);
-    final featureLocked = game.upgradeFeatureLocked(t);
     final maxed = game.upgradeMaxed(t);
-    final capped = game.upgradeCapped(t);
-    final every = Upgrades.milestoneEvery(t);
-    final bulk = featureLocked ? 0 : game.affordableUpgrades(t);
-    final featureLevel = Leveling.unlockLevel[def.feature ?? Feature.upgrades]!;
-    String button;
-    if (featureLocked) {
-      button = tr('common.lockedLevel', {'n': featureLevel});
-    } else if (maxed) {
-      button = tr('common.max');
-    } else if (game.upgradeRunCapped(t)) {
-      button = tr('upgrade.needRenew');
-    } else if (capped) {
-      button = tr('upgrade.needLevel', {'n': game.upgradeLevelNeeded(t)});
-    } else {
-      button = lv == 0 && def.unlockCost > 0
-          ? '${tr('upgrade.open')} ${unit(game.upgradeCost(t))}'
-          : '[[coin]] ${unit(game.upgradeCost(t))}';
-    }
     return _LevelPulse(
       type: t,
-      level: lv + (t == UpgradeType.basketTier ? game.basketStep * 100 : 0),
+      level: lv * 100 + game.basketStep,
       label: 'Lv.$lv',
-      child: Card(
-        color: focused ? const Color(0xFFFFF6D8) : Colors.white,
-        margin: const EdgeInsets.symmetric(vertical: 5),
-        shape: focused
-            ? RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: Color(0xFFF2B53A), width: 3),
-              )
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ArtImage(IconText.resolve(def.icon), size: 34),
-              const SizedBox(width: 12),
-              Expanded(
-                // 글자는 칸 가운데 정렬 (D-163)
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: FitLine(
-                            Upgrades.autoLines.contains(t)
-                                ? '${upgradeTitle(t)}  Lv.$lv/${game.autoCap}'
-                                : '${upgradeTitle(t)}  Lv.$lv',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 17),
-                          ),
-                        ),
-                        // 자동 놓기 켜기/끄기 (에너지를 아끼고 싶을 때)
-                        if (t == UpgradeType.autoSpawn && lv > 0)
-                          SizedBox(
-                            height: 28,
-                            child: FittedBox(
-                              child: Switch(
-                                value: game.autoSpawnOn,
-                                onChanged: game.setAutoSpawn,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    FitLine(
-                      upgradeLine(t, lv, maxed: maxed),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF5E6B5E),
+      child: _upgradeCard(
+        focused: focused,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                ArtImage(IconText.resolve(def.icon), size: 38),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FitLine.oneLine(
+                        '${upgradeTitle(t)}  Lv.$lv',
+
+                        style: const TextStyle(fontSize: 16),
                       ),
-                    ),
-                    // 바구니 등급 계단 (D-151): 다섯 번째 계단에서 등급이 오른다
-                    if (t == UpgradeType.basketTier && !maxed) ...[
-                      const SizedBox(height: 3),
-                      IconText(
-                        tr('upgrade.nextTier', {
-                          'n': Upgrades.tierSteps - game.basketStep,
-                        }),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFFB0640A),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          for (var i = 0; i < Upgrades.tierSteps; i++)
-                            Expanded(
-                              child: Container(
-                                height: 8,
-                                margin: EdgeInsets.only(
-                                  right: i < Upgrades.tierSteps - 1 ? 3 : 0,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(4),
-                                  color: i < game.basketStep
-                                      ? const Color(0xFFF2B53A)
-                                      : const Color(0xFFEDE3CC),
-                                ),
-                              ),
-                            ),
-                        ],
+                      FitLine(
+                        maxed
+                            ? upgradeValue(t, lv)
+                            : tr('upgrade.tierNext', {'n': 2 + lv}),
+                        style: _kEffect,
                       ),
                     ],
-                    // 다음 계단까지 (생산력 · 수익 · 반짝 10단계, 오프라인 8단계, D-151)
-                    if (every != null && !featureLocked && !maxed) ...[
-                      const SizedBox(height: 3),
-                      IconText(
-                        tr('upgrade.nextX2', {'n': every - lv % every}),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFFB0640A),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: LinearProgressIndicator(
-                          value: (lv % every) / every,
-                          minHeight: 8,
-                          backgroundColor: const Color(0xFFEDE3CC),
-                          color: const Color(0xFFF2B53A),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CostButton(
-                    label: button,
-                    onPressed: game.canBuyUpgrade(t)
-                        ? () {
-                            if (game.buyUpgrade(t)) sfx(Sfx.levelup);
-                          }
-                        : null,
                   ),
-                  // 일괄 강화: 살 수 있는 만큼 한 번에
-                  if (bulk >= 2) ...[
-                    const SizedBox(height: 4),
-                    CostButton(
-                      label: tr('upgrade.max', {'n': bulk}),
-                      height: 34,
-                      frame: 'button_gold',
-                      onPressed: () {
-                        final before = lv;
-                        final n = game.buyUpgradeMax(t);
-                        if (n > 0) {
-                          sfx(Sfx.levelup);
-                          TopToast.celebrate(
-                            context,
-                            art: ArtImage(IconText.resolve(def.icon), size: 52),
-                            title: tr('upgrade.maxDone', {
-                              'name': upgradeTitle(t),
-                              'from': before,
-                              'to': game.lv(t),
-                            }),
-                            sub: upgradeLine(
-                              t,
-                              game.lv(t),
-                              maxed: game.upgradeMaxed(t),
-                            ),
-                          );
-                        }
-                      },
+                ),
+                const SizedBox(width: 8),
+                _UpgradeBuy(game: game, type: t, unit: unit),
+              ],
+            ),
+            if (!maxed) ...[
+              const SizedBox(height: 6),
+              _stepBar(game.basketStep, Upgrades.tierSteps),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Expanded(
+                    child: FitLine(
+                      tr('upgrade.stepCount', {
+                        'n': game.basketStep,
+                        'm': Upgrades.tierSteps,
+                      }),
+                      style: _kSub,
+                    ),
+                  ),
+                  FitLine(
+                    tr('upgrade.stepLuck', {
+                      'p': (Upgrades.tierStepLucky * 100 * game.basketStep)
+                          .round(),
+                    }),
+                    style: _kSub,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 사슬 카드: 생산력 · 반짝 한 줄씩 (D-182).
+class _ChainCard extends StatelessWidget {
+  const _ChainCard({
+    super.key,
+    required this.game,
+    required this.chain,
+    required this.unit,
+    this.focus,
+  });
+  final GameState game;
+  final Chain chain;
+  final UnitFmt unit;
+  final UpgradeType? focus;
+
+  Widget _line(UpgradeType t, String name) {
+    final lv = game.lv(t);
+    final maxed = game.upgradeMaxed(t);
+    final every = Upgrades.milestoneEvery(t);
+    final locked = game.upgradeFeatureLocked(t);
+    final spark = Upgrades.sparkOf(chain) == t;
+    final effect = spark || maxed
+        ? upgradeValue(t, lv)
+        : '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + 1)}';
+    return _LevelPulse(
+      type: t,
+      level: lv,
+      label: 'Lv.$lv',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine.oneLine(
+                    '$name  Lv.$lv',
+
+                    style: const TextStyle(fontSize: 15),
+                  ),
+                  FitLine.oneLine(effect, style: _kEffect),
+                  if (every != null && !locked && !maxed) ...[
+                    const SizedBox(height: 3),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: (lv % every) / every,
+                        minHeight: 4,
+                        backgroundColor: const Color(0xFFEDE3CC),
+                        color: const Color(0xFFF2B53A),
+                      ),
                     ),
                   ],
                 ],
               ),
+            ),
+            const SizedBox(width: 8),
+            _UpgradeBuy(game: game, type: t, unit: unit),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final power = Upgrades.powerOf(chain);
+    final spark = Upgrades.sparkOf(chain);
+    final def = Upgrades.of(power);
+    final focused = focus == power || focus == spark;
+    return _upgradeCard(
+      focused: focused,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ArtImage(IconText.resolve(def.icon), size: 28),
+              const SizedBox(width: 6),
+              Expanded(
+                child: FitLine(
+                  chainName(chain),
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
             ],
           ),
+          _line(power, tr('upgrade.powerShort')),
+          if (!game.upgradeHidden(spark)) ...[
+            const Divider(height: 4, color: Color(0xFFF3EAD6)),
+            _line(spark, tr('upgrade.sparkShort')),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 아직 안 연 사슬: 점선 한 줄 (그림 · 이름 · 여는 값).
+class _ClosedChainRow extends StatelessWidget {
+  const _ClosedChainRow({
+    super.key,
+    required this.game,
+    required this.chain,
+    required this.unit,
+    this.focused = false,
+  });
+  final GameState game;
+  final Chain chain;
+  final UnitFmt unit;
+  final bool focused;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Upgrades.powerOf(chain);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.fromLTRB(10, 5, 10, 5),
+      decoration: BoxDecoration(
+        color: focused ? const Color(0xFFFFF6D8) : const Color(0xFFFFF8EA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: focused ? const Color(0xFFF2B53A) : const Color(0xFFE3CFA4),
+          width: focused ? 3 : 1.5,
         ),
+      ),
+      child: Row(
+        children: [
+          Opacity(
+            opacity: 0.75,
+            child: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 28),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FitLine.oneLine(
+              tr('upgrade.chainClosed', {'name': chainName(chain)}),
+
+              style: const TextStyle(fontSize: 14, color: Color(0xFF7C6A52)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _UpgradeBuy(game: game, type: t, unit: unit),
+        ],
+      ),
+    );
+  }
+}
+
+/// 편의 강화 (수익 · 에너지 · 오프라인 · 자동): 한 카드에 한 줄씩 (D-182).
+class _UtilityCard extends StatelessWidget {
+  const _UtilityCard({
+    required this.game,
+    required this.unit,
+    this.focus,
+    this.focusKey,
+  });
+  final GameState game;
+  final UnitFmt unit;
+  final UpgradeType? focus;
+  final GlobalKey? focusKey;
+
+  static const types = [
+    UpgradeType.income,
+    UpgradeType.energyRegen,
+    UpgradeType.offlineCap,
+    UpgradeType.autoMerge,
+    UpgradeType.autoSpawn,
+  ];
+
+  Widget _row(UpgradeType t) {
+    final lv = game.lv(t);
+    final maxed = game.upgradeMaxed(t);
+    final every = Upgrades.milestoneEvery(t);
+    final title = Upgrades.autoLines.contains(t)
+        ? '${upgradeTitle(t)}  Lv.$lv/${game.autoCap}'
+        : '${upgradeTitle(t)}  Lv.$lv';
+    return _LevelPulse(
+      key: t == focus ? focusKey : null,
+      type: t,
+      level: lv,
+      label: 'Lv.$lv',
+      child: Container(
+        decoration: t == focus
+            ? BoxDecoration(
+                color: const Color(0xFFFFF6D8),
+                borderRadius: BorderRadius.circular(10),
+              )
+            : null,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 30),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine.oneLine(title, style: const TextStyle(fontSize: 15)),
+                  FitLine.oneLine(
+                    maxed
+                        ? upgradeValue(t, lv)
+                        : '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + 1)}',
+
+                    style: _kEffect,
+                  ),
+                  if (every != null && !maxed) ...[
+                    const SizedBox(height: 3),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: (lv % every) / every,
+                        minHeight: 4,
+                        backgroundColor: const Color(0xFFEDE3CC),
+                        color: const Color(0xFFF2B53A),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            // 자동 놓기 켜기/끄기 (에너지를 아끼고 싶을 때)
+            if (t == UpgradeType.autoSpawn && lv > 0)
+              SizedBox(
+                height: 26,
+                child: FittedBox(
+                  child: Switch(
+                    value: game.autoSpawnOn,
+                    onChanged: game.setAutoSpawn,
+                  ),
+                ),
+              ),
+            const SizedBox(width: 8),
+            _UpgradeBuy(game: game, type: t, unit: unit),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final t in types)
+        if (!game.upgradeHidden(t)) t,
+    ];
+    return _upgradeCard(
+      child: Column(
+        children: [
+          for (var i = 0; i < shown.length; i++) ...[
+            if (i > 0) const Divider(height: 4, color: Color(0xFFF3EAD6)),
+            _row(shown[i]),
+          ],
+        ],
       ),
     );
   }
@@ -707,6 +1070,7 @@ class _UpgradeRow extends StatelessWidget {
 /// 칸을 처음 그릴 때(창을 열 때)는 움직이지 않는다: 단계가 오를 때만.
 class _LevelPulse extends StatefulWidget {
   const _LevelPulse({
+    super.key,
     required this.type,
     required this.level,
     required this.label,

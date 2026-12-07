@@ -78,7 +78,7 @@
   "upgrade.autoMerge.off": "Off",
   "upgrade.spawnLevel": "Basket quality",
   "upgrade.spawnLevel.desc": "Lv.2 chance {v}%",
-  "upgrade.offlineCap": "Offline earnings time",
+  "upgrade.offlineCap": "Offline time",
   "upgrade.offlineCap.desc": "Up to {v}",
   "decor.title": "[[decorate]] Decorate {name}",
   "decor.progress": "{done}/{total} built",
@@ -1692,5 +1692,13 @@
   "seeds.branch.garden": "Garden & auto",
   "seeds.needRun": "[[lock]] Round {n}",
   "seeds.on": "On",
-  "seeds.off": "Off"
+  "seeds.off": "Off",
+  "upgrade.powerShort": "Output",
+  "upgrade.sparkShort": "Sparkle",
+  "upgrade.utility": "Helpers",
+  "upgrade.tierNext": "Next tier Lv.{n}",
+  "upgrade.stepCount": "Step {n}/{m}",
+  "upgrade.stepLuck": "One level up +{p}%",
+  "upgrade.chainClosed": "{name} · adds income",
+  "upgrade.holdTip": "Hold to keep upgrading"
 }

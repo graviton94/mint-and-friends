@@ -78,7 +78,7 @@
   "upgrade.autoMerge.off": "No",
   "upgrade.spawnLevel": "Calidad de cesta",
   "upgrade.spawnLevel.desc": "Prob. Nv.2 {v}%",
-  "upgrade.offlineCap": "Tiempo de ganancias offline",
+  "upgrade.offlineCap": "Tiempo offline",
   "upgrade.offlineCap.desc": "Hasta {v}",
   "decor.title": "[[decorate]] Decorar {name}",
   "decor.progress": "{done}/{total} hechos",
@@ -244,7 +244,7 @@
   "board.store": "[[storage]] Guardar",
   "board.storeOpen": "[[storage]] {used}/{max}",
   "feature.storage": "[[storage]] Almacén",
-  "upgrade.energyRegen": "Recarga de energía",
+  "upgrade.energyRegen": "Recarga",
   "upgrade.energyRegen.desc": "[[energy]]1 cada {v}s",
   "buff.energyRegen": "Recarga de energía +{v}%",
   "menu.storage": "Almacén",
@@ -1692,5 +1692,13 @@
   "seeds.branch.garden": "Jardín y auto",
   "seeds.needRun": "[[lock]] Ronda {n}",
   "seeds.on": "Sí",
-  "seeds.off": "No"
+  "seeds.off": "No",
+  "upgrade.powerShort": "Producción",
+  "upgrade.sparkShort": "Brillo",
+  "upgrade.utility": "Ayudas",
+  "upgrade.tierNext": "Siguiente Lv.{n}",
+  "upgrade.stepCount": "Paso {n}/{m}",
+  "upgrade.stepLuck": "Nivel extra +{p}%",
+  "upgrade.chainClosed": "{name} · +ingresos",
+  "upgrade.holdTip": "Mantén para seguir"
 }

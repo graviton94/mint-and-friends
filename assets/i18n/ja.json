@@ -1692,5 +1692,13 @@
   "seeds.branch.garden": "庭・自動",
   "seeds.needRun": "[[lock]] {n}回目",
   "seeds.on": "オン",
-  "seeds.off": "オフ"
+  "seeds.off": "オフ",
+  "upgrade.powerShort": "生産力",
+  "upgrade.sparkShort": "きらきら",
+  "upgrade.utility": "べんり",
+  "upgrade.tierNext": "次のランク Lv.{n}",
+  "upgrade.stepCount": "段 {n}/{m}",
+  "upgrade.stepLuck": "1段上 +{p}%",
+  "upgrade.chainClosed": "{name}・開くと収入+",
+  "upgrade.holdTip": "長押しで続けて強化"
 }

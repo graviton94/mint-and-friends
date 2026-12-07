@@ -1693,5 +1693,13 @@
   "seeds.branch.garden": "정원 · 자동",
   "seeds.needRun": "[[lock]] {n}회차",
   "seeds.on": "켜짐",
-  "seeds.off": "꺼짐"
+  "seeds.off": "꺼짐",
+  "upgrade.powerShort": "생산력",
+  "upgrade.sparkShort": "반짝",
+  "upgrade.utility": "편의",
+  "upgrade.tierNext": "다음 등급 Lv.{n}",
+  "upgrade.stepCount": "계단 {n}/{m}",
+  "upgrade.stepLuck": "한 단계 높게 +{p}%",
+  "upgrade.chainClosed": "{name} · 열면 수입 +",
+  "upgrade.holdTip": "꾹 누르면 계속 올려요"
 }

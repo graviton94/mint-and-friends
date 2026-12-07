@@ -520,9 +520,9 @@ class _PerkRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            FitLine(
+            FitLine.oneLine(
               tr('seeds.${def.perk.name}.desc'),
-              maxLines: 1,
+
               style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
             ),
           ],

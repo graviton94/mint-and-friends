@@ -462,6 +462,10 @@ class GameState extends ChangeNotifier {
   // ---- 튜토리얼 · 기능 안내 (계정 저장, 기기 설정이 아니라): -1 = 예전 저장(기기 값 사용)
   int tutorial = 0;
   final Set<String> tipsSeen = {};
+  void markTip(String k) {
+    if (tipsSeen.add(k)) notifyListeners();
+  }
+
   bool tipsKnown = true;
   void setTutorial(int step) {
     if (step != tutorial) _events.add(TutorialStepEvent(step));
