@@ -486,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         haptic(Haptic.big);
         _toast(tr('toast.areaDone', {'name': areaName(Garden.areaAt(area))}));
         // 완성한 구역 자랑 카드 (장식 · 친구가 모두 있는 정원) → 첫 구역이면 새싹 정원 패키지 (한 번만)
-        Future.delayed(const Duration(milliseconds: 1500), () async {
+        Future.delayed(const Duration(milliseconds: 900), () async {
           if (!mounted) return;
           // 재단장 뒤 다시 꾸민 구역은 자랑 카드 · 새 구역 축하를 다시 띄우지 않는다 (D-178)
           if (first) {
@@ -604,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 창이 오래 열려 있어도 버리지 않고, 닫힌 뒤에 보여 준다 (이야기 장면이 사라지지 않게).
   void _whenIdle(
     VoidCallback f, {
-    Duration delay = const Duration(milliseconds: 2500),
+    Duration delay = const Duration(milliseconds: 1200),
   }) {
     Future.delayed(delay, () {
       if (!mounted) return;
@@ -613,7 +613,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _levelDialogOpen ||
           _levelUps.isNotEmpty ||
           (ModalRoute.of(context)?.isCurrent == false);
-      if (busy) return _whenIdle(f, delay: const Duration(milliseconds: 800));
+      if (busy) return _whenIdle(f, delay: const Duration(milliseconds: 400));
       f();
     });
   }
@@ -1006,8 +1006,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (_tips.isEmpty) return;
     final id = _tips.removeAt(0);
     // 다음 안내는 조금 쉬었다가 (연달아 뜨지 않게)
-    _quietUntil = DateTime.now().add(const Duration(seconds: 4));
-    Future.delayed(const Duration(seconds: 4, milliseconds: 100), () {
+    _quietUntil = DateTime.now().add(const Duration(milliseconds: 1500));
+    Future.delayed(const Duration(milliseconds: 1600), () {
       if (mounted) setState(() {});
     });
     setState(() {});
@@ -1023,7 +1023,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     'visitor' => _kGarden,
     'gems' => _kGems,
     'market' => _kShop,
-    'checkIn' || 'friends' => _kMenu,
+    // 출석은 선물함 안에 있다 (D-185: 예전엔 메뉴 버튼을 가리켰다)
+    'checkIn' => _kGifts,
+    'friends' => _kMenu,
     'design' => _kDecor,
     // 코인 주머니는 오른쪽 아래 칸에 다른 게(패키지 · 저금통) 없을 때만 보인다 (D-164)
     // 코인 주머니는 오른쪽 아래 칸에서 다른 것과 번갈아 보이니, 혼자일 때만 안내 (D-164)
@@ -1054,8 +1056,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (mounted) setState(() {});
       });
     } else if (current && !_wasCurrent) {
-      _quietUntil = DateTime.now().add(const Duration(milliseconds: 1500));
-      Future.delayed(const Duration(milliseconds: 1600), () {
+      _quietUntil = DateTime.now().add(const Duration(milliseconds: 700));
+      Future.delayed(const Duration(milliseconds: 800), () {
         if (mounted) setState(() {});
       });
     }
@@ -1071,10 +1073,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       hole: r,
       pointAt: swipe ? r.center + const Offset(24, 0) : r?.center,
       dragTo: swipe ? r.center - const Offset(24, 0) : null,
-      buttonLabel: tr(_upgradeTips.contains(id) ? 'tip.go' : 'tip.ok'),
+      buttonLabel: tr(
+        _upgradeTips.contains(id) || id == 'checkIn' ? 'tip.go' : 'tip.ok',
+      ),
       onNext: () {
         sfx(Sfx.tap);
         _doneTip();
+        // 출석 안내는 출석판을 바로 열어 첫날 도장을 받게 (D-185)
+        if (id == 'checkIn') {
+          showCheckInSheet(context, game);
+          return;
+        }
         // 강화로 여는 기능은 강화 화면까지 바로 데려간다
         if (_upgradeTips.contains(id) && game.isUnlocked(Feature.upgrades)) {
           game.markUpgradesSeen();
@@ -2096,7 +2105,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _tutLoaded = true;
     await _baselineTips();
     _tipsReady = true;
-    _quietUntil = DateTime.now().add(const Duration(seconds: 3));
+    _quietUntil = DateTime.now().add(const Duration(milliseconds: 1500));
     _checkNewTips();
     // 이야기가 생기기 전부터 하던 플레이어도 첫 만남 장면을 한 번 (출석판 뒤에)
     if (step == _tutDone && !game.storyIntroSeen) {
@@ -2109,7 +2118,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       // 방치 보상 창 등이 닫힌 뒤에 (D-140)
       _whenIdle(() {
         if (game.checkInReady) showCheckInSheet(context, game);
-      }, delay: const Duration(milliseconds: 1200));
+      }, delay: const Duration(milliseconds: 600));
     }
     // 패키지로 받은 기간제 패스: 사흘 전 · 하루 전 · 끝난 날 한 번씩 (출석판과 겹치지 않게 다음 접속으로)
     else if (step == _tutDone && game.passNoticeDue != null) {

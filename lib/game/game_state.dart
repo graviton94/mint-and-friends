@@ -528,6 +528,10 @@ class GameState extends ChangeNotifier {
   // ---- 하루 부탁 단계 보상 (D-032)
   String _ordersDay = '';
   int _ordersToday = 0;
+
+  /// 출석 도장용: 오늘 별을 받은 부탁 수 (D-185). 하루 한도와 상관없이 센다.
+  /// 예전엔 한도가 걸리는 부탁만 세서, 첫 구역 · 처음 20개 부탁을 하는 첫날에는 도장이 안 찍혔다.
+  int _stampOrdersToday = 0;
   int get ordersToday {
     _rollOrdersDay();
     return _ordersToday;
@@ -538,6 +542,7 @@ class GameState extends ChangeNotifier {
     if (k == _ordersDay) return;
     _ordersDay = k;
     _ordersToday = 0;
+    _stampOrdersToday = 0;
   }
 
   /// 다음 단계 보상 (없으면 null): (목표 수, 다이아).
@@ -2904,7 +2909,10 @@ class GameState extends ChangeNotifier {
     _rollOrdersDay();
     final counts = withStars && quotaActive && !o.cleanup;
     if (counts) _ordersToday += 1;
-    if (counts && _ordersToday == CheckIn.stampOrders) _addStamp();
+    if (withStars && !o.cleanup) {
+      _stampOrdersToday += 1;
+      if (_stampOrdersToday >= CheckIn.stampOrders) _addStamp();
+    }
     final mi = counts ? GameConfig.orderMilestones.indexOf(_ordersToday) : -1;
     if (mi >= 0) {
       final g = GameConfig.orderMilestoneGems[mi];
@@ -3888,7 +3896,12 @@ class GameState extends ChangeNotifier {
 
   /// 오늘 도장까지 남은 별 부탁 수 (0 = 이미 받음)
   int get stampOrdersLeft =>
-      stampedToday ? 0 : max(0, CheckIn.stampOrders - ordersToday);
+      stampedToday ? 0 : max(0, CheckIn.stampOrders - stampOrdersToday);
+
+  int get stampOrdersToday {
+    _rollOrdersDay();
+    return _stampOrdersToday;
+  }
 
   void _addStamp() {
     final k = _dayKey(now);
@@ -4988,6 +5001,7 @@ class GameState extends ChangeNotifier {
       'tips': {...tipsSeen, lvOffTip}.toList(),
       'ordDay': _ordersDay,
       'ordToday': _ordersToday,
+      'stOrdToday': _stampOrdersToday,
       'seedsT': seedsTotal,
       'seedsC': seedsClaimed,
       if (_featured != null)
@@ -5252,6 +5266,7 @@ class GameState extends ChangeNotifier {
     tipsKnown = j['tips'] != null;
     _ordersDay = j['ordDay'] as String? ?? '';
     _ordersToday = (j['ordToday'] as num?)?.toInt() ?? 0;
+    _stampOrdersToday = (j['stOrdToday'] as num?)?.toInt() ?? _ordersToday;
     seedsTotal = (j['seedsT'] as num?)?.toInt() ?? 0;
     // 예전 저장(회차 코인 공식)은 '이번 회차 시작 때까지 번 코인'의 몫을 받은 것으로 본다 (광고 덤 · 옛 공식의 차이로 재단장이 오래 막히지 않게)
     seedsClaimed =
