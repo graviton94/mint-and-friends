@@ -189,6 +189,13 @@ class NotifyService extends ChangeNotifier {
 
   static bool inDay(DateTime t) => t.hour >= dayStart && t.hour < dayEnd;
 
+  /// 알림 시간 문구에 넣는 값 (설정 · 알림 안내 창): 문구가 실제 시간과 어긋나지 않게 여기서만 정한다.
+  static Map<String, Object> get hoursArgs => {
+    'start': dayStart,
+    'end': dayEnd,
+    'end12': dayEnd > 12 ? dayEnd - 12 : dayEnd,
+  };
+
   /// 알림 일정 정하기 (순수 함수, 테스트용).
   /// - 아침 알림: 접속이 없으면 매일 09시(+0~14분)에 하나 (morning 의 순서대로 하루씩).
   /// - 소식 알림(에너지 · 수입 · 선물 · 편지): 그 시각이 09~21시일 때만. 밤에 생긴 것은 미루지 않고 버린다

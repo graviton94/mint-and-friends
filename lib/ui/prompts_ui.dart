@@ -81,7 +81,7 @@ Future<bool?> showNotifyAsk(BuildContext context, {required bool reward}) =>
             ],
             const SizedBox(height: 8),
             IconText(
-              tr('notifyAsk.quiet'),
+              tr('notifyAsk.quiet', NotifyService.hoursArgs),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: Color(0xFF8A7660)),
             ),

@@ -4234,7 +4234,7 @@ Future<void> showSettingsSheet(
                     style: const TextStyle(fontSize: 18),
                   ),
                   subtitle: Text(
-                    tr('settings.notifyNote'),
+                    tr('settings.notifyNote', NotifyService.hoursArgs),
                     style: const TextStyle(fontSize: 12),
                   ),
                   value: NotifyService.instance.on,

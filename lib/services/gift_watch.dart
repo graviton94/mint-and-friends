@@ -12,6 +12,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../i18n/l10n.dart';
 import 'app_config.dart';
+import 'notify_service.dart';
 
 /// 친구 선물 알림 (D-166): 서버 푸시 없이, 앱이 꺼져 있을 때 30분쯤마다 기기가 쪽지함(inbox)을 살펴
 /// 새 친구 선물이 있으면 '○○ 님이 선물을 보냈어요' 를 띄운다.
@@ -121,7 +122,7 @@ class GiftWatch {
     return many.replaceAll(_count, '${u.length}');
   }
 
-  static bool inDay(DateTime t) => t.hour >= 9 && t.hour < 21;
+  static bool inDay(DateTime t) => NotifyService.inDay(t); // 다른 알림과 같은 시간
 
   /// 배경에서 한 번 확인.
   static Future<void> check() async {
