@@ -144,7 +144,13 @@ class FirestoreCloudStore implements CloudStore {
 class SaveService extends ChangeNotifier {
   static const _key = 'save_v3';
   static const _ownerKey = 'save_owner';
-  static const Duration cloudInterval = Duration(seconds: 60);
+
+  /// 주기 업로드 간격 (서버 비용, D-172): 중요한 순간 · 앱을 내릴 때는 바로 올리므로 5분이면 충분.
+  /// 기기 저장은 5초마다라 앱이 죽어도 진행은 기기에 남는다.
+  static const Duration cloudInterval = Duration(minutes: 5);
+
+  /// 장식 놓기처럼 자주 일어나는 순간은 이 간격 안이면 다음 주기에 맡긴다.
+  static const Duration soonGap = Duration(seconds: 30);
 
   SaveService(
     this._prefs, {
@@ -165,6 +171,48 @@ class SaveService extends ChangeNotifier {
   SyncStatus status = SyncStatus.local;
   DateTime? lastCloudSave;
   Timer? _timer;
+
+  /// 마지막으로 올린 내용 (저장 시각 빼고): 그대로면 주기 업로드를 건너뛴다.
+  String? _lastSent;
+  bool _paused = false;
+  GameState? _game;
+
+  static String _fingerprint(GameState g) =>
+      jsonEncode(g.toJson()..remove('savedAt'));
+
+  void _arm(GameState game) {
+    _game = game;
+    _timer?.cancel();
+    _timer = _paused
+        ? null
+        : Timer.periodic(cloudInterval, (_) {
+            if (_fingerprint(game) != _lastSent) upload(game);
+          });
+  }
+
+  /// 앱을 내렸다: 주기 업로드를 멈춘다 (내릴 때 한 번은 따로 올린다).
+  void pauseTimer() {
+    _paused = true;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// 앱으로 돌아왔다: 계정이 붙어 있으면 주기 업로드를 다시.
+  void resumeTimer() {
+    _paused = false;
+    final g = _game;
+    if (uid != null && g != null) _arm(g);
+  }
+
+  /// 자주 일어나는 순간: 방금 올렸으면 다음 주기에 맡긴다.
+  Future<bool> uploadSoon(GameState game) {
+    final t = lastCloudSave;
+    if (t != null && DateTime.now().difference(t) < soonGap) {
+      return Future.value(false);
+    }
+    return upload(game);
+  }
+
   Future<bool>? _inflight;
 
   /// 연결 중인 계정 (결정이 끝나기 전에는 uid 로 붙이지 않는다).
@@ -365,8 +413,7 @@ class SaveService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    _timer?.cancel();
-    _timer = Timer.periodic(cloudInterval, (_) => upload(game));
+    _arm(game);
     notifyListeners();
     return true;
   }
@@ -403,6 +450,7 @@ class SaveService extends ChangeNotifier {
     notifyListeners();
     try {
       final json = game.encode();
+      final fp = _fingerprint(game);
       _prefs.setString(_key, json);
       _prefs.setString(_ownerKey, id);
       try {
@@ -411,6 +459,7 @@ class SaveService extends ChangeNotifier {
         await _resolveForeign(id, game, f);
       }
       _markSynced(game);
+      _lastSent = fp;
       lastCloudSave = DateTime.now();
       status = SyncStatus.synced;
       return true;

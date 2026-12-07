@@ -183,6 +183,8 @@ def _gift_txn(txn, db, sender: str, to: str, day: str, sday: str, from_name: str
                        'at': firestore.SERVER_TIMESTAMP, 'expireAt': expire})
     txn.set(count_ref, {'n': n + 1, 'expireAt': expire})
     txn.set(recv_ref, {'n': got + 1, 'expireAt': expire})
+    # 받은 선물함 표지 (D-172): 앱이 꺼져 있을 때 기기는 이 문서 하나만 읽고, 바뀌었을 때만 선물 목록을 읽는다
+    txn.set(db.collection('inbox').document(to), {'last': firestore.SERVER_TIMESTAMP}, merge=True)
     txn.set(db.collection('inbox').document(to).collection('items').document(), {
         'kind': 'gift',
         'fromUid': sender,

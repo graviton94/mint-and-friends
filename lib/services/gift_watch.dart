@@ -19,10 +19,17 @@ import 'app_config.dart';
 /// - 앱이 켜져 있는 동안은 울리지 않는다 (앱이 바로 쪽지로 옮긴다).
 /// - 한 선물은 한 번만 (알린 번호를 기억).
 /// - 글은 앱을 내릴 때 그 언어로 만들어 저장해 두고 쓴다 (배경에서는 번역 파일을 읽지 않는다).
+/// - 서버 비용 (D-172): 평소에는 표지 문서(inbox/{uid}, 마지막 선물 시각) 하나만 읽고,
+///   바뀌었을 때만 선물 목록을 읽는다. 친구가 없으면 걸지 않고, 7일 넘게 앱을 안 열면 멈춘다.
 class GiftWatch {
   static const task = 'friendGiftCheck';
   static const _fgKey = 'gift_watch_fg';
   static const _seenKey = 'gift_watch_seen';
+  static const _fgAtKey = 'gift_watch_fg_at';
+  static const _lastKey = 'gift_watch_last';
+
+  /// 이만큼 앱을 안 열면 확인을 멈춘다 (다시 열면 다시 건다).
+  static const idleStop = Duration(days: 7);
   static const _titleKey = 'gift_watch_title';
   static const _titleManyKey = 'gift_watch_title_many';
   static const _bodyKey = 'gift_watch_body';
@@ -33,8 +40,13 @@ class GiftWatch {
   static bool get _supported => !kIsWeb && Platform.isAndroid;
 
   /// 로그인한 채로 앱을 내릴 때: 글을 저장하고 주기 확인을 건다 (이미 걸려 있으면 그대로).
-  static Future<void> arm() async {
+  /// 친구가 없거나 알림을 껐으면 걸지 않고, 걸려 있던 것도 멈춘다.
+  static Future<void> arm({
+    required bool hasFriends,
+    bool notifyOn = true,
+  }) async {
     if (!_supported) return;
+    if (!hasFriends || !notifyOn) return stop();
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(_fgKey, false);
@@ -60,13 +72,35 @@ class GiftWatch {
     }
   }
 
-  /// 앱이 앞에 있을 때: 확인해도 울리지 않게.
+  /// 앱이 앞에 있을 때: 확인해도 울리지 않게. 마지막으로 연 때를 기억한다.
   static Future<void> foreground() async {
     if (!_supported) return;
     try {
-      (await SharedPreferences.getInstance()).setBool(_fgKey, true);
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(_fgKey, true);
+      await p.setInt(_fgAtKey, DateTime.now().millisecondsSinceEpoch);
     } catch (_) {}
   }
+
+  /// 주기 확인 멈추기 (친구 없음 · 알림 끔 · 로그아웃 · 오래 안 엶).
+  static Future<void> stop() async {
+    if (!_supported) return;
+    try {
+      await Workmanager().cancelByUniqueName(task);
+    } catch (e) {
+      debugPrint('gift watch stop failed: $e');
+    }
+  }
+
+  /// 오래 안 열었는지 (순수 함수, 테스트용).
+  static bool idle(DateTime now, int? lastForegroundMs) =>
+      lastForegroundMs != null &&
+      now.difference(DateTime.fromMillisecondsSinceEpoch(lastForegroundMs)) >
+          idleStop;
+
+  /// 표지가 바뀌었는지 (순수 함수): 새 선물 시각이 기억한 것보다 뒤일 때만 목록을 읽는다.
+  static bool changed(int? lastGiftMs, int? seenMs) =>
+      lastGiftMs != null && (seenMs == null || lastGiftMs > seenMs);
 
   /// 새로 알릴 선물 고르기 (순수 함수, 테스트용): 알린 적 없는 친구 선물만.
   static List<(String, String)> fresh(
@@ -95,7 +129,12 @@ class GiftWatch {
     await p.reload();
     if (!(p.getBool(_onKey) ?? true)) return;
     if (p.getBool(_fgKey) ?? false) return;
-    if (!inDay(DateTime.now())) return;
+    final now = DateTime.now();
+    if (idle(now, p.getInt(_fgAtKey))) {
+      await Workmanager().cancelByUniqueName(task);
+      return;
+    }
+    if (!inDay(now)) return;
     final one = p.getString(_titleKey), many = p.getString(_titleManyKey);
     if (one == null || many == null) return;
     try {
@@ -106,12 +145,14 @@ class GiftWatch {
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    final q = await FirebaseFirestore.instance
-        .collection('inbox')
-        .doc(uid)
-        .collection('items')
-        .limit(50)
-        .get();
+    final box = FirebaseFirestore.instance.collection('inbox').doc(uid);
+    // 표지 문서 하나만 먼저 (선물이 없으면 여기서 끝, 읽기 1번)
+    final mark = await box.get();
+    final at = mark.data()?['last'];
+    final lastMs = at is Timestamp ? at.millisecondsSinceEpoch : null;
+    if (!changed(lastMs, p.getInt(_lastKey))) return;
+    await p.setInt(_lastKey, lastMs!);
+    final q = await box.collection('items').limit(20).get();
     final seen = (p.getStringList(_seenKey) ?? const <String>[]).toSet();
     final items = [
       for (final d in q.docs)

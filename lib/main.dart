@@ -360,12 +360,14 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         CrashService.state(level: game.level, area: game.currentArea);
       }
       if (e is AreaCompletedEvent) DevLog.instance.record(game, 'area');
-      if (e is LevelUpEvent ||
-          e is DecorPlacedEvent ||
-          e is AreaCompletedEvent) {
+      if (e is LevelUpEvent || e is AreaCompletedEvent) {
         save.saveLocal(game);
         save.upload(game);
         social?.syncProfile(game);
+      } else if (e is DecorPlacedEvent) {
+        // 장식은 연달아 놓으니 30초 안에 또 올리지 않는다 (서버 비용, D-172)
+        save.saveLocal(game);
+        save.uploadSoon(game);
       }
     });
   }
@@ -397,9 +399,17 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
 
   /// 친구 선물함 · 공지 확인, 공개 프로필 갱신 (실패해도 조용히, 모두 시간 제한).
   /// 환불된 결제를 되돌린다 (접속 · 다시 열 때, D-066).
+  DateTime? _refundsAt;
+
   Future<void> _checkRefunds() async {
     final uid = auth.uid;
     if (uid == null || !auth.signedIn) return;
+    // 산 적이 있는 사람만, 6시간에 한 번 (서버 비용, D-172)
+    if (game.purchaseCount == 0 && !game.adFree) return;
+    final now = DateTime.now();
+    final last = _refundsAt;
+    if (last != null && now.difference(last) < const Duration(hours: 6)) return;
+    _refundsAt = now;
     final list = await PurchaseGuard.instance.pending(uid);
     if (list.isEmpty) return;
     var any = false;
@@ -530,6 +540,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   // ---------------------------------------------------------------- 게임 루프
 
   void _start() {
+    save.resumeTimer();
     // 월간 이벤트 '하루 세 번 들르기' (D-116)
     if (auth.signedIn) {
       game.noteVisit();
@@ -556,6 +567,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   void _stop() {
     _loop?.cancel();
     _autosave?.cancel();
+    save.pauseTimer();
     if (auth.signedIn) {
       save.saveLocal(game);
       save.upload(game);
@@ -573,7 +585,15 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       // 로그인 화면(게스트 대기 포함)에서는 게임 알림을 걸지 않는다
       if (auth.signedIn) NotifyService.instance.schedule(game);
       // 친구 선물: 앱이 꺼져 있는 동안 쪽지함을 살펴 알린다 (D-166)
-      if (auth.signedIn && social != null) unawaited(GiftWatch.arm());
+      // 친구가 있고 알림을 켰을 때만 (서버 비용, D-172)
+      if (auth.signedIn && social != null) {
+        unawaited(
+          GiftWatch.arm(
+            hasFriends: social!.friends.isNotEmpty,
+            notifyOn: NotifyService.instance.on,
+          ),
+        );
+      }
     } else if (state == AppLifecycleState.resumed) {
       NotifyService.instance.cancel();
       unawaited(GiftWatch.foreground());
@@ -742,6 +762,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       return;
     }
     if (!await _guard(auth.signOut)) return;
+    unawaited(GiftWatch.stop()); // 다른 계정 선물함을 계속 살피지 않게
     save.detach();
     await save.clearLocal();
     _attachedUid = null;

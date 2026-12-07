@@ -98,6 +98,11 @@ service cloud.firestore {
     }
 
     // 받은 선물함: 본인만 읽고 지운다. 만드는 것은 sendGift 함수(관리자 권한)만.
+    // 받은 선물함 표지 (마지막 선물 시각, sendGift 만 쓴다): 본인만 읽는다 (D-172)
+    match /inbox/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
     match /inbox/{uid}/items/{itemId} {
       allow read, delete: if isMe(uid);
       allow create, update: if false;

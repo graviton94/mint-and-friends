@@ -118,14 +118,16 @@ class SocialConfig {
 
   /// 추천 친구: 최근 접속한 사람 중 이만큼 보여 준다.
   static const int recommendShow = 3;
-  static const int recommendPool = 40;
+  static const int recommendPool = 15;
 
   /// 프로필은 바뀌었을 때만, 그래도 최소 이 간격으로.
   static const Duration profileMinGap = Duration(minutes: 2);
   static const Duration profileRefresh = Duration(hours: 12);
-  static const Duration noticeGap = Duration(minutes: 30);
-  static const Duration friendsGap = Duration(minutes: 10);
-  static const Duration refreshGap = Duration(minutes: 2);
+  // 서버 비용 (D-172): 앱으로 돌아올 때마다 읽던 것을 간격을 두고. 친구 화면을 열면 바로 새로 읽는다.
+  static const Duration noticeGap = Duration(hours: 3);
+  static const Duration friendsGap = Duration(minutes: 30);
+  static const Duration refreshGap = Duration(minutes: 10);
+  static const Duration inviteGap = Duration(hours: 1);
 }
 
 /// 다른 사람에게 보이는 프로필.
@@ -926,6 +928,8 @@ class SocialService extends ChangeNotifier {
     ).whenComplete(() => _refreshing = null);
   }
 
+  DateTime? _lastInvitesAt;
+
   Future<void> _refresh(GameState game, bool force) async {
     try {
       await ensureProfile(game);
@@ -934,7 +938,14 @@ class SocialService extends ChangeNotifier {
       debugPrint('social profile: ${e.code}');
     }
     try {
-      await checkInvites(game);
+      final now = _clock();
+      final last = _lastInvitesAt;
+      if (force ||
+          last == null ||
+          now.difference(last) >= SocialConfig.inviteGap) {
+        _lastInvitesAt = now;
+        await checkInvites(game);
+      }
     } on SocialException catch (e) {
       debugPrint('invites: ${e.code}');
     }

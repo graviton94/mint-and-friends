@@ -105,6 +105,22 @@ jobs:
             exit 1
           fi
 
+      # 선물 기록(gifts · giftCounts)은 3일 뒤 자동 삭제 (expireAt TTL). 켜져 있으면 그대로 (D-172)
+      - name: Firestore TTL (gifts, giftCounts)
+        if: steps.sa.outputs.ok == 'true'
+        run: |
+          for g in gifts giftCounts; do
+            state=$(gcloud firestore fields ttls list --project "$PROJECT" --collection-group="$g" \
+              --format='value(ttlConfig.state)' 2>/dev/null | head -1 || true)
+            if [ "$state" = "ACTIVE" ] || [ "$state" = "CREATING" ]; then echo "$g: TTL $state"; continue; fi
+            if gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl \
+                --project "$PROJECT" --async --quiet >/dev/null 2>&1; then
+              echo "$g: TTL enabling"
+            else
+              echo "::warning::Could not turn on TTL for $g (needs the Cloud Datastore Owner role). Old gift records will not be deleted."
+            fi
+          done
+
       - name: Can the functions sign login tokens? (Service Account Token Creator on itself)
         if: steps.sa.outputs.ok == 'true'
         run: |
