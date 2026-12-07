@@ -627,7 +627,13 @@ class UpgradeDef {
     this.lateGrowth = 1,
     this.endFrom = 1 << 30,
     this.endGrowth = 1,
+    this.gateLateFrom = 1 << 30,
+    this.gateLateStep = 0,
   });
+
+  /// [gateLateFrom] 단계부터는 단계마다 필요한 레벨이 [gateLateStep] 씩 (D-177: 30단계 도달을 늦춘다).
+  final int gateLateFrom;
+  final double gateLateStep;
 
   /// 아주 높은 단계 (D-176 바구니 등급 25 ~): [endFrom] 단계부터는 단계마다 ×[endGrowth].
   final int endFrom;
@@ -641,7 +647,11 @@ class UpgradeDef {
                 pow(lateGrowth / costGrowth, max(0, level - lateFrom)) *
                 pow(endGrowth / lateGrowth, max(0, level - endFrom))) *
       Tuning.coinScale;
-  int levelFor(int nextLevel) => gateStart + (gateStep * nextLevel).floor();
+  int levelFor(int nextLevel) =>
+      gateStart +
+      (gateStep * min(nextLevel, gateLateFrom) +
+              gateLateStep * max(0, nextLevel - gateLateFrom))
+          .floor();
   String get key => 'upgrade.${type.name}';
 }
 
@@ -663,6 +673,8 @@ class Upgrades {
       4.0,
       gateStart: 3,
       gateStep: 2,
+      gateLateFrom: 12,
+      gateLateStep: 5.0,
       lateFrom: 12,
       lateGrowth: 6.0,
       endFrom: 24,

@@ -71,4 +71,13 @@ void main() {
     expect(d.costAt(25) / d.costAt(24), closeTo(3, 1e-6));
     expect(d.costAt(40) / d.costAt(39), closeTo(3, 1e-6));
   });
+
+  test('D-177: 등급 12까지는 레벨 2마다 (예전과 같음), 그 뒤로는 5마다', () {
+    final d = Upgrades.of(UpgradeType.basketTier);
+    for (var l = 0; l <= 12; l++) {
+      expect(d.levelFor(l), 3 + 2 * l, reason: '$l');
+    }
+    expect(d.levelFor(13), 27 + 5);
+    expect(d.levelFor(24), 27 + 5 * 12);
+  });
 }
