@@ -1655,5 +1655,6 @@
   "notifyAsk.later": "Más tarde",
   "notifyAsk.settings": "Permite las notificaciones en Ajustes",
   "mail.notifyThanks": "¡Gracias por activar las notificaciones! Un pequeño regalo",
-  "settings.review": "Escribir una reseña"
+  "settings.review": "Escribir una reseña",
+  "patch.1.0.33": "• Si tienes las notificaciones desactivadas, a veces te sugeriremos activarlas (regalo de diamantes la primera vez)\n• Ya puedes escribir una reseña desde Ajustes\n• Guardar y las novedades de amigos usan menos datos"
 }

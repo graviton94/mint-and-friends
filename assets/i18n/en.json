@@ -1655,5 +1655,6 @@
   "notifyAsk.later": "Later",
   "notifyAsk.settings": "Please allow notifications in Settings",
   "mail.notifyThanks": "Thanks for turning on notifications! A small gift",
-  "settings.review": "Write a review"
+  "settings.review": "Write a review",
+  "patch.1.0.33": "• We'll sometimes suggest turning on notifications (a diamond gift the first time)\n• Write a review from Settings\n• Saving and friend updates are lighter on data"
 }

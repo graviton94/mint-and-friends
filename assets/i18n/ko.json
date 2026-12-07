@@ -1656,5 +1656,6 @@
   "notifyAsk.later": "다음에",
   "notifyAsk.settings": "설정에서 '알림 허용'을 켜 주세요",
   "mail.notifyThanks": "알림을 켜 줘서 고마워요! 작은 선물이에요",
-  "settings.review": "리뷰 쓰기"
+  "settings.review": "리뷰 쓰기",
+  "patch.1.0.33": "• 알림이 꺼져 있으면 가끔 알림 켜기를 안내해요 (처음 켜면 다이아 선물)\n• 설정에 리뷰 쓰기가 생겼어요\n• 저장 · 친구 소식을 더 가볍게 주고받아요"
 }
