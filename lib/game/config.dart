@@ -269,6 +269,9 @@ class OrderQuota {
 
   /// 정원 패스: 에너지 통 +50 (D-080).
   static const int passEnergyCap = 50;
+
+  /// 정원 패스: 경험치 +% (D-183). 후반 벽인 레벨 대기를 줄여 과금 꽃 30단계 ≈ 3개월.
+  static const int passXpPct = 20;
 }
 
 /// 정원 패스 가치표 (D-081): 광고 없이 바로 받는 보상을 게임 안 다이아 값으로 바꿔 30일을 더한다.

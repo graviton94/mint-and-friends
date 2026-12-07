@@ -1739,7 +1739,9 @@ class GameState extends ChangeNotifier {
   }
 
   /// 배움 (D-181): 경험치 +3%씩.
-  double get xpMult => 1 + 0.03 * perkLv(SeedPerk.learning);
+  double get xpMult =>
+      (1 + 0.02 * perkLv(SeedPerk.learning)) *
+      (passActive ? 1 + OrderQuota.passXpPct / 100 : 1);
 
   void _gainXp(int amount) {
     xp += (amount * xpMult).round();

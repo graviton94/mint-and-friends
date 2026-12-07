@@ -66,10 +66,13 @@ void main() {
     expect(g.upgradeLevelNeeded(UpgradeType.basketTier), early);
     expect(g.xpMult, 1);
     g.seedPerks[SeedPerk.learning] = 5;
-    expect(g.xpMult, closeTo(1.15, 1e-9));
+    expect(g.xpMult, closeTo(1.10, 1e-9));
     final before = g.xp;
     g.debugGainXp(20);
-    expect(g.xp - before, 23);
+    expect(g.xp - before, 22);
+    // 정원 패스: 경험치 +passXpPct% (D-183)
+    g.passUntil = now.add(const Duration(days: 3));
+    expect(g.xpMult, closeTo(1.10 * (1 + OrderQuota.passXpPct / 100), 1e-9));
   });
 
   test('정원 기억: 재단장해도 앞 구역이 남는다 (닿은 곳까지만)', () {

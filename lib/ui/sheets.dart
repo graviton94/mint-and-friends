@@ -5019,6 +5019,12 @@ Future<void> showPassSheet(
           done: true,
         ),
         row(
+          'xp',
+          tr('pass.xp', {'p': OrderQuota.passXpPct}),
+          tr('pass.on'),
+          done: true,
+        ),
+        row(
           'star',
           tr('pass.quota', {'n': OrderQuota.pass}),
           tr('pass.on'),

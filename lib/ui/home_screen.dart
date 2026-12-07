@@ -2150,6 +2150,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 'gems': OrderQuota.passDailyGems,
                 'energy': OrderQuota.passEnergyCap,
                 'quota': OrderQuota.pass,
+                'xp': OrderQuota.passXpPct,
                 'cells': GameConfig.passVault.length,
               }),
               textAlign: TextAlign.center,
