@@ -20,6 +20,7 @@ import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mint_and_friends/ui/prompts_ui.dart';
+import 'package:mint_and_friends/services/update_service.dart';
 
 /// 줄바꿈 점검 (D-106): 4개 언어 × 작은 폰에서 주요 화면의 모든 글자를 실제 글꼴로 그려
 /// 낱말 중간 줄바꿈(영어 · 스페인어 · 한국어 낱말, 일본어 말 덩어리)과 한 글자만 넘어간 줄을 찾는다.
@@ -81,6 +82,16 @@ void main() {
           accountSection: () => const SizedBox(),
         ),
         'notifyAsk': (c, g, b) => showNotifyAsk(c, reward: true),
+        'settingsUpdate': (c, g, b) {
+          UpdateService.instance.phase = UpdatePhase.available;
+          showSettingsSheet(
+            c,
+            listen: g,
+            game: g,
+            version: '1.0.33 (1054)',
+            accountSection: () => const SizedBox(),
+          );
+        },
         'pass': (c, g, b) => showPassSheet(c, g),
         'seeds': (c, g, b) => showSeedSheet(c, g),
         'diary': (c, g, b) => showDiarySheet(c, g),

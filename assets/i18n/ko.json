@@ -900,7 +900,7 @@
   "upgrade.needMore": "[[heart]]부탁을 더 들어주면 올릴 수 있어요",
   "shop.passTag": "최대 {x}배 가치",
   "settings.notify": "알림",
-  "settings.notifyNote": "에너지 · 선물 · 친구 소식 (09~21시에만)",
+  "settings.notifyNote": "에너지 · 선물 · 친구 소식\n밤 9시 ~ 아침 9시는 쉬어요",
   "notify.energy.title": "에너지가 가득 찼어요!",
   "notify.energy.body": "바구니에 에너지 {n}이 가득! 정원으로 와서 합쳐 볼까요?",
   "notify.offline.title": "오프라인 보상이 가득 찼어요!",
@@ -1657,5 +1657,7 @@
   "notifyAsk.settings": "설정에서 '알림 허용'을 켜 주세요",
   "mail.notifyThanks": "알림을 켜 줘서 고마워요! 작은 선물이에요",
   "settings.review": "리뷰 쓰기",
-  "patch.1.0.33": "• 알림이 꺼져 있으면 가끔 알림 켜기를 안내해요 (처음 켜면 다이아 선물)\n• 설정에 리뷰 쓰기가 생겼어요\n• 저장 · 친구 소식을 더 가볍게 주고받아요"
+  "patch.1.0.33": "• 알림이 꺼져 있으면 가끔 알림 켜기를 안내해요 (처음 켜면 다이아 선물)\n• 설정에 리뷰 쓰기가 생겼어요\n• 저장 · 친구 소식을 더 가볍게 주고받아요",
+  "update.settings": "새 버전으로 업데이트",
+  "patch.1.0.34": "• 설정에서 새 버전으로 바로 업데이트할 수 있어요\n• 알림이 쉬는 시간을 알기 쉽게 적었어요"
 }

@@ -899,7 +899,7 @@
   "upgrade.needMore": "[[heart]]Fulfil more requests to level up",
   "shop.passTag": "Up to {x}x value",
   "settings.notify": "Notifications",
-  "settings.notifyNote": "Energy · gifts · friends (9 AM to 9 PM only)",
+  "settings.notifyNote": "Energy · gifts · friends\nQuiet from 9 PM to 9 AM",
   "notify.energy.title": "Energy is full!",
   "notify.energy.body": "Your basket has {n} energy. Come merge in the garden!",
   "notify.offline.title": "Offline rewards are full!",
@@ -1656,5 +1656,7 @@
   "notifyAsk.settings": "Please allow notifications in Settings",
   "mail.notifyThanks": "Thanks for turning on notifications! A small gift",
   "settings.review": "Write a review",
-  "patch.1.0.33": "• We'll sometimes suggest turning on notifications (a diamond gift the first time)\n• Write a review from Settings\n• Saving and friend updates are lighter on data"
+  "patch.1.0.33": "• We'll sometimes suggest turning on notifications (a diamond gift the first time)\n• Write a review from Settings\n• Saving and friend updates are lighter on data",
+  "update.settings": "Update to the new version",
+  "patch.1.0.34": "• Update to the new version right from Settings\n• Notification quiet hours are now clearer"
 }

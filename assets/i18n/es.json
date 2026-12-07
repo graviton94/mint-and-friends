@@ -899,7 +899,7 @@
   "upgrade.needMore": "[[heart]]Completa más pedidos para subir de nivel",
   "shop.passTag": "Hasta {x}x de valor",
   "settings.notify": "Notificaciones",
-  "settings.notifyNote": "Energía · regalos · amigos (solo de 9:00 a 21:00)",
+  "settings.notifyNote": "Energía · regalos · amigos\nEn silencio de 21:00 a 9:00",
   "notify.energy.title": "¡Energía llena!",
   "notify.energy.body": "Tu cesta tiene {n} de energía. ¡Ven a combinar en el jardín!",
   "notify.offline.title": "¡Recompensas sin conexión llenas!",
@@ -1656,5 +1656,7 @@
   "notifyAsk.settings": "Permite las notificaciones en Ajustes",
   "mail.notifyThanks": "¡Gracias por activar las notificaciones! Un pequeño regalo",
   "settings.review": "Escribir una reseña",
-  "patch.1.0.33": "• Si tienes las notificaciones desactivadas, a veces te sugeriremos activarlas (regalo de diamantes la primera vez)\n• Ya puedes escribir una reseña desde Ajustes\n• Guardar y las novedades de amigos usan menos datos"
+  "patch.1.0.33": "• Si tienes las notificaciones desactivadas, a veces te sugeriremos activarlas (regalo de diamantes la primera vez)\n• Ya puedes escribir una reseña desde Ajustes\n• Guardar y las novedades de amigos usan menos datos",
+  "update.settings": "Actualizar a la nueva versión",
+  "patch.1.0.34": "• Actualiza a la nueva versión desde Ajustes\n• Las horas de silencio de las notificaciones son más claras"
 }

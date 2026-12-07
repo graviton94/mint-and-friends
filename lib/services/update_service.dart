@@ -30,6 +30,9 @@ class UpdateService extends ChangeNotifier {
 
   UpdatePhase phase = UpdatePhase.none;
   int availableVersion = 0;
+
+  /// Play 확인이 안 돼 스토어 페이지로만 업데이트할 수 있다.
+  bool storeOnly = false;
   int bytes = 0, total = 0;
   StreamSubscription<dynamic>? _sub;
 
@@ -95,6 +98,7 @@ class UpdateService extends ChangeNotifier {
     }
     if (playHas) {
       availableVersion = (r['versionCode'] as num?)?.toInt() ?? 0;
+      storeOnly = false;
       phase = UpdatePhase.available;
       notifyListeners();
       // 필수 업데이트 (원격 설정)
@@ -116,6 +120,9 @@ class UpdateService extends ChangeNotifier {
     // 원격 설정 번호만 보고 알림을 띄워, 눌러도 스토어에 새 버전이 없었다)
     if (r == null && Tuning.latestVersionCode > myVersionCode) {
       availableVersion = Tuning.latestVersionCode;
+      storeOnly = true;
+      phase = UpdatePhase.available;
+      notifyListeners();
       return await _snoozed(availableVersion)
           ? UpdateAsk.none
           : UpdateAsk.store;
@@ -161,6 +168,13 @@ class UpdateService extends ChangeNotifier {
     final today = DateTime.now().toIso8601String().substring(0, 10);
     await prefs.setString(_kSnooze, '$availableVersion@$today');
     Analytics.instance.log('update_later', {'to': availableVersion});
+  }
+
+  /// 설정의 업데이트 버튼 (알림 창을 닫았어도 언제든, '나중에' 와 상관없이).
+  Future<void> startFromSettings() async {
+    if (storeOnly || phase == UpdatePhase.failed) return openStore();
+    await start();
+    if (phase != UpdatePhase.downloading) await openStore();
   }
 
   /// 다 받은 업데이트 적용 (앱이 다시 열린다).

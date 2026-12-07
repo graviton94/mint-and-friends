@@ -26,6 +26,7 @@ import 'widgets/prose_text.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/sprout_scrollbar.dart';
 import '../services/prompt_service.dart';
+import '../services/update_service.dart';
 
 /// 게임 공통 아래 시트 (패널 프레임, 언어 · 상태가 바뀌면 다시 그림).
 Future<void> showGameSheet(
@@ -4344,6 +4345,33 @@ Future<void> showSettingsSheet(
             tr('settings.review'),
             style: const TextStyle(fontSize: 16),
           ),
+        ),
+        // 새 버전이 있으면 업데이트 버튼 (알림 창을 닫았어도 여기서, D-173)
+        ListenableBuilder(
+          listenable: UpdateService.instance,
+          builder: (context, _) {
+            final u = UpdateService.instance;
+            final (label, onTap) = switch (u.phase) {
+              UpdatePhase.available || UpdatePhase.failed => (
+                tr('update.settings'),
+                u.startFromSettings,
+              ),
+              UpdatePhase.downloading => (
+                tr('update.pill', {'pct': (u.progress * 100).round()}),
+                null,
+              ),
+              UpdatePhase.downloaded => (tr('update.pillReady'), u.complete),
+              UpdatePhase.none => ('', null),
+            };
+            if (label.isEmpty) return const SizedBox();
+            return Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: FilledButton(
+                onPressed: onTap,
+                child: IconText(label, style: const TextStyle(fontSize: 17)),
+              ),
+            );
+          },
         ),
         if (version.isNotEmpty) ...[
           const SizedBox(height: 18),
