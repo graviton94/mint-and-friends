@@ -43,6 +43,70 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        // 알림 켜기 안내 · 리뷰 요청 (D-171)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mint/prompt")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "notifyState" -> {
+                        val runtime = android.os.Build.VERSION.SDK_INT >= 33
+                        val perm = "android.permission.POST_NOTIFICATIONS"
+                        val granted = !runtime ||
+                            checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        result.success(
+                            mapOf(
+                                "enabled" to (android.os.Build.VERSION.SDK_INT < 24 ||
+                                    (getSystemService(android.content.Context.NOTIFICATION_SERVICE)
+                                        as android.app.NotificationManager).areNotificationsEnabled()),
+                                "granted" to granted,
+                                "runtime" to runtime,
+                                "rationale" to (runtime && shouldShowRequestPermissionRationale(perm)),
+                            ),
+                        )
+                    }
+                    "notifySettings" -> {
+                        try {
+                            val i = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                            startActivity(i)
+                        } catch (e: Exception) {
+                            val i = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                .setData(android.net.Uri.parse("package:$packageName"))
+                            try { startActivity(i) } catch (_: Exception) {}
+                        }
+                        result.success(null)
+                    }
+                    "review" -> {
+                        val m = com.google.android.play.core.review.ReviewManagerFactory.create(this)
+                        m.requestReviewFlow().addOnCompleteListener { t ->
+                            if (t.isSuccessful) {
+                                m.launchReviewFlow(this, t.result).addOnCompleteListener { result.success(true) }
+                            } else {
+                                result.success(false)
+                            }
+                        }
+                    }
+                    "store" -> {
+                        val market = android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("market://details?id=$packageName"),
+                        )
+                        try {
+                            startActivity(market)
+                        } catch (e: Exception) {
+                            try {
+                                startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
+                                    ),
+                                )
+                            } catch (_: Exception) {}
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // Play 설치 추천인 (초대 링크의 친구 코드, D-045): 첫 실행 때 한 번 읽는다.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mint/referrer")
             .setMethodCallHandler { call, result ->

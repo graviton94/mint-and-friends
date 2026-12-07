@@ -25,6 +25,7 @@ import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/sprout_scrollbar.dart';
+import '../services/prompt_service.dart';
 
 /// 게임 공통 아래 시트 (패널 프레임, 언어 · 상태가 바뀌면 다시 그림).
 Future<void> showGameSheet(
@@ -4332,6 +4333,16 @@ Future<void> showSettingsSheet(
               tr('report.button'),
               style: const TextStyle(fontSize: 16),
             ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // 플레이 스토어 페이지 (리뷰 쓰기, D-171): 사용자가 누를 때만, 보상 없음
+        OutlinedButton.icon(
+          onPressed: Prompts.openStore,
+          icon: ArtImage(Art.icon('heart'), size: 22),
+          label: IconText(
+            tr('settings.review'),
+            style: const TextStyle(fontSize: 16),
           ),
         ),
         if (version.isNotEmpty) ...[

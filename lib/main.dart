@@ -28,6 +28,7 @@ import 'services/save_service.dart';
 import 'services/social_service.dart';
 import 'ui/account_ui.dart';
 import 'ui/home_screen.dart';
+import 'ui/prompts_ui.dart';
 import 'ui/sheets.dart';
 import 'ui/social_ui.dart';
 import 'ui/theme.dart';
@@ -577,6 +578,10 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       NotifyService.instance.cancel();
       unawaited(GiftWatch.foreground());
       _start();
+      // 알림 설정에서 돌아왔으면 (안내를 본 뒤 켰으면) 고마움 선물 (D-171)
+      checkNotifyThanks(game).then((g) {
+        if (g) save.saveLocal(game);
+      });
       AudioService.instance.resumeMusic();
       DevLog.instance.record(game, 'start');
       _offerOffline();

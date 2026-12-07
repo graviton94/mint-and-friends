@@ -899,7 +899,7 @@
   "upgrade.needMore": "[[heart]]Fulfil more requests to level up",
   "shop.passTag": "Up to {x}x value",
   "settings.notify": "Notifications",
-  "settings.notifyNote": "Energy, gifts and friends (8am–9pm only)",
+  "settings.notifyNote": "Energy · gifts · friends (9 AM to 9 PM only)",
   "notify.energy.title": "Energy is full!",
   "notify.energy.body": "Your basket has {n} energy. Come merge in the garden!",
   "notify.offline.title": "Offline rewards are full!",
@@ -1643,5 +1643,17 @@
   "upgrade.fruitSpark": "Apple sparkle",
   "upgrade.fruitSpark.short": "Golden · Rainbow",
   "upgrade.fruitSpark.desc": "Golden · rainbow sparkle {v}",
-  "set.effect.sparkle": "Sparkle +{v}%p"
+  "set.effect.sparkle": "Sparkle +{v}%p",
+  "notifyAsk.title": "Turn on notifications?",
+  "notifyAsk.lead": "We'll let you know what's new in your garden",
+  "notifyAsk.gift": "[[gift]] A friend sent you a gift",
+  "notifyAsk.energy": "[[energy]] Your energy is full",
+  "notifyAsk.mail": "[[letter]] A letter from a friend arrived",
+  "notifyAsk.quiet": "Never between 9 PM and 9 AM",
+  "notifyAsk.reward": "Turn on for the first time: [[diamond]]{n}",
+  "notifyAsk.on": "Turn on",
+  "notifyAsk.later": "Later",
+  "notifyAsk.settings": "Please allow notifications in Settings",
+  "mail.notifyThanks": "Thanks for turning on notifications! A small gift",
+  "settings.review": "Write a review"
 }

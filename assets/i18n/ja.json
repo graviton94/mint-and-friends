@@ -899,7 +899,7 @@
   "upgrade.needMore": "[[heart]]お願いをもっと聞くと上げられます",
   "shop.passTag": "最大{x}倍の価値",
   "settings.notify": "通知",
-  "settings.notifyNote": "エネルギー・プレゼント・友だち (8〜21時のみ)",
+  "settings.notifyNote": "エネルギー・プレゼント・フレンド (9〜21時のみ)",
   "notify.energy.title": "エネルギー満タン!",
   "notify.energy.body": "かごにエネルギー{n}が満タン! 庭で合成しよう",
   "notify.offline.title": "オフライン報酬がいっぱい!",
@@ -1643,5 +1643,17 @@
   "upgrade.fruitSpark": "りんごのきらり",
   "upgrade.fruitSpark.short": "金・にじ",
   "upgrade.fruitSpark.desc": "金・にじいろのきらり {v}",
-  "set.effect.sparkle": "きらり +{v}%p"
+  "set.effect.sparkle": "きらり +{v}%p",
+  "notifyAsk.title": "通知をオンにしますか?",
+  "notifyAsk.lead": "お庭のお知らせを見逃さないようにお届けします",
+  "notifyAsk.gift": "[[gift]] フレンドからプレゼントが届いたとき",
+  "notifyAsk.energy": "[[energy]] エネルギーが満タンになったとき",
+  "notifyAsk.mail": "[[letter]] フレンドの手紙が届いたとき",
+  "notifyAsk.quiet": "夜9時〜朝9時は鳴りません",
+  "notifyAsk.reward": "はじめてオンにすると [[diamond]]{n} プレゼント",
+  "notifyAsk.on": "通知をオン",
+  "notifyAsk.later": "あとで",
+  "notifyAsk.settings": "設定で「通知を許可」をオンにしてください",
+  "mail.notifyThanks": "通知をオンにしてくれてありがとう! ささやかなプレゼントです",
+  "settings.review": "レビューを書く"
 }

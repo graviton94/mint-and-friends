@@ -22,6 +22,8 @@ import 'garden/garden_scene.dart';
 import 'garden/garden_screen.dart';
 import 'meta_ui.dart';
 import 'offers_ui.dart';
+import 'prompts_ui.dart';
+import '../services/prompt_service.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'renew_ui.dart';
@@ -487,6 +489,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
           _catchUpReunion();
           _areaFlow = false;
+          _askReview();
           if (area == 0 && game.showStarterOffer()) {
             await Future.delayed(const Duration(milliseconds: 600));
             if (mounted) showStarterSheet(context, widget.billing, game);
@@ -511,6 +514,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _tutorialEvent(e);
       case MailEvent(:final mail):
         _mailArrived(mail);
+        // 친구 선물을 받은 순간: 알림이 꺼져 있으면 안내 (D-171)
+        if (Prompts.supported &&
+            mail.kind == MailKind.social &&
+            mail.id.startsWith('gift-')) {
+          _whenIdle(
+            () => maybeAskNotify(context, game),
+            delay: const Duration(seconds: 4),
+          );
+        }
       case LandmarkEvent(:final area, :final level, :final newStage):
         if (newStage) {
           sfx(Sfx.levelup);
@@ -593,6 +605,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       f();
     });
   }
+
+  /// 좋은 순간(구역 완성 · 10레벨마다) 직후, 다른 창이 다 닫히면 리뷰 요청 (D-171).
+  /// 횟수 · 간격 · 결제 직후 · 오류 판 거르기는 [Prompts.maybeReview].
+  void _askReview() {
+    if (Prompts.supported) _whenIdleReview();
+  }
+
+  void _whenIdleReview() => _whenIdle(
+    () => Prompts.maybeReview(daysPlayed: game.stat(Stat.daysPlayed)),
+    delay: const Duration(seconds: 3),
+  );
 
   /// 7장 과수원에 들어와 있고 재회 장면을 아직 안 봤으면 (구역을 넘긴 직후 · 앱을 켰을 때).
   void _catchUpReunion() {
@@ -689,6 +712,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (fresh.isNotEmpty) await showNewBasketDialog(context, fresh);
     }
     _levelDialogOpen = false;
+    if (Prompts.reviewLevel(e.level)) _askReview();
     _startOnboarding(e.unlocked);
     _showLevelUps();
   }
@@ -1098,6 +1122,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         } else {
           await _energyDialog();
         }
+        // 에너지가 바닥난 순간: 알림이 꺼져 있으면 '가득 차면 알려 줄까요?' (D-171)
+        if (mounted) await maybeAskNotify(context, game);
       case TapResult.boardFull:
         sfx(Sfx.error);
         _toast(tr('toast.boardFull'));

@@ -95,4 +95,5 @@ dependencies {
     implementation("com.android.installreferrer:installreferrer:2.2")
     // Play 인앱 업데이트 (새 버전 알림 · 게임 안에서 받기 · 다시 열기)
     implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:review:2.0.2")
 }

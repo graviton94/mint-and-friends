@@ -15,7 +15,8 @@ void main() {
         g.coins = 1e12;
         final want = g.affordableUpgrades(t);
         final got = g.buyUpgradeMax(t);
-        if (g.bulkUpgradable(t)) expect(got, want, reason: '${t.name} tier $tier');
+        if (g.bulkUpgradable(t))
+          expect(got, want, reason: '${t.name} tier $tier');
       }
     }
   });

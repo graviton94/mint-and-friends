@@ -687,7 +687,10 @@ void main() {
       await tester.pump();
       await tester.tap(find.textContaining('social.visitThanks'));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('social.visitThanked'), findsOneWidget);      // 선물 축하 카드가 내려갈 때까지 (남은 타이머 없이 끝나게)
+      expect(
+        find.textContaining('social.visitThanked'),
+        findsOneWidget,
+      ); // 선물 축하 카드가 내려갈 때까지 (남은 타이머 없이 끝나게)
       await tester.pump(const Duration(seconds: 6));
     });
   });

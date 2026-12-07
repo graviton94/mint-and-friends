@@ -64,6 +64,22 @@ class NotifyService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// 시스템 알림 허용 창 (알림 켜기 안내에서, D-171). 허용하면 true.
+  Future<bool> requestPermission() async {
+    if (!_ready) return false;
+    (await SharedPreferences.getInstance()).setBool(_askedKey, true);
+    try {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.requestNotificationsPermission() ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> setOn(bool v) async {
     _on = v;
     notifyListeners();

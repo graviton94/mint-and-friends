@@ -267,7 +267,10 @@ void main() {
     g.lifetimeCoins = Renewal.coinsForSeeds(10);
     expect(g.renewSeedsPreview, 2);
     expect(g.canRenew, isFalse);
-    expect(g.coinsToRenew, closeTo(Renewal.coinsForSeeds(11) - g.lifetimeCoins, 1));
+    expect(
+      g.coinsToRenew,
+      closeTo(Renewal.coinsForSeeds(11) - g.lifetimeCoins, 1),
+    );
     g.lifetimeCoins = Renewal.coinsForSeeds(12);
     expect(g.renewSeedsPreview, 4);
     // 광고 1.5배로 더 받은 씨앗은 다음 몫을 깎지 않는다
@@ -307,7 +310,10 @@ void main() {
     g.upgrades[UpgradeType.income] = 4;
     expect(
       g.upgradeCost(UpgradeType.income),
-      closeTo(d.costAt(4) * GameConfig.valueGrowth * GameConfig.valueGrowth, 1e-6),
+      closeTo(
+        d.costAt(4) * GameConfig.valueGrowth * GameConfig.valueGrowth,
+        1e-6,
+      ),
     );
   });
 

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../game/config.dart';
 import 'ad_ids.dart';
 import 'analytics_service.dart';
+import 'prompt_service.dart';
 
 /// 소모형 결제를 지급했는지 기억한다 (purchaseID 기준, 기기에 저장).
 /// 같은 결제가 purchased · restored 로 여러 번 와도 한 번만 지급한다.
@@ -195,6 +196,7 @@ class BillingService extends ChangeNotifier {
       switch (p.status) {
         case PurchaseStatus.purchased:
           Analytics.instance.purchase(p.productID);
+          Prompts.lastPurchase = DateTime.now();
           _seenActiveThisSession = true;
           final wasFree = adFree;
           await _setAdFree(true);

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'analytics_service.dart';
+import 'prompt_service.dart';
 
 /// 비정상 종료 · 오류 수집 (Firebase Crashlytics). 비공개 테스트부터 켠다.
 /// Firebase 가 준비된 뒤 한 번 [install]. 디버그 · 웹 · 테스트에서는 아무것도 안 한다.
@@ -22,9 +23,11 @@ class CrashService {
       final prev = FlutterError.onError;
       FlutterError.onError = (d) {
         prev?.call(d);
+        Prompts.hadError = true; // 오류가 난 판에는 리뷰를 묻지 않는다
         c.recordFlutterError(d);
       };
       PlatformDispatcher.instance.onError = (e, st) {
+        Prompts.hadError = true;
         c.recordError(e, st, fatal: true);
         return true;
       };

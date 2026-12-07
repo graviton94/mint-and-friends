@@ -900,7 +900,7 @@
   "upgrade.needMore": "[[heart]]부탁을 더 들어주면 올릴 수 있어요",
   "shop.passTag": "최대 {x}배 가치",
   "settings.notify": "알림",
-  "settings.notifyNote": "에너지 · 선물 · 친구 소식 (08~21시에만)",
+  "settings.notifyNote": "에너지 · 선물 · 친구 소식 (09~21시에만)",
   "notify.energy.title": "에너지가 가득 찼어요!",
   "notify.energy.body": "바구니에 에너지 {n}이 가득! 정원으로 와서 합쳐 볼까요?",
   "notify.offline.title": "오프라인 보상이 가득 찼어요!",
@@ -1644,5 +1644,17 @@
   "upgrade.fruitSpark": "사과 반짝",
   "upgrade.fruitSpark.short": "황금 · 무지개",
   "upgrade.fruitSpark.desc": "황금 · 무지개 반짝 {v}",
-  "set.effect.sparkle": "반짝 확률 +{v}%p"
+  "set.effect.sparkle": "반짝 확률 +{v}%p",
+  "notifyAsk.title": "알림을 켜 둘까요?",
+  "notifyAsk.lead": "정원 소식을 놓치지 않게 알려 드려요",
+  "notifyAsk.gift": "[[gift]] 친구가 선물을 보냈을 때",
+  "notifyAsk.energy": "[[energy]] 에너지가 가득 찼을 때",
+  "notifyAsk.mail": "[[letter]] 친구 편지가 도착했을 때",
+  "notifyAsk.quiet": "밤 9시 ~ 아침 9시에는 울리지 않아요",
+  "notifyAsk.reward": "처음 켜면 [[diamond]]{n} 선물",
+  "notifyAsk.on": "알림 켜기",
+  "notifyAsk.later": "다음에",
+  "notifyAsk.settings": "설정에서 '알림 허용'을 켜 주세요",
+  "mail.notifyThanks": "알림을 켜 줘서 고마워요! 작은 선물이에요",
+  "settings.review": "리뷰 쓰기"
 }

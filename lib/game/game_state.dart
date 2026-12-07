@@ -838,6 +838,26 @@ class GameState extends ChangeNotifier {
   String _playDay = '';
   bool _welcomeSent = false;
 
+  /// 알림 켜기 안내를 보고 알림을 켰다: 고마움 선물 (계정당 한 번, D-171).
+  bool notifyThanked = false;
+  bool grantNotifyThanks(int gemsAmount) {
+    if (notifyThanked) return false;
+    notifyThanked = true;
+    addMail(
+      Mail(
+        id: 'notify-thanks',
+        kind: MailKind.notice,
+        from: 'team',
+        titleKey: 'mail.notifyThanks',
+        reward: Reward(gems: gemsAmount),
+        at: now,
+      ),
+    );
+    _trace('notify', 'thanks');
+    notifyListeners();
+    return true;
+  }
+
   /// 도감에서 이미 본 최고 단계 (새 발견 빨간 점용).
   final Map<Chain, int> seenHighest = {
     for (final c in Chain.values) c: Chains.levelOffset(c) > 0 ? 0 : 1,
@@ -4836,6 +4856,7 @@ class GameState extends ChangeNotifier {
       'fgNext': nextFriendGiftAt?.millisecondsSinceEpoch,
       'playDay': _playDay,
       'welcome': _welcomeSent,
+      if (notifyThanked) 'nThx': true,
       'seenHi': {for (final e in seenHighest.entries) e.key.name: e.value},
       'lvOff': 1,
       'savedAt': savedAt!.millisecondsSinceEpoch,
@@ -5309,6 +5330,7 @@ class GameState extends ChangeNotifier {
     nextFriendGiftAt = ts('fgNext');
     _playDay = j['playDay'] as String? ?? '';
     _welcomeSent = j['welcome'] as bool? ?? mail.isNotEmpty;
+    notifyThanked = j['nThx'] as bool? ?? false;
     _sendWelcome();
     _updateSeen = (j['updateSeen'] as num?)?.toInt() ?? 0;
     _expireMail();
