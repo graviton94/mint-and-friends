@@ -52,7 +52,7 @@
   "toast.featureLocked": "[[lock]] Lv.{n} で解放",
   "levelUp.title": "レベルアップ!",
   "levelUp.reward": "[[coin]]{coins}  [[energy]]+{energy}",
-  "levelUp.unlocked": "新しい機能が開きました!",
+  "levelUp.unlockedList": "新しく開放: {names}",
   "levelUp.ok": "やったね!",
   "feature.upgrades": "[[upgrade]] 強化",
   "feature.boost": "ブースト",

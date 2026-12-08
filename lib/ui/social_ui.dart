@@ -623,9 +623,10 @@ class _Tab extends StatelessWidget {
                   ),
                 ),
         ),
+        // 둥근 모서리 · 빨간 점과 겹치지 않게 양옆을 넉넉히 (D-200: 'Añadir · Invitar' 끝이 가려졌다)
         Positioned(
-          left: 6,
-          right: 6,
+          left: 16,
+          right: 16,
           bottom: on ? 10 : 8,
           child: FittedBox(fit: BoxFit.scaleDown, child: text),
         ),
@@ -640,8 +641,8 @@ class _Tab extends StatelessWidget {
           ),
         if (dot)
           Positioned(
-            top: on ? 4 : 18,
-            right: 14,
+            top: on ? 4 : 14,
+            right: 4,
             child: Container(
               width: 10,
               height: 10,

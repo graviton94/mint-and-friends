@@ -22,6 +22,7 @@ import 'offers_ui.dart';
 import 'renew_ui.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/adaptive_row.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
@@ -258,80 +259,75 @@ class LandmarkRow extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 5),
       child: Padding(
         padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            ArtImage(Art.landmark(area, lv), size: 56),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FitLine(
-                    lv == 0
-                        ? tr('landmark.$id')
-                        : '${tr('landmark.$id')}  Lv.$lv',
-                    style: const TextStyle(fontSize: 17),
-                  ),
-                  IconText(
-                    maxed
-                        ? tr('landmark.charmMax', {'pct': (now * 100).round()})
-                        : tr('landmark.charm', {
-                            'a': (now * 100).round(),
-                            'b': (next * 100).round(),
-                          }),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF5E6B5E),
-                    ),
-                  ),
-                  if (nextStage != null)
-                    FitLine(
-                      tr('landmark.nextLook', {'n': nextStage}),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFFB0640A),
-                      ),
-                    ),
-                ],
+        child: AdaptiveRow(
+          leadingWidth: 56,
+          fitText: lv == 0
+              ? tr('landmark.$id')
+              : '${tr('landmark.$id')}  Lv.$lv',
+          fitStyle: const TextStyle(fontSize: 17),
+          leading: ArtImage(Art.landmark(area, lv), size: 56),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitLine(
+                lv == 0 ? tr('landmark.$id') : '${tr('landmark.$id')}  Lv.$lv',
+                maxLines: 2,
+                style: const TextStyle(fontSize: 17),
               ),
-            ),
-            const SizedBox(width: 8),
-            // 꾹 누르면 계속 올린다 (D-182, 일괄 버튼 대신)
-            HoldBuyButton(
-              label: lv == 0
-                  ? '${tr('landmark.build')} [[star]]${game.landmarkBuildStars(area)}'
-                  : maxed
-                  ? tr('common.max')
-                  : game.landmarkCapped(area)
-                  ? tr('upgrade.needLevel', {'n': lv + 6})
-                  : '[[coin]] ${fmt(game.landmarkCost(area))}',
-              canBuy: lv == 0
-                  ? game.canBuildLandmark(area)
-                  : game.canUpgradeLandmark(area),
-              buy: () => game.landmarkLevel(area) == 0
-                  ? game.buildLandmark(area)
-                  : game.upgradeLandmark(area),
-              stopAfter: () =>
-                  Landmarks.stageAt.contains(game.landmarkLevel(area)),
-              onHoldDone: (n) => TopToast.celebrate(
-                context,
-                art: ArtImage(
-                  Art.landmark(area, game.landmarkLevel(area)),
-                  size: 56,
+              IconText(
+                maxed
+                    ? tr('landmark.charmMax', {'pct': (now * 100).round()})
+                    : tr('landmark.charm', {
+                        'a': (now * 100).round(),
+                        'b': (next * 100).round(),
+                      }),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
+              ),
+              if (nextStage != null)
+                FitLine(
+                  tr('landmark.nextLook', {'n': nextStage}),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFB0640A),
+                  ),
                 ),
-                title: tr('upgrade.maxDone', {
-                  'name': tr('landmark.$id'),
-                  'from': game.landmarkLevel(area) - n,
-                  'to': game.landmarkLevel(area),
-                }),
-                sub: tr('landmark.charmMax', {
-                  'pct': (Landmarks.charm(game.landmarkLevel(area)) * 100)
-                      .round(),
-                }),
-                group: 'landmark',
+            ],
+          ),
+          // 꾹 누르면 계속 올린다 (D-182, 일괄 버튼 대신)
+          trailing: HoldBuyButton(
+            label: lv == 0
+                ? '${tr('landmark.build')} [[star]]${game.landmarkBuildStars(area)}'
+                : maxed
+                ? tr('common.max')
+                : game.landmarkCapped(area)
+                ? tr('upgrade.needLevel', {'n': lv + 6})
+                : '[[coin]] ${fmt(game.landmarkCost(area))}',
+            canBuy: lv == 0
+                ? game.canBuildLandmark(area)
+                : game.canUpgradeLandmark(area),
+            buy: () => game.landmarkLevel(area) == 0
+                ? game.buildLandmark(area)
+                : game.upgradeLandmark(area),
+            stopAfter: () =>
+                Landmarks.stageAt.contains(game.landmarkLevel(area)),
+            onHoldDone: (n) => TopToast.celebrate(
+              context,
+              art: ArtImage(
+                Art.landmark(area, game.landmarkLevel(area)),
+                size: 56,
               ),
+              title: tr('upgrade.maxDone', {
+                'name': tr('landmark.$id'),
+                'from': game.landmarkLevel(area) - n,
+                'to': game.landmarkLevel(area),
+              }),
+              sub: tr('landmark.charmMax', {
+                'pct': (Landmarks.charm(game.landmarkLevel(area)) * 100)
+                    .round(),
+              }),
+              group: 'landmark',
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -390,53 +386,52 @@ class _FriendLevelRow extends StatelessWidget {
         : lv >= hearts
         ? tr('upgrade.needHeart')
         : '[[coin]] ${unit(game.friendLevelCost(def.id))}';
+    final buffLine =
+        '${lv == 0 ? tr('book.noEffect') : buffText(def, lv)} → ${buffText(def, lv + 1)}';
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 5),
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            ArtImage(Art.friend(def, outfit: game.outfitOf(def.id)), size: 38),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FitLine(
-                    '${friendName(def.id)}  Lv.$lv',
-                    style: const TextStyle(fontSize: 17),
-                  ),
-                  FitLine(
-                    maxed
-                        ? buffText(def, lv)
-                        : '${lv == 0 ? tr('book.noEffect') : buffText(def, lv)} → ${buffText(def, lv + 1)}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF5E6B5E),
-                    ),
-                  ),
-                  IconText(
-                    '${lv < hearts ? tr('upgrade.canLevel', {'n': hearts}) : tr('upgrade.needMore')}  ·  ${lv < Friends.starMilestone
-                        ? tr('upgrade.milestone5', {'n': Friends.starMilestone})
-                        : lv < Friends.boostMilestone
-                        ? tr('upgrade.milestone10', {'n': Friends.boostMilestone})
-                        : lv < Friends.maxMilestone
-                        ? tr('upgrade.milestone30', {'n': Friends.maxMilestone})
-                        : tr('upgrade.milestoneDone')}',
-                    style: const TextStyle(fontSize: 12, color: Colors.black45),
-                  ),
-                ],
+        child: AdaptiveRow(
+          leadingWidth: 38,
+          fitText: maxed ? null : buffLine,
+          fitStyle: const TextStyle(fontSize: 13),
+          leading: ArtImage(
+            Art.friend(def, outfit: game.outfitOf(def.id)),
+            size: 38,
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitLine(
+                '${friendName(def.id)}  Lv.$lv',
+                style: const TextStyle(fontSize: 17),
               ),
-            ),
-            const SizedBox(width: 8),
-            CostButton(
-              label: button,
-              onPressed: game.canLevelFriend(def.id)
-                  ? () => game.levelFriend(def.id)
-                  : null,
-            ),
-          ],
+              FitLine(
+                maxed ? buffText(def, lv) : buffLine,
+                maxLines: 2,
+                minScale: 0.8,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
+              ),
+              IconText(
+                '${lv < hearts ? tr('upgrade.canLevel', {'n': hearts}) : tr('upgrade.needMore')}  ·  ${lv < Friends.starMilestone
+                    ? tr('upgrade.milestone5', {'n': Friends.starMilestone})
+                    : lv < Friends.boostMilestone
+                    ? tr('upgrade.milestone10', {'n': Friends.boostMilestone})
+                    : lv < Friends.maxMilestone
+                    ? tr('upgrade.milestone30', {'n': Friends.maxMilestone})
+                    : tr('upgrade.milestoneDone')}',
+                style: const TextStyle(fontSize: 12, color: Colors.black45),
+              ),
+            ],
+          ),
+          trailing: CostButton(
+            label: button,
+            onPressed: game.canLevelFriend(def.id)
+                ? () => game.levelFriend(def.id)
+                : null,
+          ),
         ),
       ),
     );
@@ -1281,58 +1276,77 @@ class _DecorRow extends StatelessWidget {
     return Card(
       color: placed ? const Color(0xFFE3F1DD) : Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        leading: ArtImage(
-          Art.decor(d, style: game.styleOf(game.currentArea, slot)),
-          size: 40,
-        ),
-        title: FitLine(decorName(d), style: const TextStyle(fontSize: 17)),
-        subtitle: newFriend
-            ? IconText(
-                tr('decor.bringsFriend', {
-                  'emoji': friendToken(fid),
-                  'name': friendName(fid),
-                }),
-              )
-            : null,
-        trailing: placed
-            ? (Art.decorStyles(d).length > 1
-                  ? Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        CostButton(
-                          label: tr('style.change'),
-                          frame: 'button_white',
-                          onPressed: () => showStyleSheet(
-                            context,
-                            game,
-                            game.currentArea,
-                            slot,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+        child: AdaptiveRow(
+          leadingWidth: 40,
+          fitText: decorName(d),
+          fitStyle: const TextStyle(fontSize: 17),
+          leading: ArtImage(
+            Art.decor(d, style: game.styleOf(game.currentArea, slot)),
+            size: 40,
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitLine(
+                decorName(d),
+                maxLines: 2,
+                style: const TextStyle(fontSize: 17),
+              ),
+              if (newFriend)
+                IconText(
+                  tr('decor.bringsFriend', {
+                    'emoji': friendToken(fid),
+                    'name': friendName(fid),
+                  }),
+                  style: const TextStyle(fontSize: 14, color: Colors.black54),
+                ),
+            ],
+          ),
+          trailing: placed
+              ? (Art.decorStyles(d).length > 1
+                    ? Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          CostButton(
+                            label: tr('style.change'),
+                            frame: 'button_white',
+                            onPressed: () => showStyleSheet(
+                              context,
+                              game,
+                              game.currentArea,
+                              slot,
+                            ),
+                          ),
+                          // 코인(고급)으로 지금 살 수 있는 디자인 (D-063)
+                          if (game.designDot(game.currentArea, slot))
+                            const Positioned(
+                              right: -3,
+                              top: -3,
+                              child: RedDot(),
+                            ),
+                        ],
+                      )
+                    : SizedBox(
+                        width: 108,
+                        height: 44,
+                        child: Center(
+                          child: IconText(
+                            tr('decor.done'),
+                            style: const TextStyle(fontSize: 15),
                           ),
                         ),
-                        // 코인(고급)으로 지금 살 수 있는 디자인 (D-063)
-                        if (game.designDot(game.currentArea, slot))
-                          const Positioned(right: -3, top: -3, child: RedDot()),
-                      ],
-                    )
-                  : SizedBox(
-                      width: 108,
-                      height: 44,
-                      child: Center(
-                        child: IconText(
-                          tr('decor.done'),
-                          style: const TextStyle(fontSize: 15),
-                        ),
-                      ),
-                    ))
-            : CostButton(
-                label: game.areaLocked
-                    ? tr('common.lockedLevel', {'n': game.areaRequiredLevel})
-                    : '[[star]] ${UnitFmt.of([for (var i = 0; i < Garden.slotsPerArea; i++) game.decorCost(i).toDouble()])(game.decorCost(slot))}',
-                onPressed: game.canPlace(slot)
-                    ? () => game.placeDecor(slot)
-                    : null,
-              ),
+                      ))
+              : CostButton(
+                  label: game.areaLocked
+                      ? tr('common.lockedLevel', {'n': game.areaRequiredLevel})
+                      : '[[star]] ${UnitFmt.of([for (var i = 0; i < Garden.slotsPerArea; i++) game.decorCost(i).toDouble()])(game.decorCost(slot))}',
+                  onPressed: game.canPlace(slot)
+                      ? () => game.placeDecor(slot)
+                      : null,
+                ),
+        ),
       ),
     );
   }
@@ -1714,14 +1728,19 @@ class _StyleCard extends StatelessWidget {
             style == 0 ? Art.decor(d) : Art.decorStyle(d, style),
             size: 72,
           ),
+          // 효과 글은 두 줄까지 (D-200: 'Recarga de energía…' 가 한 줄 칸에서 잘렸다)
           SizedBox(
-            height: 20,
+            height: 32,
             child: effect == null
                 ? null
                 : FitLine(
                     owned ? '[[check]] $effect' : effect,
+                    maxLines: 2,
+                    minScale: 0.85,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12.5,
+                      height: 1.1,
                       color: owned ? Palette.primary : const Color(0xFF8A7656),
                     ),
                   ),
@@ -3640,35 +3659,36 @@ class StarterCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 제목 + 한 줄 미끼 (배지 자리만큼 오른쪽을 비운다)
+                // 제목은 배지 자리만 비우고 한 줄 전체로, 그림은 미끼 줄 왼쪽에 (D-200: 좁은 폰에서 한 낱말씩 쌓였다)
                 Padding(
-                  padding: const EdgeInsets.only(right: 80),
+                  padding: const EdgeInsets.only(right: 66),
+                  child: FitLine(
+                    tr('starter.title'),
+                    maxLines: 2,
+                    minScale: 0.7,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.1,
+                      color: Color(0xFF6B3A10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 40),
                   child: Row(
                     children: [
                       if (Art.frame('promo_hero').available) ...[
-                        Image.asset(Art.frame('promo_hero').path, width: 68),
+                        Image.asset(Art.frame('promo_hero').path, width: 48),
                         const SizedBox(width: 6),
                       ],
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // 제목은 한 줄 (긴 언어는 글자를 줄여서, 낱말 중간에서 줄이 바뀌지 않게)
-                            FitLine(
-                              tr('starter.title'),
-                              style: const TextStyle(
-                                fontSize: 22,
-                                color: Color(0xFF6B3A10),
-                              ),
-                            ),
-                            IconText(
-                              tr('starter.hook'),
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                color: Color(0xFFB0472E),
-                              ),
-                            ),
-                          ],
+                        child: IconText(
+                          tr('starter.hook'),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFFB0472E),
+                          ),
                         ),
                       ),
                     ],
@@ -3758,8 +3778,9 @@ class StarterCard extends StatelessWidget {
                         ? null
                         : billing.buyStarter,
                     child: d == null
-                        ? IconText(
+                        ? FitLine.oneLine(
                             tr('shop.connecting'),
+                            textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 18),
                           )
                         : Row(
@@ -3895,37 +3916,35 @@ class PassCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // 제목은 배지 자리만 비우고 한 줄 전체로, 그림은 미끼 줄 왼쪽에 (D-200)
                 Padding(
-                  padding: EdgeInsets.only(right: subscribed ? 0 : 80),
-                  child: Row(
-                    children: [
-                      ArtImage(Art.icon('garden_pass'), size: 64),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            FitLine(
-                              IconText.plain(tr('shop.adFree')),
-                              style: const TextStyle(
-                                fontSize: 22,
-                                color: Color(0xFF2F5E1E),
-                              ),
-                            ),
-                            FitLine(
-                              subscribed
-                                  ? tr('shop.active')
-                                  : tr('pass.card.hook'),
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                color: Color(0xFF3F7F34),
-                              ),
-                            ),
-                          ],
+                  padding: EdgeInsets.only(right: subscribed ? 0 : 66),
+                  child: FitLine(
+                    IconText.plain(tr('shop.adFree')),
+                    maxLines: 2,
+                    minScale: 0.7,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.1,
+                      color: Color(0xFF2F5E1E),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    ArtImage(Art.icon('garden_pass'), size: 48),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: FitLine(
+                        subscribed ? tr('shop.active') : tr('pass.card.hook'),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF3F7F34),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 GridView.count(
@@ -4011,12 +4030,13 @@ class PassCard extends StatelessWidget {
                       onPressed: billing.product == null || billing.purchasing
                           ? null
                           : billing.buyRemoveAds,
-                      child: IconText(
+                      child: FitLine.oneLine(
                         billing.product == null
                             ? tr('shop.connecting')
                             : tr('shop.subscribe', {
                                 'price': billing.product!.price,
                               }),
+                        textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 21),
                       ),
                     ),
@@ -4385,7 +4405,9 @@ class _ShopHeader extends StatelessWidget {
           ArtImage(Art.icon(icon!), size: 26),
           const SizedBox(width: 6),
         ],
+        // 글자가 줄 몫의 5배까지 차지 (D-200: 반반이라 일본어 제목이 4줄로 쌓였다)
         Flexible(
+          flex: 5,
           child: FitLine(
             text,
             style: const TextStyle(fontSize: 18, color: Color(0xFF5A3A22)),
@@ -4444,19 +4466,24 @@ class _ShopTabs extends StatelessWidget {
                     curve: Curves.easeOutCubic,
                   );
                 },
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ArtImage(Art.icon(tabs[i].$2), size: 20),
-                      const SizedBox(width: 3),
-                      Text(
-                        tabs[i].$1,
-                        maxLines: 1,
-                        style: const TextStyle(fontSize: 15),
-                      ),
-                    ],
+                // 좁은 폰에서는 그림을 빼고 글자를 키운다 (D-200: 320 에서 글자가 8px 까지 줄었다)
+                child: LayoutBuilder(
+                  builder: (context, cs) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (cs.maxWidth >= 84) ...[
+                          ArtImage(Art.icon(tabs[i].$2), size: 20),
+                          const SizedBox(width: 3),
+                        ],
+                        Text(
+                          tabs[i].$1,
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -4580,6 +4607,31 @@ class _ShopRow extends StatelessWidget {
   }
 
   Widget _row(BuildContext context) {
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FitLine(
+          title,
+          maxLines: 2,
+          minScale: 0.8,
+          style: const TextStyle(fontSize: 17),
+        ),
+        if (note != null)
+          FitLine(
+            note!,
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.4,
+              color: Color(0xFF5E6B5E),
+            ),
+          ),
+      ],
+    );
+    final btn = CostButton(
+      label: button,
+      onPressed: enabled ? onTap : null,
+      frame: ad ? 'button_purple' : 'button_green',
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
@@ -4588,34 +4640,12 @@ class _ShopRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
       ),
-      child: Row(
-        children: [
-          ArtImage(icon, size: 46),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FitLine(title, style: const TextStyle(fontSize: 17)),
-                if (note != null)
-                  FitLine(
-                    note!,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      height: 1.4,
-                      color: Color(0xFF5E6B5E),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          CostButton(
-            label: button,
-            onPressed: enabled ? onTap : null,
-            frame: ad ? 'button_purple' : 'button_green',
-          ),
-        ],
+      child: AdaptiveRow(
+        leading: ArtImage(icon, size: 46),
+        body: texts,
+        trailing: btn,
+        fitText: title,
+        fitStyle: const TextStyle(fontSize: 17),
       ),
     );
   }
@@ -4786,6 +4816,24 @@ void _boostBought(BuildContext context, BoostKind k, {bool gems = false}) =>
       }),
     );
 
+/// 재화 캡슐 옆에 제목이 두 줄 안에 들어가지 않으면 true (그때는 캡슐을 아래 줄로).
+bool _titleCrowded(BuildContext context, String title, int pills) {
+  // 시트 안쪽 폭: 화면 - 프레임(12) - 제목 여백(20) - 캡슐(하나 96 + 사이 6)
+  final room = MediaQuery.sizeOf(context).width - 32 - pills * 102;
+  if (room < 120) return true;
+  final tp = TextPainter(
+    text: TextSpan(
+      text: title.replaceAll(RegExp(r'\[\[[a-z_0-9:]+\]\]'), '■■'),
+      style: DefaultTextStyle.of(context).style
+          .merge(const TextStyle(fontSize: 21 * 0.85)),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout(maxWidth: room * 0.92);
+  return tp.didExceedMaxLines;
+}
+
 class SheetFrame extends StatelessWidget {
   const SheetFrame({
     super.key,
@@ -4840,12 +4888,38 @@ class SheetFrame extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 22),
                       )
-                    // 재화를 쓰는 화면: 제목은 왼쪽, 보유 재화는 오른쪽에 고정 (스크롤해도 보인다)
+                    // 재화를 쓰는 화면: 제목은 왼쪽, 보유 재화는 오른쪽에 고정 (스크롤해도 보인다).
+                    // 좁은 폰(320)에서는 제목을 한 줄 통째로 쓰고 재화는 아래 줄 오른쪽에
+                    // (D-200: 재화 캡슐 때문에 제목이 한 낱말씩 쌓이고 잘렸다)
+                    : _titleCrowded(context, title, wallet.length)
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FitLine(
+                            title,
+                            maxLines: 2,
+                            minScale: 0.75,
+                            style: const TextStyle(fontSize: 21),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              for (final (i, w) in wallet.indexed) ...[
+                                if (i > 0) const SizedBox(width: 6),
+                                _WalletPill(w),
+                              ],
+                            ],
+                          ),
+                        ],
+                      )
                     : Row(
                         children: [
                           Expanded(
                             child: FitLine(
                               title,
+                              maxLines: 2,
+                              minScale: 0.7,
                               style: const TextStyle(fontSize: 21),
                             ),
                           ),

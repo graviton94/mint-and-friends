@@ -116,23 +116,43 @@ class _AchRow extends StatelessWidget {
                   style: const TextStyle(fontSize: 16, height: 1.2),
                 ),
                 IconText(
-                  '${tr('ach.${def.id}.desc', {'n': fmt(target.toDouble())})} · ${def.endless ? tr('ach.lv', {'n': claimed}) : tr('ach.tier', {'a': claimed, 'b': def.tiers.length})}',
+                  tr('ach.${def.id}.desc', {'n': fmt(target.toDouble())}),
                   style: const TextStyle(
                     fontSize: 13,
                     color: Color(0xFF6B5A44),
                   ),
                 ),
                 const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: done ? 1 : (value / target).clamp(0.0, 1.0),
-                    minHeight: 6,
-                    backgroundColor: const Color(0xFFEDE3CC),
-                    color: claimable
-                        ? const Color(0xFFF2B33D)
-                        : Palette.primary,
-                  ),
+                // 단계는 막대 끝에 (D-200: 설명 줄에 붙이면 좁은 폰 일본어에서 세 줄로 쌓였다)
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: done ? 1 : (value / target).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: const Color(0xFFEDE3CC),
+                          color: claimable
+                              ? const Color(0xFFF2B33D)
+                              : Palette.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      def.endless
+                          ? tr('ach.lv', {'n': claimed})
+                          : tr('ach.tier', {
+                              'a': claimed,
+                              'b': def.tiers.length,
+                            }),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF6B5A44),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -563,8 +583,10 @@ Future<void> showMailDetail(BuildContext context, GameState game, Mail m) {
                       ? CrossAxisAlignment.center
                       : CrossAxisAlignment.start,
                   children: [
-                    IconText(
+                    FitLine(
                       mailTitle(m),
+                      maxLines: 2,
+                      minScale: 0.8,
                       textAlign: isNotice ? TextAlign.center : TextAlign.start,
                       style: const TextStyle(fontSize: 18),
                     ),

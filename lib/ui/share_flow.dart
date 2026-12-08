@@ -19,6 +19,7 @@ import '../services/social_service.dart';
 import 'share_card.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/top_toast.dart';
 
@@ -88,10 +89,11 @@ Future<void> showShareDialog(
                     Navigator.pop(ctx);
                     await _share(context, game, kind, snap.data!);
                   },
-            child: IconText(
+            child: FitLine.oneLine(
               game.shareRewardReady
                   ? '${tr('share.button')}  [[energy]]+${Invite.shareEnergy}'
                   : tr('share.button'),
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 19),
             ),
           ),

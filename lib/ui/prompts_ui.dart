@@ -6,6 +6,7 @@ import '../i18n/l10n.dart';
 import '../services/notify_service.dart';
 import '../services/prompt_service.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/top_toast.dart';
 
@@ -90,11 +91,19 @@ Future<bool?> showNotifyAsk(BuildContext context, {required bool reward}) =>
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: IconText(tr('notifyAsk.on')),
+            child: FitLine.oneLine(
+              tr('notifyAsk.on'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: IconText(tr('notifyAsk.later')),
+            child: FitLine.oneLine(
+              tr('notifyAsk.later'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17),
+            ),
           ),
         ],
       ),

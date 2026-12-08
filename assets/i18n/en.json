@@ -52,7 +52,7 @@
   "toast.featureLocked": "[[lock]] Opens at Lv.{n}",
   "levelUp.title": "Level up!",
   "levelUp.reward": "[[coin]]{coins}  [[energy]]+{energy}",
-  "levelUp.unlocked": "A new feature is open!",
+  "levelUp.unlockedList": "New: {names}",
   "levelUp.ok": "Great!",
   "feature.upgrades": "[[upgrade]] Upgrades",
   "feature.boost": "Boosts",

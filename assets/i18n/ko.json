@@ -53,7 +53,7 @@
   "toast.featureLocked": "[[lock]] Lv.{n} 에 열려요",
   "levelUp.title": "레벨 업!",
   "levelUp.reward": "[[coin]]{coins}  [[energy]]+{energy}",
-  "levelUp.unlocked": "새 기능이 열렸어요!",
+  "levelUp.unlockedList": "새로 열림: {names}",
   "levelUp.ok": "좋아요!",
   "feature.upgrades": "[[upgrade]] 강화",
   "feature.boost": "부스트",

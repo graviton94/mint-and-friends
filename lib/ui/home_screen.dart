@@ -716,13 +716,22 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               tr('levelUp.reward', {'coins': fmt(e.coins), 'energy': e.energy}),
               style: const TextStyle(fontSize: 20),
             ),
+            // 무엇이 열렸는지 이름으로 (D-200: '새 기능이 열렸어요'만 있어 무엇인지 몰랐다)
             if (e.unlocked.any(
               (f) => f != Feature.storage && f != Feature.spawnLevel,
             )) ...[
               const SizedBox(height: 12),
               IconText(
-                tr('levelUp.unlocked'),
-                style: const TextStyle(fontSize: 15, color: Colors.black54),
+                tr('levelUp.unlockedList', {
+                  'names': e.unlocked
+                      .where(
+                        (f) => f != Feature.storage && f != Feature.spawnLevel,
+                      )
+                      .map(featureName)
+                      .join(' · '),
+                }),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: Color(0xFF5A4A36)),
               ),
             ],
           ],

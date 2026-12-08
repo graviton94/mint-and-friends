@@ -99,6 +99,10 @@ class GameDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 좁은 폰(320)에서는 바깥 · 안쪽 여백을 줄여 글 칸을 넓힌다
+    // (D-200: 창 안 글 칸이 110px 남짓이라 이름이 한 낱말씩 쌓이고 잘렸다)
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final side = narrow ? 16.0 : 24.0;
     // 리본은 패널 위 테두리에 걸쳐 놓는다 (게임 팝업의 일반적인 모양). 패널 안은 리본 아래부터.
     final hasRibbon = title != null;
     final panel = FrameBox(
@@ -110,9 +114,9 @@ class GameDialog extends StatelessWidget {
       corner: 30,
       // X 버튼 자리만큼 위를 띄운다 (첫 줄과 겹치지 않게)
       padding: EdgeInsets.fromLTRB(
-        24,
+        side,
         (hasRibbon ? 40 : 22) + (onClose != null ? 26 : 0),
-        24,
+        side,
         20,
       ),
       child: Column(
@@ -213,7 +217,12 @@ class GameDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: EdgeInsets.fromLTRB(28, emblem != null ? 160 : 52, 28, 24),
+      insetPadding: EdgeInsets.fromLTRB(
+        narrow ? 14 : 28,
+        emblem != null ? 160 : 52,
+        narrow ? 14 : 28,
+        24,
+      ),
       clipBehavior: Clip.none,
       child: !hasRibbon
           ? closable

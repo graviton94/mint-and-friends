@@ -135,9 +135,10 @@ class TopToast {
     }
     late OverlayEntry e;
     e = OverlayEntry(
+      // 좁은 폰(320)에서는 여백 · 그림을 줄여 글 칸을 넓힌다 (D-200: 일본어 설명이 세 줄로 쌓였다)
       builder: (ctx) => Positioned(
-        left: 24,
-        right: 24,
+        left: MediaQuery.sizeOf(ctx).width < 360 ? 12 : 24,
+        right: MediaQuery.sizeOf(ctx).width < 360 ? 12 : 24,
         top: MediaQuery.paddingOf(ctx).top + 70,
         child: IgnorePointer(
           child: TweenAnimationBuilder<double>(
@@ -172,7 +173,10 @@ class TopToast {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      GlowHalo(size: 84, child: art),
+                      GlowHalo(
+                        size: MediaQuery.sizeOf(ctx).width < 360 ? 68 : 84,
+                        child: art,
+                      ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Column(

@@ -413,13 +413,22 @@ class _BrandButton extends StatelessWidget {
                         color: foreground,
                       ),
                     )
-                  : Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: foreground,
-                        fontFamily: 'Roboto',
-                        fontWeight: FontWeight.w600,
+                  // 로고 자리(왼쪽 18+22)를 비워 두고 가운데에 맞춘다 — 긴 언어는 줄여서 한 줄
+                  // (D-200: 스페인어 'Iniciar sesión con Kakao' 가 로고에 겹쳤다)
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 48),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 17,
+                            color: foreground,
+                            fontFamily: 'Roboto',
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
             ],

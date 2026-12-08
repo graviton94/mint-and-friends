@@ -757,7 +757,10 @@ class _RewardCell extends StatelessWidget {
           : null,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        // 마지막 칸은 이름이 길어(Bata termal esponjosa) 안쪽 여백을 줄인다 (D-200)
+        padding: EdgeInsets.symmetric(
+          horizontal: r.kind == RewardKind.finale ? 3 : 8,
+        ),
         decoration: BoxDecoration(
           gradient: premium
               ? const LinearGradient(
@@ -895,6 +898,7 @@ class _Finale extends StatelessWidget {
         FitLine(
           label,
           maxLines: 3,
+          minScale: 0.75,
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 13.5,

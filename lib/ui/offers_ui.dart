@@ -75,35 +75,60 @@ class OfferCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              ArtImage(art, size: 46),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FitLine(
-                      title,
+          // 좁은 폰(320)에서는 꼬리표를 남은 시간 옆으로 내려 이름 칸을 넓힌다
+          // (D-200: 꼬리표 때문에 'Pack de logro' 가 한 낱말씩 쌓였다)
+          LayoutBuilder(
+            builder: (context, c) {
+              final narrow = c.maxWidth < 300;
+              final ribbon = tag == null
+                  ? null
+                  : TagRibbon(tag!, tone: tagTone, size: 13);
+              final timerLine = timer == null
+                  ? null
+                  : FitLine.oneLine(
+                      '[[timer]] $timer',
                       style: const TextStyle(
-                        fontSize: 19,
-                        color: Color(0xFF5A3A22),
+                        fontSize: 13,
+                        color: Color(0xFFC0442C),
                       ),
-                    ),
-                    // 남은 시간은 한 줄 통째로 (좁으면 줄이고, 시간이 다음 줄로 넘어가 잘리지 않게)
-                    if (timer != null)
-                      FitLine(
-                        '[[timer]] $timer',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFFC0442C),
+                    );
+              return Row(
+                children: [
+                  ArtImage(art, size: 46),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FitLine(
+                          title,
+                          maxLines: 2,
+                          minScale: 0.75,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            color: Color(0xFF5A3A22),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              if (tag != null) TagRibbon(tag!, tone: tagTone, size: 13),
-            ],
+                        if (narrow && ribbon != null)
+                          Row(
+                            children: [
+                              if (timerLine != null)
+                                Flexible(child: timerLine)
+                              else
+                                const Spacer(),
+                              const SizedBox(width: 6),
+                              ribbon,
+                            ],
+                          )
+                        else
+                          ?timerLine,
+                      ],
+                    ),
+                  ),
+                  if (!narrow) ?ribbon,
+                ],
+              );
+            },
           ),
           if (progress != null) ...[const SizedBox(height: 10), progress!],
           if (items.isNotEmpty) ...[

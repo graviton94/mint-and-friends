@@ -333,9 +333,13 @@ Future<void> showRenewDone(BuildContext context, GameState game, int got) =>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // 낮은 화면(640)에서는 그림을 줄여 숫자 줄이 가려지지 않게 (D-200)
             GlowHalo(
-              size: 180,
-              child: ArtImage(Art.frame('renew_done'), size: 160),
+              size: MediaQuery.sizeOf(ctx).height < 720 ? 120 : 180,
+              child: ArtImage(
+                Art.frame('renew_done'),
+                size: MediaQuery.sizeOf(ctx).height < 720 ? 104 : 160,
+              ),
             ),
             IconText(
               tr('renew.doneNote'),
@@ -367,7 +371,11 @@ Future<void> showRenewDone(BuildContext context, GameState game, int got) =>
                     ArtImage(Art.icon(icon), size: 30),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(label, style: const TextStyle(fontSize: 15)),
+                      child: FitLine(
+                        label,
+                        maxLines: 2,
+                        style: const TextStyle(fontSize: 15),
+                      ),
                     ),
                     Text(
                       value,

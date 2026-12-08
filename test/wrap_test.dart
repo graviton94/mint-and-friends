@@ -173,6 +173,18 @@ void main() {
           );
         }
       }
+      // (D-200) 글자가 화면 옆으로 나감 (가로로 넘기는 목록 안은 빼고)
+      if (Scrollable.maybeOf(e, axis: Axis.horizontal) == null) {
+        // 줄여 그린 글자(FittedBox)는 실제로 그려진 크기로 잰다
+        final r = MatrixUtils.transformRect(
+          ro.getTransformTo(null),
+          Offset.zero & ro.size,
+        );
+        final w = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+        if (r.left < -2 || r.right > w + 2) {
+          out.add('화면 밖: «${text.length > 24 ? text.substring(0, 24) : text}»');
+        }
+      }
       // 글자마다 상자의 위치로 줄이 바뀐 자리를 찾는다
       final starts = <int>[];
       double? lastTop;
@@ -196,6 +208,40 @@ void main() {
       }
       if (starts.isEmpty) continue;
       final clean = text.replaceAll('\u2060', '');
+      // (D-200) 버튼 글자가 두 줄 ('Compr / ar', '通知を / オン')
+      if (!text.contains('\n') &&
+              e.findAncestorWidgetOfExactType<FilledButton>() != null ||
+          !text.contains('\n') &&
+              e.findAncestorWidgetOfExactType<OutlinedButton>() != null ||
+          !text.contains('\n') &&
+              e.findAncestorWidgetOfExactType<ElevatedButton>() != null) {
+        out.add(
+          '버튼 두 줄: «${clean.length > 24 ? clean.substring(0, 24) : clean}»',
+        );
+      }
+      // (D-200) 칸이 좁아 한 낱말씩 세로로 쌓임 ('Paquete / Jardín / Brote')
+      // 줄 맞춤이 넣은 \n 도 줄로 센다 (일본어는 한 줄 평균 5글자 이하만)
+      {
+        {
+          final lines = starts.length + 1;
+          final c = text.replaceAll('\u2060', '').replaceAll('\n', ' ');
+          final words = c
+              .split(RegExp(r'\s+'))
+              .where((w) => w.runes.any((ch) => latin(ch) || hangul(ch)))
+              .length;
+          final letters = c.runes
+              .where((ch) => latin(ch) || hangul(ch) || ch > 0x3000)
+              .length;
+          final cjk = c.runes.any((ch) => ch >= 0x3040 && ch <= 0x9FFF);
+          if (lines >= 3 &&
+              (cjk ? letters / lines <= 5 : words <= lines + 1) &&
+              letters / lines <= 10) {
+            out.add(
+              '한 낱말씩 쌓임($lines줄): «${c.length > 30 ? c.substring(0, 30) : c}»',
+            );
+          }
+        }
+      }
       for (final i in starts) {
         final b = text.codeUnitAt(i);
         // 줄 앞 글자: 사이의 폭 없는 기호를 건너 실제 앞 글자, 사이에 '줄 바꾸지 않음'이 있었는지
