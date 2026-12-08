@@ -168,7 +168,7 @@ def end_overlay(lang, strings):
     ov = Image.new('RGBA', (W, H))
     grad = Image.linear_gradient('L').resize((W, 900))
     shade = Image.new('RGBA', (W, 900), (255, 250, 236, 0))
-    shade.putalpha(grad.point(lambda v: int(v * 0.93)))
+    shade.putalpha(grad.point(lambda v: int(min(255, v * 1.7) * 0.97)))
     ov.alpha_composite(shade, (0, H - 900))
     logo_lang = lang if lang in ('ko', 'ja') else 'en'
     logo = Image.open(f'{ROOT}/assets/art/title/logo_{logo_lang}.webp').convert('RGBA')
@@ -230,7 +230,7 @@ def main():
             if dur + vo['at'] > s['dur'] + 0.4:
                 print(f'warn {lang} {s["id"]}: vo {dur:.1f}s runs past shot ({s["dur"]}s)')
             if not (cap_text and norm(cap_text) in norm(text)):
-                overlays.append((st, st + dur + 0.25, subtitle_img(text, lang), 'sub'))
+                overlays.append((st, st + dur + 0.25, subtitle_img(text, lang), s.get('sub_y', 1420)))
         if s.get('duck'):
             i0, i1 = int(t0 * SR), int((t0 + s['dur']) * SR)
             duck[i0:i1] = np.minimum(duck[i0:i1], s['duck'])
@@ -290,17 +290,17 @@ def main():
                 al = fade(t, a0, a1)
                 if al <= 0:
                     continue
-                if s.get('endcard') and kind == 'sub' and end_ov is not None:
+                if s.get('endcard') and kind != 'cap' and end_ov is not None:
                     continue  # 끝 카드에는 로고가 곧 자막
                 o = img
                 if al < 1:
                     o = img.copy()
                     o.putalpha(o.split()[3].point(lambda v: int(v * al)))
-                y = 300 if kind == 'cap' else 1420
+                y = 300 if kind == 'cap' else kind
                 # 큰 자막은 살짝 튀어 오르며 들어온다
                 if kind == 'cap' and al < 1:
                     y += int((1 - al) * 30)
-                im.alpha_composite(o, ((W - o.width) // 2, y - o.height // 2 if kind == 'sub' else y))
+                im.alpha_composite(o, ((W - o.width) // 2, y - o.height // 2 if kind != 'cap' else y))
             ff.stdin.write(im.convert('RGB').tobytes())
             fi += 1
         t0 += s['dur']
