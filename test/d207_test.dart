@@ -89,4 +89,22 @@ void main() {
     g.fillOrdersForTest();
     expect(g.orders.length, n);
   });
+
+  test('부탁이 하나도 없어도 쉬는 시간이 지나야 새 부탁이 온다', () {
+    final g = make();
+    final [a, ...] = free(g);
+    g.board[a] = Item(901, Chain.flower, 4);
+    g.orders
+      ..clear()
+      ..add(Order(9999, g.friends.first, Chain.flower, 4, 2));
+    g.deliver(0);
+    expect(g.orders, isEmpty);
+    expect(g.ordersDoneToday, isFalse); // 쉬는 중이지 '오늘 끝'이 아니다
+    now = now.add(const Duration(seconds: 30));
+    g.fillOrdersForTest();
+    expect(g.orders, isEmpty);
+    now = now.add(GameState.orderGap);
+    g.fillOrdersForTest();
+    expect(g.orders, isNotEmpty);
+  });
 }

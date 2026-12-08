@@ -1785,7 +1785,7 @@ class GameState extends ChangeNotifier {
   static const Duration orderRest = Duration(seconds: 45);
 
   /// 부탁을 들어준 뒤 빈자리에 새 부탁이 오기까지 (D-207: 부탁이 쉬지 않고 쏟아지던 것).
-  /// 부탁이 하나도 없으면 기다리지 않는다. 튜토리얼 중에는 없음.
+  /// 부탁이 하나도 없어도 기다린다 (첫날 진도가 너무 빨랐다). 튜토리얼 중에는 없음.
   static const Duration orderGap = Duration(seconds: 60);
   DateTime _nextOrderAt = DateTime(2000);
   final Map<String, DateTime> _restUntil = {};
@@ -2763,7 +2763,7 @@ class GameState extends ChangeNotifier {
 
     final inTutorial = tutorial >= 0 && tutorial < 99;
     while (orders.length < slots && freeAsker()) {
-      if (orders.isNotEmpty && !inTutorial && now.isBefore(_nextOrderAt)) {
+      if (!inTutorial && now.isBefore(_nextOrderAt)) {
         break;
       }
       orders.add(_newOrder());
@@ -2804,7 +2804,8 @@ class GameState extends ChangeNotifier {
   }
 
   /// 오늘 별 부탁이 모두 끝나 부탁이 하나도 없다 (정원에 '내일 또 와요' 표시).
-  bool get ordersDoneToday => quotaActive && orders.isEmpty;
+  /// 쉬는 시간(D-207)으로 잠깐 빈 것과 구분: 오늘 부탁할 친구가 정말 없을 때만.
+  bool get ordersDoneToday => quotaActive && orders.isEmpty && _askers.isEmpty;
 
   DateTime? _lastRescue;
 
