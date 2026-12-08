@@ -20,7 +20,19 @@
     "en": "The final stage?",
     "ja": "最後のすがたは？",
     "es": "¿La última etapa?"
-   }
+   },
+   "kb": [
+    [
+     60,
+     200,
+     312
+    ],
+    [
+     96,
+     236,
+     240
+    ]
+   ]
   },
   {
    "id": "merge1",
@@ -56,7 +68,19 @@
     "en": "Put two of the same together, and it grows to the next stage.",
     "ja": "同じものを2つ合わせると、次の段階へ。",
     "es": "Junta dos iguales y pasa a la siguiente etapa."
-   }
+   },
+   "kb": [
+    [
+     96,
+     236,
+     240
+    ],
+    [
+     90,
+     232,
+     252
+    ]
+   ]
   },
   {
    "id": "chain",
@@ -346,7 +370,19 @@
     "ja": "あれ？ここで終わりだと思ったのに。",
     "es": "¿Eh? Creí que ahí terminaba."
    },
-   "sample": true
+   "sample": true,
+   "kb": [
+    [
+     96,
+     236,
+     240
+    ],
+    [
+     110,
+     252,
+     212
+    ]
+   ]
   },
   {
    "id": "top",
@@ -389,7 +425,19 @@
    "cap": {
     "at": 2.2,
     "key": "item.flower.30"
-   }
+   },
+   "kb": [
+    [
+     96,
+     236,
+     240
+    ],
+    [
+     122,
+     276,
+     188
+    ]
+   ]
   },
   {
    "id": "deliver",
@@ -428,7 +476,19 @@
     "en": "Another request done!",
     "ja": "ほかのお願いも完了！",
     "es": "¡Otro pedido listo!"
-   }
+   },
+   "kb": [
+    [
+     0,
+     0,
+     432
+    ],
+    [
+     10,
+     40,
+     300
+    ]
+   ]
   },
   {
    "id": "end",
