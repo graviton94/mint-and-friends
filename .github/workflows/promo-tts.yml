@@ -8,8 +8,12 @@ on:
         description: "언어 (쉼표로)"
         default: "ko,en,ja,es"
       voice:
-        description: "Chirp 3 HD 목소리 이름"
+        description: "Chirp 3 HD 목소리 이름 (쉼표로 여럿)"
         default: "Aoede"
+      sample:
+        description: "샘플만 (sample 표시한 줄만)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -30,7 +34,7 @@ jobs:
           echo "GCP_PROJECT=$P" >> "$GITHUB_ENV"
           gcloud services enable texttospeech.googleapis.com --project "$P" || echo "::warning::could not enable API"
       - run: pip install google-auth requests
-      - run: PROMO_VOICE="${{ inputs.voice }}" python3 tool/promo/tts.py tool/promo/tts/${{ inputs.voice }} "${{ inputs.langs }}" tool/promo/episodes/*.json
+      - run: PROMO_VOICE="${{ inputs.voice }}" PROMO_SAMPLE="${{ inputs.sample && '1' || '0' }}" python3 tool/promo/tts.py tool/promo/tts "${{ inputs.langs }}" tool/promo/episodes/*.json
       - name: Commit voices
         run: |
           git config user.name "github-actions[bot]"

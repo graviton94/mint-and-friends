@@ -27,26 +27,28 @@ def main():
     s.headers['Authorization'] = f'Bearer {cred.token}'
     if getattr(cred, 'quota_project_id', None) or os.environ.get('GCP_PROJECT'):
         s.headers['x-goog-user-project'] = cred.quota_project_id or os.environ['GCP_PROJECT']
-    for ep in eps:
+    sample = os.environ.get('PROMO_SAMPLE') == '1'
+    for name in NAME.split(','):
+      for ep in eps:
         for shot in json.load(open(ep))['shots']:
             vo = shot.get('vo')
-            if not vo:
+            if not vo or (sample and not shot.get('sample')):
                 continue
             for lang in langs:
                 text = vo[lang]
-                path = os.path.join(out, lang, f'{key(text)}.ogg')
+                path = os.path.join(out, name, lang, f'{key(text)}.ogg')
                 if os.path.exists(path):
                     continue
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 r = s.post('https://texttospeech.googleapis.com/v1/text:synthesize', json={
                     'input': {'text': text},
-                    'voice': {'languageCode': VOICE[lang], 'name': f'{VOICE[lang]}-Chirp3-HD-{NAME}'},
+                    'voice': {'languageCode': VOICE[lang], 'name': f'{VOICE[lang]}-Chirp3-HD-{name}'},
                     'audioConfig': {'audioEncoding': 'OGG_OPUS', 'sampleRateHertz': 48000},
                 })
                 if r.status_code != 200:
                     sys.exit(f'{lang} {shot["id"]}: {r.status_code} {r.text[:300]}')
                 open(path, 'wb').write(base64.b64decode(r.json()['audioContent']))
-                print(lang, shot['id'], path)
+                print(name, lang, shot['id'], path)
 
 
 if __name__ == '__main__':

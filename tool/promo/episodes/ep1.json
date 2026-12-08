@@ -20,7 +20,8 @@
     "en": "The gardener's box",
     "ja": "庭師が残した箱",
     "es": "La caja del jardinero"
-   }
+   },
+   "sample": true
   },
   {
    "id": "diary",

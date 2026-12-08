@@ -345,7 +345,8 @@
     "en": "Huh? I thought that was the end.",
     "ja": "あれ？ここで終わりだと思ったのに。",
     "es": "¿Eh? Creí que ahí terminaba."
-   }
+   },
+   "sample": true
   },
   {
    "id": "top",
