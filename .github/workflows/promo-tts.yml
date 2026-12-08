@@ -1,6 +1,6 @@
 name: Promo TTS
 
-# 홍보 영상 나레이션 wav 만들기 (Google Cloud TTS · Chirp 3 HD). 결과는 아티팩트 promo-tts.
+# 홍보 영상 나레이션 wav 만들기 (Google Cloud TTS · Chirp 3 HD). 결과 ogg 는 tool/promo/tts/<목소리>/<언어>/ 에 커밋.
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +12,7 @@ on:
         default: "Aoede"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   tts:
@@ -30,8 +30,12 @@ jobs:
           echo "GCP_PROJECT=$P" >> "$GITHUB_ENV"
           gcloud services enable texttospeech.googleapis.com --project "$P" || echo "::warning::could not enable API"
       - run: pip install google-auth requests
-      - run: PROMO_VOICE="${{ inputs.voice }}" python3 tool/promo/tts.py out "${{ inputs.langs }}" tool/promo/episodes/*.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: promo-tts
-          path: out
+      - run: PROMO_VOICE="${{ inputs.voice }}" python3 tool/promo/tts.py tool/promo/tts/${{ inputs.voice }} "${{ inputs.langs }}" tool/promo/episodes/*.json
+      - name: Commit voices
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tool/promo/tts
+          git diff --cached --quiet && exit 0
+          git commit -m "promo: TTS voices [skip ci]"
+          git push

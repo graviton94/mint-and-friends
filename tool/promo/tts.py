@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""홍보 영상 나레이션: 에피소드 JSON 의 vo 줄을 Google Cloud TTS(Chirp 3 HD)로 wav 로 만든다.
+"""홍보 영상 나레이션: 에피소드 JSON 의 vo 줄을 Google Cloud TTS(Chirp 3 HD)로 ogg 로 만든다 (tool/promo/tts/ 에 커밋해 다시 쓴다).
 
 사용: python3 tool/promo/tts.py <outDir> <lang,lang> <episode.json>...
 인증: GOOGLE_APPLICATION_CREDENTIALS (Actions 에서는 google-github-actions/auth 가 넣어 준다)
@@ -34,14 +34,14 @@ def main():
                 continue
             for lang in langs:
                 text = vo[lang]
-                path = os.path.join(out, lang, f'{key(text)}.wav')
+                path = os.path.join(out, lang, f'{key(text)}.ogg')
                 if os.path.exists(path):
                     continue
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 r = s.post('https://texttospeech.googleapis.com/v1/text:synthesize', json={
                     'input': {'text': text},
                     'voice': {'languageCode': VOICE[lang], 'name': f'{VOICE[lang]}-Chirp3-HD-{NAME}'},
-                    'audioConfig': {'audioEncoding': 'LINEAR16', 'sampleRateHertz': 48000},
+                    'audioConfig': {'audioEncoding': 'OGG_OPUS', 'sampleRateHertz': 48000},
                 })
                 if r.status_code != 200:
                     sys.exit(f'{lang} {shot["id"]}: {r.status_code} {r.text[:300]}')
