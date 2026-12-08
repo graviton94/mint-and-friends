@@ -131,11 +131,11 @@ class AchievementDef {
   Reward rewardFor(int tier) => Reward(
     coins: (50 * pow(1.8, min(tier, 12))).round(),
     energy: tier >= 1 ? 5 + 5 * min(tier, 6) : 0,
-    // 별: 9단계까지는 예전 그대로, 그 뒤는 5단계마다 20개
+    // 별: 9단계까지 1.5배씩 (D-208: 첫날 업적 별이 너무 많아 절반으로), 그 뒤는 5단계마다 20개
     stars: tier < 2
         ? 0
         : tier < 10
-        ? (3 * pow(1.5, tier)).round()
+        ? (1.5 * pow(1.5, tier)).round()
         : (tier % 5 == 0 ? 20 : 0),
     // 다이아: 3~9단계는 1~7개, 그 뒤는 5단계마다 5개
     gems: tier < 3

@@ -647,6 +647,7 @@
   "boost.note": "発動中は時間が足されます (最大{n}分)",
   "toast.thanksCoins": "{emoji} ありがとう! [[coin]]+{coins}",
   "toast.quotaDone": "{name}の今日の星のお願いはおしまい！",
+  "toast.firstDayStars": "今日のお願いの星はここまで！明日またもらえるよ",
   "toast.rerollFree": "お願いを変えたよ (無料あと{n}回)",
   "quota.title": "星お願い完了",
   "quota.note": "今日の{name}の星のお願い{max}回は全部終わり\n広告で星のお願い +{n}回",

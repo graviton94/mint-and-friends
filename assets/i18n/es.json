@@ -647,6 +647,7 @@
   "boost.note": "El tiempo se acumula (hasta {n} min)",
   "toast.thanksCoins": "{emoji} ¡Gracias! [[coin]]+{coins}",
   "toast.quotaDone": "¡{name}: estrellas listas hoy!",
+  "toast.firstDayStars": "¡Hoy ya no hay más estrellas! Mañana vuelven",
   "toast.rerollFree": "Pedido cambiado ({n} gratis)",
   "quota.title": "Estrellas listas",
   "quota.note": "Completaste los {max} pedidos de estrellas de {name} por hoy\nMira un anuncio para +{n} más",

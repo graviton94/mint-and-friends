@@ -648,6 +648,7 @@
   "boost.note": "켜져 있으면 시간이 더해져요 (최대 {n}분)",
   "toast.thanksCoins": "{emoji} 고마워! [[coin]]+{coins}",
   "toast.quotaDone": "{name}의 오늘 별 부탁은 끝! 내일 또 와요",
+  "toast.firstDayStars": "오늘 부탁 별은 여기까지! 내일 다시 별을 받아요",
   "toast.rerollFree": "부탁 바꿈 (오늘 무료 {n}번 남음)",
   "quota.title": "별 부탁 끝",
   "quota.note": "오늘 {name}의 별 부탁 {max}번을 다 들어줬어요\n광고를 보면 별 부탁 +{n}번",

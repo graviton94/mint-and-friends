@@ -1893,7 +1893,13 @@ class GameState extends ChangeNotifier {
   int starOrdersLeft(String friendId) => quotaActive
       ? max(0, starOrderLimit(friendId) - (starOrdersUsed[friendId] ?? 0))
       : 99;
-  bool orderGivesStars(Order o) => starOrdersLeft(o.friendId) > 0;
+  bool orderGivesStars(Order o) =>
+      starOrdersLeft(o.friendId) > 0 && !firstDayStarsDone;
+
+  /// 첫날 부탁 별을 다 받았다 (D-208). 둘째 날부터는 친구별 하루 한도.
+  bool get firstDayStarsDone =>
+      (stats[Stat.daysPlayed] ?? 0) == 1 &&
+      (stats[Stat.orderStars] ?? 0) >= OrderQuota.firstDayStars;
 
   /// 광고를 보고 그 친구의 오늘 별 부탁 +2.
   void grantQuotaAd(String friendId) {

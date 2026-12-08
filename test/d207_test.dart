@@ -107,4 +107,21 @@ void main() {
     g.fillOrdersForTest();
     expect(g.orders, isNotEmpty);
   });
+
+  test('첫날 부탁 별 상한 뒤에는 코인만, 부탁은 남는다 (D-208)', () {
+    final g = make();
+    g.stats[Stat.daysPlayed] = 1;
+    g.stats[Stat.orderStars] = OrderQuota.firstDayStars;
+    expect(g.firstDayStarsDone, isTrue);
+    final [a, ...] = free(g);
+    g.board[a] = Item(901, Chain.flower, 4);
+    want(g, Chain.flower, 4);
+    expect(g.orderGivesStars(g.orders.first), isFalse);
+    final s0 = g.stars;
+    expect(g.deliver(0), isTrue);
+    expect(g.stars, s0);
+    // 둘째 날부터는 상한 없음
+    g.stats[Stat.daysPlayed] = 2;
+    expect(g.firstDayStarsDone, isFalse);
+  });
 }

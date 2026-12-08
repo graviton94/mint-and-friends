@@ -270,6 +270,10 @@ class OrderQuota {
 
   /// 처음 이만큼은 한도 없이 (튜토리얼 · 첫 구역 초반).
   static const int freeOrders = 20;
+
+  /// 설치한 날(플레이 1일째) 부탁으로 받는 별 상한 (D-208): 첫날 2구역 초중반까지.
+  /// 다 받으면 부탁은 코인만 주고 계속 온다 (D-187 처럼 부탁이 사라지지 않게).
+  static int firstDayStars = 40;
   static const int perAd = 2;
   static const int pass = 2;
 

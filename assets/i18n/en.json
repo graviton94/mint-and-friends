@@ -647,6 +647,7 @@
   "boost.note": "Time adds up while on (up to {n} min)",
   "toast.thanksCoins": "{emoji} Thanks! [[coin]]+{coins}",
   "toast.quotaDone": "{name}'s star requests: done today!",
+  "toast.firstDayStars": "No more order stars today! More tomorrow",
   "toast.rerollFree": "Request changed ({n} free left)",
   "quota.title": "Stars done",
   "quota.note": "You finished {name}'s {max} star requests today\nWatch an ad for +{n} more",

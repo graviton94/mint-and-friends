@@ -94,6 +94,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Map<String, VoidCallback> debugDialogs() {
     final itemCell = game.board.indexWhere((it) => it != null && !it.isBubble);
     return {
+      // 첫날 부탁 별을 다 받았을 때 알림 (D-208)
+      'firstDayStars': () => _toast(tr('toast.firstDayStars')),
       // 반짝 아이템 첫 설명 카드 (3줄, D-159)
       'specialGift': () =>
           _onEvent(SpecialFoundEvent(itemCell, 1, first: true)),
@@ -346,6 +348,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         final heart = affectionUp ? tr('toast.affectionUp') : '';
         final quota = done && stars > 0
             ? tr('toast.quotaDone', {'name': friendName(friendId)})
+            // 첫날 부탁 별을 막 다 받았을 때 (D-208): 부탁은 계속 오지만 코인만
+            : game.firstDayStarsDone && stars > 0
+            ? tr('toast.firstDayStars')
             : '';
         // 한 줄 알림에 다 붙이면 글씨가 너무 작아지고, 줄바꿈한 '오늘 끝' 문구는 잘려 안 보였다 (D-146)
         _toast('$thanks  [[xp]]+$xp');
@@ -2981,7 +2986,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (game.canDeliver(i)) {
       _flyToGarden(game.deliverCellOf(i));
       game.deliver(i);
-    } else if (!game.orderGivesStars(o)) {
+    } else if (!game.orderGivesStars(o) && !game.firstDayStarsDone) {
       _quotaDialog(o.friendId);
     } else {
       sfx(Sfx.tap);
