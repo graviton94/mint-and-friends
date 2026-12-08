@@ -5,6 +5,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding, AppLifecycleState;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/config.dart';
@@ -51,6 +52,27 @@ class Analytics {
     log('funnel_$step', params);
   }
 
+  // ---------------------------------------------------------------- 누적 플레이 시간 (D-192)
+  // 화면을 켜 둔 시간만 15초씩 센다. 1 · 3 · 5 · 10 · 20 · 30 · 60분을 처음 넘을 때 funnel_play_Nm 한 번.
+  // 첫 세션이 몇 분에서 끊기는지 본다 (GA 평균 세션 시간은 봇 · 백그라운드가 섞여 믿기 어려웠다).
+  static const playMarks = [1, 3, 5, 10, 20, 30, 60];
+  Timer? _playTimer;
+  void _startPlayClock() {
+    _playTimer ??= Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      try {
+        final p = await SharedPreferences.getInstance();
+        final secs = (p.getInt('play_secs') ?? 0) + 15;
+        await p.setInt('play_secs', secs);
+        for (final m in playMarks) {
+          if (secs >= m * 60) await funnel('play_${m}m');
+        }
+      } catch (_) {}
+    });
+  }
+
   FirebaseAnalytics get _fa => FirebaseAnalytics.instance;
   StreamSubscription<GameEvent>? _sub;
 
@@ -71,6 +93,7 @@ class Analytics {
   /// 게임 이벤트를 지표로 옮긴다. 게임 상태가 바뀌면(계정 전환) 다시 붙인다.
   void attach(GameState game) {
     _sub?.cancel();
+    _startPlayClock();
     _sub = game.events.listen((e) {
       switch (e) {
         case LevelUpEvent():

@@ -47,6 +47,26 @@ report('이벤트 (많은 순)', ['eventName'], ['eventCount', 'totalUsers'], li
 report('튜토리얼 · 첫 진행 깔때기', ['eventName'], ['totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': [
            'first_open', 'tutorial_begin', 'tutorial_step', 'tutorial_complete', 'level_up', 'area_complete', 'orders_done']}}})
+# 첫 실행 깔때기 (D-192): 기기마다 한 번씩 남는 funnel_* 를 순서대로, 한국 / 그 외로 나눠 (그 외는 심사 기기가 많다)
+FUNNEL = (['funnel_login_view', 'funnel_login_tap', 'funnel_login_ok', 'funnel_home_view']
+          + [f'funnel_tut_{i}' for i in (1, 2, 3, 4, 5, 99)]
+          + ['funnel_first_spawn', 'funnel_first_merge', 'funnel_first_order']
+          + [f'funnel_play_{m}m' for m in (1, 3, 5, 10, 20, 30, 60)])
+r = s.post(URL, json={'dateRanges': RANGE, 'dimensions': [{'name': 'eventName'}, {'name': 'country'}],
+                      'metrics': [{'name': 'totalUsers'}], 'limit': 1000,
+                      'dimensionFilter': {'filter': {'fieldName': 'eventName', 'inListFilter': {'values': FUNNEL}}}})
+print('\n== 첫 실행 깔때기 (기기마다 한 번 · 한국 | 그 외)')
+if r.ok:
+    kr, other = {}, {}
+    for row in r.json().get('rows', []):
+        ev, c = row['dimensionValues'][0]['value'], row['dimensionValues'][1]['value']
+        n = int(row['metricValues'][0]['value'])
+        d = kr if c == 'South Korea' else other
+        d[ev] = d.get(ev, 0) + n
+    for ev in FUNNEL:
+        print(f"  {ev[7:]:<14} {kr.get(ev, 0):>5} | {other.get(ev, 0):>5}")
+else:
+    print('  error', r.status_code, r.text[:300])
 report('나라별 사용자', ['country'], ['activeUsers'], limit=15,
        order={'metric': {'metricName': 'activeUsers'}, 'desc': True})
 # 재방문: 첫 접속일 묶음별 1일 · 7일 뒤

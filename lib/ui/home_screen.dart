@@ -2232,6 +2232,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   Future<void> _setTutorial(int step) async {
+    // 튜토리얼 단계별 도달 (기기마다 한 번, 이벤트 이름으로: 맞춤 측정기준 없이도 보이게, D-192)
+    unawaited(Analytics.instance.funnel('tut_$step'));
     if (step == 1) Analytics.instance.tutorialBegin();
     if (step == _tutDone && _tut != _tutDone) {
       Analytics.instance.tutorialComplete();
