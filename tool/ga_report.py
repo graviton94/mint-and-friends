@@ -94,7 +94,7 @@ report('결제 깔때기 (상점 → 노출 → 시도 → 성공)', ['eventName
            'shop_open', 'offer_view', 'starter_view', 'iap_begin', 'iap_cancel', 'iap_error', 'iap_purchase']}}})
 report('묶음 노출 (어디서 · 무엇)', ['customEvent:id', 'customEvent:from'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'offer_view'}}})
-report('로그인 성공 방식 (기기마다 첫 성공)', ['customEvent:via', 'country'], ['totalUsers'],
+report('로그인 성공 방식 (기기마다 첫 성공)', ['method', 'country'], ['totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'funnel_login_ok'}}})
 report('로그인 실패 이유 (취소 포함)', ['customEvent:via', 'customEvent:code'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'login_fail'}}})
