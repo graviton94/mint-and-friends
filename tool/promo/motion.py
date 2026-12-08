@@ -285,9 +285,10 @@ def seq_layers(seq, dur):
         hold = seq['hold'].get(str(lv), seq['step'])
         t1 = t + hold
         last = i == len(seq['levels']) - 1
+        # 빛 원은 아이템 뒤에 (아이템을 가리지 않게)
+        out.append({'src': 'frames/share_halo', 'x': seq['x'], 'y': seq['y'], 'w': seq['w'] * 1.45, 't0': t, 't1': t + 0.4, 'in': 'pop', 'ind': 0.2, 'out': 'fade', 'op': 0.85})
         out.append({'src': seq['src'] % lv, 'x': seq['x'], 'y': seq['y'], 'w': seq['w'], 't0': t, 't1': dur if last else t1,
                     'in': 'pop', 'ind': 0.22, 'loop': 'pulse' if hold > seq['step'] else None})
-        out.append({'src': 'frames/levelup_burst', 'x': seq['x'], 'y': seq['y'], 'w': seq['w'] * 1.5, 't0': t, 't1': t + 0.35, 'in': 'pop', 'ind': 0.2, 'out': 'fade', 'op': 0.8})
         out.append({'text': {'ko': f'Lv.{lv}', 'en': f'Lv.{lv}', 'ja': f'Lv.{lv}', 'es': f'Nv.{lv}', 'size': 72}, 'x': seq['x'], 'y': seq['y'] + seq['w'] * 0.62, 'w': 200,
                     't0': t, 't1': dur if last else t1, 'in': 'fade', 'ind': 0.1})
         t = t1

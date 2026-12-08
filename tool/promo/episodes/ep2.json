@@ -151,14 +151,15 @@
    ],
    "layers": [
     {
-     "src": "frames/levelup_burst",
+     "src": "frames/share_halo",
      "x": 409,
      "y": 1044,
-     "w": 560,
+     "w": 420,
      "t0": 1.5,
-     "t1": 2.1,
+     "t1": 2.2,
      "in": "pop",
-     "out": "fade"
+     "out": "fade",
+     "op": 0.7
     },
     {
      "src": "fx/sun_sparkle",
@@ -168,6 +169,15 @@
      "t0": 1.6,
      "loop": "twinkle",
      "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 330,
+     "y": 960,
+     "w": 90,
+     "t0": 1.6,
+     "loop": "twinkle",
+     "phase": 1
     }
    ]
   },
@@ -359,16 +369,6 @@
      "t0": 0.9,
      "in": "pop",
      "loop": "pulse"
-    },
-    {
-     "src": "frames/levelup_burst",
-     "x": 540,
-     "y": 880,
-     "w": 1000,
-     "t0": 0.9,
-     "t1": 1.6,
-     "in": "pop",
-     "out": "fade"
     },
     {
      "src": "items/flower_30",
