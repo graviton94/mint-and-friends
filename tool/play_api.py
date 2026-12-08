@@ -338,6 +338,21 @@ def audit():
             print('  ', c.get('starRating'), c.get('reviewerLanguage'), (c.get('text') or '').strip()[:120].replace('\n', ' '))
 
 
+def promote(src, dst):
+    """src 트랙의 최신 출시(버전 코드 · 이름 · 출시 노트)를 dst 트랙에도 그대로 올린다 (D-205).
+    정식과 비공개 테스트를 같은 빌드로 맞출 때. 커밋하면 Google 검토에 함께 들어간다."""
+    e = ok(s.post(f'{API}/edits'))['id']
+    rels = ok(s.get(f'{API}/edits/{e}/tracks/{src}')).get('releases', [])
+    if not rels:
+        raise SystemExit(f'{src} has no release')
+    r = rels[0]
+    rel = {'versionCodes': r['versionCodes'], 'status': 'completed', 'name': r.get('name', ''),
+           'releaseNotes': r.get('releaseNotes', [])}
+    ok(s.put(f'{API}/edits/{e}/tracks/{dst}', json={'track': dst, 'releases': [rel]}))
+    ok(s.post(f'{API}/edits/{e}:commit'))
+    print(f'promoted {rel["name"]} {rel["versionCodes"]} from {src} to {dst}')
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'audit':
         audit()
@@ -347,6 +362,8 @@ if __name__ == '__main__':
         listing('--apply' in sys.argv)
     elif sys.argv[1] == 'products':
         products('--apply' in sys.argv)
+    elif sys.argv[1] == 'promote':
+        promote(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'feature':
         feature(sys.argv[2], '--apply' in sys.argv)
     else:

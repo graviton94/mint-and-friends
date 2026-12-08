@@ -1,8 +1,13 @@
 name: Play check
 
-# Play Console API 권한 확인 (트랙 · 최근 리뷰 수). 아무것도 바꾸지 않는다.
+# Play Console API 권한 확인 (트랙 · 최근 리뷰 수). promote_to 를 비우면 아무것도 바꾸지 않는다.
 on:
   workflow_dispatch:
+    inputs:
+      promote_to:
+        description: "정식(production) 최신 빌드를 이 트랙에도 올린다 (alpha = 비공개 테스트, 비우면 확인만)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -22,6 +27,9 @@ jobs:
           P=$(gcloud config get-value project)
           gcloud services enable androidpublisher.googleapis.com --project "$P" || echo "::warning::could not enable API"
       - run: pip install google-auth requests
+      - name: Promote production build (D-205)
+        if: inputs.promote_to != ''
+        run: python3 tool/play_api.py promote production "${{ inputs.promote_to }}"
       - run: python3 tool/play_api.py check
       - name: Store audit (read only)
         run: python3 tool/play_api.py audit || echo "::warning::audit failed"
