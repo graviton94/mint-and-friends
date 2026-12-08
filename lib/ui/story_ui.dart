@@ -466,6 +466,20 @@ Future<void> showStoryIntro(BuildContext context, GameState game) {
   );
 }
 
+/// 새 친구 환영 창 (장식을 놓아 친구가 합류할 때, D-206).
+Future<void> showFriendJoined(BuildContext context, String friendId) {
+  sfx(Sfx.unlock);
+  final name = friendName(friendId);
+  return showStoryScene(
+    context,
+    title: tr('friend.joinTitle', {'name': name}),
+    art: Art.friend(Friends.byId(friendId), happy: true),
+    text: tr('friend.$friendId.line'),
+    button: tr('common.ok'),
+    reward: tr('friend.joinSub', {'name': name}),
+  );
+}
+
 /// 친구 에피소드 시작 · 완성 창 (중간 단계는 위 알림으로).
 Future<void> showEpisodeScene(
   BuildContext context,

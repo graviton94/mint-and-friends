@@ -27,6 +27,9 @@ class BoardView extends StatefulWidget {
   /// 미리보기: 자동 진행 표시 방식 ('fill' · 'bar').
   static void debugAutoFx(String style) => _BoardViewState.autoFxStyle = style;
 
+  /// 가끔 아이템 하나가 흔들 · 띠용 · 폴짝 (D-206). 테스트 · 촬영에서 끈다.
+  static bool idleFidget = true;
+
   const BoardView({
     super.key,
     required this.game,
@@ -140,9 +143,42 @@ class _BoardViewState extends State<BoardView> {
     return true;
   }
 
+  // 살아 있는 판 (D-206): 1.4~3.2초마다 아이템 하나가 살짝 움직인다 (한 번에 하나만)
+  final Random _fidgetRnd = Random();
+  Timer? _fidgetTimer;
+  int? _fidgetId;
+  int _fidgetSeq = 0;
+  int _fidgetKind = 0;
+
+  void _scheduleFidget() {
+    _fidgetTimer = Timer(
+      Duration(milliseconds: 1400 + _fidgetRnd.nextInt(1800)),
+      () {
+        if (!mounted) return;
+        if (BoardView.idleFidget && _dragFrom == null) {
+          final ids = [
+            for (var i = 0; i < GameConfig.cellCount; i++)
+              if (game.board[i] case final it?
+                  when !it.isBubble && i != widget.selected)
+                it.id,
+          ];
+          if (ids.isNotEmpty) {
+            setState(() {
+              _fidgetId = ids[_fidgetRnd.nextInt(ids.length)];
+              _fidgetSeq++;
+              _fidgetKind = _fidgetRnd.nextInt(3);
+            });
+          }
+        }
+        _scheduleFidget();
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+    _scheduleFidget();
     _sub = game.events.listen((e) {
       final b = switch (e) {
         MergedEvent() => _Burst(e.cell, _burstKey++, e.level),
@@ -188,6 +224,7 @@ class _BoardViewState extends State<BoardView> {
 
   @override
   void dispose() {
+    _fidgetTimer?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -560,7 +597,9 @@ class _BoardViewState extends State<BoardView> {
     final secs = it.isBubble
         ? max(0, it.bubbleUntil!.difference(game.now).inSeconds)
         : 0;
+    final fidget = it.id == _fidgetId ? _fidgetSeq : 0;
     final sig = (
+      fidget,
       it.chain,
       it.level,
       it.isBubble,
@@ -578,6 +617,8 @@ class _BoardViewState extends State<BoardView> {
     if (hit != null && hit.$1 == sig) return hit.$2;
     final w = ItemTile(
       wiggle: wiggle,
+      fidget: fidget,
+      fidgetKind: _fidgetKind,
       item: it,
       size: cell,
       popKey: '${it.id}-${it.level}-${it.isBubble}',
@@ -701,7 +742,13 @@ class ItemTile extends StatelessWidget {
     this.perHour,
     this.wiggle = 0,
     this.hint = 0,
+    this.fidget = 0,
+    this.fidgetKind = 0,
   });
+
+  /// 가끔 움직임 (D-206): 값이 바뀔 때마다 한 번 (0 은 없음). 종류 0 흔들 · 1 띠용 · 2 폴짝.
+  final int fidget;
+  final int fidgetKind;
 
   /// 판 위에 같은 짝이 있다 (D-190): 1 옅은 테두리, 2 합치면 처음 보는 단계 ('?' 표시, D-191).
   final int hint;
@@ -762,15 +809,23 @@ class ItemTile extends StatelessWidget {
           ),
         _Wiggle(
           amount: wiggle,
-          child: Opacity(
-            opacity: bubble ? 0.92 : 1,
-            child: item.special != 0 && !bubble
-                ? SpecialArt(
-                    kind: item.special,
-                    art: Art.item(item.chain, item.level),
-                    size: size * 0.66,
-                  )
-                : ArtImage(Art.item(item.chain, item.level), size: size * 0.66),
+          child: _Fidget(
+            seq: fidget,
+            kind: fidgetKind,
+            size: size,
+            child: Opacity(
+              opacity: bubble ? 0.92 : 1,
+              child: item.special != 0 && !bubble
+                  ? SpecialArt(
+                      kind: item.special,
+                      art: Art.item(item.chain, item.level),
+                      size: size * 0.66,
+                    )
+                  : ArtImage(
+                      Art.item(item.chain, item.level),
+                      size: size * 0.66,
+                    ),
+            ),
           ),
         ),
         // 반짝 표시: 오른쪽 위 작은 그림 (선물 · 반짝)
@@ -1600,6 +1655,73 @@ class _WiggleState extends State<_Wiggle> with TickerProviderStateMixin {
       child: widget.child,
     );
   }
+}
+
+/// 가끔 움직임 (D-206): [seq] 가 바뀌면 0.7초 동안 한 번. 흔들(좌우로 살랑) · 띠용(위아래로 늘었다 줄었다) · 폴짝.
+class _Fidget extends StatefulWidget {
+  const _Fidget({
+    required this.seq,
+    required this.kind,
+    required this.size,
+    required this.child,
+  });
+  final int seq;
+  final int kind;
+  final double size;
+  final Widget child;
+
+  @override
+  State<_Fidget> createState() => _FidgetState();
+}
+
+class _FidgetState extends State<_Fidget> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  int _kind = 0;
+
+  @override
+  void didUpdateWidget(_Fidget old) {
+    super.didUpdateWidget(old);
+    if (widget.seq != 0 && widget.seq != old.seq) {
+      _kind = widget.kind;
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (_, child) {
+      final t = _c.value;
+      if (t == 0 || t == 1) return child!;
+      final fade = 1 - t; // 점점 잦아든다
+      final m = Matrix4.identity();
+      switch (_kind) {
+        case 0: // 흔들흔들 (최대 약 7°)
+          m.rotateZ(sin(t * pi * 4) * 0.12 * fade);
+        case 1: // 띠용: 위로 늘었다 납작해졌다
+          final k = sin(t * pi * 3) * fade;
+          m.scaleByDouble(1 - 0.07 * k, 1 + 0.13 * k, 1, 1);
+        default: // 폴짝 (두 번, 두 번째는 작게)
+          final h = (sin(t * pi * 2)).abs() * fade;
+          m.translateByDouble(0, -widget.size * 0.1 * h, 0, 1);
+      }
+      return Transform(
+        alignment: Alignment.bottomCenter,
+        transform: m,
+        child: child,
+      );
+    },
+    child: widget.child,
+  );
 }
 
 /// 전달할 아이템: 금빛 테두리가 천천히 밝아졌다 어두워진다.

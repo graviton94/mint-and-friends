@@ -377,13 +377,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         setState(() => _viewArea = area);
         widget.ads.maybeShowInterstitial();
       case FriendJoinedEvent(:final friendId):
+        // 새 친구는 알림 한 줄로 지나가지 않게 환영 창으로 소개한다 (D-206)
         haptic(Haptic.big);
-        _toast(
-          tr('toast.friendJoined', {
-            'emoji': friendToken(friendId),
-            'name': friendName(friendId),
-          }),
-        );
+        _whenIdle(() => showFriendJoined(context, friendId));
       case FriendBackEvent(:final friendId):
         _toast(
           tr('toast.friendBack', {

@@ -75,7 +75,6 @@ class AudioService extends ChangeNotifier {
   static const String _bgmAsset = 'audio/bgm_garden.ogg';
   static const double musicVolume = 0.45;
   static const double sfxVolume = 0.9;
-  static const int _poolSize = 6;
 
   bool _musicOn = true;
   bool _sfxOn = true;
@@ -95,8 +94,9 @@ class AudioService extends ChangeNotifier {
   AudioPlayer? _music;
   bool _musicStarted = false; // startMusic 이 불렸고 아직 끄지 않음
   bool _lifecyclePaused = false;
-  final List<AudioPlayer> _pool = [];
-  int _next = 0;
+  // 효과음 파일마다 전용 플레이어 (D-206): 파일 · 볼륨을 처음에 한 번만 정한다.
+  // 예전엔 6개 플레이어를 돌려 쓰며 매번 파일을 바꿔 끼워서, 저지연 모드에서 같은 소리도 크기가 들쭉날쭉했다.
+  final Map<String, AudioPlayer> _players = {};
   final Stopwatch _clock = Stopwatch()..start();
   final Map<Sfx, int> _lastPlayed = {};
   final Random _random = Random();
@@ -135,15 +135,16 @@ class AudioService extends ChangeNotifier {
     } catch (e) {
       errors.add('ctx:$e');
     }
-    for (var i = 0; i < _poolSize; i++) {
-      final p = AudioPlayer(playerId: 'sfx_$i');
+    for (final asset in {for (final s in Sfx.values) ...s.assets}) {
+      final p = AudioPlayer(playerId: 'sfx_${asset.split('/').last}');
       await step('mode', () => p.setPlayerMode(PlayerMode.lowLatency));
       await step('release', () => p.setReleaseMode(ReleaseMode.stop));
       if (sfxCtx != null) {
         await step('context', () => p.setAudioContext(sfxCtx!));
       }
+      await step('source', () => p.setSource(AssetSource(asset)));
       await step('volume', () => p.setVolume(sfxVolume));
-      _pool.add(p);
+      _players[asset] = p;
     }
     final m = AudioPlayer(playerId: 'bgm');
     await step('bgmLoop', () => m.setReleaseMode(ReleaseMode.loop));
@@ -152,7 +153,7 @@ class AudioService extends ChangeNotifier {
       await step('bgmContext', () => m.setAudioContext(sfxCtx!));
     }
     _music = m;
-    _ready = _pool.isNotEmpty;
+    _ready = _players.isNotEmpty;
     // 에셋을 임시 파일로 미리 풀어 둬서 첫 재생 지연을 줄인다 (실패해도 재생은 된다).
     await step(
       'preload',
@@ -163,7 +164,7 @@ class AudioService extends ChangeNotifier {
       ]),
     );
     status =
-        'ready=$_ready pool=${_pool.length} music=$_musicOn sfx=$_sfxOn'
+        'ready=$_ready players=${_players.length} music=$_musicOn sfx=$_sfxOn'
         '${errors.isEmpty ? '' : ' errors=${errors.take(3).join(' | ')}'}';
     notifyListeners();
   }
@@ -214,28 +215,26 @@ class AudioService extends ChangeNotifier {
 
   /// 효과음 재생. 같은 효과음은 [Sfx.throttleMs] 안에 한 번만, 여러 효과음은 겹쳐 난다.
   void play(Sfx s) {
-    if (!enabled || !_sfxOn || !_ready || _pool.isEmpty) return;
+    if (!enabled || !_sfxOn || !_ready) return;
     final now = _clock.elapsedMilliseconds;
     final last = _lastPlayed[s];
     if (last != null && now - last < s.throttleMs) return;
     _lastPlayed[s] = now;
-    final p = _pool[_next];
-    _next = (_next + 1) % _pool.length;
     final assets = s.assets;
     final asset = assets.length == 1
         ? assets.first
         : assets[_random.nextInt(assets.length)];
+    final p = _players[asset];
+    if (p == null) return;
     unawaited(_playOn(p, asset));
   }
 
   Future<void> _playOn(AudioPlayer p, String asset) async {
     try {
-      await p.stop();
-      await p.play(
-        AssetSource(asset),
-        volume: sfxVolume,
-        mode: PlayerMode.lowLatency,
-      );
+      // 이미 넣어 둔 파일을 처음부터 다시 (파일 · 볼륨은 그대로)
+      if (p.state == PlayerState.playing) await p.stop();
+      await p.setVolume(sfxVolume);
+      await p.resume();
     } catch (e) {
       // 저지연 모드가 안 되는 기기: 일반 모드로 다시
       try {

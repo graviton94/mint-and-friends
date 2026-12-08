@@ -5508,21 +5508,24 @@ class _ExactAlarmRowState extends State<_ExactAlarmRow>
     if (_allowed) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-      child: AdaptiveRow(
-        body: ProseText(
-          tr('settings.notifyExact'),
-          style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
-        ),
-        trailing: SetButton(
-          tr('settings.notifyExactBtn'),
-          kind: SetKind.primary,
-          onPressed: () async {
-            await NotifyService.instance.requestExact();
-            await _check();
-          },
-        ),
-        fitText: tr('settings.notifyExact'),
-        fitStyle: const TextStyle(fontSize: 14),
+      // 글 한 덩이 + 아래 꽉 찬 버튼 (SetButton 은 폭을 다 차지해서 옆에 두면 글이 세로로 찌그러진다)
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ProseText(
+            tr('settings.notifyExact'),
+            style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
+          ),
+          const SizedBox(height: 8),
+          SetButton(
+            tr('settings.notifyExactBtn'),
+            kind: SetKind.primary,
+            onPressed: () async {
+              await NotifyService.instance.requestExact();
+              await _check();
+            },
+          ),
+        ],
       ),
     );
   }
