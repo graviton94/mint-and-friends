@@ -1783,6 +1783,11 @@ class GameState extends ChangeNotifier {
   /// 오늘 별 부탁이 남은 친구를 먼저 고른다 (다 썼으면 아무나).
   /// 방금 부탁을 들어준 친구가 다시 부탁하기까지 쉬는 시간 (같은 친구가 연달아 부탁하지 않게).
   static const Duration orderRest = Duration(seconds: 45);
+
+  /// 부탁을 들어준 뒤 빈자리에 새 부탁이 오기까지 (D-207: 부탁이 쉬지 않고 쏟아지던 것).
+  /// 부탁이 하나도 없으면 기다리지 않는다. 튜토리얼 중에는 없음.
+  static const Duration orderGap = Duration(seconds: 60);
+  DateTime _nextOrderAt = DateTime(2000);
   final Map<String, DateTime> _restUntil = {};
   String _doneDay = '';
 
@@ -2756,7 +2761,11 @@ class GameState extends ChangeNotifier {
       );
     }
 
+    final inTutorial = tutorial >= 0 && tutorial < 99;
     while (orders.length < slots && freeAsker()) {
+      if (orders.isNotEmpty && !inTutorial && now.isBefore(_nextOrderAt)) {
+        break;
+      }
       orders.add(_newOrder());
     }
   }
@@ -2904,9 +2913,13 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  int _findItem(Chain chain, int lvl) => board.indexWhere(
-    (it) => it != null && !it.isBubble && it.chain == chain && it.level == lvl,
-  );
+  /// 부탁이 가져갈 판 칸. 반짝 아이템(선물 · 무지개)은 보통 아이템이 없을 때만 (D-207).
+  int _findItem(Chain chain, int lvl) {
+    bool match(Item? it) =>
+        it != null && !it.isBubble && it.chain == chain && it.level == lvl;
+    final plain = board.indexWhere((it) => match(it) && it!.special == 0);
+    return plain >= 0 ? plain : board.indexWhere(match);
+  }
 
   /// 이 부탁을 전달하면 나갈 판 칸 (없으면 -1). 비눗방울은 빼고 (D-152).
   int deliverCellOf(int orderIndex) {
@@ -2938,9 +2951,22 @@ class GameState extends ChangeNotifier {
   bool deliver(int orderIndex) {
     if (!canDeliver(orderIndex)) return false;
     final o = orders[orderIndex];
-    board[_findItem(o.chain, o.level)] = null;
+    final cell = _findItem(o.chain, o.level);
+    final special = board[cell]!.special;
+    board[cell] = null;
     final withStars = o.cleanup || orderGivesStars(o);
     var gained = withStars ? o.stars : 0;
+    // 반짝 아이템으로 전달하면 (D-207): 선물은 그 보상을 그대로, 무지개는 별 · 코인 두 배
+    if (special == 1) {
+      final r = _specialGift(o.chain);
+      _applyReward(r);
+      _bump(Stat.specials);
+      _events.add(SpecialMergeEvent(cell, reward: r));
+    } else if (special == 2) {
+      gained *= 2;
+      _bump(Stat.specials);
+      _events.add(SpecialMergeEvent(cell, rainbow: true));
+    }
     // 단풍(별 보너스): 가끔 별을 반만큼 더
     if (withStars &&
         _rng.nextDouble() <
@@ -2979,7 +3005,7 @@ class GameState extends ChangeNotifier {
     _bump(Stat.orders);
     _episodeAfterOrder(o.friendId);
     _bump(Stat.orderStars, gained);
-    final c = orderCoins(o);
+    final c = orderCoins(o) * (special == 2 ? 2 : 1);
     _earn(c);
     final before = affection(o.friendId);
     deliveries[o.friendId] = (deliveries[o.friendId] ?? 0) + 1;
@@ -2988,6 +3014,7 @@ class GameState extends ChangeNotifier {
     if (_recentOrders.length > 3) _recentOrders.removeAt(0);
     orders.removeAt(orderIndex);
     _restUntil[o.friendId] = now.add(orderRest);
+    _nextOrderAt = now.add(orderGap);
     _fillOrders();
     if (ordersDoneToday && _doneDay != _dayKey(now)) {
       _doneDay = _dayKey(now);

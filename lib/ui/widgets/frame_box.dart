@@ -916,38 +916,41 @@ class _GlowHaloState extends State<GlowHalo>
     final s = widget.size;
     final rays = Art.frame('rays');
     final burst = rays.available ? rays : Art.frame('levelup_burst');
-    return SizedBox(
-      width: s,
-      height: s * 0.8,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: s,
-            height: s,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  Color(0x66FFE08A),
-                  Color(0x22FFE9B0),
-                  Color(0x00FFF4D6),
-                ],
-                stops: [0, 0.6, 1],
+    // 폭은 빛 크기와 안의 것 중 큰 쪽 (긴 이름 칩이 빛 폭에 잘리지 않게)
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: s),
+      child: SizedBox(
+        height: s * 0.8,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: s,
+              height: s,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Color(0x66FFE08A),
+                    Color(0x22FFE9B0),
+                    Color(0x00FFF4D6),
+                  ],
+                  stops: [0, 0.6, 1],
+                ),
               ),
             ),
-          ),
-          if (burst.available)
-            RotationTransition(
-              turns: _spin,
-              child: Opacity(
-                opacity: rays.available ? 0.9 : 0.35,
-                child: Image.asset(burst.path, width: s, height: s),
+            if (burst.available)
+              RotationTransition(
+                turns: _spin,
+                child: Opacity(
+                  opacity: rays.available ? 0.9 : 0.35,
+                  child: Image.asset(burst.path, width: s, height: s),
+                ),
               ),
-            ),
-          widget.child,
-        ],
+            widget.child,
+          ],
+        ),
       ),
     );
   }

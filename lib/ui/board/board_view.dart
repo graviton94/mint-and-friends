@@ -776,23 +776,10 @@ class ItemTile extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         if (ready && !selected) _ReadyGlow(size: size),
+        // 합칠 짝 · 고른 칸: 판 칸 그림을 그대로 물들인다 (모양이 칸과 똑같게)
         if (hint > 0 && !ready && !selected && !lifted)
-          Container(
-            margin: EdgeInsets.all(size * 0.045),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(size * 0.2),
-              color: const Color(0x1F7CC95A),
-              border: Border.all(color: const Color(0xA67CC95A), width: 2),
-            ),
-          ),
-        if (selected)
-          Container(
-            margin: EdgeInsets.all(size * 0.03),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(size * 0.2),
-              border: Border.all(color: Palette.accent, width: 3),
-            ),
-          ),
+          _CellTint(size: size, color: const Color(0xFFCDEDB4)),
+        if (selected) _CellTint(size: size, color: const Color(0xFFFFD58C)),
         if (lifted)
           Container(
             margin: EdgeInsets.all(size * 0.12),
@@ -1767,7 +1754,7 @@ class _ReadyGlowState extends State<_ReadyGlow>
       builder: (_, _) {
         final t = 0.35 + 0.65 * _c.value;
         return Container(
-          margin: EdgeInsets.all(widget.size * 0.04),
+          margin: const EdgeInsets.all(2.5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.size * 0.2),
             border: Border.all(
@@ -1783,6 +1770,33 @@ class _ReadyGlowState extends State<_ReadyGlow>
           ),
         );
       },
+    ),
+  );
+}
+
+/// 판 칸 그림을 한 가지 색으로 물들인 칸 (칸과 같은 자리 · 같은 모양).
+class _CellTint extends StatelessWidget {
+  const _CellTint({required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Padding(
+      padding: const EdgeInsets.all(2.5),
+      child: ColorFiltered(
+        colorFilter: ColorFilter.mode(color, BlendMode.modulate),
+        child: Container(
+          decoration: FrameBox.decorationFor(
+            'cell',
+            BoxDecoration(
+              color: Palette.cell,
+              borderRadius: BorderRadius.circular(size * 0.2),
+            ),
+            corner: size * 0.2,
+          ),
+        ),
+      ),
     ),
   );
 }

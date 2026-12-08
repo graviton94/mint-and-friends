@@ -740,10 +740,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
     );
     // 새로 열린 기능마다 '잠금 해제!' 창 → 확인을 누르면 바로 그 기능 안내로 (D-060)
+    // 창이 늦게 떠서 그 사이 이미 써 본 기능(안내를 봤거나 강화를 올림)은 다시 알리지 않는다
+    final seenTips = await _seenTips();
     for (final f in e.unlocked.where(
       (f) => f != Feature.storage && f != Feature.spawnLevel,
     )) {
       if (!mounted) break;
+      if (seenTips.contains(f.name) || _featureUsed(f.name)) continue;
       await _showUnlock(f);
     }
     // 레벨로 바구니가 새로 열렸으면 (구역 완성 흐름 중이면 그쪽 새 구역 창이 보여 준다, D-085)
@@ -767,7 +770,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GlowHalo(size: 150, child: IgnorePointer(child: _featurePreview(f))),
+          GlowHalo(
+            size: 150,
+            child: IgnorePointer(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _featurePreview(f),
+              ),
+            ),
+          ),
           // 미리보기가 이름 칩이면 이름을 또 쓰지 않는다
           if (!_chipPreview.contains(f)) ...[
             const SizedBox(height: 8),
@@ -830,6 +841,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 잠금 해제 창 바로 뒤: 안내를 기다리지 않고 띄운다 (한 번).
   bool _onboardNow = false;
+
+  /// 그 기능을 이미 써 봤는지 (강화로 여는 기능은 1단계라도 올렸으면).
+  bool _featureUsed(String id) => switch (id) {
+    'autoMerge' => game.lv(UpgradeType.autoMerge) > 0,
+    'autoSpawn' => game.lv(UpgradeType.autoSpawn) > 0,
+    'offlineCap' => game.lv(UpgradeType.offlineCap) > 0,
+    _ => false,
+  };
 
   /// 강화 화면에서 쓰는 기능: 안내 뒤 강화 화면을 바로 연다.
   static const _upgradeTips = {
@@ -1091,6 +1110,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     _wasCurrent = current;
     if (!current || DateTime.now().isBefore(_quietUntil)) return null;
+    // 이미 직접 써 본 기능(강화를 올림)은 안내를 건너뛴다
+    if (_featureUsed(_tips.first)) {
+      Future.microtask(() async {
+        if (mounted && _tips.isNotEmpty && _featureUsed(_tips.first)) {
+          await _doneTip();
+        }
+      });
+      return null;
+    }
     final id = _tips.first;
     final r = _rectOf(_tipTarget(id));
     // 바구니 넘기기는 손장갑이 옆으로 밀어 보인다
