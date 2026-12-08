@@ -23,6 +23,8 @@ jobs:
           gcloud services enable androidpublisher.googleapis.com --project "$P" || echo "::warning::could not enable API"
       - run: pip install google-auth requests
       - run: python3 tool/play_api.py check
+      - name: Store audit (read only)
+        run: python3 tool/play_api.py audit || echo "::warning::audit failed"
       - name: Vitals (crash · ANR · error issues)
         run: |
           P=$(gcloud config get-value project)

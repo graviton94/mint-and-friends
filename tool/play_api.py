@@ -255,8 +255,93 @@ def products(apply=False):
     print('done' if apply else 'dry run: nothing changed')
 
 
+def audit():
+    """프로덕션 전 스토어 점검 (D-193). 읽기만 한다. 이메일 · 전화 값은 찍지 않고 있는지만."""
+    store = json.load(open('docs/store/store.json'))
+    e = ok(s.post(f'{API}/edits'))['id']
+    try:
+        d = ok(s.get(f'{API}/edits/{e}/details'))
+        print('== details')
+        print('  defaultLanguage', d.get('defaultLanguage'), '| website', d.get('contactWebsite'),
+              '| email set', bool(d.get('contactEmail')), '| phone set', bool(d.get('contactPhone')))
+        cur = {l['language']: l for l in ok(s.get(f'{API}/edits/{e}/listings')).get('listings', [])}
+        print('== listings', sorted(cur))
+        want = {L['code']: L for L in store['langs']}
+        for code, l in sorted(cur.items()):
+            base = code.split('-')[0]
+            src = next((L for L in store['langs'] if L['code'].split('-')[0] == base), None)
+            same = src and l.get('title') == src['title'] and l.get('shortDescription') == src['short'] \
+                and l.get('fullDescription') == src['full']
+            print(f"  {code}: title {len(l.get('title',''))}/30 {l.get('title')!r} | short {len(l.get('shortDescription',''))}/80"
+                  f" | full {len(l.get('fullDescription',''))}/4000 | video {bool(l.get('video'))} | matches store.json {bool(same)}")
+            print(f"     short: {l.get('shortDescription')!r}")
+            imgs = []
+            for t in ('icon', 'featureGraphic', 'phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots'):
+                r = s.get(f'{API}/edits/{e}/listings/{code}/{t}')
+                imgs.append(f"{t} {len(r.json().get('images', [])) if r.ok else r.status_code}")
+            print('     images: ' + ', '.join(imgs))
+        for code in want:
+            if code not in cur:
+                print('  MISSING listing', code)
+        print('== tracks')
+        for t in ok(s.get(f'{API}/edits/{e}/tracks')).get('tracks', []):
+            rel = [(r.get('name'), r.get('status'), r.get('versionCodes'), r.get('userFraction')) for r in t.get('releases', [])]
+            print('  ', t['track'], rel)
+        r = s.get(f'{API}/edits/{e}/countryAvailability/production')
+        if r.ok:
+            j = r.json()
+            print('== production countries', len(j.get('countries', [])), 'restOfWorld', j.get('restOfWorld'),
+                  [c.get('countryCode') for c in j.get('countries', [])][:30])
+        else:
+            print('== production countries', r.status_code, r.text[:200])
+        r = s.get(f'{API}/edits/{e}/testers/production')
+        print('== production testers', r.status_code if not r.ok else 'ok')
+    finally:
+        s.delete(f'{API}/edits/{e}')
+    print('== one-time products')
+    have = {}
+    token = None
+    while True:
+        r = s.get(f'{API}/oneTimeProducts', params={'pageSize': 100, **({'pageToken': token} if token else {})})
+        if not r.ok:
+            print('  list failed', r.status_code, r.text[:300]); break
+        j = r.json()
+        for p in j.get('oneTimeProducts', []):
+            have[p['productId']] = p
+        token = j.get('nextPageToken')
+        if not token:
+            break
+    for sku, p in sorted(have.items()):
+        po = (p.get('purchaseOptions') or [{}])[0]
+        kr = next((c['price'] for c in po.get('regionalPricingAndAvailabilityConfigs', []) if c.get('regionCode') == 'KR'), None)
+        print(f"  {sku}: state {[o.get('state') for o in p.get('purchaseOptions', [])]} | langs {sorted(x['languageCode'] for x in p.get('listings', []))}"
+              f" | KR {kr and (kr.get('units'), kr.get('currencyCode'))} | regions {len(po.get('regionalPricingAndAvailabilityConfigs', []))}")
+    print('== subscriptions')
+    r = s.get(f'{API}/subscriptions')
+    subs = r.json().get('subscriptions', []) if r.ok else []
+    if not r.ok:
+        print('  list failed', r.status_code, r.text[:300])
+    for p in subs:
+        print(f"  {p['productId']}: langs {sorted(x['languageCode'] for x in p.get('listings', []))}",
+              [(b.get('basePlanId'), b.get('state'),
+                next(((c['price'].get('units'), c['price'].get('currencyCode')) for c in b.get('regionalConfigs', []) if c.get('regionCode') == 'KR'), None),
+                len(b.get('regionalConfigs', []))) for b in p.get('basePlans', [])])
+    code_ids = {p['id'] for p in store['products']}
+    play_ids = set(have) | {p['productId'] for p in subs}
+    print('== store.json vs Play: missing on Play', sorted(code_ids - play_ids), '| extra on Play', sorted(play_ids - code_ids))
+    rv = s.get(f'{API}/reviews', params={'maxResults': 20})
+    if rv.ok:
+        rs = rv.json().get('reviews', [])
+        print('== recent reviews', len(rs))
+        for x in rs:
+            c = (x.get('comments') or [{}])[0].get('userComment', {})
+            print('  ', c.get('starRating'), c.get('reviewerLanguage'), (c.get('text') or '').strip()[:120].replace('\n', ' '))
+
+
 if __name__ == '__main__':
-    if sys.argv[1] == 'check':
+    if sys.argv[1] == 'audit':
+        audit()
+    elif sys.argv[1] == 'check':
         check()
     elif sys.argv[1] == 'listing':
         listing('--apply' in sys.argv)
