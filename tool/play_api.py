@@ -288,14 +288,14 @@ def audit():
             rel = [(r.get('name'), r.get('status'), r.get('versionCodes'), r.get('userFraction')) for r in t.get('releases', [])]
             print('  ', t['track'], rel)
         r = s.get(f'{API}/edits/{e}/countryAvailability/production')
-        if r.ok:
+        if r.ok and r.content:
             j = r.json()
             print('== production countries', len(j.get('countries', [])), 'restOfWorld', j.get('restOfWorld'),
                   [c.get('countryCode') for c in j.get('countries', [])][:30])
         else:
             print('== production countries', r.status_code, r.text[:200])
-        r = s.get(f'{API}/edits/{e}/testers/production')
-        print('== production testers', r.status_code if not r.ok else 'ok')
+        if not (r.ok and r.content):
+            print('   (empty: 프로덕션 출시 전에는 비어 있음)')
     finally:
         s.delete(f'{API}/edits/{e}')
     print('== one-time products')
