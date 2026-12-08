@@ -807,11 +807,16 @@ class _RewardCell extends StatelessWidget {
                         ),
                       ],
                     )
+                  // 패스 칸은 그림 + 양을 가운데로 (D-199)
                   : Row(
+                      mainAxisAlignment: premium
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.start,
                       children: [
                         ArtImage(art, size: big ? 44 : 34),
                         const SizedBox(width: 6),
-                        Expanded(
+                        Flexible(
+                          fit: premium ? FlexFit.loose : FlexFit.tight,
                           child: FitLine(
                             label,
                             maxLines: 2,
@@ -858,7 +863,7 @@ class _RewardCell extends StatelessWidget {
   }
 }
 
-/// 마지막 칸 (기념품 · 한정 의상, D-198): 빛살 + 금 월계관 받침 위에 크게, 이름은 아래 두 줄.
+/// 마지막 칸 (기념품 · 한정 의상, D-198): 빛살 위에 크게, 이름은 아래.
 class _Finale extends StatelessWidget {
   const _Finale({required this.art, required this.label});
   final ArtRef art;
@@ -866,7 +871,6 @@ class _Finale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Art.frame('event_badge_base');
     final rays = Art.frame('rays');
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -883,7 +887,6 @@ class _Finale extends StatelessWidget {
                   opacity: 0.45,
                   child: Image.asset(rays.path, width: 84, height: 84),
                 ),
-              if (base.available) Image.asset(base.path, width: 58, height: 58),
               ArtImage(art, size: 40),
             ],
           ),
