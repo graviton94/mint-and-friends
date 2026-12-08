@@ -9,7 +9,7 @@ const BASE = process.env.PROMO_BASE || 'http://localhost:8766';
 const FPS = 30;
 const [, , epPath, lang, outDir, ...only] = process.argv;
 const ep = JSON.parse(fs.readFileSync(epPath, 'utf8'));
-const shots = ep.shots.filter((s) => s.url && (!only.length || only.includes(s.id)));
+const shots = (ep.record || ep.shots).filter((s) => s.url && (!only.length || only.includes(s.id)));
 
 async function shoot(browser, shot) {
   const dir = path.join(outDir, lang, shot.id);
