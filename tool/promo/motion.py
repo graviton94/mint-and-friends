@@ -296,16 +296,20 @@ def seq_layers(seq, dur):
 
 # ---------- 끝 카드 ----------
 def end_layers(lang, dur):
-    friends = ['bori', 'dubu', 'kwak', 'nabi', 'mochi', 'dotori', 'danpung', 'kongtteok', 'monggeul', 'bogeul', 'pposong']
-    pos = [(540, 1080, 400), (250, 1010, 290), (830, 1010, 290), (120, 1230, 250), (960, 1230, 250), (330, 1260, 260), (750, 1260, 260),
-           (170, 830, 220), (910, 830, 220), (420, 830, 210), (660, 830, 210)]
-    L = [{'src': 'frames/rays', 'x': 540, 'y': 1040, 'w': 1500, 'loop': 'spin', 'speed': 12, 'op': 0.55, 'in': 'fade'}]
+    # 앱 타이틀처럼 옹기종기 (겹쳐도 된다): 뒷줄 → 가운뎃줄 → 앞줄, 민트는 맨 앞 가운데
+    rows = [
+        [('pposong', 170, 905, 250), ('monggeul', 375, 880, 250), ('bogeul', 705, 880, 250), ('dotori', 910, 905, 250)],
+        [('nabi', 150, 1040, 300), ('kongtteok', 380, 1010, 290), ('danpung', 700, 1010, 290), ('mochi', 930, 1040, 300)],
+        [('dubu', 280, 1150, 370), ('kwak', 800, 1150, 360), ('bori', 540, 1140, 450)],
+    ]
+    L = [{'src': 'frames/rays', 'x': 540, 'y': 1020, 'w': 1500, 'loop': 'spin', 'speed': 12, 'op': 0.55, 'in': 'fade'}]
     for n in range(2):  # 색종이는 친구들 뒤에
         L.append({'src': 'frames/confetti', 'x': 300 + n * 480, 'y': 640, 'w': 460, 't0': 0.6 + n * 0.25, 'in': 'fade', 'to': [300 + n * 480, 1250], 'move': [0.6 + n * 0.25, dur], 'loop': 'wiggle', 'op': 0.8})
-    order = [7, 9, 10, 8, 1, 2, 3, 4, 5, 6, 0]
-    for n, i in enumerate(order):
-        x, y, w = pos[i]
-        L.append({'src': f'friends/{friends[i]}_wave', 'x': x, 'y': y, 'w': w, 't0': 0.15 + n * 0.11, 'in': 'pop', 'loop': 'bob', 'phase': n * 0.37})
+    n = 0
+    for row in rows:
+        for fid, x, y, w in row:
+            L.append({'src': f'friends/{fid}_wave', 'x': x, 'y': y, 'w': w, 't0': 0.15 + n * 0.1, 'in': 'pop', 'loop': 'bob', 'phase': n * 0.37})
+            n += 1
     logo = 'title/logo_' + (lang if lang in ('ko', 'ja') else 'en')
     L.append({'src': logo, 'x': 540, 'y': 470, 'w': 900, 't0': 0.0, 'in': 'drop', 'ind': 0.6})
     L.append({'src': 'assets/art/brand/google_g.png', 'x': 340, 'y': 1690, 'w': 70, 't0': 0.4, 'in': 'fade'})
