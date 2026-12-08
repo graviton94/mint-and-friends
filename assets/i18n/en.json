@@ -444,6 +444,8 @@
   "social.copy": "Copy",
   "social.copied": "Code copied",
   "social.rename": "Nickname",
+  "social.avatarTitle": "Choose your icon",
+  "social.avatarSub": "This is how your friends see you",
   "social.codeHint": "8-character friend code",
   "social.add": "Add",
   "social.added": "{name} is now your friend!",

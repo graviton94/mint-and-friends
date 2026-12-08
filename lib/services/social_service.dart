@@ -87,8 +87,26 @@ String cleanName(String raw) {
 }
 
 /// 동물 친구 id 가 아니면 기본 친구(보리).
-String safeAvatar(String? id) =>
-    Friends.all.any((f) => f.id == id) ? id! : Friends.starter;
+/// 공개 프로필의 동물 아이콘: 친구 id, 또는 의상을 입은 'friend:outfit'.
+/// 모르는 친구 · 의상이면 기본(시작 친구 · 의상 없이)으로.
+String safeAvatar(String? id) {
+  final parts = (id ?? '').split(':');
+  final f = parts.first;
+  if (!Friends.all.any((d) => d.id == f)) return Friends.starter;
+  if (parts.length == 2 && Outfits.byId(parts[1]) != null) {
+    return '$f:${parts[1]}';
+  }
+  return f;
+}
+
+/// 아이콘의 친구 id ('friend:outfit' → friend).
+String avatarFriend(String? id) => safeAvatar(id).split(':').first;
+
+/// 아이콘의 의상 id (없으면 null).
+String? avatarOutfit(String? id) {
+  final p = safeAvatar(id).split(':');
+  return p.length == 2 ? p[1] : null;
+}
 
 Reward clampReward(
   Reward r, {
@@ -917,6 +935,7 @@ class SocialService extends ChangeNotifier {
     final m = me;
     if (m == null) return;
     final a = safeAvatar(id);
+    if (a == m.avatar) return; // 같으면 서버에 쓰지 않는다
     prefs.setString(_k('avatar'), a);
     me = m.copyWith(avatar: a);
     notifyListeners();

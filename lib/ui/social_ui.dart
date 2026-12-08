@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -205,17 +206,21 @@ class _FriendsBodyState extends State<_FriendsBody> {
     await _guard(() => social.rename(name));
   }
 
-  void _cycleAvatar() {
+  /// 내 아이콘 고르기: 가진 친구 + 가진 의상 (친구 목록에서 친구들에게 보인다).
+  /// 고른 것이 바뀔 때만 공개 프로필에 한 번 쓴다 (친구는 다음에 목록을 읽을 때 본다).
+  Future<void> _pickAvatar() async {
     final me = social.me;
     if (me == null) return;
-    final owned = [
-      for (final f in Friends.all)
-        if (game.friends.contains(f.id)) f.id,
-    ];
-    if (owned.length < 2) return;
-    final i = owned.indexOf(me.avatar);
     sfx(Sfx.tap);
-    _guard(() => social.setAvatar(owned[(i + 1) % owned.length]));
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (_) => AvatarPicker(
+        options: avatarOptions(game),
+        selected: safeAvatar(me.avatar),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _guard(() => social.setAvatar(picked));
   }
 
   Future<void> _remove(SocialFriend f) async {
@@ -419,7 +424,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
                         _show(tr('social.copied'));
                       },
                       onRename: _rename,
-                      onAvatar: _cycleAvatar,
+                      onAvatar: _pickAvatar,
                     ),
                     const _VineDivider(),
                     IconText(
@@ -756,9 +761,35 @@ class _MyCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              // 눌러서 아이콘을 고른다 (연필 표시)
               GestureDetector(
                 onTap: onAvatar,
-                child: _Avatar(id: safeAvatar(me.avatar), size: 60),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Avatar(id: safeAvatar(me.avatar), size: 60),
+                    Positioned(
+                      right: -4,
+                      bottom: -4,
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFB9DDA4),
+                            width: 1.5,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Art.icon('edit').available
+                            ? ArtImage(Art.icon('edit'), size: 18)
+                            : const Icon(Icons.edit_rounded, size: 14),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1040,7 +1071,154 @@ class _Avatar extends StatelessWidget {
       border: Border.all(color: const Color(0xFFB9DDA4), width: 2),
     ),
     alignment: Alignment.center,
-    child: ArtImage(Art.friend(Friends.byId(id)), size: size * 0.86),
+    child: ArtImage(avatarArt(id), size: size * 0.86),
+  );
+}
+
+/// 프로필 아이콘 그림 (의상을 입었으면 그 의상).
+ArtRef avatarArt(String? id) =>
+    Art.friend(Friends.byId(avatarFriend(id)), outfit: avatarOutfit(id));
+
+/// 고를 수 있는 아이콘: 가진 친구마다 기본 모습 + 가진 의상 (그림이 있는 것만).
+List<String> avatarOptions(GameState game) => [
+  for (final f in Friends.all)
+    if (game.friends.contains(f.id)) ...[
+      f.id,
+      for (final o in Art.outfitsFor(f))
+        if (game.ownsOutfit(f.id, o.id)) '${f.id}:${o.id}',
+    ],
+];
+
+/// 내 아이콘 고르기 창.
+class AvatarPicker extends StatefulWidget {
+  const AvatarPicker({
+    super.key,
+    required this.options,
+    required this.selected,
+  });
+  final List<String> options;
+  final String selected;
+
+  @override
+  State<AvatarPicker> createState() => _AvatarPickerState();
+}
+
+class _AvatarPickerState extends State<AvatarPicker> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    // 고른 아이콘이 아래쪽이면 그 줄이 보이게
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      final i = widget.options.indexOf(widget.selected);
+      if (i < 0) return;
+      final row = i ~/ _w;
+      _scroll.jumpTo(
+        min(_scroll.position.maxScrollExtent, max(0.0, (row - 1) * _row)),
+      );
+    });
+  }
+
+  int _w = 3;
+  static const double _tile = 66, _gap = 8, _row = _tile + _gap;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MediaQuery.sizeOf(context).height;
+    // 칸이 반쯤 잘려 보이지 않게, 보이는 높이는 늘 줄 단위 (넘치면 스크롤 막대가 늘 보인다)
+    final rows = max(2, ((h * 0.45 + _gap) / _row).floor());
+    return GameDialog(
+      title: IconText(tr('social.avatarTitle'), textAlign: TextAlign.center),
+      onClose: () => Navigator.pop(context),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconText(
+            tr('social.avatarSub'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, color: Color(0xFF5A4A36)),
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (_, c) {
+              // 스크롤 막대 자리(12)를 빼고 한 줄에 들어가는 수
+              _w = max(1, ((c.maxWidth - 12 + _gap) / (_tile + _gap)).floor());
+              final total = (widget.options.length / _w).ceil();
+              final scrolls = total > rows;
+              return SizedBox(
+                height: min(total, rows) * _row - _gap,
+                child: Scrollbar(
+                  controller: _scroll,
+                  thumbVisibility: scrolls,
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: EdgeInsets.only(right: scrolls ? 12 : 0),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: _gap,
+                      runSpacing: _gap,
+                      children: [
+                        for (final id in widget.options)
+                          _AvatarChoice(
+                            id: id,
+                            selected: id == widget.selected,
+                            onTap: () {
+                              sfx(Sfx.tap);
+                              Navigator.pop(context, id);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvatarChoice extends StatelessWidget {
+  const _AvatarChoice({
+    required this.id,
+    required this.selected,
+    required this.onTap,
+  });
+  final String id;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 66,
+        height: 66,
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFF1C9) : const Color(0xFFE3F4DA),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected ? const Color(0xFFE9B528) : const Color(0xFFB9DDA4),
+            width: selected ? 3.5 : 2,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: ArtImage(avatarArt(id), size: 56),
+      ),
+    ),
   );
 }
 
@@ -1150,7 +1328,7 @@ Future<void> showVisitSheet(
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ArtImage(Art.friend(Friends.byId(p.avatar)), size: 36),
+              ArtImage(avatarArt(p.avatar), size: 36),
               const SizedBox(width: 8),
               Flexible(
                 child: IconText(
@@ -1439,10 +1617,7 @@ class _InviteCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Row(
                 children: [
-                  ArtImage(
-                    Art.friend(Friends.byId(safeAvatar(f.profile.avatar))),
-                    size: 30,
-                  ),
+                  ArtImage(avatarArt(f.profile.avatar), size: 30),
                   const SizedBox(width: 8),
                   Expanded(
                     child: FitLine.oneLine(
