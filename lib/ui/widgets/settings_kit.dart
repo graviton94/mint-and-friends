@@ -50,12 +50,13 @@ class GameToggle extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
   final double width;
 
-  static const _path = 'assets/art/frames/toggle.webp';
+  static const _on = 'assets/art/frames/toggle_on.webp';
+  static const _off = 'assets/art/frames/toggle_off.webp';
 
   @override
   Widget build(BuildContext context) {
-    // 원본 389 × 450: 위 절반 켜짐, 아래 절반 꺼짐
-    final h = width * 450 / 389 / 2;
+    // 켜짐·꺼짐 그림이 따로 (412 × 210, 같은 높이). 잘리지 않게 통째로 그린다.
+    final h = width * 210 / 412;
     return Semantics(
       toggled: value,
       button: true,
@@ -69,24 +70,15 @@ class GameToggle extends StatelessWidget {
             height: h,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 140),
-              child: ClipRect(
+              child: Image.asset(
+                value ? _on : _off,
                 key: ValueKey(value),
-                child: OverflowBox(
-                  alignment: value
-                      ? Alignment.topCenter
-                      : Alignment.bottomCenter,
-                  maxHeight: h * 2,
-                  minHeight: h * 2,
-                  child: Image.asset(
-                    _path,
-                    width: width,
-                    height: h * 2,
-                    fit: BoxFit.fill,
-                    filterQuality: FilterQuality.medium,
-                    errorBuilder: (_, _, _) =>
-                        Switch(value: value, onChanged: onChanged),
-                  ),
-                ),
+                width: width,
+                height: h,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (_, _, _) =>
+                    Switch(value: value, onChanged: onChanged),
               ),
             ),
           ),
