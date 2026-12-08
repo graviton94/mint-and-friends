@@ -12,7 +12,89 @@ const double kSetGap = 8;
 
 const _labelStyle = TextStyle(fontSize: 17);
 
-Widget _label(String text) => IconText(text, style: _labelStyle, maxLines: 1);
+Widget _label(String text, [double? size]) => IconText(
+  text,
+  style: size == null ? _labelStyle : _labelStyle.copyWith(fontSize: size),
+  maxLines: 1,
+);
+
+/// 버튼 여럿의 글자를 한 크기로 (D-201: 언어 버튼이 저마다 다르게 줄어 크기가 제각각이었다).
+/// 가장 긴 글이 [width] 안에 들어가는 크기 (17 이하).
+double setUniformSize(BuildContext context, List<String> labels, double width) {
+  var widest = 0.0;
+  for (final t in labels) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: t,
+        style: DefaultTextStyle.of(context).style.merge(_labelStyle),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    if (tp.width > widest) widest = tp.width;
+  }
+  final k = widest <= 0 ? 1.0 : (width / widest).clamp(0.0, 1.0);
+  return _labelStyle.fontSize! * k;
+}
+
+/// 켜기 · 끄기 (게임 토글 그림: 위 = 켜짐, 아래 = 꺼짐). 그림이 없으면 기본 스위치.
+class GameToggle extends StatelessWidget {
+  const GameToggle({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.width = 58,
+  });
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final double width;
+
+  static const _path = 'assets/art/frames/toggle.webp';
+
+  @override
+  Widget build(BuildContext context) {
+    // 원본 389 × 450: 위 절반 켜짐, 아래 절반 꺼짐
+    final h = width * 450 / 389 / 2;
+    return Semantics(
+      toggled: value,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Opacity(
+          opacity: onChanged == null ? 0.5 : 1,
+          child: SizedBox(
+            width: width,
+            height: h,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 140),
+              child: ClipRect(
+                key: ValueKey(value),
+                child: OverflowBox(
+                  alignment: value
+                      ? Alignment.topCenter
+                      : Alignment.bottomCenter,
+                  maxHeight: h * 2,
+                  minHeight: h * 2,
+                  child: Image.asset(
+                    _path,
+                    width: width,
+                    height: h * 2,
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) =>
+                        Switch(value: value, onChanged: onChanged),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// 영역: 제목 + 패널.
 class SetSection extends StatelessWidget {
@@ -67,14 +149,21 @@ class SetButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     this.kind = SetKind.secondary,
+    this.fontSize,
   });
   final String text;
   final VoidCallback? onPressed;
   final SetKind kind;
 
+  /// 여러 버튼 글자를 한 크기로 맞출 때 ([setUniformSize]).
+  final double? fontSize;
+
   @override
   Widget build(BuildContext context) {
-    final child = FittedBox(fit: BoxFit.scaleDown, child: _label(text));
+    final child = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: _label(text, fontSize),
+    );
     final b = switch (kind) {
       SetKind.primary => FilledButton(
         style: _primary(),

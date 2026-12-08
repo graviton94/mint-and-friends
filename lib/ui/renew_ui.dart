@@ -552,6 +552,7 @@ Future<void> showGardenAlbum(BuildContext context, GameState game) {
     game,
     () => SheetFrame(
       title: tr('gardens.title'),
+      icon: 'garden_album',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

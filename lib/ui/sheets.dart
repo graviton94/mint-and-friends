@@ -445,6 +445,7 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
       game,
       () => SheetFrame(
         title: tr('menu.wardrobe'),
+        icon: 'outfit',
         child: GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -1059,14 +1060,10 @@ class _UtilityCard extends StatelessWidget {
             ),
             // 자동 놓기 켜기/끄기 (에너지를 아끼고 싶을 때)
             if (t == UpgradeType.autoSpawn && lv > 0)
-              SizedBox(
-                height: 26,
-                child: FittedBox(
-                  child: Switch(
-                    value: game.autoSpawnOn,
-                    onChanged: game.setAutoSpawn,
-                  ),
-                ),
+              GameToggle(
+                value: game.autoSpawnOn,
+                onChanged: game.setAutoSpawn,
+                width: 46,
               ),
             const SizedBox(width: 8),
             _UpgradeBuy(game: game, type: t, unit: unit),
@@ -1383,6 +1380,7 @@ Future<void> showStyleSheet(
   ];
   return SheetFrame(
     title: tr('style.title', {'name': decorName(d)}),
+    icon: 'decorate',
     wallet: [
       '[[coin]]${fmt(game.coins)}',
       '[[diamond]]${fmt(game.gems.toDouble())}',
@@ -1814,6 +1812,7 @@ Future<void> showOutfitSheet(
   game,
   () => SheetFrame(
     title: tr('outfit.title', {'name': friendName(def.id)}),
+    icon: 'outfit',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -3674,11 +3673,14 @@ class StarterCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
+                // 할인 배지(오른쪽 위)와 겹치지 않게 (D-201)
                 Padding(
-                  padding: const EdgeInsets.only(right: 40),
+                  padding: const EdgeInsets.only(right: 62),
                   child: Row(
                     children: [
-                      if (Art.frame('promo_hero').available) ...[
+                      // 좁은 폰(320)에서는 그림을 빼 글 칸을 넓힌다
+                      if (Art.frame('promo_hero').available &&
+                          MediaQuery.sizeOf(context).width >= 360) ...[
                         Image.asset(Art.frame('promo_hero').path, width: 48),
                         const SizedBox(width: 6),
                       ],
@@ -3696,35 +3698,37 @@ class StarterCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 // 한정 기간: 빨간 알약 띠 + 자명종 + 남은 시간 (그림 대신 깔끔하게 그린다)
-                Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFF26B4F), Color(0xFFD8392A)],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white, width: 2.5),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x44B0301F),
-                        blurRadius: 6,
-                        offset: Offset(0, 3),
+                // 남은 시간이 없을 때는 띠를 그리지 않는다 (D-201: '계정당 한 번'이 큰 빨간 버튼처럼 보였고
+                // 바로 위 미끼 줄과 같은 말이었다)
+                if (game.starterOfferActive) ...[
+                  Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFF26B4F), Color(0xFFD8392A)],
                       ),
-                    ],
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x44B0301F),
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: IconText(
+                      tr('starter.timerBig', {
+                        't': _clock(game.starterOfferLeft),
+                      }),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 17, color: Colors.white),
+                    ),
                   ),
-                  child: IconText(
-                    game.starterOfferActive
-                        ? tr('starter.timerBig', {
-                            't': _clock(game.starterOfferLeft),
-                          })
-                        : tr('starter.once'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 17, color: Colors.white),
-                  ),
-                ),
+                ],
                 const SizedBox(height: 8),
                 GridView.count(
                   crossAxisCount: 3,
@@ -4155,6 +4159,7 @@ Future<void> _starterSheet(
   Listenable.merge([billing, game]),
   () => SheetFrame(
     title: tr('starter.sheetTitle'),
+    icon: 'welcome_gift',
     child: game.starterBought
         ? IconText(
             tr('starter.thanks'),
@@ -4183,6 +4188,7 @@ Future<void> showBoostSheet(
   game,
   () => SheetFrame(
     title: tr('boost.title'),
+    icon: 'boost',
     wallet: ['[[diamond]]${fmt(game.gems.toDouble())}'],
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4448,8 +4454,10 @@ class _ShopTabs extends StatelessWidget {
               height: 44,
               child: FilledButton(
                 style: framedButton(
+                  // 캡슐 테두리 안쪽까지 띄운다 (D-201: '다이아로 사기' 끝이 테두리에 가려졌다)
                   FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    minimumSize: Size.zero,
                     foregroundColor: tabs[i].$3 == 'button_white'
                         ? Palette.text
                         : Colors.white,
@@ -4682,15 +4690,28 @@ Future<void> showSettingsSheet(
                 bool value,
                 ValueChanged<bool> onChanged, {
                 String? note,
-              }) => SwitchListTile(
-                contentPadding: const EdgeInsets.only(left: 4),
-                dense: true,
-                title: Text(title, style: const TextStyle(fontSize: 18)),
-                subtitle: note == null
-                    ? null
-                    : Text(note, style: const TextStyle(fontSize: 13)),
-                value: value,
-                onChanged: onChanged,
+              }) => InkWell(
+                // 줄 어디를 눌러도 켜고 끈다. 스위치는 게임 토글 그림 (D-201)
+                onTap: () => onChanged(!value),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: const TextStyle(fontSize: 18)),
+                            if (note != null)
+                              Text(note, style: const TextStyle(fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      GameToggle(value: value, onChanged: onChanged),
+                    ],
+                  ),
+                ),
               );
               final a = AudioService.instance;
               return Column(
@@ -4725,17 +4746,28 @@ Future<void> showSettingsSheet(
         // 언어 4개는 늘 한 줄로 같은 폭 (D-106), 고른 것은 연두 · 나머지는 흰 캡슐
         SetSection(
           title: tr('settings.language'),
-          child: SetGrid(
-            children: [
-              for (final e in L10n.supported.entries)
-                SetButton(
-                  e.value,
-                  kind: L10n.instance.lang == e.key
-                      ? SetKind.primary
-                      : SetKind.secondary,
-                  onPressed: () => L10n.instance.setLanguage(e.key),
-                ),
-            ],
+          // 네 버튼 글자는 한 크기 (가장 긴 이름에 맞춘다, D-201)
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final size = setUniformSize(
+                context,
+                L10n.supported.values.toList(),
+                (c.maxWidth - kSetGap) / 2 - 40,
+              );
+              return SetGrid(
+                children: [
+                  for (final e in L10n.supported.entries)
+                    SetButton(
+                      e.value,
+                      fontSize: size,
+                      kind: L10n.instance.lang == e.key
+                          ? SetKind.primary
+                          : SetKind.secondary,
+                      onPressed: () => L10n.instance.setLanguage(e.key),
+                    ),
+                ],
+              );
+            },
           ),
         ),
         SetSection(title: tr('settings.account'), child: accountSection()),
@@ -4841,9 +4873,13 @@ class SheetFrame extends StatelessWidget {
     required this.child,
     this.wallet = const [],
     this.pinned,
+    this.icon,
   });
   final String title;
   final Widget child;
+
+  /// 제목 앞 그림 (제목 글에 그림이 없을 때). 모든 창 머리를 '그림 + 제목' 가운데로 맞춘다 (D-201).
+  final String? icon;
 
   /// 제목 아래에 고정하는 줄 (상점의 바로가기 탭, D-109). 스크롤해도 보인다.
   final Widget? pinned;
@@ -4853,6 +4889,9 @@ class SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final title = icon != null && !this.title.startsWith('[[')
+        ? '[[$icon]] ${this.title}'
+        : this.title;
     // 손잡이 · 제목은 고정, 내용만 프레임 안쪽에서 스크롤 (테두리 위로 넘쳐 그려지지 않게 잘라 낸다)
     return FrameBox(
       frame: 'panel',
@@ -4899,6 +4938,7 @@ class SheetFrame extends StatelessWidget {
                             title,
                             maxLines: 2,
                             minScale: 0.75,
+                            textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 21),
                           ),
                           const SizedBox(height: 4),
@@ -4920,6 +4960,7 @@ class SheetFrame extends StatelessWidget {
                               title,
                               maxLines: 2,
                               minScale: 0.7,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 21),
                             ),
                           ),
@@ -5101,6 +5142,7 @@ Future<void> showPassSheet(
   ];
   return SheetFrame(
     title: tr('menu.removeAds'),
+    icon: 'garden_pass',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -586,7 +586,8 @@ class _BoardViewState extends State<BoardView> {
       ready: ready,
       hint: hint,
       now: game.now,
-      perHour: perHour,
+      // 시간당 코인은 고른 칸에만 (D-201: 칸마다 7px 숫자가 붐비고 읽히지 않았다)
+      perHour: selected ? perHour : null,
     );
     _tiles[it.id] = (sig, w);
     return w;
@@ -819,14 +820,17 @@ class ItemTile extends StatelessWidget {
                   .withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(size * 0.12),
             ),
+            // 레벨 숫자는 10px 이상, 두 자리도 한 줄 (D-201)
             child: Text(
               bubble && now != null
                   ? '${max(0, item.bubbleUntil!.difference(now!).inSeconds)}s'
                   : '${item.level}',
+              maxLines: 1,
+              softWrap: false,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: size * 0.17,
-                height: 1.2,
+                fontSize: max(10.0, size * 0.19),
+                height: 1.15,
               ),
             ),
           ),
@@ -851,12 +855,14 @@ class ItemTile extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ArtImage(Art.coin, size: size * 0.15),
+                  ArtImage(Art.coin, size: max(11.0, size * 0.18)),
                   Text(
                     fmt(perHour!),
+                    maxLines: 1,
+                    softWrap: false,
                     style: TextStyle(
                       color: const Color(0xFF7A5A12),
-                      fontSize: size * 0.13,
+                      fontSize: max(10.0, size * 0.17),
                       height: 1.15,
                     ),
                   ),

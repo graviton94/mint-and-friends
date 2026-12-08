@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,7 @@ import '../share_flow.dart';
 import '../theme.dart';
 import '../widgets/frame_box.dart';
 import '../sheets.dart' show showStyleSheet, showLandmarkSheet;
+import '../widgets/fit_line.dart';
 import '../widgets/icon_text.dart';
 import 'garden_scene.dart';
 
@@ -36,6 +38,9 @@ class GardenScreen extends StatefulWidget {
 
 class _GardenScreenState extends State<GardenScreen> {
   late int _area = widget.area;
+  final _view = TransformationController();
+  double _viewW = 0, _canvasW = 0;
+  (double, double, int)? _centeredFor;
   String? _note;
   int _noteId = 0;
 
@@ -43,7 +48,20 @@ class _GardenScreenState extends State<GardenScreen> {
 
   @override
   void dispose() {
+    _view.dispose();
     super.dispose();
+  }
+
+  /// 장식을 놓은 자리가 화면 밖이면 그쪽으로 옮겨 보여 준다 (확대하지 않았을 때).
+  void _reveal(int slot) {
+    if (_canvasW <= _viewW + 1) return;
+    final m = _view.value;
+    if ((m.getMaxScaleOnAxis() - 1).abs() > 0.01) return;
+    final x = Garden.areaAt(game.currentArea).decor[slot].x * _canvasW;
+    final left = -m.getTranslation().x;
+    if (x > left + 40 && x < left + _viewW - 40) return;
+    final tx = (x - _viewW / 2).clamp(0.0, _canvasW - _viewW);
+    _view.value = Matrix4.translationValues(-tx, 0, 0);
   }
 
   void _say(String text) {
@@ -66,6 +84,7 @@ class _GardenScreenState extends State<GardenScreen> {
       sfx(Sfx.error);
       _say(tr('toast.areaLocked', {'n': game.areaRequiredLevel}));
     } else if (game.canPlace(slot)) {
+      _reveal(slot);
       game.placeDecor(slot);
     } else if (!game.isPlaced(game.currentArea, slot)) {
       sfx(Sfx.error);
@@ -107,52 +126,102 @@ class _GardenScreenState extends State<GardenScreen> {
               ),
               // 씬: 가로 장면 전체를 화면 폭에 맞춰 (장식 8자리가 한눈에, 잘리지 않게).
               // 두 손가락으로 2.5배까지 확대 · 드래그로 둘러보기.
+              // 씬 (D-201): 위 HUD 와 아래 장식 판 사이를 채운다. 화면이 길면 가로 장면 양옆을 조금
+              // 잘라 세로로 키우고(최대 [_maxCrop]), 옆으로 밀어 둘러본다. 장식을 놓으면 그 자리로 옮긴다.
               Positioned.fill(
                 child: SafeArea(
                   child: Padding(
                     padding: EdgeInsets.only(
                       top: 64,
-                      bottom: _area == game.currentArea ? _panelH : 16,
+                      bottom: _area == game.currentArea
+                          ? _panelHeight(MediaQuery.sizeOf(context).width)
+                          : 16,
                     ),
-                    child: Center(
-                      child: AspectRatio(
-                        aspectRatio: GardenScene.aspect,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: const Color(0xFF7A5230),
-                              width: 3,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x40000000),
-                                blurRadius: 14,
-                                offset: Offset(0, 6),
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final w = c.maxWidth - 16;
+                        final h = min(
+                          c.maxHeight,
+                          w / GardenScene.aspect * _maxCrop,
+                        );
+                        // 테두리(3) 안쪽 크기 기준
+                        final iw = w - 6;
+                        final canvasW = max(iw, (h - 6) * GardenScene.aspect);
+                        _viewW = iw;
+                        _canvasW = canvasW;
+                        if (_centeredFor != (iw, canvasW, _area)) {
+                          _centeredFor = (iw, canvasW, _area);
+                          _view.value = Matrix4.translationValues(
+                            -(canvasW - iw) / 2,
+                            0,
+                            0,
+                          );
+                        }
+                        return Center(
+                          child: Container(
+                            width: w,
+                            height: h,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: const Color(0xFF7A5230),
+                                width: 3,
                               ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(19),
-                            child: InteractiveViewer(
-                              minScale: 1,
-                              maxScale: 2.5,
-                              child: GardenScene(
-                                game: game,
-                                onLandmarkTap: (a) =>
-                                    showLandmarkSheet(context, game, a),
-                                area: _area,
-                                radius: 0,
-                                focusY: 1,
-                                markerScale: 1.1,
-                                onSlotTap: _onSlot,
-                                onVisitorTap: widget.onVisitorTap,
-                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x40000000),
+                                  blurRadius: 14,
+                                  offset: Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(19),
+                                  child: InteractiveViewer(
+                                    transformationController: _view,
+                                    constrained: false,
+                                    minScale: 1,
+                                    maxScale: 2.5,
+                                    child: SizedBox(
+                                      width: canvasW,
+                                      height: h - 6,
+                                      child: GardenScene(
+                                        game: game,
+                                        onLandmarkTap: (a) =>
+                                            showLandmarkSheet(context, game, a),
+                                        area: _area,
+                                        radius: 0,
+                                        focusY: 1,
+                                        markerScale: 1.1,
+                                        onSlotTap: _onSlot,
+                                        onVisitorTap: widget.onVisitorTap,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // 자랑하기: 정원 그림 오른쪽 위 (D-201: 위 줄에서 빼 구역 이름 칸을 넓혔다)
+                                Positioned(
+                                  right: 8,
+                                  top: 8,
+                                  child: ShareButton(
+                                    size: 42,
+                                    onTap: () => showShareDialog(
+                                      context,
+                                      game,
+                                      _area < game.currentArea
+                                          ? ShareKind.area
+                                          : ShareKind.garden,
+                                      area: _area,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -194,44 +263,54 @@ class _GardenScreenState extends State<GardenScreen> {
                                   children: [
                                     _Circle(
                                       icon: Icons.chevron_left_rounded,
-                                      size: 32,
+                                      size: 28,
                                       enabled: _area > 0,
                                       onTap: () => setState(() => _area--),
                                     ),
+                                    // 구역 이름은 13px 아래로 줄이지 않는다 (D-201: 8px까지 줄었다).
+                                    // 지금 구역의 n/8 은 아래 장식 판에 있어 여기선 뺀다
                                     Expanded(
-                                      child: Center(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: IconText(
-                                            areaLabel(game, _area),
-                                            style: const TextStyle(
-                                              fontSize: 17,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          ArtImage(
+                                            Art.icon('area_${a.id}'),
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: FitLine(
+                                              _area == game.currentArea &&
+                                                      !game.areaLocked
+                                                  ? areaName(a)
+                                                  : areaLabel(
+                                                      game,
+                                                      _area,
+                                                    ).replaceFirst(
+                                                      '[[area_${a.id}]] ',
+                                                      '',
+                                                    ),
+                                              maxLines: 2,
+                                              minScale: 0.82,
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                height: 1.1,
+                                              ),
                                             ),
                                           ),
-                                        ),
+                                        ],
                                       ),
                                     ),
                                     _Circle(
                                       icon: Icons.chevron_right_rounded,
-                                      size: 32,
+                                      size: 28,
                                       enabled: _area < game.currentArea,
                                       onTap: () => setState(() => _area++),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            // 자랑하기: 보고 있는 구역의 정원 카드 (완성한 구역이면 '구역 완성' 카드)
-                            ShareButton(
-                              size: 42,
-                              onTap: () => showShareDialog(
-                                context,
-                                game,
-                                _area < game.currentArea
-                                    ? ShareKind.area
-                                    : ShareKind.garden,
-                                area: _area,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -375,8 +454,15 @@ class _GardenScreenState extends State<GardenScreen> {
   }
 }
 
-/// 아래 장식 판 높이 (씬이 그 위 공간에 맞춰 놓인다).
-const double _panelH = 300;
+/// 화면이 길 때 씬을 세로로 얼마나 키울지 (1 = 그대로, 1.45 = 양옆이 15%씩 잘림).
+const double _maxCrop = 1.7;
+
+/// 아래 장식 판 실제 높이 (4칸 × 2줄 카드 + 진행 막대 + 여백). 씬이 그 위를 채운다.
+double _panelHeight(double screenW) {
+  final tileW = (screenW - 16 - 24 - 24) / 4;
+  final grid = 2 * (tileW / 0.82) + 8;
+  return 8 + 12 + 22 + 10 + grid + 12 + 4;
+}
 
 class _DecorCard extends StatelessWidget {
   const _DecorCard({

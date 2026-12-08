@@ -703,19 +703,23 @@ Future<void> showMenuSheet(
   Listenable listen,
   List<MenuEntry> Function() entries, {
   String? title,
-}) => showGameSheet(
-  context,
-  listen,
-  () => SheetFrame(
+  String? icon,
+}) => showGameSheet(context, listen, () {
+  final list = entries();
+  // 7칸 이상이면 4칸씩 2줄 (D-201: 3칸씩이면 설정 하나만 아래 줄에 혼자 남았다)
+  final cols = list.length > 6 ? 4 : 3;
+  return SheetFrame(
     title: title ?? tr('menu.title'),
+    icon: icon ?? 'menu',
     child: GridView.count(
-      crossAxisCount: 3,
+      crossAxisCount: cols,
+      childAspectRatio: cols == 4 ? 0.86 : 1,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
+      crossAxisSpacing: cols == 4 ? 8 : 10,
       children: [
-        for (final e in entries())
+        for (final e in list)
           GestureDetector(
             onTap: () {
               sfx(Sfx.tap);
@@ -747,7 +751,14 @@ Future<void> showMenuSheet(
                               color: const Color(0xFF7A5230),
                             ),
                       const SizedBox(height: 4),
-                      Text(e.label, style: const TextStyle(fontSize: 15)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: FitLine.oneLine(
+                          e.label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: cols == 4 ? 14 : 15),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -762,8 +773,8 @@ Future<void> showMenuSheet(
           ),
       ],
     ),
-  ),
-);
+  );
+});
 
 // ---------------------------------------------------------------- 출석
 

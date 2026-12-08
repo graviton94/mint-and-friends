@@ -121,6 +121,7 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
       game,
       () => SheetFrame(
         title: tr('diary.title'),
+        icon: 'diary',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

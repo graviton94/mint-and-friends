@@ -1576,17 +1576,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               plus: true,
               onTap: _openShop,
             ),
-            // 상점에 오늘의 무료 선물이 있으면
-            if (game.shopDot)
-              Positioned(
-                right: -3,
-                top: -3,
-                child: Transform.scale(
-                  scale: 1 / _hudScale,
-                  alignment: Alignment.topRight,
-                  child: const RedDot(),
-                ),
-              ),
+            // 다이아 칸에는 점을 두지 않는다 (D-201: 숫자를 가렸고, 상점 버튼 점과 같은 뜻)
           ],
         ),
       ],
@@ -2574,6 +2564,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                               const SizedBox(height: gap),
                             ],
                           ),
+                          // 왼쪽 아래 한 칸 (D-201): 이달의 이벤트 (남은 날 · 받을 보상 점).
+                          // 오른쪽 저금통 칸과 짝. 선물함 안에 있어 두 번 눌러야 들어가던 것
+                          Positioned(
+                            left: 4,
+                            top: _hudH + gardenH - 36,
+                            child: _OfferSlotHost(
+                              game: game,
+                              build: _eventSlot,
+                            ),
+                          ),
                           // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
                           // 한정 패키지는 고정, 없으면 저금통 · 광고 코인 주머니 교대
                           Positioned(
@@ -2859,6 +2859,33 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
+  /// 정원 왼쪽 아래 이벤트 칸 (D-201). 이벤트가 없는 달은 null.
+  (Widget?, String) _eventSlot(int beat) {
+    final def = game.currentEvent;
+    if (def == null) return (null, '');
+    final days = game.eventEnds.difference(game.now).inHours ~/ 24 + 1;
+    final claim = game.eventClaimable;
+    final c = tr('event.slotLeft', {'n': days});
+    return (
+      _OfferSlot(
+        beat: claim > 0 ? beat : 0,
+        art: Art.icon('event_calendar').available
+            ? Art.icon('event_calendar')
+            : Art.icon('party'),
+        caption: c,
+        hot: true,
+        dot: claim > 0,
+        onTap: () => showEventSheet(
+          context,
+          widget.billing,
+          game,
+          watchAd: _rewardedCapped,
+        ),
+      ),
+      'ev$c$claim',
+    );
+  }
+
   /// 아직 준비 안 된 부탁: 무엇이 필요한지 + 다른 부탁으로 바꾸기 (하루 3번 무료, 그다음 광고).
   Future<void> _orderInfo(int i) async {
     final o = game.orders[i];
@@ -3137,7 +3164,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   int get _giftCount =>
-      game.eventClaimable +
       game.unreadMail +
       game.claimableAchievements +
       (game.checkInReady ? 1 : 0);
@@ -3149,20 +3175,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       context,
       game,
       title: tr('menu.gifts'),
+      icon: 'letter',
       () => [
-        // 이달의 이벤트 (D-112): 그림이 들어온 달만
-        if (game.currentEvent != null)
-          MenuEntry(
-            Art.icon('event_calendar').available ? 'event_calendar' : 'party',
-            tr('menu.event'),
-            () => showEventSheet(
-              context,
-              widget.billing,
-              game,
-              watchAd: _rewardedCapped,
-            ),
-            badge: game.eventClaimable,
-          ),
         MenuEntry(
           'letter',
           tr('menu.mail'),
@@ -3303,7 +3317,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   : game.stars >= nextCost
                   ? '[[star]] ${fmt(nextCost.toDouble())}'
                   : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(nextCost.toDouble())}',
-              badge: canDecorate || game.designDotAny,
+              // 빨간 점은 지금 할 수 있는 것만 (D-201): 장식을 놓을 수 있을 때. 디자인 점은 꾸미기 창 안에서
+              badge: canDecorate,
               fill: nextCost == null || nextCost <= 0
                   ? null
                   : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
@@ -3331,7 +3346,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               icon: 'shop',
               label: tr('menu.shop'),
               sub: activeBoosts.isNotEmpty ? boostLine() : tr('ctrl.shop.sub'),
-              badge: game.shopDot,
+              // 상점 점은 무료로 받을 것이 있을 때만 (D-201)
+              badge: game.shopFreeDot,
               onTap: _openShop,
             ),
           ),
@@ -3858,7 +3874,7 @@ class _BarTile extends StatelessWidget {
               ),
             ),
           ),
-          if (badge) const Positioned(right: -4, top: -4, child: RedDot()),
+          if (badge) const Positioned(right: -6, top: -6, child: RedDot()),
         ],
       ),
     );
@@ -4112,7 +4128,7 @@ class _OfferSlotState extends State<_OfferSlot>
               top: -4,
               child: ArtImage(Art.icon('ad'), size: 18),
             ),
-          if (dot) const Positioned(right: -2, top: -2, child: RedDot()),
+          if (dot) const Positioned(right: -6, top: -6, child: RedDot()),
         ],
       ),
     );
@@ -4334,8 +4350,8 @@ class _IconButton extends StatelessWidget {
         ),
         if (badge != 0)
           Positioned(
-            right: -5,
-            top: -5,
+            right: -7,
+            top: -7,
             child: RedDot(count: badge > 0 ? badge : null),
           ),
       ],

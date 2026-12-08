@@ -52,6 +52,7 @@ Future<void> showEventSheet(
     Listenable.merge([billing, game]),
     () => SheetFrame(
       title: tr('event.name.${def.id}'),
+      icon: 'event_calendar',
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(

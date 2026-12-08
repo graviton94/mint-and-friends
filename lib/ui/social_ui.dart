@@ -1143,6 +1143,7 @@ Future<void> showVisitSheet(
     social,
     () => SheetFrame(
       title: tr('social.visitTitle', {'name': p.name}),
+      icon: 'visit',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
