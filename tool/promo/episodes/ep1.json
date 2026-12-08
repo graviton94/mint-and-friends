@@ -1,0 +1,155 @@
+{
+ "id": "ep1",
+ "title": "정원사가 남긴 씨앗 상자",
+ "shots": [
+  {
+   "id": "box",
+   "still": "assets/art/story/ch3.webp",
+   "dur": 3,
+   "fx": "sepia_in",
+   "vo": {
+    "at": 0.2,
+    "ko": "이 상자는, 누굴 기다리고 있었을까요?",
+    "en": "Who has this box been waiting for?",
+    "ja": "この箱は、だれを待っていたのでしょう？",
+    "es": "¿A quién estaba esperando esta caja?"
+   },
+   "cap": {
+    "at": 0.6,
+    "ko": "정원사가 남긴 상자",
+    "en": "The gardener's box",
+    "ja": "庭師が残した箱",
+    "es": "La caja del jardinero"
+   }
+  },
+  {
+   "id": "diary",
+   "url": "s=pagex&p=2",
+   "warm": 0,
+   "dur": 7,
+   "sfx": [
+    [
+     0.1,
+     "open"
+    ]
+   ],
+   "duck": 0.35,
+   "vo": {
+    "at": 1.4,
+    "ko": "정원사가 떠난 뒤, 남은 건 오래된 일기와 씨앗 상자 하나.",
+    "en": "After the gardener left, all that remained was an old diary and a box of seeds.",
+    "ja": "庭師がいなくなったあと、残ったのは古い日記と、たねの箱がひとつ。",
+    "es": "Cuando el jardinero se fue, solo quedaron un viejo diario y una caja de semillas."
+   }
+  },
+  {
+   "id": "mint",
+   "url": "s=p_new",
+   "warm": 0,
+   "dur": 8,
+   "vo": {
+    "at": 0.6,
+    "ko": "그리고 이곳을 기억하는 친구, 민트가 있었어요.",
+    "en": "And there was Mint, a friend who remembers this place.",
+    "ja": "そして、この場所をおぼえている友だち、ミントがいました。",
+    "es": "Y estaba Mint, una amiga que recuerda este lugar."
+   },
+   "cap": {
+    "at": 1.8,
+    "ko": "민트와의 첫 만남",
+    "en": "Meet Mint",
+    "ja": "ミントとの出会い",
+    "es": "Conoce a Mint"
+   }
+  },
+  {
+   "id": "yard",
+   "url": "s=p_yard",
+   "warm": 1500,
+   "dur": 4.5,
+   "vo": {
+    "at": 0.4,
+    "ko": "아직은 텅 비었지만, 처음부터 혼자 가꾸는 건 아니니까.",
+    "en": "It's empty for now, but you won't be tending it alone.",
+    "ja": "まだからっぽだけど、ひとりで育てるわけじゃないから。",
+    "es": "Aún está vacío, pero no lo cuidarás a solas."
+   }
+  },
+  {
+   "id": "first",
+   "url": "s=p_new",
+   "warm": 3000,
+   "dur": 4.5,
+   "actions": [
+    {
+     "t": 0.4,
+     "tap": [
+      260,
+      360
+     ]
+    },
+    {
+     "t": 1.6,
+     "tap": [
+      216,
+      722
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     0.4,
+     "tap"
+    ],
+    [
+     1.6,
+     "tap"
+    ],
+    [
+     1.7,
+     "place"
+    ]
+   ]
+  },
+  {
+   "id": "handover",
+   "url": "s=pagex&p=5",
+   "warm": 0,
+   "dur": 7,
+   "sfx": [
+    [
+     0.1,
+     "open"
+    ]
+   ],
+   "vo": {
+    "at": 1.6,
+    "ko": "이제, 상자는 당신에게.",
+    "en": "Now, the box is yours.",
+    "ja": "さあ、箱はあなたに。",
+    "es": "Ahora, la caja es tuya."
+   },
+   "cap": {
+    "at": 1.6,
+    "ko": "상자는 당신에게",
+    "en": "The box is yours",
+    "ja": "箱はあなたに",
+    "es": "La caja es tuya"
+   }
+  },
+  {
+   "id": "end",
+   "url": "s=garden&area=1",
+   "warm": 1500,
+   "dur": 4,
+   "endcard": true,
+   "vo": {
+    "at": 0.3,
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "ja": "ミント＆フレンズ、Google Playで会いましょう。",
+    "es": "Mint & Friends. Nos vemos en Google Play."
+   }
+  }
+ ]
+}

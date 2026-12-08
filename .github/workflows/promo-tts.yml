@@ -1,0 +1,37 @@
+name: Promo TTS
+
+# 홍보 영상 나레이션 wav 만들기 (Google Cloud TTS · Chirp 3 HD). 결과는 아티팩트 promo-tts.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: "언어 (쉼표로)"
+        default: "ko,en,ja,es"
+      voice:
+        description: "Chirp 3 HD 목소리 이름"
+        default: "Aoede"
+
+permissions:
+  contents: read
+
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Enable TTS API
+        run: |
+          P=$(gcloud config get-value project)
+          echo "GCP_PROJECT=$P" >> "$GITHUB_ENV"
+          gcloud services enable texttospeech.googleapis.com --project "$P" || echo "::warning::could not enable API"
+      - run: pip install google-auth requests
+      - run: PROMO_VOICE="${{ inputs.voice }}" python3 tool/promo/tts.py out "${{ inputs.langs }}" tool/promo/episodes/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: promo-tts
+          path: out
