@@ -16,6 +16,7 @@ import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
+import 'widgets/settings_kit.dart';
 import 'widgets/sprout_scrollbar.dart';
 import 'widgets/top_toast.dart';
 
@@ -297,66 +298,69 @@ class _MailBoxState extends State<_MailBox> {
 
   @override
   Widget build(BuildContext context) {
-    final mails = game.mail;
-    final small = const TextStyle(fontSize: 15);
+    // 새 쪽지가 위로: 받은 시각 순서 (D-202)
+    final mails = [...game.mail]..sort((x, y) => y.at.compareTo(x.at));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 위 도구 줄
+        // 위 도구 줄: 다른 창과 같은 게임 버튼 (D-202)
         Row(
           children: [
-            // 받을 선물이 있는 쪽지를 한 번에 (업데이트 · 공지 · 친구 선물 모두). 눈에 띄게 채운 버튼으로
-            if (!_select && game.unreadMail > 0)
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton(
-                    onPressed: _claimAll,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                    ),
-                    child: IconText(
-                      tr('mail.claimAllN', {'n': game.unreadMail}),
-                      style: const TextStyle(fontSize: 15, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ),
-            const Spacer(),
             if (_select) ...[
-              TextButton(
-                onPressed: () => setState(() {
-                  _picked
-                    ..clear()
-                    ..addAll([for (final m in mails) m.id]);
-                }),
-                child: Text(tr('mail.pickAll'), style: small),
-              ),
-              TextButton(
-                onPressed: _picked.isEmpty ? null : _delete,
-                child: Text(
-                  tr('mail.deleteN', {'n': _picked.length}),
-                  style: small.copyWith(
-                    color: _picked.isEmpty ? null : const Color(0xFFC0392B),
-                  ),
+              Expanded(
+                child: SetButton(
+                  tr('mail.pickAll'),
+                  onPressed: () => setState(() {
+                    _picked
+                      ..clear()
+                      ..addAll([for (final m in mails) m.id]);
+                  }),
                 ),
               ),
-              TextButton(
-                onPressed: () => setState(() {
-                  _select = false;
-                  _picked.clear();
-                }),
-                child: Text(tr('common.cancel'), style: small),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SetButton(
+                  tr('mail.deleteN', {'n': _picked.length}),
+                  kind: SetKind.danger,
+                  onPressed: _picked.isEmpty ? null : _delete,
+                ),
               ),
-            ] else if (mails.isNotEmpty)
-              TextButton(
-                onPressed: () => setState(() => _select = true),
-                child: Text(tr('mail.select'), style: small),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SetButton(
+                  tr('common.cancel'),
+                  onPressed: () => setState(() {
+                    _select = false;
+                    _picked.clear();
+                  }),
+                ),
               ),
+            ] else ...[
+              // 받을 선물이 있는 쪽지를 한 번에 (업데이트 · 공지 · 친구 선물 모두)
+              if (game.unreadMail > 0)
+                Expanded(
+                  flex: 2,
+                  child: SetButton(
+                    tr('mail.claimAllN', {'n': game.unreadMail}),
+                    kind: SetKind.primary,
+                    onPressed: _claimAll,
+                  ),
+                )
+              else
+                const Spacer(flex: 2),
+              if (mails.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SetButton(
+                    tr('mail.select'),
+                    onPressed: () => setState(() => _select = true),
+                  ),
+                ),
+              ],
+            ],
           ],
         ),
+        const SizedBox(height: 8),
         if (mails.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
@@ -667,17 +671,63 @@ class _LetterPaper extends StatelessWidget {
       builder: (c) => SingleChildScrollView(
         controller: c,
         padding: const EdgeInsets.only(right: 18),
-        child: ProseText(
-          body,
-          style: const TextStyle(
-            fontSize: 15,
-            height: 1.5,
-            color: Color(0xFF5C402C),
-          ),
-        ),
+        child: _bulleted(body),
       ),
     ),
   );
+
+  static const _style = TextStyle(
+    fontSize: 15,
+    height: 1.5,
+    color: Color(0xFF5C402C),
+  );
+
+  /// '• ' 줄은 글머리표 뒤로 줄바꿈이 들여 쓰이게 (D-202: 둘째 줄이 글머리표 아래로 붙었다).
+  static Widget _bulleted(String body) {
+    final lines = body.split('\n');
+    if (!lines.any((l) => l.startsWith('• '))) {
+      return ProseText(body, style: _style);
+    }
+    final out = <Widget>[];
+    final plain = <String>[];
+    void flush() {
+      if (plain.isEmpty) return;
+      final t = plain.join('\n').trim();
+      plain.clear();
+      if (t.isEmpty) return;
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: ProseText(t, style: _style),
+        ),
+      );
+    }
+
+    for (final l in lines) {
+      if (!l.startsWith('• ')) {
+        plain.add(l);
+        continue;
+      }
+      flush();
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('•  ', style: _style),
+              Expanded(child: ProseText(l.substring(2), style: _style)),
+            ],
+          ),
+        ),
+      );
+    }
+    flush();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: out,
+    );
+  }
 }
 
 // ---------------------------------------------------------------- 메뉴

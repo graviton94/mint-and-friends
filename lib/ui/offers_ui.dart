@@ -204,8 +204,9 @@ class RefundLine extends StatelessWidget {
   );
 }
 
-/// 저금통 막대 (D-113): 둥근 홈 막대 그림 안에 파란 다이아 물이 차오르고, 가운데에 모은 수,
-/// 깰 수 있는 자리에 눈금 + 아래 '450부터 깨기'.
+/// 저금통 막대 (D-113, D-202): 모은 수는 막대 위 오른쪽, 막대 안엔 파란 다이아 물만.
+/// 깰 수 있는 자리는 막대를 가로지르는 눈금 + 그 아래 작은 자물쇠(모이면 체크).
+/// 손잡이처럼 보이던 메달과 숫자를 가리던 문제를 없앴다.
 class _PiggyBar extends StatelessWidget {
   const _PiggyBar({
     required this.value,
@@ -219,13 +220,13 @@ class _PiggyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      const h = 30.0, inset = 6.0;
+      const h = 22.0, inset = 4.0, top = 22.0, icon = 16.0;
       final w = c.maxWidth;
       final inner = w - inset * 2;
       final mx = inset + inner * mark;
       final ready = value >= mark;
       return SizedBox(
-        height: h,
+        height: top + h + icon + 2,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -233,8 +234,24 @@ class _PiggyBar extends StatelessWidget {
               left: 0,
               right: 0,
               top: 0,
+              height: top - 2,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: IconText(
+                  label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF2F4F6B),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: top,
               height: h,
-              // 그림 테두리(9조각)는 이 높이에서 양 끝이 깨져 보여 코드로 그린다
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: const Color(0xFFF3E4C8),
@@ -245,7 +262,7 @@ class _PiggyBar extends StatelessWidget {
             ),
             Positioned(
               left: inset,
-              top: inset,
+              top: top + inset,
               height: h - inset * 2,
               width: max(h - inset * 2, inner * value.clamp(0.0, 1.0)),
               child: Opacity(
@@ -259,77 +276,30 @@ class _PiggyBar extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(h),
                   ),
-                  alignment: Alignment.topCenter,
-                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
-                  child: Container(
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                ),
+              ),
+            ),
+            // 깰 수 있는 자리: 막대를 가로지르는 눈금
+            Positioned(
+              left: mx - 1.5,
+              top: top - 3,
+              width: 3,
+              height: h + 6,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF5A3A22),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: h,
-              // 모은 수는 오른쪽 끝 (가운데 메달과 겹치지 않게)
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 14),
-                  child: IconText(
-                    label,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.white,
-                      shadows: [
-                        Shadow(color: Color(0xFF2F4F6B), blurRadius: 3),
-                        Shadow(color: Color(0xFF2F4F6B), offset: Offset(0, 1)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // 깰 수 있는 자리 (D-116): 막대 위에 걸친 작은 메달. 모이기 전엔 자물쇠, 모이면 체크
-            Positioned(
-              left: mx - 15,
-              top: (h - 30) / 2,
-              width: 30,
-              height: 30,
-              child: Container(
-                alignment: Alignment.center,
-                decoration:
-                    Art.frame(ready ? 'event_step_gold' : 'event_step')
-                        .available
-                    ? BoxDecoration(
-                        image: DecorationImage(
-                          image: AssetImage(
-                            Art.frame(ready ? 'event_step_gold' : 'event_step')
-                                .path,
-                          ),
-                          fit: BoxFit.contain,
-                        ),
-                      )
-                    : BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ready
-                            ? const Color(0xFFFFC83D)
-                            : const Color(0xFFFFF6E2),
-                        border: Border.all(
-                          color: const Color(0xFF5A3A22),
-                          width: 2,
-                        ),
-                      ),
-                child: ArtImage(
-                  ready ? Art.icon('check') : Art.icon('event_gold_lock'),
-                  size: 16,
-                ),
+              left: mx - icon / 2,
+              top: top + h + 2,
+              width: icon,
+              height: icon,
+              child: ArtImage(
+                ready ? Art.icon('check') : Art.icon('event_gold_lock'),
+                size: icon,
               ),
             ),
           ],

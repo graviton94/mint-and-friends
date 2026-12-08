@@ -309,7 +309,15 @@ void main() {
     expect(m.from, 'team');
     expect(m.text, 'Maintenance gift');
     expect(m.reward.coins, 100);
-    expect(noticeToMail(n, 'ja', now)!.text, '점검 보상'); // 없으면 한국어
+    // 그 언어 글이 없으면 영어 (D-202), 영어도 없으면 한국어
+    expect(noticeToMail(n, 'ja', now)!.text, 'Maintenance gift');
+    expect(noticeToMail(n, 'ko', now)!.text, '점검 보상');
+    final koOnly = Notice.fromMap('n2', {
+      'title_ko': '점검 보상',
+      'startAt': DateTime(2026, 2, 1),
+      'endAt': DateTime(2026, 4, 1),
+    });
+    expect(noticeToMail(koOnly, 'es', now)!.text, '점검 보상');
     expect(noticeToMail(n, 'ko', DateTime(2026, 5, 1)), isNull);
     expect(noticeToMail(n, 'ko', DateTime(2026, 1, 1)), isNull);
   });

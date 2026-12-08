@@ -674,16 +674,11 @@ class _UpgradeBuy extends StatelessWidget {
       },
     );
     if (!tip) return button;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        button,
-        Positioned(
-          right: 0,
-          bottom: 44,
-          child: IgnorePointer(child: _HoldTip()),
-        ),
-      ],
+    // D-202: 위에 겹쳐 띄우지 않고 버튼 바로 아래에 자리를 차지해 둔다 (아무것도 가리지 않게)
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [button, const SizedBox(height: 2), const _HoldTip()],
     );
   }
 }
@@ -704,19 +699,68 @@ UpgradeType? _holdTipType(GameState game) {
 }
 
 class _HoldTip extends StatelessWidget {
+  const _HoldTip();
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFF3B2F23),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Text(
-      tr('upgrade.holdTip'),
-      maxLines: 1,
-      style: const TextStyle(fontSize: 12, color: Colors.white),
+  Widget build(BuildContext context) => IgnorePointer(
+    child: SizedBox(
+      width: 108,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBF0),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF7A5230), width: 2),
+            ),
+            child: ProseText(
+              tr('upgrade.holdTip'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.2,
+                color: Palette.text,
+              ),
+            ),
+          ),
+          // 꼬리는 테두리 위에 덮어 그려 이음새가 없게
+          CustomPaint(size: const Size(14, 9), painter: _UpTail()),
+        ],
+      ),
     ),
   );
+}
+
+/// 말풍선 위쪽 꼬리 (테두리 색 삼각형 + 안쪽 크림).
+class _UpTail extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h - 2)
+        ..lineTo(w / 2, 0)
+        ..lineTo(w, h - 2)
+        ..close(),
+      Paint()..color = const Color(0xFF7A5230),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(3, h)
+        ..lineTo(w / 2, 3)
+        ..lineTo(w - 3, h)
+        ..close(),
+      Paint()..color = const Color(0xFFFFFBF0),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_UpTail old) => false;
 }
 
 /// 강화 카드 테두리 (새로 연 기능 안내 강조 포함, D-060).
@@ -3892,7 +3936,6 @@ class PassCard extends StatelessWidget {
       ('storage', tr('pass.card.vault', {'n': GameConfig.passVault.length})),
       ('boost', tr('pass.card.instant')),
     ];
-    String two(int n) => n.toString().padLeft(2, '0');
     final until = game.passUntil;
     return Padding(
       padding: const EdgeInsets.only(top: 14, right: 8),
@@ -3997,8 +4040,7 @@ class PassCard extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: IconText(
                       tr('pass.until', {
-                        'date':
-                            '${until.month}/${until.day} ${two(until.hour)}:${two(until.minute)}',
+                        'date': fmtDateTime(until),
                         'd': (game.passLeft.inHours + 23) ~/ 24,
                       }),
                       textAlign: TextAlign.center,
@@ -5016,6 +5058,9 @@ Future<void> showReportDialog(
             maxLines: 6,
             decoration: InputDecoration(
               hintText: tr('report.hint'),
+              hintMaxLines: 3,
+              // 적은 글과 헷갈리지 않게 옅은 색 (D-202)
+              hintStyle: const TextStyle(color: Colors.black26),
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(
@@ -5033,18 +5078,21 @@ Future<void> showReportDialog(
       actionsAlignment: MainAxisAlignment.center,
       onClose: () => Navigator.pop(ctx),
       actions: [
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(minimumSize: const Size(140, 48)),
-            'button_green',
-          ),
-          onPressed: () {
-            if (c.text.trim().isEmpty) return;
-            Navigator.pop(ctx, c.text);
-          },
-          child: IconText(
-            tr('report.send'),
-            style: const TextStyle(fontSize: 18),
+        // 빈 칸이면 보내기를 잠가 둔다
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: c,
+          builder: (_, v, _) => FilledButton(
+            style: framedButton(
+              FilledButton.styleFrom(minimumSize: const Size(140, 48)),
+              'button_green',
+            ),
+            onPressed: v.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(ctx, c.text),
+            child: IconText(
+              tr('report.send'),
+              style: const TextStyle(fontSize: 18),
+            ),
           ),
         ),
       ],
@@ -5074,8 +5122,7 @@ Future<void> showPassSheet(
     final u = game.passUntil;
     if (subscribed || u == null) return tr('pass.sub');
     return tr('pass.until', {
-      'date':
-          '${u.month}/${u.day} ${u.hour.toString().padLeft(2, '0')}:${u.minute.toString().padLeft(2, '0')}',
+      'date': fmtDateTime(u),
       'd': (game.passLeft.inHours + 23) ~/ 24,
     });
   }

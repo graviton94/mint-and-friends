@@ -162,12 +162,21 @@ class _RewardView extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      tr('reward.tap'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black38,
+                    const SizedBox(height: 14),
+                    // D-202: 작은 '눌러서 닫기' 글씨 대신 다른 창과 같은 초록 버튼
+                    SizedBox(
+                      width: 180,
+                      height: 52,
+                      child: FilledButton(
+                        style: framedButton(
+                          FilledButton.styleFrom(),
+                          'button_green',
+                        ),
+                        onPressed: onClose,
+                        child: Text(
+                          tr('common.ok'),
+                          style: const TextStyle(fontSize: 18),
+                        ),
                       ),
                     ),
                   ],

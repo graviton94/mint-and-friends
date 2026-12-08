@@ -256,10 +256,13 @@ Future<bool?> showRenewConfirm(
         children: [
           PopupHero(
             // 버려지는 것 · 남는 것 목록이 한 화면에 보이게 조금 작게 (D-178)
-            art: GlowHalo(
-              size: 130,
-              child: ArtImage(Art.frame('renew_hero'), size: 112),
-            ),
+            // 낮은 화면(640)에서는 더 작게: 되돌릴 수 없는 동작이라 목록이 먼저 보여야 한다 (D-202)
+            art: MediaQuery.sizeOf(ctx).height < 720
+                ? const SizedBox.shrink()
+                : GlowHalo(
+                    size: 130,
+                    child: ArtImage(Art.frame('renew_hero'), size: 112),
+                  ),
             big: '[[golden_seed]] +$n',
             note: tr('renew.multChange', {
               'a': game.seedMultiplier.toStringAsFixed(1),
@@ -354,7 +357,7 @@ Future<void> showRenewDone(BuildContext context, GameState game, int got) =>
                 tr('renew.income'),
                 '×${game.seedMultiplier.toStringAsFixed(1)}',
               ),
-              ('decorate', tr('renew.kept'), tr('renew.keptValue')),
+              ('garden_album', tr('renew.kept'), tr('renew.keptValue')),
             ])
               Container(
                 margin: const EdgeInsets.symmetric(vertical: 3),
@@ -377,6 +380,7 @@ Future<void> showRenewDone(BuildContext context, GameState game, int got) =>
                         style: const TextStyle(fontSize: 15),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       value,
                       style: const TextStyle(
@@ -409,7 +413,6 @@ Future<void> showRenewDone(BuildContext context, GameState game, int got) =>
               style: const TextStyle(fontSize: 18),
             ),
           ),
-          const SizedBox(height: 8),
           FilledButton(
             style: framedButton(
               FilledButton.styleFrom(

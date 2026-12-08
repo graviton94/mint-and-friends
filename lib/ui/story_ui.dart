@@ -217,8 +217,10 @@ class StoryPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 키 작은 폰(<720)은 그림을 납작하게 잘라 글 자리를 넓힌다 (D-202)
+    final short = MediaQuery.sizeOf(context).height < 720;
     final pic = AspectRatio(
-      aspectRatio: 3 / 2,
+      aspectRatio: short ? 2.1 : 3 / 2,
       child: Image.asset(art.path, fit: BoxFit.cover),
     );
     if (!memory) {

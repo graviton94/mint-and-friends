@@ -154,6 +154,7 @@ String jaPhrases(String s) {
   const breakBefore = '「『（(〔【';
   final out = StringBuffer();
   var prev = -1; // 앞 글자 (code point), -1 = 경계
+  var pp = -1; // 그 앞 글자
   var i = 0;
   while (i < s.length) {
     // [[토큰]] 은 통째로, 앞뒤는 경계
@@ -181,7 +182,12 @@ String jaPhrases(String s) {
       final boundary =
           breakAfter.contains(String.fromCharCode(prev)) ||
           breakBefore.contains(ch) ||
-          (pk == 1 && ck >= 2) || // 조사 · 어미 뒤에 새 낱말
+          (pk == 1 &&
+              ck >= 2 &&
+              // 높임 접두 お·ご 는 뒤 한자와 한 낱말 (お|試し 로 갈라지지 않게, D-202)
+              !(ck == 3 &&
+                  (prev == 0x304A || prev == 0x3054) &&
+                  kind(pp) != 1)) ||
           (pk == 2 && ck == 3) || // 가타카나 낱말 다음 한자 낱말 (オフライン|収益)
           (pk == 3 && ck == 2) ||
           (pk == 0 &&
@@ -191,6 +197,7 @@ String jaPhrases(String s) {
       if (!boundary) out.write(wj);
     }
     out.write(ch);
+    pp = prev;
     prev = c;
     i++;
   }
@@ -200,3 +207,12 @@ String jaPhrases(String s) {
 /// 화면 밖으로 나가는 글(공유 · 알림)용: 일본어 줄바꿈 기호를 뺀 문구.
 String trPlain(String key, [Map<String, Object?> params = const {}]) =>
     tr(key, params).replaceAll('\u2060', '');
+
+/// 월/일 + 시:분 (D-202): 스페인어는 일/월 순서 (8/11), 나머지는 월/일.
+String fmtDateTime(DateTime t) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  final md = L10n.instance.lang == 'es'
+      ? '${t.day}/${t.month}'
+      : '${t.month}/${t.day}';
+  return '$md ${two(t.hour)}:${two(t.minute)}';
+}

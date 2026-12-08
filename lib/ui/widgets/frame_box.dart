@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -230,8 +231,7 @@ class GameDialog extends StatelessWidget {
               clipBehavior: Clip.none,
               alignment: Alignment.topCenter,
               children: [
-                closable,
-                // 축하 꽃가루 + 레벨업 별: 팝업 위에만 (본문을 가리지 않게), 톡 튀어나온다
+                // 축하 꽃가루: 창 뒤에 (D-202: 글자 · 버튼 위로 떨어져 가렸다). 창 둘레로 흩어져 보인다
                 if (banner == 'gold')
                   Positioned(
                     top: -150,
@@ -240,6 +240,7 @@ class GameDialog extends StatelessWidget {
                       child: ConfettiBurst(width: 230),
                     ),
                   ),
+                closable,
                 if (emblem != null && Art.frame(emblem!).available)
                   Positioned(
                     top: -130,
@@ -606,7 +607,14 @@ class _Ribbon extends StatelessWidget {
               offset: const Offset(-1.5, 0),
               child: Container(
                 height: band,
-                constraints: const BoxConstraints(minWidth: 80, maxWidth: 220),
+                // 꼬리까지 화면 안에 (D-202: 320 폰에서 꼬리가 화면 밖으로 나갔다)
+                constraints: BoxConstraints(
+                  minWidth: 80,
+                  maxWidth: min(
+                    220.0,
+                    MediaQuery.sizeOf(context).width - 2 * tailSize * 0.98 - 12,
+                  ),
+                ),
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
                 decoration: BoxDecoration(
                   image: DecorationImage(

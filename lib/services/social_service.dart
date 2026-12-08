@@ -422,8 +422,10 @@ class Notice {
       (startAt == null || !startAt!.isAfter(now)) &&
       (endAt == null || endAt!.isAfter(now));
 
+  /// 그 언어 글 → (한국어가 아니면) 영어 → 기본 글 → 한국어 (D-202: 일본어·스페인어 폰에 한국어 공지가 뜨지 않게)
   static String _pick(Map<String, String> m, String lang) =>
       m[lang] ??
+      (lang == 'ko' ? null : m['en']) ??
       m[''] ??
       m['ko'] ??
       m['en'] ??

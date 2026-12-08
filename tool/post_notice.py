@@ -56,6 +56,9 @@ def main() -> int:
 
     if not a.ko:
         ap.error('--ko is required (Korean is the default language)')
+    # 일본어·스페인어 폰은 그 언어 → 영어 → 한국어 순서로 보여 준다 (D-202). 영어는 꼭 쓴다
+    if not a.en:
+        ap.error('--en is required (ja/es phones fall back to English)')
     now = datetime.datetime.now(datetime.timezone.utc)
     start = datetime.datetime.fromisoformat(a.start) if a.start else now
     if start.tzinfo is None:

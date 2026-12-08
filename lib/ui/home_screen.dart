@@ -34,6 +34,7 @@ import 'theme.dart';
 import 'tutorial.dart';
 import '../game/tuning.dart';
 import '../services/analytics_service.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
@@ -203,7 +204,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         return;
       }
       final m = list.single;
-      final friend = Friends.all.any((f) => f.id == m.from);
       _toast(
         onTap: () {
           // 이미 지워졌으면 쪽지함으로
@@ -217,9 +217,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ? tr('toast.mailUpdate')
             : m.kind == MailKind.notice && m.from == 'team'
             ? tr('toast.mailNotice')
-            : tr('toast.mailFrom', {
-                'name': friend ? friendName(m.from) : m.from,
-              }),
+            : tr('toast.mailFrom', {'name': mailFrom(m)}),
       );
     });
   }
@@ -3129,13 +3127,32 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final cheap = game.cheapestSellCell;
     if (cheap != null) {
       // 꽉 막혔을 때만: 가장 덜 아까운 아이템 하나를 골라 준다 (누르면 그 아이템이 선택되고, 팔지는 직접)
+      // D-202: '여기를 눌러요' 대신 눌러야 할 곳을 버튼으로 보여 준다
       return card(
-        GestureDetector(
-          onTap: () => setState(() => _selected = cheap),
-          child: ProseText(
-            tr('board.stuckPick'),
-            style: const TextStyle(fontSize: 14, color: Color(0xFFB0640A)),
-          ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ProseText(
+              tr('board.stuckPick'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, color: Color(0xFFB0640A)),
+            ),
+            const SizedBox(height: 6),
+            FilledButton(
+              style: plainButton(
+                FilledButton.styleFrom(
+                  backgroundColor: Palette.primary,
+                  minimumSize: const Size(120, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+              ),
+              onPressed: () => setState(() => _selected = cheap),
+              child: FitLine.oneLine(
+                tr('board.stuckPickBtn'),
+                style: const TextStyle(fontSize: 15),
+              ),
+            ),
+          ],
         ),
       );
     }

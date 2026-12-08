@@ -66,7 +66,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | English (en-US, 기본) | Sprout Garden Pack | One per account: 7-day Garden Pass, 100 diamonds, 100 energy, a boost bundle, the seasonal garden effect and Mint's Starlight Fairy outfit. |
 | 한국어 (ko-KR) | 새싹 정원 패키지 | 계정당 한 번: 정원 패스 7일 · 다이아 100 · 에너지 100 · 부스트 묶음 · 계절 정원 효과 · 민트의 한정 의상 「별빛 요정」. |
 | 日本語 (ja-JP) | 新芽ガーデンパック | アカウントにつき1回：ガーデンパス7日間・ダイヤ100・エネルギー100・ブーストセット・季節のお庭エフェクト・ミントの限定衣装「星あかりの妖精」。 |
-| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Paquete Jardín Brote | Uno por cuenta: Pase del Jardín por 7 días, 100 diamantes, 100 de energía, potenciadores, el efecto de temporada y el traje Hada Estelar de Menta. |
+| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Paquete Jardín Brote | Uno por cuenta: Pase del Jardín por 7 días, 100 diamantes, 100 de energía, potenciadores, el efecto de temporada y el traje Hada Estelar de Mint. |
 
 ## 결제 묶음 (D-110 · D-112, 관리형 제품 · 소모형)
 
