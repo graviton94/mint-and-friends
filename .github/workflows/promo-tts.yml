@@ -42,4 +42,4 @@ jobs:
           git add tool/promo/tts
           git diff --cached --quiet && exit 0
           git commit -m "promo: TTS voices [skip ci]"
-          git push
+          git pull --rebase origin "${GITHUB_REF_NAME}" && git push
