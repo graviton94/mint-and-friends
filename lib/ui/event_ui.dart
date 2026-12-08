@@ -45,41 +45,104 @@ Future<void> showEventSheet(
   if (!game.hasEventPass) {
     Analytics.instance.offerView(Offers.eventPass, 'event');
   }
+  final passKey = GlobalKey();
+  final theme = EventTheme.of(def.id);
   return showGameSheet(
     context,
     Listenable.merge([billing, game]),
     () => SheetFrame(
       title: tr('event.name.${def.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Banner(def: def, game: game),
-          const SizedBox(height: 12),
-          _Quests(game: game, watchAd: watchAd),
-          const SizedBox(height: 12),
-          if (!game.hasEventPass) ...[
-            _PassBuy(billing: billing, game: game, def: def),
-            const SizedBox(height: 12),
-          ],
-          if (game.eventClaimable > 0) ...[
-            FilledButton(
-              style: framedButton(
-                FilledButton.styleFrom(minimumSize: const Size(0, 46)),
-                'button_green',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [theme.top, theme.bottom],
+          ),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Banner(def: def, game: game),
+              const SizedBox(height: 12),
+              _Quests(game: game, watchAd: watchAd),
+              const SizedBox(height: 12),
+              if (!game.hasEventPass) ...[
+                _PassBuy(key: passKey, billing: billing, game: game, def: def),
+                const SizedBox(height: 12),
+              ],
+              if (game.eventClaimable > 0) ...[
+                FilledButton(
+                  style: framedButton(
+                    FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                    'button_green',
+                  ),
+                  onPressed: () => _claimAll(context, game),
+                  child: IconText(
+                    tr('event.claimAll', {'n': game.eventClaimable}),
+                    style: const TextStyle(fontSize: 17),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              _Ladder(
+                game: game,
+                def: def,
+                theme: theme,
+                onLocked: () {
+                  sfx(Sfx.tap);
+                  final c = passKey.currentContext;
+                  if (c != null) {
+                    Scrollable.ensureVisible(
+                      c,
+                      alignment: 0.1,
+                      duration: const Duration(milliseconds: 350),
+                    );
+                  }
+                },
               ),
-              onPressed: () => _claimAll(context, game),
-              child: IconText(
-                tr('event.claimAll', {'n': game.eventClaimable}),
-                style: const TextStyle(fontSize: 17),
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          _Ladder(game: game, def: def),
-        ],
+            ],
+          ),
+        ),
       ),
     ),
   );
+}
+
+/// 이벤트마다 화면 색 (D-197): 시트 바탕 · 사다리 바탕 · 머리 띠.
+class EventTheme {
+  const EventTheme(this.top, this.bottom, this.ladder, this.accent);
+  final Color top, bottom, ladder, accent;
+
+  static EventTheme of(String id) => switch (id) {
+    'onsen' => const EventTheme(
+      Color(0xFFE9DDF6),
+      Color(0xFFFBE6EE),
+      Color(0xFFF8F2FC),
+      Color(0xFF8E6FC4),
+    ),
+    'cocoa' => const EventTheme(
+      Color(0xFFF1DFCB),
+      Color(0xFFFBEFE2),
+      Color(0xFFFFF8F0),
+      Color(0xFF9A6342),
+    ),
+    'bloom' => const EventTheme(
+      Color(0xFFFBDDE7),
+      Color(0xFFE9F6DD),
+      Color(0xFFFFF7FA),
+      Color(0xFFD9708F),
+    ),
+    _ => const EventTheme(
+      Color(0xFFE6F2DC),
+      Color(0xFFFFF6E2),
+      Color(0xFFFFFBF0),
+      Color(0xFF6FA84B),
+    ),
+  };
 }
 
 void _claimAll(BuildContext context, GameState game) {
@@ -273,6 +336,7 @@ class _Quests extends StatelessWidget {
 /// 패스 사기 (D-115 단순하게): 최종 의상 그림 + '이달의 패스' + 받는 것 세 칸 + 가격.
 class _PassBuy extends StatelessWidget {
   const _PassBuy({
+    super.key,
     required this.billing,
     required this.game,
     required this.def,
@@ -366,6 +430,17 @@ class _PassBuy extends StatelessWidget {
                     tile(Art.icon('boost'), tr('event.passMore')),
                   ],
                 ),
+                const SizedBox(height: 6),
+                FitLine(
+                  tr('event.passHow'),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.15,
+                    color: Color(0xFF8A5A1E),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 FilledButton(
                   style: framedButton(
@@ -395,9 +470,16 @@ class _PassBuy extends StatelessWidget {
 /// 사다리 (D-115): 세로로 이어지는 진행 막대 + 칸 메달, 왼쪽 = 무료 보상, 오른쪽 = 패스 보상.
 /// 열면 지금 칸이 보이게 스크롤한다.
 class _Ladder extends StatefulWidget {
-  const _Ladder({required this.game, required this.def});
+  const _Ladder({
+    required this.game,
+    required this.def,
+    required this.theme,
+    required this.onLocked,
+  });
   final GameState game;
   final EventDef def;
+  final EventTheme theme;
+  final VoidCallback onLocked;
 
   @override
   State<_Ladder> createState() => _LadderState();
@@ -424,17 +506,25 @@ class _LadderState extends State<_Ladder> {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBF0),
+        color: widget.theme.ladder,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+        border: Border.all(
+          color: widget.theme.accent.withValues(alpha: 0.45),
+          width: 1.5,
+        ),
       ),
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _head('event_sprout', tr('event.freeTrack'))),
+              Expanded(
+                child: _head('event_sprout', tr('event.freeTrack'), false),
+              ),
               const SizedBox(width: 56),
-              Expanded(child: _head('event_crown', tr('event.passTrack'))),
+              Expanded(
+                child: _head('event_crown', tr('event.passTrack'), true),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -460,6 +550,7 @@ class _LadderState extends State<_Ladder> {
                       def: widget.def,
                       i: i,
                       premium: true,
+                      onLocked: widget.onLocked,
                     ),
                   ),
                 ],
@@ -470,17 +561,69 @@ class _LadderState extends State<_Ladder> {
     );
   }
 
-  Widget _head(String icon, String label) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      ArtImage(Art.icon(icon), size: 26),
-      const SizedBox(width: 4),
-      Text(
-        label,
-        style: const TextStyle(fontSize: 15, color: Color(0xFF5A3A22)),
+  // 머리 띠: 무료 = 이벤트 색, 패스 = 금색. 패스가 없으면 아래에 '패스로 열려요' (누르면 패스 카드로).
+  Widget _head(String icon, String label, bool pass) {
+    final locked = pass && !widget.game.hasEventPass;
+    final ribbon = Container(
+      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
+      decoration: BoxDecoration(
+        gradient: pass
+            ? const LinearGradient(
+                colors: [Color(0xFFFFE27A), Color(0xFFF2B53A)],
+              )
+            : null,
+        color: pass ? null : widget.theme.accent,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: pass ? const Color(0xFFB9811A) : Colors.white,
+          width: 1.5,
+        ),
       ),
-    ],
-  );
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ArtImage(Art.icon(icon), size: 26),
+          const SizedBox(width: 4),
+          Flexible(
+            child: FitLine.oneLine(
+              label,
+              style: TextStyle(
+                fontSize: 16,
+                color: pass ? const Color(0xFF5A3A22) : Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return GestureDetector(
+      onTap: locked ? widget.onLocked : null,
+      child: Column(
+        children: [
+          ribbon,
+          if (locked) ...[
+            const SizedBox(height: 3),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ArtImage(Art.icon('event_gold_lock'), size: 16),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: FitLine.oneLine(
+                    tr('event.passLocked'),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF9A6A12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// 진행 막대 한 칸 (세로): 위아래로 이어지는 막대(지난 칸까지 초록) + 가운데 칸 메달.
@@ -571,11 +714,13 @@ class _RewardCell extends StatelessWidget {
     required this.def,
     required this.i,
     required this.premium,
+    this.onLocked,
   });
   final GameState game;
   final EventDef def;
   final int i;
   final bool premium;
+  final VoidCallback? onLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -606,6 +751,8 @@ class _RewardCell extends StatelessWidget {
                 sub: big ? label : null,
               );
             }
+          : locked
+          ? onLocked
           : null,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
@@ -633,7 +780,7 @@ class _RewardCell extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Opacity(
-              opacity: claimed ? 0.4 : 1,
+              opacity: claimed ? 0.5 : 1,
               // 이름이 길면(장식 · 의상 · 배지) 그림 위 · 이름 아래로 칸 너비를 다 쓴다 (D-139)
               child: IconText.plain(label).runes.length > 7
                   ? Column(
@@ -672,11 +819,23 @@ class _RewardCell extends StatelessWidget {
                     ),
             ),
             // 자물쇠 · 체크는 오른쪽 위 모서리에 (가운데에 두면 좁은 폰에서 '+1.63K' 위로 겹쳤다)
+            // 받은 칸 = 출석 도장처럼 빨간 도장 (D-197)
             if (claimed)
-              Positioned(
-                right: -8,
-                top: -8,
-                child: ArtImage(Art.icon('check'), size: 22),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: const Alignment(0.75, 0),
+                    child: Transform.rotate(
+                      angle: -0.25,
+                      child: ArtImage(
+                        Art.icon('stamp').available
+                            ? Art.icon('stamp')
+                            : Art.icon('check'),
+                        size: 48,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             if (locked)
               Positioned(
