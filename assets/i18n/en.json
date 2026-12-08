@@ -1084,7 +1084,7 @@
   "pass.until": "[[garden_pass]] Garden Pass active\nuntil {date} ({d} days left)",
   "refund.title": "Refund applied",
   "refund.body": "A purchase was refunded, so its items were removed. Questions? Use Settings → Report a problem.",
-  "shop.refundShort": "Unused items: withdrawal within 7 days",
+  "shop.refundShort": "Unused items: 7-day withdrawal",
   "shop.refundNote": "Only unused items can be withdrawn within 7 days of purchase.\nUsed diamonds and claimed items can't be withdrawn.\nIf refunded, items are taken back and spent diamonds become a negative balance.",
   "refund.bodyDebt": "A purchase was refunded, so its items were removed. {n} spent diamonds are counted as a negative balance.",
   "refund.blockTitle": "Purchases limited",
