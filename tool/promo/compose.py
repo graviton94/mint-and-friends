@@ -154,6 +154,16 @@ def still_frames(shot, n):
         yield im
 
 
+def kb_frame(im, kb, k):
+    """촬영 화면 위 천천히 다가가기: kb = [[x,y,w],[x,y,w]] (CSS px, 폭 432 기준, 세로는 9:16)."""
+    if not kb:
+        return im.resize((W, H), Image.LANCZOS)
+    e = k * k * (3 - 2 * k)
+    x, y, w = [a + (b - a) * e for a, b in zip(kb[0], kb[1])]
+    sc = im.width / 432
+    return im.crop((int(x * sc), int(y * sc), int((x + w) * sc), int((y + w * 16 / 9) * sc))).resize((W, H), Image.LANCZOS)
+
+
 def end_overlay(lang, strings):
     ov = Image.new('RGBA', (W, H))
     grad = Image.linear_gradient('L').resize((W, 900))
@@ -265,7 +275,7 @@ def main():
             frames = still_frames(s, n)
         else:
             d = os.path.join(rec_dir, lang, s['id'])
-            frames = (Image.open(os.path.join(d, f'f{i:04d}.jpg')).convert('RGB').resize((W, H), Image.LANCZOS) for i in range(n))
+            frames = (kb_frame(Image.open(os.path.join(d, f'f{i:04d}.jpg')).convert('RGB'), s.get('kb'), i / max(1, n - 1)) for i in range(n))
         for i, im in enumerate(frames):
             t = fi / FPS
             im = im.convert('RGBA')

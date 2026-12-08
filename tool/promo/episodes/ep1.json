@@ -41,7 +41,19 @@
     "en": "After the gardener left, all that remained was an old diary and a box of seeds.",
     "ja": "庭師がいなくなったあと、残ったのは古い日記と、たねの箱がひとつ。",
     "es": "Cuando el jardinero se fue, solo quedaron un viejo diario y una caja de semillas."
-   }
+   },
+   "kb": [
+    [
+     0,
+     0,
+     432
+    ],
+    [
+     22,
+     40,
+     388
+    ]
+   ]
   },
   {
    "id": "mint",
@@ -61,7 +73,19 @@
     "en": "Meet Mint",
     "ja": "ミントとの出会い",
     "es": "Conoce a Mint"
-   }
+   },
+   "kb": [
+    [
+     0,
+     0,
+     432
+    ],
+    [
+     30,
+     120,
+     320
+    ]
+   ]
   },
   {
    "id": "yard",
@@ -74,7 +98,19 @@
     "en": "It's empty for now, but you won't be tending it alone.",
     "ja": "まだからっぽだけど、ひとりで育てるわけじゃないから。",
     "es": "Aún está vacío, pero no lo cuidarás a solas."
-   }
+   },
+   "kb": [
+    [
+     0,
+     0,
+     432
+    ],
+    [
+     24,
+     0,
+     384
+    ]
+   ]
   },
   {
    "id": "first",
@@ -136,7 +172,19 @@
     "en": "The box is yours",
     "ja": "箱はあなたに",
     "es": "La caja es tuya"
-   }
+   },
+   "kb": [
+    [
+     0,
+     0,
+     432
+    ],
+    [
+     22,
+     40,
+     388
+    ]
+   ]
   },
   {
    "id": "end",
