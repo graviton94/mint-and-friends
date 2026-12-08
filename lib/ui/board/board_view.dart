@@ -1751,25 +1751,10 @@ class _ReadyGlowState extends State<_ReadyGlow>
   Widget build(BuildContext context) => IgnorePointer(
     child: AnimatedBuilder(
       animation: _c,
-      builder: (_, _) {
-        final t = 0.35 + 0.65 * _c.value;
-        return Container(
-          margin: const EdgeInsets.all(2.5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(widget.size * 0.2),
-            border: Border.all(
-              color: const Color(0xFFE9B528).withValues(alpha: t),
-              width: 3,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFFD34D).withValues(alpha: 0.45 * t),
-                blurRadius: 10,
-              ),
-            ],
-          ),
-        );
-      },
+      // 칸 그림을 금빛으로 물들여 숨 쉬듯 (모양이 칸과 똑같게, D-207)
+      builder: (_, child) =>
+          Opacity(opacity: 0.45 + 0.55 * _c.value, child: child),
+      child: _CellTint(size: widget.size, color: const Color(0xFFFFD866)),
     ),
   );
 }
