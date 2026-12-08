@@ -21,6 +21,7 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/sprout_scrollbar.dart';
 import 'widgets/top_toast.dart';
 
 /// 친구 화면: 내 코드 · 닉네임, 코드로 친구 추가, 친구 목록 (선물 · 구경).
@@ -1105,31 +1106,25 @@ class AvatarPicker extends StatefulWidget {
 }
 
 class _AvatarPickerState extends State<AvatarPicker> {
-  final _scroll = ScrollController();
+  // SproutScrollbar 가 만든 컨트롤러 (고른 줄로 옮길 때 쓴다)
+  ScrollController? _scroll;
 
   @override
   void initState() {
     super.initState();
     // 고른 아이콘이 아래쪽이면 그 줄이 보이게
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
+      final sc = _scroll;
+      if (sc == null || !sc.hasClients) return;
       final i = widget.options.indexOf(widget.selected);
       if (i < 0) return;
       final row = i ~/ _w;
-      _scroll.jumpTo(
-        min(_scroll.position.maxScrollExtent, max(0.0, (row - 1) * _row)),
-      );
+      sc.jumpTo(min(sc.position.maxScrollExtent, max(0.0, (row - 1) * _row)));
     });
   }
 
   int _w = 3;
   static const double _tile = 66, _gap = 8, _row = _tile + _gap;
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1150,18 +1145,16 @@ class _AvatarPickerState extends State<AvatarPicker> {
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (_, c) {
-              // 스크롤 막대 자리(12)를 빼고 한 줄에 들어가는 수
-              _w = max(1, ((c.maxWidth - 12 + _gap) / (_tile + _gap)).floor());
+              // 새싹 손잡이 자리(18)를 빼고 한 줄에 들어가는 수
+              _w = max(1, ((c.maxWidth - 18 + _gap) / (_tile + _gap)).floor());
               final total = (widget.options.length / _w).ceil();
               final scrolls = total > rows;
               return SizedBox(
                 height: min(total, rows) * _row - _gap,
-                child: Scrollbar(
-                  controller: _scroll,
-                  thumbVisibility: scrolls,
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: EdgeInsets.only(right: scrolls ? 12 : 0),
+                child: SproutScrollbar(
+                  builder: (sc) => SingleChildScrollView(
+                    controller: _scroll = sc,
+                    padding: EdgeInsets.only(right: scrolls ? 18 : 0),
                     child: Wrap(
                       alignment: WrapAlignment.center,
                       spacing: _gap,
