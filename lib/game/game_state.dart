@@ -148,7 +148,7 @@ class DiscoveryEvent extends GameEvent {
   final int level;
   final double bonus;
 
-  /// 새 단계가 나온 칸 (판 위 '처음!' 연출, D-190). 모르면 -1.
+  /// 새 단계가 나온 칸 (판 위 'NEW!' 연출, D-190). 모르면 -1.
   final int cell;
   DiscoveryEvent(this.chain, this.level, this.bonus, {this.cell = -1});
 }

@@ -61,7 +61,7 @@ class _Burst {
   final int special;
   final Reward? reward;
 
-  /// 새 단계를 처음 만들었다 (D-190): 빛줄기 + '처음!' 글자.
+  /// 새 단계를 처음 만들었다 (D-190): 빛줄기 + 'NEW!' 글자.
   final bool discovery;
   _Burst(
     this.cell,
@@ -1215,7 +1215,7 @@ class NextMystery extends StatelessWidget {
   }
 }
 
-/// 새 단계 발견 (D-190): 하얀 번쩍 → 금빛 빛줄기가 돌며 퍼지고 '처음!' 이 떠오른다.
+/// 새 단계 발견 (D-190): 하얀 번쩍 → 금빛 빛줄기가 돌며 퍼지고 'NEW!' 이 떠오른다.
 class _DiscoveryFx extends StatelessWidget {
   const _DiscoveryFx({super.key, required this.size});
   final double size;
