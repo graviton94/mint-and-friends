@@ -531,7 +531,7 @@ class _LadderState extends State<_Ladder> {
           for (var i = 0; i < EventPass.steps; i++)
             SizedBox(
               key: i == cur ? _now : null,
-              height: 72,
+              height: i == EventPass.steps - 1 ? 124 : 72,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -564,32 +564,33 @@ class _LadderState extends State<_Ladder> {
   // 머리 띠: 무료 = 이벤트 색, 패스 = 금색. 패스가 없으면 아래에 '패스로 열려요' (누르면 패스 카드로).
   Widget _head(String icon, String label, bool pass) {
     final locked = pass && !widget.game.hasEventPass;
-    final ribbon = Container(
-      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
-      decoration: BoxDecoration(
-        gradient: pass
-            ? const LinearGradient(
-                colors: [Color(0xFFFFE27A), Color(0xFFF2B53A)],
-              )
-            : null,
-        color: pass ? null : widget.theme.accent,
+    // 게임 공통 태그 띠 (tag_green · tag_gold, D-198)
+    const outline = Color(0xFF5A3A1E);
+    final ribbon = FrameBox(
+      frame: pass ? 'tag_gold' : 'tag_green',
+      corner: 14,
+      fallback: BoxDecoration(
+        color: pass ? const Color(0xFFF2B33D) : const Color(0xFF4FB25C),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: pass ? const Color(0xFFB9811A) : Colors.white,
-          width: 1.5,
-        ),
       ),
+      padding: const EdgeInsets.fromLTRB(14, 3, 14, 7),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           ArtImage(Art.icon(icon), size: 26),
-          const SizedBox(width: 4),
+          const SizedBox(width: 3),
           Flexible(
             child: FitLine.oneLine(
               label,
-              style: TextStyle(
-                fontSize: 16,
-                color: pass ? const Color(0xFF5A3A22) : Colors.white,
+              style: const TextStyle(
+                fontSize: 17,
+                color: Colors.white,
+                shadows: [
+                  Shadow(color: outline, offset: Offset(0, 1.2)),
+                  Shadow(color: outline, offset: Offset(1, 0)),
+                  Shadow(color: outline, offset: Offset(-1, 0)),
+                  Shadow(color: outline, offset: Offset(0, -1)),
+                ],
               ),
             ),
           ),
@@ -768,8 +769,12 @@ class _RewardCell extends StatelessWidget {
           color: premium ? null : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: can ? const Color(0xFFE0903D) : const Color(0xFF5A3A22),
-            width: can ? 3 : 1.5,
+            color: can
+                ? const Color(0xFFE0903D)
+                : r.kind == RewardKind.finale
+                ? const Color(0xFFD9A21E)
+                : const Color(0xFF5A3A22),
+            width: can || r.kind == RewardKind.finale ? 3 : 1.5,
           ),
           boxShadow: can
               ? const [BoxShadow(color: Color(0x88FFB938), blurRadius: 8)]
@@ -782,7 +787,9 @@ class _RewardCell extends StatelessWidget {
             Opacity(
               opacity: claimed ? 0.5 : 1,
               // 이름이 길면(장식 · 의상 · 배지) 그림 위 · 이름 아래로 칸 너비를 다 쓴다 (D-139)
-              child: IconText.plain(label).runes.length > 7
+              child: r.kind == RewardKind.finale
+                  ? _Finale(art: art, label: label)
+                  : IconText.plain(label).runes.length > 7
                   ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -847,6 +854,52 @@ class _RewardCell extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 마지막 칸 (기념품 · 한정 의상, D-198): 빛살 + 금 월계관 받침 위에 크게, 이름은 아래 두 줄.
+class _Finale extends StatelessWidget {
+  const _Finale({required this.art, required this.label});
+  final ArtRef art;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Art.frame('event_badge_base');
+    final rays = Art.frame('rays');
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 60,
+          height: 60,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              if (rays.available)
+                Opacity(
+                  opacity: 0.45,
+                  child: Image.asset(rays.path, width: 84, height: 84),
+                ),
+              if (base.available) Image.asset(base.path, width: 58, height: 58),
+              ArtImage(art, size: 40),
+            ],
+          ),
+        ),
+        const SizedBox(height: 2),
+        FitLine(
+          label,
+          maxLines: 3,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 13.5,
+            height: 1.05,
+            color: Color(0xFF5A3A22),
+          ),
+        ),
+      ],
     );
   }
 }
