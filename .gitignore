@@ -57,3 +57,4 @@ config/app_config.json
 __pycache__/
 *.iml
 android/app/src/main/res/values/firebase_ci.xml
+.claude/worktrees/
