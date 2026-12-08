@@ -446,7 +446,7 @@
   "social.rename": "ニックネーム",
   "social.avatarTitle": "アイコンをえらぶ",
   "social.avatarSub": "フレンドに見える あなたのすがたです",
-  "social.codeHint": "フレンドコード8文字",
+  "social.codeHint": "コード8文字",
   "social.add": "追加",
   "social.added": "{name}さんとフレンドになりました！",
   "social.list": "フレンド {n}/{max}",

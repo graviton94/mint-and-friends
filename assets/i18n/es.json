@@ -446,7 +446,7 @@
   "social.rename": "Apodo",
   "social.avatarTitle": "Elige tu icono",
   "social.avatarSub": "Así te ven tus amigos",
-  "social.codeHint": "Código de amigo de 8 caracteres",
+  "social.codeHint": "Código",
   "social.add": "Añadir",
   "social.added": "¡{name} ya es tu amigo!",
   "social.list": "Amigos {n}/{max}",

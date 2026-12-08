@@ -883,30 +883,31 @@ class _FriendRow extends StatelessWidget {
       onLongPress: onRemove,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
         decoration: _card(sent ? const Color(0xFFFAF6EC) : Colors.white),
         child: Row(
           children: [
             // 레벨은 얼굴 아래에 겹쳐 (이름 · 구역 줄은 좁은 폰에서도 넉넉하게, D-138)
             SizedBox(
-              width: 54,
+              width: 46,
               height: 60,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.topCenter,
                 children: [
-                  _Avatar(id: safeAvatar(p.avatar), size: 50),
+                  _Avatar(id: safeAvatar(p.avatar), size: 46),
                   Positioned(bottom: 0, child: _LevelChip(level: p.level)),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 이름은 한 줄을 다 쓰고(좁은 폰에서도 보이게) 칸에 맞게 줄인다,
                   // 레벨은 구역 이름 줄로 (D-138: 320폭에서 레벨 칩이 이름 자리를 다 차지했다)
+                  // 버튼 폭을 줄여 글자 자리를 넓혔다: 좁은 폰에서도 80%까지 줄여 한 줄 (D-208)
                   FitLine(p.name, style: const TextStyle(fontSize: 16)),
                   const SizedBox(height: 2),
                   FitLine(areaName(Garden.areaAt(p.area)), style: _sub),
@@ -924,14 +925,14 @@ class _FriendRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             _RoundButton(
               icon: Art.icon('visit'),
               label: tr('social.visitShort'),
               color: const Color(0xFFFFF1C9),
               onTap: onVisit,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             sent
                 ? _RoundButton(
                     icon: Art.icon('check'),
@@ -1260,7 +1261,7 @@ class _RoundButton extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: busy ? null : onTap,
     child: SizedBox(
-      width: 52,
+      width: 44,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
