@@ -4764,6 +4764,8 @@ Future<void> showSettingsSheet(
                     NotifyService.instance.setOn,
                     note: tr('settings.notifyNote', NotifyService.hoursArgs),
                   ),
+                  // 정시 알림이 막힌 기기에서만: '알람 및 리마인더' 허용 (D-204)
+                  if (NotifyService.instance.on) const _ExactAlarmRow(),
                   sw(tr('settings.music'), a.musicOn, a.setMusic),
                   sw(tr('settings.sfx'), a.sfxOn, (v) {
                     a.setSfx(v);
@@ -5461,6 +5463,67 @@ class PassTotals extends StatelessWidget {
           tr('pass.total.min', {'n': (ads * 30 / 60).round()}),
         ),
       ],
+    );
+  }
+}
+
+/// 설정: 정시 알림(알람 및 리마인더)이 꺼진 기기에서만 보이는 줄 (D-204).
+class _ExactAlarmRow extends StatefulWidget {
+  const _ExactAlarmRow();
+
+  @override
+  State<_ExactAlarmRow> createState() => _ExactAlarmRowState();
+}
+
+class _ExactAlarmRowState extends State<_ExactAlarmRow>
+    with WidgetsBindingObserver {
+  bool _allowed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // 시스템 설정에서 돌아오면 다시 확인
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    final ok = await NotifyService.instance.exactAllowed();
+    if (mounted && ok != _allowed) setState(() => _allowed = ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_allowed) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+      child: AdaptiveRow(
+        body: ProseText(
+          tr('settings.notifyExact'),
+          style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
+        ),
+        trailing: SetButton(
+          tr('settings.notifyExactBtn'),
+          kind: SetKind.primary,
+          onPressed: () async {
+            await NotifyService.instance.requestExact();
+            await _check();
+          },
+        ),
+        fitText: tr('settings.notifyExact'),
+        fitStyle: const TextStyle(fontSize: 14),
+      ),
     );
   }
 }

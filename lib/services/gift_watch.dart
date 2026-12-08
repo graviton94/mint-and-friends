@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -59,7 +58,10 @@ class GiftWatch {
         _titleManyKey,
         trPlain('notify.friendGift.many', {'n': _count}),
       );
-      await p.setString(_bodyKey, trPlain('notify.friendGift.body'));
+      await p.setString(
+        _bodyKey,
+        NotifyService.withOptOut(trPlain('notify.friendGift.body')),
+      );
       await Workmanager().initialize(giftWatchDispatcher);
       await Workmanager().registerPeriodicTask(
         task,
@@ -171,18 +173,8 @@ class GiftWatch {
       id: 1900,
       title: title([for (final g in got) g.$2], one, many),
       body: p.getString(_bodyKey) ?? '',
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'garden_alerts',
-          'Garden',
-          channelDescription: 'Energy, gifts and friends',
-          importance: Importance.high,
-          priority: Priority.high,
-          icon: 'ic_stat_notify',
-          color: Color(0xFF5FA05A),
-          visibility: NotificationVisibility.public,
-          ticker: 'Mint & Friends',
-        ),
+      notificationDetails: NotifyService.detailsFor(
+        p.getString(_bodyKey) ?? '',
       ),
     );
     // 쪽지함에 있는 것만 남긴다 (앱이 받아 가면 서버에서 지워지니 목록이 계속 커지지 않게)

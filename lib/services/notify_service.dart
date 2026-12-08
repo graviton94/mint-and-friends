@@ -88,6 +88,56 @@ class NotifyService extends ChangeNotifier {
     if (v) await askOnce();
   }
 
+  /// 정시 알림을 걸 수 있는지 (안드로이드 12+ '알람 및 리마인더' 허용, D-204).
+  Future<bool> exactAllowed() async {
+    if (!_ready) return true;
+    try {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.canScheduleExactNotifications() ??
+          true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// '알람 및 리마인더' 허용 화면을 연다 (설정의 '알림이 늦게 와요').
+  Future<bool> requestExact() async {
+    if (!_ready) return false;
+    try {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.requestExactAlarmsPermission() ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 알림 본문 끝 줄에 수신거부 방법 (D-204).
+  static String withOptOut(String body) => '$body\n${trPlain('notify.optOut')}';
+
+  /// 펼치면 둘째 줄(수신거부)까지 보이게.
+  static NotificationDetails detailsFor(String body) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      'garden_alerts',
+      'Garden',
+      channelDescription: 'Energy, gifts and friends',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: 'ic_stat_notify',
+      color: const Color(0xFF5FA05A),
+      visibility: NotificationVisibility.public,
+      category: AndroidNotificationCategory.reminder,
+      ticker: 'Mint & Friends',
+      styleInformation: BigTextStyleInformation(body),
+    ),
+  );
+
   /// 알림 채널: 화면 위로 잠깐 내려오는 중요도(높음). 채널 중요도는 만든 뒤 바꿀 수 없어
   /// 예전 'garden'(기본 중요도, 알림창에 조용히 쌓여 잘 안 보였음) 대신 새 채널을 쓴다 (1.0.9).
   static const _details = NotificationDetails(
@@ -317,6 +367,10 @@ class NotifyService extends ChangeNotifier {
     ].take(morningDays).toList();
 
     final kept = arrange(now, events, morning, rng);
+    // 정시로 걸 수 있으면 정시 (느슨한 예약은 절전 기기에서 몇 시간씩 밀렸다, D-204)
+    final mode = await exactAllowed()
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
     final base = await _nextBase();
     if (gen != _gen) return;
     for (var i = 0; i < kept.length && i < 20; i++) {
@@ -326,10 +380,10 @@ class NotifyService extends ChangeNotifier {
         await _plugin.zonedSchedule(
           id: base + i,
           scheduledDate: tz.TZDateTime.from(t.toUtc(), tz.UTC),
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          notificationDetails: detailsFor(withOptOut(body)),
+          androidScheduleMode: mode,
           title: title,
-          body: body,
+          body: withOptOut(body),
         );
       } catch (e) {
         debugPrint('notify schedule failed: $e');
