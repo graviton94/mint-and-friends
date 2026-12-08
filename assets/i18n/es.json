@@ -1084,6 +1084,7 @@
   "pass.until": "[[garden_pass]] Pase de jardín activo\nhasta {date} (quedan {d} días)",
   "refund.title": "Reembolso aplicado",
   "refund.body": "Se reembolsó una compra, por eso se retiraron sus objetos. ¿Dudas? Ajustes → Informar un problema.",
+  "shop.refundShort": "Sin usar: desistimiento en 7 días",
   "shop.refundNote": "Solo los artículos sin usar se pueden desistir en 7 días.\nLos diamantes usados y artículos recibidos no.\nSi hay reembolso, se retiran y lo gastado queda en negativo.",
   "refund.bodyDebt": "Se reembolsó una compra, por eso se retiraron sus objetos. {n} diamantes ya gastados quedan en negativo.",
   "refund.blockTitle": "Compras limitadas",

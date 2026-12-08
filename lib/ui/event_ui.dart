@@ -1,3 +1,5 @@
+import 'offers_ui.dart' show RefundLine;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
@@ -380,6 +382,7 @@ class _PassBuy extends StatelessWidget {
                     style: const TextStyle(fontSize: 17),
                   ),
                 ),
+                const RefundLine(),
               ],
             ),
           ),

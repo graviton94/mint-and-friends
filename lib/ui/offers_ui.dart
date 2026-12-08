@@ -32,7 +32,11 @@ class OfferCard extends StatelessWidget {
     this.disabledLabel,
     this.colors = const [Color(0xFFFFF1D6), Color(0xFFFFE0C2)],
     this.border = const Color(0xFFE0903D),
+    this.refundLine = false,
   });
+
+  /// 버튼 아래 청약철회 한 줄 (상점 밖 결제 창, D-196). 상점은 맨 아래 긴 안내가 있어 끈다.
+  final bool refundLine;
 
   final BillingService billing;
   final String id;
@@ -152,10 +156,27 @@ class OfferCard extends StatelessWidget {
               style: const TextStyle(fontSize: 17),
             ),
           ),
+          if (refundLine) const RefundLine(),
         ],
       ),
     );
   }
+}
+
+/// 결제 버튼 아래 청약철회 안내 한 줄 (D-196, 전자상거래법: 철회 제한을 결제하는 곳에 알린다).
+class RefundLine extends StatelessWidget {
+  const RefundLine({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: FitLine(
+      tr('shop.refundShort'),
+      textAlign: TextAlign.center,
+      minScale: 0.6,
+      style: const TextStyle(fontSize: 12, color: Color(0xFF8A7560)),
+    ),
+  );
 }
 
 /// 저금통 막대 (D-113): 둥근 홈 막대 그림 안에 파란 다이아 물이 차오르고, 가운데에 모은 수,
@@ -301,7 +322,12 @@ ArtRef offerArt(String hero, String icon, String fallback) {
 }
 
 /// 다이아 저금통 카드.
-Widget piggyCard(BillingService billing, GameState game) => OfferCard(
+Widget piggyCard(
+  BillingService billing,
+  GameState game, {
+  bool refundLine = false,
+}) => OfferCard(
+  refundLine: refundLine,
   billing: billing,
   id: Offers.piggy,
   art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
@@ -320,24 +346,31 @@ Widget piggyCard(BillingService billing, GameState game) => OfferCard(
 );
 
 /// 에너지 묶음 카드 (하루 한 번).
-Widget energyBundleCard(BillingService billing) => OfferCard(
-  billing: billing,
-  id: Offers.energy,
-  art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
-  title: tr('energyBundle.title'),
-  tag: tr('offer.daily'),
-  items: [
-    (Art.icon('energy'), '${EnergyBundle.energy}'),
-    (Art.icon('diamond'), '${EnergyBundle.gems}'),
-    (
-      Art.icon(boostIcon(BoostKind.energy)),
-      tr('shop.boostTime', {'n': EnergyBundle.boost.inMinutes}),
-    ),
-  ],
-);
+Widget energyBundleCard(BillingService billing, {bool refundLine = false}) =>
+    OfferCard(
+      refundLine: refundLine,
+      billing: billing,
+      id: Offers.energy,
+      art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
+      title: tr('energyBundle.title'),
+      tag: tr('offer.daily'),
+      items: [
+        (Art.icon('energy'), '${EnergyBundle.energy}'),
+        (Art.icon('diamond'), '${EnergyBundle.gems}'),
+        (
+          Art.icon(boostIcon(BoostKind.energy)),
+          tr('shop.boostTime', {'n': EnergyBundle.boost.inMinutes}),
+        ),
+      ],
+    );
 
 /// 단계 묶음 카드 (24시간 한정).
-Widget milestoneCard(BillingService billing, GameState game) => OfferCard(
+Widget milestoneCard(
+  BillingService billing,
+  GameState game, {
+  bool refundLine = false,
+}) => OfferCard(
+  refundLine: refundLine,
   billing: billing,
   id: Offers.milestone,
   art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
@@ -383,7 +416,7 @@ Future<void> showMilestoneOffer(
         title: IconText(tr('msOffer.popTitle'), textAlign: TextAlign.center),
         onClose: () => Navigator.pop(ctx),
         content: game.milestoneActive
-            ? milestoneCard(billing, game)
+            ? milestoneCard(billing, game, refundLine: true)
             : IconText(tr('reward.purchase'), textAlign: TextAlign.center),
       ),
     ),
@@ -410,7 +443,7 @@ Future<void> showPiggyOffer(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            piggyCard(billing, game),
+            piggyCard(billing, game, refundLine: true),
             // 쌓이는 규칙은 상점에서 카드를 눌렀을 때만 (구매 창에서는 카드만)
             if (rules) ...[
               const SizedBox(height: 10),

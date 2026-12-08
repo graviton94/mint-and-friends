@@ -1238,7 +1238,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         const SizedBox(height: 10),
                         ListenableBuilder(
                           listenable: widget.billing,
-                          builder: (_, _) => energyBundleCard(widget.billing),
+                          builder: (_, _) => energyBundleCard(
+                            widget.billing,
+                            refundLine: true,
+                          ),
                         ),
                       ],
                     )

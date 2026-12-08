@@ -3783,6 +3783,7 @@ class StarterCard extends StatelessWidget {
                           ),
                   ),
                 ),
+                const RefundLine(),
               ],
             ),
           ),
