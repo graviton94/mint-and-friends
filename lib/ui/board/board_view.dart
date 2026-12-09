@@ -649,6 +649,7 @@ class _BoardViewState extends State<BoardView> {
 
     // 곧 자동으로 합쳐질 두 칸: 차오를수록 흔들흔들 (D-099)
     final pair = game.autoMergeInterval == null ? null : game.nextAutoMergePair;
+    bool inPair(int i) => pair != null && (pair.$1 == i || pair.$2 == i);
     final out = <Widget>[];
     final ids = <int>{};
     for (var i = 0; i < GameConfig.cellCount; i++) {
@@ -669,15 +670,14 @@ class _BoardViewState extends State<BoardView> {
           child: _tile(
             it,
             cell,
-            wiggle: pair != null && (pair.$1 == i || pair.$2 == i)
-                ? game.autoMergeFrac
-                : 0,
+            wiggle: inPair(i) ? game.autoMergeFrac : 0,
             selected: widget.selected == i,
             wanted:
                 !it.isBubble &&
                 wanted.contains('${it.chain.index}-${it.level}'),
             ready: ready.contains(i),
-            hint: hints.contains(i) ? (fresh(i) ? 2 : 1) : 0,
+            // 곧 자동으로 합쳐질 두 칸은 초록 칠을 빼서 차오름(_AutoFill)이 보이게
+            hint: hints.contains(i) && !inPair(i) ? (fresh(i) ? 2 : 1) : 0,
           ),
         ),
       );
