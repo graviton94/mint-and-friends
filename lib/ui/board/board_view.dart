@@ -867,12 +867,13 @@ class ItemTile extends StatelessWidget {
                     ),
                   ),
                 ),
+        // 배치 (D-213): 레벨 왼쪽 위 · (?) 와 부탁 편지 오른쪽 위 · 시간당 코인 오른쪽 아래 (서로 겹치지 않게)
         Positioned(
-          left: size * 0.07,
-          bottom: size * 0.05,
+          left: size * 0.05,
+          top: size * 0.05,
           child: Container(
             padding: EdgeInsets.symmetric(
-              horizontal: size * 0.06,
+              horizontal: size * 0.05,
               vertical: size * 0.005,
             ),
             decoration: BoxDecoration(
@@ -891,56 +892,67 @@ class ItemTile extends StatelessWidget {
                 color: Colors.white,
                 fontSize: max(10.0, size * 0.19),
                 height: 1.15,
+                fontFamily: 'Jua', // 숫자는 모든 언어에서 같은 폭 (ja 글꼴 숫자가 넓다)
               ),
             ),
           ),
         ),
-        // 생산력: 시간당 코인 (오른쪽 아래, 작게)
         if (perHour != null && !bubble)
           Positioned(
-            right: size * 0.05,
+            left: size * 0.04,
+            right: size * 0.04,
             bottom: size * 0.05,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(
-                size * 0.02,
-                size * 0.005,
-                size * 0.05,
-                size * 0.005,
-              ),
-              decoration: BoxDecoration(
-                color: const Color(0xEEFFF6DA),
-                borderRadius: BorderRadius.circular(size * 0.12),
-                border: Border.all(color: const Color(0x99B8892E), width: 1),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ArtImage(Art.coin, size: max(11.0, size * 0.18)),
-                  Text(
-                    fmt(perHour!),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      color: const Color(0xFF7A5A12),
-                      fontSize: max(10.0, size * 0.17),
-                      height: 1.15,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(
+                    size * 0.02,
+                    size * 0.005,
+                    size * 0.05,
+                    size * 0.005,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xEEFFF6DA),
+                    borderRadius: BorderRadius.circular(size * 0.12),
+                    border: Border.all(
+                      color: const Color(0x99B8892E),
+                      width: 1,
                     ),
                   ),
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ArtImage(Art.coin, size: max(11.0, size * 0.18)),
+                      Text(
+                        fmtShort(perHour!),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: const Color(0xFF7A5A12),
+                          fontSize: max(10.0, size * 0.17),
+                          height: 1.15,
+                          fontFamily: 'Jua',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        if (wanted)
+        if (wanted || (hint == 2 && !bubble && !lifted))
           Positioned(
-            right: size * 0.06,
-            top: size * 0.04,
-            child: ArtImage(Art.icon('letter'), size: size * 0.26),
-          ),
-        if (hint == 2 && !bubble && !lifted)
-          Positioned(
-            left: size * 0.07,
-            top: size * 0.06,
-            child: _QBadge(size: size * 0.24),
+            right: size * 0.05,
+            top: size * 0.05,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hint == 2 && !bubble && !lifted) _QBadge(size: size * 0.24),
+                if (wanted) ArtImage(Art.icon('letter'), size: size * 0.26),
+              ],
+            ),
           ),
       ],
     );

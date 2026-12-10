@@ -23,6 +23,25 @@ String fmt(double v) {
   return '$s${_unit(tier)}';
 }
 
+/// 칸 안 작은 표 (D-213): 숫자 세 자리 이내 (6.59K → 6.6K, 70.1K → 70K, 135K).
+String fmtShort(double v) {
+  if (v.isNaN || v.isInfinite) return '∞';
+  if (v < 999.5) {
+    return v < 10 && v != v.floorToDouble()
+        ? v.toStringAsFixed(1)
+        : v.round().toString();
+  }
+  var tier = 1;
+  var scaled = v / 1000;
+  while (true) {
+    final digits = scaled < 9.95 ? 1 : 0;
+    final r = double.parse(scaled.toStringAsFixed(digits));
+    if (r < 1000) return '${scaled.toStringAsFixed(digits)}${_unit(tier)}';
+    tier++;
+    scaled = v / pow(10, tier * 3);
+  }
+}
+
 String _unit(int tier) {
   if (tier < _units.length) return _units[tier];
   final i = tier - _units.length;
