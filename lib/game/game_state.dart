@@ -1736,7 +1736,22 @@ class GameState extends ChangeNotifier {
   }
 
   /// 손으로 끌고 있는 칸: 자동 합치기가 이 칸을 쓸 차례면 놓을 때까지 가득 찬 채 기다린다 (D-107).
-  int? holdCell;
+  /// D-214: 놓기 신호를 잃어 들린 채 남아도 자동 합치기가 영영 멈추지 않게, [holdMax] 가 지나면 없는 것으로 본다.
+  int? get holdCell {
+    final at = _holdAt;
+    if (_holdCell == null || at == null) return null;
+    final d = now.difference(at);
+    return d.isNegative || d > holdMax ? null : _holdCell;
+  }
+
+  set holdCell(int? v) {
+    _holdCell = v;
+    _holdAt = v == null ? null : now;
+  }
+
+  static const Duration holdMax = Duration(seconds: 15);
+  int? _holdCell;
+  DateTime? _holdAt;
 
   bool get boardFull => _emptyCell == null;
 

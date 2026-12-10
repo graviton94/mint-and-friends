@@ -178,6 +178,12 @@ class _BoardViewState extends State<BoardView> {
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(
+      onHide: () {
+        _pointers.clear();
+        if (_dragFrom != null) _drop(null);
+      },
+    );
     _scheduleFidget();
     _sub = game.events.listen((e) {
       final b = switch (e) {
@@ -226,8 +232,37 @@ class _BoardViewState extends State<BoardView> {
   void dispose() {
     _fidgetTimer?.cancel();
     _sub?.cancel();
+    _life.dispose();
+    if (_dragFrom != null) game.holdCell = null;
     super.dispose();
   }
+
+  // 끌기 안전망 (D-214): 끌기 제스처가 끝 · 취소 신호 없이 사라지면(위젯이 다시 만들어지거나 앱이 뒤로 가는 등)
+  // 아이템이 들린 채 떠 있고 자동 합치기도 멈췄다. 손가락 신호를 직접 세어 모든 손가락이 떨어졌는데도
+  // 끌기가 남아 있으면 놓아 준다.
+  final Set<int> _pointers = {};
+  late final AppLifecycleListener _life;
+
+  void _pointerDown(PointerDownEvent e) {
+    // 새 손가락이 닿았는데 이전 끌기가 남아 있으면(손가락이 하나도 없던 상태) 남은 끌기를 정리
+    if (_pointers.isEmpty && _dragFrom != null) _drop(null);
+    _pointers.add(e.pointer);
+  }
+
+  void _pointerUp(PointerEvent e, {required bool cancel}) {
+    _pointers.remove(e.pointer);
+    if (_pointers.isNotEmpty || _dragFrom == null) return;
+    final at = cancel ? null : cellAt0(_dragPos);
+    // 보통은 같은 신호에서 onPanEnd 가 먼저 처리한다. 다음 프레임에도 남아 있을 때만 놓는다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pointers.isEmpty && _dragFrom != null) _drop(at);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// 판 좌표 → 칸 (build 밖에서 쓰는 cellAt).
+  int? cellAt0(Offset p) => _cellAtFn?.call(p);
+  int? Function(Offset)? _cellAtFn;
 
   /// 최상단 Overlay 에 그리는 드래그 중인 아이템.
   Widget _dragOverlay(BuildContext overlayContext) {
@@ -351,131 +386,138 @@ class _BoardViewState extends State<BoardView> {
           final dragItem = _dragFrom == null ? null : game.board[_dragFrom!];
           final hover = _dragFrom == null ? null : cellAt(_dragPos);
 
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (d) => _onTap(cellAt(d.localPosition)),
-            onPanStart: (d) {
-              final i = cellAt(d.localPosition);
-              if (i == null || !game.canTake(i)) return;
-              final it = game.board[i];
-              if (it == null || it.isBubble) return;
-              // 끌기 시작하면 정보 카드는 닫는다 (카드는 아이템을 '눌렀을' 때만)
-              widget.onSelect(null);
-              game.holdCell = i;
-              setState(() {
-                _dragFrom = i;
-                _dragPortal.show();
-                _dragPos = d.localPosition;
-                _grabOffset = d.localPosition - origin(i);
-              });
-            },
-            onPanUpdate: (d) {
-              if (_dragFrom != null) setState(() => _dragPos = d.localPosition);
-            },
-            onPanEnd: (_) => _drop(cellAt(_dragPos)),
-            onPanCancel: () => _drop(null),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Palette.board,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x22000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // L0 칸
-                  Positioned.fill(
-                    child: RepaintBoundary(
-                      child: Stack(
-                        children: [
-                          for (var i = 0; i < GameConfig.cellCount; i++)
-                            at(i, _cellCached(i, dragItem, hover, cell)),
-                        ],
-                      ),
+          _cellAtFn = cellAt;
+          return Listener(
+            onPointerDown: _pointerDown,
+            onPointerUp: (e) => _pointerUp(e, cancel: false),
+            onPointerCancel: (e) => _pointerUp(e, cancel: true),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) => _onTap(cellAt(d.localPosition)),
+              onPanStart: (d) {
+                final i = cellAt(d.localPosition);
+                if (i == null || !game.canTake(i)) return;
+                final it = game.board[i];
+                if (it == null || it.isBubble) return;
+                // 끌기 시작하면 정보 카드는 닫는다 (카드는 아이템을 '눌렀을' 때만)
+                widget.onSelect(null);
+                game.holdCell = i;
+                setState(() {
+                  _dragFrom = i;
+                  _dragPortal.show();
+                  _dragPos = d.localPosition;
+                  _grabOffset = d.localPosition - origin(i);
+                });
+              },
+              onPanUpdate: (d) {
+                if (_dragFrom != null)
+                  setState(() => _dragPos = d.localPosition);
+              },
+              onPanEnd: (_) => _drop(cellAt(_dragPos)),
+              onPanCancel: () => _drop(null),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Palette.board,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x22000000),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
                     ),
-                  ),
-                  // L0.5 자동 합치기 · 자동 놓기 진행 (D-094): 다음에 움직일 칸이 차오른다
-                  // 늘 한 층으로 (표시 칸 수가 바뀌어도 아래 아이템 층의 자리가 밀리지 않게:
-                  // 밀리면 아이템 층이 통째로 새로 만들어져 모든 아이템이 '뿅' 했다, D-100)
-                  Positioned.fill(
-                    key: const ValueKey('autoFx'),
-                    child: IgnorePointer(
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        // 끄는 동안에도 차오름은 그대로 (D-107)
-                        children: _autoFx(cell, at),
-                      ),
-                    ),
-                  ),
-                  // L0.7 새 단계 빛줄기 · 번쩍 (D-211: 아이템 아래로, 'NEW!' 글자만 위에)
-                  for (final b in _bursts)
-                    if (b.discovery)
-                      at(
-                        key: ValueKey('fxu${b.key}'),
-                        b.cell,
-                        IgnorePointer(
-                          child: _DiscoveryFx(
-                            key: ValueKey('u${b.key}'),
-                            size: cell,
-                            glow: true,
-                          ),
+                  ],
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // L0 칸
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: Stack(
+                          children: [
+                            for (var i = 0; i < GameConfig.cellCount; i++)
+                              at(i, _cellCached(i, dragItem, hover, cell)),
+                          ],
                         ),
                       ),
-                  // L1 아이템
-                  Positioned.fill(
-                    key: const ValueKey('items'),
-                    child: RepaintBoundary(
+                    ),
+                    // L0.5 자동 합치기 · 자동 놓기 진행 (D-094): 다음에 움직일 칸이 차오른다
+                    // 늘 한 층으로 (표시 칸 수가 바뀌어도 아래 아이템 층의 자리가 밀리지 않게:
+                    // 밀리면 아이템 층이 통째로 새로 만들어져 모든 아이템이 '뿅' 했다, D-100)
+                    Positioned.fill(
+                      key: const ValueKey('autoFx'),
                       child: IgnorePointer(
-                        child: Stack(children: _itemLayer(cell, origin)),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          // 끄는 동안에도 차오름은 그대로 (D-107)
+                          children: _autoFx(cell, at),
+                        ),
                       ),
                     ),
-                  ),
-                  // L3 정보 카드
-                  if (widget.floating != null)
-                    KeyedSubtree(
-                      key: const ValueKey('floating'),
-                      child: _floatingAt(widget.floating!, cell, pad),
-                    ),
-                  // L2 이펙트
-                  for (final b in _bursts)
-                    at(
-                      key: ValueKey('fx${b.key}'),
-                      b.cell,
-                      IgnorePointer(
-                        child: b.discovery
-                            ? _DiscoveryFx(
-                                key: ValueKey(b.key),
-                                size: cell,
-                                glow: false,
-                              )
-                            : b.special != 0
-                            ? _SpecialFx(
-                                key: ValueKey(b.key),
-                                size: cell,
-                                kind: b.special,
-                                reward: b.reward,
-                              )
-                            : b.level == 0
-                            ? _LuckyFx(
-                                key: ValueKey(b.key),
-                                size: cell,
-                                label: b.label,
-                                jump: b.jump,
-                              )
-                            : _BurstFx(
-                                key: ValueKey(b.key),
-                                size: cell,
-                                level: b.level,
-                              ),
+                    // L0.7 새 단계 빛줄기 · 번쩍 (D-211: 아이템 아래로, 'NEW!' 글자만 위에)
+                    for (final b in _bursts)
+                      if (b.discovery)
+                        at(
+                          key: ValueKey('fxu${b.key}'),
+                          b.cell,
+                          IgnorePointer(
+                            child: _DiscoveryFx(
+                              key: ValueKey('u${b.key}'),
+                              size: cell,
+                              glow: true,
+                            ),
+                          ),
+                        ),
+                    // L1 아이템
+                    Positioned.fill(
+                      key: const ValueKey('items'),
+                      child: RepaintBoundary(
+                        child: IgnorePointer(
+                          child: Stack(children: _itemLayer(cell, origin)),
+                        ),
                       ),
                     ),
-                ],
+                    // L3 정보 카드
+                    if (widget.floating != null)
+                      KeyedSubtree(
+                        key: const ValueKey('floating'),
+                        child: _floatingAt(widget.floating!, cell, pad),
+                      ),
+                    // L2 이펙트
+                    for (final b in _bursts)
+                      at(
+                        key: ValueKey('fx${b.key}'),
+                        b.cell,
+                        IgnorePointer(
+                          child: b.discovery
+                              ? _DiscoveryFx(
+                                  key: ValueKey(b.key),
+                                  size: cell,
+                                  glow: false,
+                                )
+                              : b.special != 0
+                              ? _SpecialFx(
+                                  key: ValueKey(b.key),
+                                  size: cell,
+                                  kind: b.special,
+                                  reward: b.reward,
+                                )
+                              : b.level == 0
+                              ? _LuckyFx(
+                                  key: ValueKey(b.key),
+                                  size: cell,
+                                  label: b.label,
+                                  jump: b.jump,
+                                )
+                              : _BurstFx(
+                                  key: ValueKey(b.key),
+                                  size: cell,
+                                  level: b.level,
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           );
