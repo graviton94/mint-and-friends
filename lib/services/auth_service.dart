@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'analytics_service.dart';
 
+import 'app_check.dart';
 import 'app_config.dart';
 
 enum LoginProvider { guest, google, kakao }
@@ -83,6 +84,7 @@ class AuthService extends ChangeNotifier {
           if (e.code != 'duplicate-app') rethrow;
           await Firebase.initializeApp();
         }
+        await activateAppCheck();
         user = FirebaseAuth.instance.currentUser;
         _sub = FirebaseAuth.instance.authStateChanges().listen((u) {
           user = u;

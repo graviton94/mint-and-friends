@@ -70,24 +70,34 @@ void main() {
     );
   });
 
-  test('전달 뒤 빈자리는 쉬는 시간이 지나야 찬다 (부탁이 남아 있을 때)', () {
+  test('부탁은 친구별 60초 쉬고, 한꺼번에 켜지지 않는다 (D-211)', () {
     final g = make();
     final [a, ...] = free(g);
     g.board[a] = Item(901, Chain.flower, 4);
     g.friends.addAll([for (final f in Friends.all.take(4)) f.id]);
     g.orders.clear();
+    now = now.add(GameState.orderStagger);
     g.fillOrdersForTest();
-    final n = g.orders.length;
-    expect(n, greaterThanOrEqualTo(2));
+    // 한 번에 하나씩: 조금 뒤에 다음 친구
+    expect(g.orders.length, 1);
+    now = now.add(GameState.orderStagger);
+    g.fillOrdersForTest();
+    expect(g.orders.length, 2);
+    // 한 친구의 부탁을 들어주면 그 친구만 60초 쉰다
     want(g, Chain.flower, 4);
+    final who = g.orders.first.friendId;
     g.deliver(0);
-    expect(g.orders.length, n - 1);
-    now = now.add(const Duration(seconds: 30));
-    g.fillOrdersForTest();
-    expect(g.orders.length, n - 1);
-    now = now.add(GameState.orderGap);
-    g.fillOrdersForTest();
-    expect(g.orders.length, n);
+    for (var t = 0; t < 50; t += 6) {
+      now = now.add(GameState.orderStagger);
+      g.fillOrdersForTest();
+      expect(g.orders.any((o) => o.friendId == who), isFalse);
+    }
+    now = now.add(GameState.orderRest);
+    for (var t = 0; t < 6; t++) {
+      now = now.add(GameState.orderStagger);
+      g.fillOrdersForTest();
+    }
+    expect(g.orders.length, greaterThanOrEqualTo(2));
   });
 
   test('부탁이 하나도 없어도 쉬는 시간이 지나야 새 부탁이 온다', () {

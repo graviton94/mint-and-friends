@@ -141,6 +141,10 @@ class SocialConfig {
   /// 프로필은 바뀌었을 때만, 그래도 최소 이 간격으로.
   static const Duration profileMinGap = Duration(minutes: 10);
   static const Duration profileRefresh = Duration(hours: 12);
+
+  /// 서버 규칙 (D-211): 프로필 쓰기 사이 최소 간격 · 이름 바꾸기 간격.
+  static Duration writeGap = const Duration(seconds: 12);
+  static const Duration renameGap = Duration(minutes: 10);
   // 서버 비용 (D-172): 앱으로 돌아올 때마다 읽던 것을 간격을 두고. 친구 화면을 열면 바로 새로 읽는다.
   static const Duration noticeGap = Duration(hours: 6);
 
@@ -493,6 +497,7 @@ abstract class SocialBackend {
     String uid,
     Map<String, dynamic> data, {
     bool stampInvite = false,
+    bool stampName = false,
   });
 
   /// 코드를 내 것으로 예약. 이미 다른 사람 것이면 false.
@@ -534,10 +539,13 @@ class FirestoreSocialBackend implements SocialBackend {
     String uid,
     Map<String, dynamic> data, {
     bool stampInvite = false,
+    bool stampName = false,
   }) => _db.collection('profiles').doc(uid).set({
     ...data,
     'updatedAt': FieldValue.serverTimestamp(),
     if (stampInvite) 'invitedTs': FieldValue.serverTimestamp(),
+    // 이름을 바꾼 서버 시각 (규칙이 10분 간격을 확인한다, D-211)
+    if (stampName) 'nameAt': FieldValue.serverTimestamp(),
   }, SetOptions(merge: true));
 
   @override
@@ -582,9 +590,17 @@ class FirestoreSocialBackend implements SocialBackend {
       _friends(uid).doc(friendUid).delete();
 
   @override
-  Future<void> report(Map<String, dynamic> data) => _db
-      .collection('reports')
-      .add({...data, 'at': FieldValue.serverTimestamp()});
+  Future<void> report(Map<String, dynamic> data) async {
+    // 한 사람이 같은 대상을 한 번만 (문서 이름 = 신고자_대상, 규칙은 만들기만 허용, D-211)
+    try {
+      await _db
+          .collection('reports')
+          .doc('${data['from']}_${data['target']}')
+          .set({...data, 'at': FieldValue.serverTimestamp()});
+    } on FirebaseException catch (e) {
+      if (e.code != 'permission-denied') rethrow; // 이미 신고함
+    }
+  }
 
   @override
   Future<Map<String, Map<String, dynamic>>> invitees(String uid) async {
@@ -616,6 +632,7 @@ class FirestoreSocialBackend implements SocialBackend {
       final q = await _db
           .collection('profiles')
           .where(FieldPath.documentId, whereIn: chunk)
+          .limit(30) // 규칙: 한 번에 30개까지 (D-211)
           .get();
       for (final d in q.docs) {
         out[d.id] = d.data();
@@ -855,7 +872,9 @@ class SocialService extends ChangeNotifier {
       _lastProfileSig = jsonEncode(prev.toMap());
       _lastProfileAt = DateTime.fromMillisecondsSinceEpoch(prev.updatedAt);
     }
-    await _writeProfile(force: prev == null);
+    // 예전 계정 이름을 새 닉네임으로 바꿀 때도 이름 바꾼 시각을 함께 적는다 (규칙, D-211)
+    final renamed = prev != null && prev.name != name;
+    await _writeProfile(force: prev == null || renamed, stampName: renamed);
     notifyListeners();
   }
 
@@ -879,7 +898,18 @@ class SocialService extends ChangeNotifier {
     }
   }
 
-  Future<void> _writeProfile({bool force = false}) async {
+  Future<void> _writeProfile({
+    bool force = false,
+    bool stampName = false,
+  }) async {
+    // 서버 규칙의 최소 간격 (D-211): 바로 앞에 썼으면 남은 만큼 기다렸다가 쓴다
+    final prevAt = _lastProfileAt;
+    if (force && prevAt != null) {
+      final wait = SocialConfig.writeGap - _clock().difference(prevAt);
+      if (wait > Duration.zero && wait <= SocialConfig.writeGap) {
+        await Future<void>.delayed(wait);
+      }
+    }
     final m = me;
     if (m == null) return;
     final map = m.toMap();
@@ -898,10 +928,12 @@ class SocialService extends ChangeNotifier {
     }
     _lastProfileAt = now;
     await _net(
-      backend.putProfile(m.uid, {
-        ...map,
-        if (stamp) 'invitedDays': m.days,
-      }, stampInvite: stamp),
+      backend.putProfile(
+        m.uid,
+        {...map, if (stamp) 'invitedDays': m.days},
+        stampInvite: stamp,
+        stampName: stampName,
+      ),
     );
     _lastProfileSig = sig;
     final cur = me;
@@ -918,12 +950,18 @@ class SocialService extends ChangeNotifier {
     final name = cleanName(raw);
     final m = me;
     if (name.isEmpty || m == null || name == m.name) return;
+    final last = prefs.getInt(_k('renameAt')) ?? 0;
+    final now = _clock().millisecondsSinceEpoch;
+    if (now - last < SocialConfig.renameGap.inMilliseconds && now >= last) {
+      throw SocialException('renameWait');
+    }
     final old = m;
     me = m.copyWith(name: name);
     notifyListeners();
     try {
-      await _writeProfile(force: true);
+      await _writeProfile(force: true, stampName: true);
       await prefs.setString(_k('name'), name);
+      await prefs.setInt(_k('renameAt'), now);
     } on SocialException {
       me = old;
       notifyListeners();

@@ -470,7 +470,11 @@ class AccountSection extends StatelessWidget {
       listenable: Listenable.merge([auth, save]),
       builder: (context, _) {
         final p = auth.provider;
+        // 로그인했는데 이번 실행에서 아직 클라우드에 안 올렸으면 '오프라인'이 아니라 '곧 저장' (D-211)
+        final cloud = p != LoginProvider.guest || save.uid != null;
         final status = switch (save.status) {
+          SyncStatus.local when cloud => tr('account.cloudSoon'),
+          SyncStatus.error when cloud => tr('account.cloudError'),
           SyncStatus.local => tr('account.offline'),
           SyncStatus.syncing => tr('account.syncing'),
           SyncStatus.synced => tr('account.synced', {

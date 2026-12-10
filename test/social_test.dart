@@ -44,6 +44,7 @@ class FakeBackend implements SocialBackend {
     String uid,
     Map<String, dynamic> data, {
     bool stampInvite = false,
+    bool stampName = false,
   }) => _go(() {
     profileWrites++;
     profiles[uid] = {
@@ -135,6 +136,7 @@ void main() {
   late SharedPreferences prefs;
 
   setUp(() async {
+    SocialConfig.writeGap = Duration.zero;
     now = DateTime(2026, 3, 1, 10);
     server = FakeBackend()..clock = () => now;
     SharedPreferences.setMockInitialValues({});
@@ -823,6 +825,14 @@ void main() {
         (await make('u1', name: '민트').ensureProfile(game())).name,
         '보리 농장',
       );
+      // 10분 안에 또 바꾸면 막힌다 (D-211)
+      expect(
+        () => s.rename('민트'),
+        throwsA(
+          isA<SocialException>().having((e) => e.code, 'code', 'renameWait'),
+        ),
+      );
+      now = now.add(const Duration(minutes: 11));
       await s.rename('민트');
       expect((await make('u1', name: '민트').ensureProfile(game())).name, '민트');
     });

@@ -65,17 +65,20 @@ void main() {
     expect(g.lowCells.length, 3);
   });
 
-  test('정리 부탁: 낮은 아이템이 있으면 가끔 그것을 원하고, 한 번에 하나만', () {
+  test('정리 부탁: 판에 낮은 아이템이 있고 별 부탁이 남았으면 그것부터 (D-211)', () {
     final old = Tuning.cleanupChance;
-    Tuning.cleanupChance = 1;
+    Tuning.cleanupChance = 0; // 운에 맡기지 않아도
     try {
       final g = withLow();
       g.fillOrdersForTest();
       final low = g.orders
           .where((o) => o.level < g.spawnLevelOf(o.chain))
           .toList();
-      expect(low.length, 1);
+      expect(low, isNotEmpty);
       expect(g.canDeliverOrder(low.first), isTrue);
+      // 같은 종류를 두 친구가 원하지 않는다
+      final kinds = {for (final o in low) '${o.chain.index}-${o.level}'};
+      expect(kinds.length, low.length);
     } finally {
       Tuning.cleanupChance = old;
     }

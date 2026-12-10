@@ -97,12 +97,38 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
     setState(() {});
   }
 
+  /// 맨 위에서 더 끌어내린 거리 (D-211). 알림창처럼 크게 끌어내리면 창을 닫는다.
+  /// 보통 스크롤(맨 위가 아닐 때 · 작게 당김)은 그대로 스크롤만 한다.
+  double _pull = 0;
+  static const double closePull = 120;
+
   bool _onScroll(ScrollNotification n) {
     if (n is ScrollStartNotification) {
       _scrolling++;
     } else if (n is ScrollEndNotification) {
       _scrolling = max(0, _scrolling - 1);
       if (_scrolling == 0 && _dirty) _rebuild();
+      if (_pull > 0) {
+        final close = _pull >= closePull;
+        setState(() => _pull = 0);
+        if (close && mounted) Navigator.of(context).maybePop();
+      }
+    } else if (n.metrics.axis == Axis.vertical) {
+      // 손가락으로 맨 위에서 아래로 더 당길 때만 (튕김 · 관성은 빼고)
+      if (n is OverscrollNotification &&
+          n.dragDetails != null &&
+          n.overscroll < 0) {
+        setState(() => _pull += -n.overscroll);
+      } else if (n is ScrollUpdateNotification &&
+          n.dragDetails != null &&
+          n.metrics.pixels < n.metrics.minScrollExtent) {
+        // 튕기는 스크롤(iOS 식): 맨 위보다 내려간 만큼
+        setState(() => _pull = n.metrics.minScrollExtent - n.metrics.pixels);
+      } else if (n is ScrollUpdateNotification &&
+          _pull > 0 &&
+          (n.scrollDelta ?? 0) > 0) {
+        setState(() => _pull = max(0, _pull - n.scrollDelta!));
+      }
     }
     return false;
   }
@@ -111,7 +137,11 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
   Widget build(BuildContext context) =>
       NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: widget.build(),
+        // 당긴 만큼 창이 조금 따라 내려와 '닫힌다'는 느낌을 준다
+        child: Transform.translate(
+          offset: Offset(0, min(_pull, closePull * 1.5) * 0.5),
+          child: widget.build(),
+        ),
       );
 }
 
@@ -4760,12 +4790,11 @@ Future<void> showSettingsSheet(
                 children: [
                   sw(
                     tr('settings.notify'),
-                    NotifyService.instance.on,
+                    // 기기 알림이 꺼져 있으면 꺼짐으로 보인다 (D-211: 켜짐인데 허용 버튼이 또 있던 것)
+                    NotifyService.instance.shownOn,
                     NotifyService.instance.setOn,
                     note: tr('settings.notifyNote', NotifyService.hoursArgs),
                   ),
-                  // 정시 알림이 막힌 기기에서만: '알람 및 리마인더' 허용 (D-204)
-                  if (NotifyService.instance.on) const _ExactAlarmRow(),
                   sw(tr('settings.music'), a.musicOn, a.setMusic),
                   sw(tr('settings.sfx'), a.sfxOn, (v) {
                     a.setSfx(v);
@@ -5463,70 +5492,6 @@ class PassTotals extends StatelessWidget {
           tr('pass.total.min', {'n': (ads * 30 / 60).round()}),
         ),
       ],
-    );
-  }
-}
-
-/// 설정: 정시 알림(알람 및 리마인더)이 꺼진 기기에서만 보이는 줄 (D-204).
-class _ExactAlarmRow extends StatefulWidget {
-  const _ExactAlarmRow();
-
-  @override
-  State<_ExactAlarmRow> createState() => _ExactAlarmRowState();
-}
-
-class _ExactAlarmRowState extends State<_ExactAlarmRow>
-    with WidgetsBindingObserver {
-  bool _allowed = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _check();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  // 시스템 설정에서 돌아오면 다시 확인
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _check();
-  }
-
-  Future<void> _check() async {
-    final ok = await NotifyService.instance.exactAllowed();
-    if (mounted && ok != _allowed) setState(() => _allowed = ok);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_allowed) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-      // 글 한 덩이 + 아래 꽉 찬 버튼 (SetButton 은 폭을 다 차지해서 옆에 두면 글이 세로로 찌그러진다)
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ProseText(
-            tr('settings.notifyExact'),
-            style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
-          ),
-          const SizedBox(height: 8),
-          SetButton(
-            tr('settings.notifyExactBtn'),
-            kind: SetKind.primary,
-            onPressed: () async {
-              await NotifyService.instance.requestExact();
-              await _check();
-            },
-          ),
-        ],
-      ),
     );
   }
 }

@@ -413,6 +413,20 @@ class _BoardViewState extends State<BoardView> {
                       ),
                     ),
                   ),
+                  // L0.7 새 단계 빛줄기 · 번쩍 (D-211: 아이템 아래로, 'NEW!' 글자만 위에)
+                  for (final b in _bursts)
+                    if (b.discovery)
+                      at(
+                        key: ValueKey('fxu${b.key}'),
+                        b.cell,
+                        IgnorePointer(
+                          child: _DiscoveryFx(
+                            key: ValueKey('u${b.key}'),
+                            size: cell,
+                            glow: true,
+                          ),
+                        ),
+                      ),
                   // L1 아이템
                   Positioned.fill(
                     key: const ValueKey('items'),
@@ -435,7 +449,11 @@ class _BoardViewState extends State<BoardView> {
                       b.cell,
                       IgnorePointer(
                         child: b.discovery
-                            ? _DiscoveryFx(key: ValueKey(b.key), size: cell)
+                            ? _DiscoveryFx(
+                                key: ValueKey(b.key),
+                                size: cell,
+                                glow: false,
+                              )
                             : b.special != 0
                             ? _SpecialFx(
                                 key: ValueKey(b.key),
@@ -627,8 +645,8 @@ class _BoardViewState extends State<BoardView> {
       ready: ready,
       hint: hint,
       now: game.now,
-      // 시간당 코인은 고른 칸에만 (D-201: 칸마다 7px 숫자가 붐비고 읽히지 않았다)
-      perHour: selected ? perHour : null,
+      // 시간당 코인: 모든 칸 오른쪽 아래 (D-211 복원, 글자는 최소 10px)
+      perHour: perHour,
     );
     _tiles[it.id] = (sig, w);
     return w;
@@ -778,7 +796,7 @@ class ItemTile extends StatelessWidget {
         if (ready && !selected) _ReadyGlow(size: size),
         // 합칠 짝 · 고른 칸: 판 칸 그림을 그대로 물들인다 (모양이 칸과 똑같게)
         if (hint > 0 && !ready && !selected && !lifted)
-          _CellTint(size: size, color: const Color(0xFFCDEDB4)),
+          _CellTint(size: size, color: const Color(0xFFC6E3F5)),
         if (selected) _CellTint(size: size, color: const Color(0xFFFFD58C)),
         if (lifted)
           Container(
@@ -1265,8 +1283,11 @@ class NextMystery extends StatelessWidget {
 
 /// 새 단계 발견 (D-190): 하얀 번쩍 → 금빛 빛줄기가 돌며 퍼지고 'NEW!' 이 떠오른다.
 class _DiscoveryFx extends StatelessWidget {
-  const _DiscoveryFx({super.key, required this.size});
+  const _DiscoveryFx({super.key, required this.size, required this.glow});
   final double size;
+
+  /// true: 빛줄기 · 번쩍만 (아이템 아래 층), false: 'NEW!' 글자만 (위 층).
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
@@ -1283,20 +1304,21 @@ class _DiscoveryFx extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              Opacity(
-                opacity: fade.clamp(0.0, 1.0) * 0.9,
-                child: Transform.rotate(
-                  angle: v * 1.4,
-                  child: CustomPaint(
-                    size: Size.square(
-                      size * (1.6 + 1.8 * Curves.easeOut.transform(v)),
+              if (glow)
+                Opacity(
+                  opacity: fade.clamp(0.0, 1.0) * 0.9,
+                  child: Transform.rotate(
+                    angle: v * 1.4,
+                    child: CustomPaint(
+                      size: Size.square(
+                        size * (1.6 + 1.8 * Curves.easeOut.transform(v)),
+                      ),
+                      painter: const _RaysPainter(),
                     ),
-                    painter: const _RaysPainter(),
                   ),
                 ),
-              ),
               // 처음 0.25초: 하얀 번쩍
-              if (v < 0.25)
+              if (glow && v < 0.25)
                 Opacity(
                   opacity: 1 - v / 0.25,
                   child: Container(
@@ -1310,47 +1332,48 @@ class _DiscoveryFx extends StatelessWidget {
                     ),
                   ),
                 ),
-              Transform.translate(
-                offset: Offset(
-                  0,
-                  -size * (0.25 + 0.4 * Curves.easeOut.transform(v)),
-                ),
-                child: Transform.scale(
-                  scale: v < 0.15
-                      ? 0.6 + v / 0.15 * 0.5
-                      : 1.1 - min(0.1, v - 0.15),
-                  child: Opacity(
-                    opacity: fade.clamp(0.0, 1.0),
-                    child: Text(
-                      tr('board.new'),
-                      softWrap: false,
-                      overflow: TextOverflow.visible,
-                      style: TextStyle(
-                        fontSize: size * 0.36,
-                        color: Colors.white,
-                        shadows: const [
-                          Shadow(
-                            color: Color(0xFFD2691E),
-                            offset: Offset(1.5, 0),
-                          ),
-                          Shadow(
-                            color: Color(0xFFD2691E),
-                            offset: Offset(-1.5, 0),
-                          ),
-                          Shadow(
-                            color: Color(0xFFD2691E),
-                            offset: Offset(0, 1.5),
-                          ),
-                          Shadow(
-                            color: Color(0xFFD2691E),
-                            offset: Offset(0, -1.5),
-                          ),
-                        ],
+              if (!glow)
+                Transform.translate(
+                  offset: Offset(
+                    0,
+                    -size * (0.25 + 0.4 * Curves.easeOut.transform(v)),
+                  ),
+                  child: Transform.scale(
+                    scale: v < 0.15
+                        ? 0.6 + v / 0.15 * 0.5
+                        : 1.1 - min(0.1, v - 0.15),
+                    child: Opacity(
+                      opacity: fade.clamp(0.0, 1.0),
+                      child: Text(
+                        tr('board.new'),
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                        style: TextStyle(
+                          fontSize: size * 0.36,
+                          color: Colors.white,
+                          shadows: const [
+                            Shadow(
+                              color: Color(0xFFD2691E),
+                              offset: Offset(1.5, 0),
+                            ),
+                            Shadow(
+                              color: Color(0xFFD2691E),
+                              offset: Offset(-1.5, 0),
+                            ),
+                            Shadow(
+                              color: Color(0xFFD2691E),
+                              offset: Offset(0, 1.5),
+                            ),
+                            Shadow(
+                              color: Color(0xFFD2691E),
+                              offset: Offset(0, -1.5),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         );

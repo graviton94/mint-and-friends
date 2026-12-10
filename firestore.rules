@@ -20,7 +20,10 @@ service cloud.firestore {
         && request.resource.data.data.size() < 500000
         && request.resource.data.level is int
         && request.resource.data.updatedAt == request.time
-        && (!('stamp' in request.resource.data) || request.resource.data.stamp is string);
+        && (!('stamp' in request.resource.data) || request.resource.data.stamp is string)
+        // 도배 방지 (D-211): 저장 사이 3초 (앱은 30초 이상 간격)
+        && (resource == null
+            || request.time > resource.data.get('updatedAt', timestamp.value(0)) + duration.value(3, 's'));
       // 삭제는 Cloud Function(deleteAccount)이 관리자 권한으로만 한다
       allow delete: if false;
 
@@ -40,10 +43,18 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if signedIn();
       allow create, update: if isMe(uid)
-        && request.resource.data.keys().hasOnly(['name', 'code', 'level', 'area', 'placed', 'friends', 'avatar', 'days', 'invitedBy', 'invitedAt', 'invitedTs', 'invitedDays', 'score', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'nameAt', 'code', 'level', 'area', 'placed', 'friends', 'avatar', 'days', 'invitedBy', 'invitedAt', 'invitedTs', 'invitedDays', 'score', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 64
+        // 앱은 16글자 (이모지 등 2칸 글자를 생각해 32, D-211)
+        && request.resource.data.name.size() <= 32
+        // 도배 방지 (D-211): 프로필 쓰기 사이 10초 (앱은 12초 이상 간격)
+        && (resource == null
+            || request.time > resource.data.get('updatedAt', timestamp.value(0)) + duration.value(10, 's'))
+        // nameAt: 이름 바꾼 서버 시각. 새로 적을 때는 지금, 아니면 그대로 (D-211)
+        && (!('nameAt' in request.resource.data)
+              || request.resource.data.nameAt == request.time
+              || (resource != null && request.resource.data.nameAt == resource.data.get('nameAt', null)))
         && request.resource.data.code is string
         && request.resource.data.code.matches('^[A-HJKMNP-Z2-9]{8}$')
         && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid
@@ -91,6 +102,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && resource == null
         && code.matches('^[A-HJKMNP-Z2-9]{8}$')
+        // 이미 코드가 있는 프로필이면 새 코드를 더 만들 수 없다 (도배 방지, D-211)
+        && (!exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+            || !(get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('code', '') is string)
+            || !get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('code', '').matches('^[A-HJKMNP-Z2-9]{8}$'))
         && request.resource.data.keys().hasOnly(['uid', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time;

@@ -63,8 +63,9 @@ class Prompts {
           now.difference(lastPurchase) >= reviewQuietAfterPurchase) &&
       (last == null || now.difference(last) >= reviewGap);
 
-  /// 리뷰를 물어볼 좋은 순간인 레벨 (10, 20, 30 …).
-  static bool reviewLevel(int level) => level >= 10 && level % 10 == 0;
+  /// 리뷰를 물어볼 좋은 순간인 레벨.
+  /// Lv10 은 바구니 · 강화 안내가 겹쳐 창이 너무 많아 (D-211) 12, 22, 32 … 로 옮겼다.
+  static bool reviewLevel(int level) => level >= 12 && level % 10 == 2;
 
   // ── 기기 상태 ──
 

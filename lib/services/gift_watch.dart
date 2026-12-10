@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../i18n/l10n.dart';
+import 'app_check.dart';
 import 'app_config.dart';
 import 'notify_service.dart';
 
@@ -146,6 +147,7 @@ class GiftWatch {
       if (e.code != 'duplicate-app') rethrow;
       await Firebase.initializeApp();
     }
+    await activateAppCheck();
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     final box = FirebaseFirestore.instance.collection('inbox').doc(uid);

@@ -40,8 +40,9 @@ void main() {
     expect(ask(paid: t0.subtract(const Duration(minutes: 10))), isFalse);
     expect(ask(paid: t0.subtract(const Duration(hours: 2))), isTrue);
     expect(ask(err: true), isFalse);
-    expect(Prompts.reviewLevel(10), isTrue);
-    expect(Prompts.reviewLevel(30), isTrue);
+    expect(Prompts.reviewLevel(10), isFalse);
+    expect(Prompts.reviewLevel(12), isTrue);
+    expect(Prompts.reviewLevel(32), isTrue);
     expect(Prompts.reviewLevel(15), isFalse);
     expect(Prompts.reviewLevel(0), isFalse);
   });

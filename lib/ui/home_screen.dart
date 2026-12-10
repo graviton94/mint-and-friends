@@ -353,12 +353,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ? tr('toast.firstDayStars')
             : '';
         // 한 줄 알림에 다 붙이면 글씨가 너무 작아지고, 줄바꿈한 '오늘 끝' 문구는 잘려 안 보였다 (D-146)
+        // 전달 한 번에 알림은 최대 둘 (D-211: 고마워 · 호감도 · 오늘 끝 · 축하 카드가 한꺼번에 떠 지저분했다)
+        _lastDeliverAt = DateTime.now();
         _toast('$thanks  [[xp]]+$xp');
-        if (heart.isNotEmpty) _toast(heart.trim());
-        if (quota.isNotEmpty) _toast(quota.trim());
-        // 오늘 부탁이 모두 끝나면 한 번만 알려 준다 (이후엔 정원의 작은 아이콘)
         if (!game.ordersDoneToday) _allDoneShown = false;
-        if (game.ordersDoneToday && !_allDoneShown) {
+        final allDone = game.ordersDoneToday && !_allDoneShown;
+        // 오늘 다 끝났으면 창 하나가 알려 주니 '오늘 끝' 한 줄은 빼고, 아니면 끝 > 호감도 중 하나만
+        final extra = allDone ? '' : (quota.isNotEmpty ? quota : heart);
+        if (extra.isNotEmpty) _toast(extra.trim());
+        // 오늘 부탁이 모두 끝나면 한 번만 알려 준다 (이후엔 정원의 작은 아이콘)
+        if (allDone) {
           _allDoneShown = true;
           _whenIdle(_allDoneDialog, delay: const Duration(milliseconds: 900));
         }
@@ -380,6 +384,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           stay: const Duration(milliseconds: 2200),
         );
         setState(() => _viewArea = area);
+        // 튜토리얼을 건너뛰어 미뤄 둔 첫 만남 일기는 첫 장식 뒤에 (D-211)
+        if (_tut == _tutDone && !game.storyIntroSeen) {
+          _whenIdle(() {
+            if (!game.storyIntroSeen) showStoryIntro(context, game);
+          }, delay: const Duration(milliseconds: 2400));
+        }
         widget.ads.maybeShowInterstitial();
       case FriendJoinedEvent(:final friendId):
         // 새 친구는 알림 한 줄로 지나가지 않게 환영 창으로 소개한다 (D-206)
@@ -409,16 +419,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case StampEvent(:final n):
         sfx(Sfx.unlock);
         haptic(Haptic.tap);
-        TopToast.celebrate(
-          context,
-          art: ArtImage(Art.icon('stamp'), size: 52),
-          title: tr('stamp.toast', {'n': n, 'max': CheckIn.days}),
-          sub: n == CheckIn.stampBonusAt
-              ? tr('stamp.bonus', {
-                  'n': CheckIn.stampBonusSpecials,
-                  'gems': CheckIn.stampBonusGems,
-                })
-              : tr('stamp.sub', {'n': CheckIn.stampOrders}),
+        _afterDeliver(
+          () => TopToast.celebrate(
+            context,
+            art: ArtImage(Art.icon('stamp'), size: 52),
+            title: tr('stamp.toast', {'n': n, 'max': CheckIn.days}),
+            sub: n == CheckIn.stampBonusAt
+                ? tr('stamp.bonus', {
+                    'n': CheckIn.stampBonusSpecials,
+                    'gems': CheckIn.stampBonusGems,
+                  })
+                : tr('stamp.sub', {'n': CheckIn.stampOrders}),
+          ),
         );
       case AlbumPhotoEvent(:final friendId):
         sfx(Sfx.levelup);
@@ -430,24 +442,28 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       case OrderMilestoneEvent(:final count, :final gems):
         sfx(Sfx.unlock);
-        TopToast.celebrate(
-          context,
-          art: ArtImage(Art.icon('diamond'), size: 52),
-          title: tr('milestone.title', {'n': count}),
-          sub: '[[diamond]] +$gems',
+        _afterDeliver(
+          () => TopToast.celebrate(
+            context,
+            art: ArtImage(Art.icon('diamond'), size: 52),
+            title: tr('milestone.title', {'n': count}),
+            sub: '[[diamond]] +$gems',
+          ),
         );
       case PiggyEvent(:final full):
         sfx(Sfx.unlock);
-        TopToast.celebrate(
-          context,
-          art: ArtImage(
-            Art.icon('piggy').available
-                ? Art.icon('piggy')
-                : Art.icon('dia_basket'),
-            size: 52,
+        _afterDeliver(
+          () => TopToast.celebrate(
+            context,
+            art: ArtImage(
+              Art.icon('piggy').available
+                  ? Art.icon('piggy')
+                  : Art.icon('dia_basket'),
+              size: 52,
+            ),
+            title: tr(full ? 'piggy.fullToast' : 'piggy.readyToast'),
+            sub: '[[diamond]] ${fmtInt(game.piggyGems)}',
           ),
-          title: tr(full ? 'piggy.fullToast' : 'piggy.readyToast'),
-          sub: '[[diamond]] ${fmtInt(game.piggyGems)}',
         );
       case EventStepEvent(:final step):
         sfx(Sfx.unlock);
@@ -678,6 +694,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
+  /// 방금 부탁을 전달했으면 축하 카드는 고마워 알림이 지나간 뒤에 (D-211).
+  DateTime _lastDeliverAt = DateTime(2000);
+  void _afterDeliver(VoidCallback show) {
+    final since = DateTime.now().difference(_lastDeliverAt);
+    const wait = Duration(milliseconds: 1800);
+    if (since >= wait) return show();
+    Future.delayed(wait - since, () {
+      if (mounted) show();
+    });
+  }
+
   void _toast(String msg, {VoidCallback? onTap}) {
     if (!mounted) return; // 기다리는 동안 화면이 사라졌으면 (로그아웃 등)
     final t = _Toast(_toastId++, msg, onTap: onTap);
@@ -753,6 +780,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (!mounted) break;
       if (seenTips.contains(f.name) || _featureUsed(f.name)) continue;
       await _showUnlock(f);
+      // 강화로 여는 기능 (D-211): 잠금 해제 창 → 바로 강화 화면, 안내는 이걸로 끝 (사든 말든 한 번만)
+      if (mounted && _upgradeTips.contains(f.name)) {
+        await _markTipSeen(f.name);
+        if (!mounted) break;
+        game.markUpgradesSeen();
+        await showUpgradesSheet(
+          context,
+          game,
+          onRenew: _renew,
+          focus: _upgradeFocus(f.name),
+        );
+      }
     }
     // 레벨로 바구니가 새로 열렸으면 (구역 완성 흐름 중이면 그쪽 새 구역 창이 보여 준다, D-085)
     if (mounted && !_areaFlow) {
@@ -812,7 +851,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             sfx(Sfx.tap);
             Navigator.pop(ctx);
           },
-          child: IconText(tr('unlock.ok')),
+          child: IconText(
+            tr(_upgradeTips.contains(f.name) ? 'tip.go' : 'unlock.ok'),
+          ),
         ),
       ],
     ),
@@ -1054,6 +1095,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   DateTime _quietUntil = DateTime(2000);
   bool _wasCurrent = true;
 
+  /// 안내 하나를 본 것으로 (줄에서도 뺀다).
+  Future<void> _markTipSeen(String id) async {
+    final seen = await _seenTips();
+    seen.add(id);
+    if (mounted) setState(() => _tips.remove(id));
+    (await SharedPreferences.getInstance()).setStringList(
+      _tipsPref,
+      seen.toList(),
+    );
+  }
+
+  static UpgradeType? _upgradeFocus(String id) => switch (id) {
+    'autoMerge' => UpgradeType.autoMerge,
+    'autoSpawn' => UpgradeType.autoSpawn,
+    'offlineCap' => UpgradeType.offlineCap,
+    'spawnLevel' => UpgradeType.spawnLevel,
+    _ => null,
+  };
+
   Future<void> _doneTip() async {
     if (_tips.isEmpty) return;
     final id = _tips.removeAt(0);
@@ -1099,6 +1159,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   Widget? get _featureTip {
     if (_tut != _tutDone || _tips.isEmpty || _levelDialogOpen) return null;
+    // 첫 장식 전에는 다른 안내를 끼우지 않는다 (D-211)
+    if (_beforeFirstDecor) return null;
     // 홈 화면이 맨 앞일 때만 (정원 · 시트 · 창이 열려 있으면 기다린다)
     final current = ModalRoute.of(context)?.isCurrent ?? true;
     if (current && _onboardNow) {
@@ -1152,13 +1214,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             context,
             game,
             onRenew: _renew,
-            focus: switch (id) {
-              'autoMerge' => UpgradeType.autoMerge,
-              'autoSpawn' => UpgradeType.autoSpawn,
-              'offlineCap' => UpgradeType.offlineCap,
-              'spawnLevel' => UpgradeType.spawnLevel,
-              _ => null,
-            },
+            focus: _upgradeFocus(id),
           );
         }
       },
@@ -2162,13 +2218,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _quietUntil = DateTime.now().add(const Duration(milliseconds: 1500));
     _checkNewTips();
     // 이야기가 생기기 전부터 하던 플레이어도 첫 만남 장면을 한 번 (출석판 뒤에)
-    if (step == _tutDone && !game.storyIntroSeen) {
+    // (첫 장식 전이면 일기 · 출석판은 장식을 놓은 뒤로, D-211)
+    if (step == _tutDone && !game.storyIntroSeen && !_beforeFirstDecor) {
       _whenIdle(() {
         if (!game.storyIntroSeen) showStoryIntro(context, game);
       });
     }
     // 하루 첫 접속: 튜토리얼이 끝난 플레이어에게 출석판을 띄운다
-    if (step == _tutDone && game.level >= 2 && game.checkInReady) {
+    if (step == _tutDone &&
+        game.level >= 2 &&
+        game.checkInReady &&
+        !_beforeFirstDecor) {
       // 방치 보상 창 등이 닫힌 뒤에 (D-140)
       _whenIdle(() {
         if (game.checkInReady) showCheckInSheet(context, game);
@@ -2266,8 +2326,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (step == 1) Analytics.instance.tutorialBegin();
     if (step == _tutDone && _tut != _tutDone) {
       Analytics.instance.tutorialComplete();
-      // 첫 만남: 찢어진 일기 조각 (D-122)
-      if (!game.storyIntroSeen) {
+      // 첫 만남: 찢어진 일기 조각 (D-122). 첫 장식 전이면 장식을 놓은 뒤에 (D-211)
+      if (!game.storyIntroSeen && !_beforeFirstDecor) {
         _whenIdle(() => showStoryIntro(context, game));
       }
     }
@@ -2278,8 +2338,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   void _tutorialEvent(GameEvent e) {
     if (_tut == 2 && e is MergedEvent) _setTutorial(3);
-    if (_tut == 3 && e is OrderDeliveredEvent) _setTutorial(4);
+    // 첫 부탁 → (장식을 살 수 있으면) 바로 꾸미기 → 첫 장식을 놓으면 정원 안내 (D-211)
+    if (_tut == 3 && e is OrderDeliveredEvent) {
+      _setTutorial(_canDecorNow ? 4 : 5);
+    }
+    if (_tut == 4 && e is DecorPlacedEvent) _setTutorial(5);
   }
+
+  /// 지금 별로 장식을 하나 놓을 수 있는지 (꾸미기 강조는 이때만, D-211).
+  bool get _canDecorNow {
+    final c = game.nextDecorCost;
+    return c != null && game.stars >= c;
+  }
+
+  /// 아직 첫 장식 전인 새 플레이어 (일기 · 옷장 같은 다른 안내가 끼어들지 않게, D-211).
+  bool get _beforeFirstDecor =>
+      game.renewCount <= 1 &&
+      game.currentArea == 0 &&
+      game.placed.isEmpty &&
+      game.level < 3;
 
   /// 전달하는 아이템이 판 칸에서 정원(친구) 쪽으로 날아간다 (D-152: 어느 아이템이 나가는지 보이게).
   final List<_Flight> _flights = [];
@@ -2445,21 +2522,31 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           action: true,
         );
       }(),
-      3 => CoachOverlay(
-        text: tr('tut.orders'),
-        hole: _rectOf(_kOrders),
-        action: true,
-        buttonLabel: tr('tut.next'),
-        onNext: next,
-        onSkip: skip,
-        skipLabel: tr('tut.skip'),
-      ),
+      // 전달할 수 있으면 말풍선을 눌러 전달하게 (다음 버튼 없이). 예전 저장처럼 못 하면 다음 버튼
+      3 => () {
+        final ready = game.orders.any(game.canDeliverOrder);
+        return CoachOverlay(
+          text: tr(ready ? 'tut.ordersReady' : 'tut.orders'),
+          hole: _rectOf(_kOrders),
+          action: true,
+          buttonLabel: ready ? null : tr('tut.next'),
+          onNext: ready ? null : next,
+          onSkip: skip,
+          skipLabel: tr('tut.skip'),
+        );
+      }(),
+      // 꾸미기: 살 수 있을 때만 강조하고, 강조한 버튼을 바로 누를 수 있게 (D-211)
+      4 when !_canDecorNow => () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _tut == 4 && !_canDecorNow) _setTutorial(5);
+        });
+        return null;
+      }(),
       4 => CoachOverlay(
-        text: tr('tut.decor'),
+        text: tr('tut.decorNow'),
         hole: _rectOf(_kDecor),
         pointAt: _rectOf(_kDecor)?.center,
-        buttonLabel: tr('tut.next'),
-        onNext: next,
+        action: true,
         onSkip: skip,
         skipLabel: tr('tut.skip'),
       ),

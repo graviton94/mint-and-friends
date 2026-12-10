@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -13,6 +14,7 @@ import '../game/config.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
+import 'prompt_service.dart';
 
 /// 게임 밖 알림 (기기 안에서 예약, 서버 없음).
 /// 앱을 내릴 때 예약하고, 다시 켜면 모두 지운다. 09~21시에만 울린다 (규칙은 [arrange]).
@@ -30,6 +32,21 @@ class NotifyService extends ChangeNotifier {
   bool _on = true;
   bool get on => _on;
 
+  /// 기기(안드로이드) 알림 허용 상태 (D-211). 앱 안 스위치는 둘 다 켜져야 '켜짐'으로 보인다.
+  bool _osOn = true;
+  bool get osOn => _osOn;
+  bool get shownOn => _on && _osOn;
+  AppLifecycleListener? _life;
+
+  /// 기기 알림 허용을 다시 읽는다 (시작 · 설정에서 돌아올 때).
+  Future<void> refreshOs() async {
+    final v = await Prompts.notifyEnabled();
+    if (v != _osOn) {
+      _osOn = v;
+      notifyListeners();
+    }
+  }
+
   static bool get _supported => !kIsWeb && Platform.isAndroid;
 
   Future<void> init() async {
@@ -44,6 +61,8 @@ class NotifyService extends ChangeNotifier {
         ),
       );
       _ready = true;
+      _life ??= AppLifecycleListener(onResume: refreshOs);
+      await refreshOs();
     } catch (e) {
       debugPrint('notify init failed: $e');
     }
@@ -80,12 +99,18 @@ class NotifyService extends ChangeNotifier {
     }
   }
 
+  /// 설정 스위치 (D-211): 켤 때 기기 알림이 막혀 있으면 허용 창을, 그래도 막혔으면
+  /// 앱 알림 설정 화면을 연다 (스위치 하나로 끝, 따로 '허용' 버튼 없음).
   Future<void> setOn(bool v) async {
     _on = v;
     notifyListeners();
     (await SharedPreferences.getInstance()).setBool(_key, v);
-    if (!v) await cancel();
-    if (v) await askOnce();
+    if (!v) return cancel();
+    if (!_supported) return;
+    final st = await Prompts.notifyState();
+    if (st == 'ask') await requestPermission();
+    if (st == 'blocked') await Prompts.openNotifySettings();
+    await refreshOs();
   }
 
   /// 정시 알림을 걸 수 있는지 (안드로이드 12+ '알람 및 리마인더' 허용, D-204).
@@ -222,6 +247,9 @@ class NotifyService extends ChangeNotifier {
   static const int dayStart = 9;
   static const int dayEnd = 21;
 
+  /// 느슨한 예약일 때 소식 알림의 마지막 시각 (밀려도 밤 · 아침에 울리지 않게, D-211).
+  static const int looseEnd = 18;
+
   /// 알림 사이 최소 간격 · 하루에 울리는 소식 알림(아침 알림 빼고) 최대 개수.
   static const minGap = Duration(minutes: 90);
   static const maxEventsPerDay = 3;
@@ -256,6 +284,7 @@ class NotifyService extends ChangeNotifier {
     List<(DateTime, String, String)> events,
     List<(String, String)> morning, [
     Random? rng,
+    bool exact = true,
   ]) {
     final kept = <(DateTime, String, String)>[];
     final m0 = firstMorning(now);
@@ -277,6 +306,9 @@ class NotifyService extends ChangeNotifier {
       final t = e.$1;
       if (t.isBefore(now.add(const Duration(minutes: 5)))) continue;
       if (!inDay(t)) continue; // 밤 · 새벽 소식은 버린다
+      // 느슨한 예약(정시 알림 허용 없음)은 절전 중에 몇 시간씩 밀려 다음 날 아침 8시대에 울렸다 (D-211).
+      // 그런 기기에서는 소식 알림을 저녁 6시 전 것만 건다.
+      if (!exact && t.hour >= looseEnd) continue;
       if ((perDay[day(t)] ?? 0) >= maxEventsPerDay) continue;
       if (kept.any((k) => k.$1.difference(t).abs() < minGap)) continue;
       kept.add(e);
@@ -366,9 +398,10 @@ class NotifyService extends ChangeNotifier {
       (trPlain('notify.miss3.title'), trPlain('notify.miss3.body')),
     ].take(morningDays).toList();
 
-    final kept = arrange(now, events, morning, rng);
     // 정시로 걸 수 있으면 정시 (느슨한 예약은 절전 기기에서 몇 시간씩 밀렸다, D-204)
-    final mode = await exactAllowed()
+    final exact = await exactAllowed();
+    final kept = arrange(now, events, morning, rng, exact);
+    final mode = exact
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
     final base = await _nextBase();

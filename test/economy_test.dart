@@ -984,6 +984,18 @@ void main() {
     for (var i = 1; i < r.length; i++) {
       expect(r[i].$1.difference(r[i - 1].$1) >= NotifyService.minGap, true);
     }
+    // 정시 알림 허용이 없는 기기 (D-211): 저녁 6시 이후 소식은 걸지 않는다 (밀려서 아침에 울리던 것)
+    r = NotifyService.arrange(
+      now,
+      [
+        ev(DateTime(2026, 11, 22, 17), 'five'),
+        ev(DateTime(2026, 11, 22, 19, 30), 'evening'),
+      ],
+      const [],
+      null,
+      false,
+    );
+    expect(r.map((e) => e.$2).toList(), ['five']);
   });
 
   test('출시 전 점검: 친구당 부탁 하나 · 예전 저장 씨앗 · 시장 최고 단계', () {

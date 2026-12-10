@@ -446,8 +446,27 @@ class GameState extends ChangeNotifier {
       _clock = clock ?? DateTime.now {
     lastSeen = _clock();
     nextVisitorAt = _clock().add(GameConfig.visitorMinGap);
+    // 새 게임만 (D-211): 저장을 불러오면 fromJson 이 저장 값(없으면 false)으로 덮는다
+    firstOrderBonus = true;
     _fillOrders();
     _sendWelcome();
+  }
+
+  /// 새 계정 튜토리얼 첫 부탁은 별 [tutorialOrderStars] 개 (D-211): 첫 장식(별 3)까지 한 번에.
+  /// 첫 부탁을 전달하면 꺼진다. 예전 저장(키 없음)은 false 라 소급되지 않는다.
+  bool firstOrderBonus = false;
+  static const int tutorialOrderStars = 3;
+
+  bool get _inTut => tutorial >= 0 && tutorial < 99;
+
+  /// 첫 부탁의 별을 보너스 값으로 (부탁 말풍선에도 그대로 보이게).
+  void _applyFirstOrderBonus() {
+    if (!firstOrderBonus || !_inTut || stat(Stat.orders) > 0) return;
+    if (orders.isEmpty) return;
+    final o = orders.first;
+    if (o.stars < tutorialOrderStars) {
+      orders[0] = o.withStars(tutorialOrderStars);
+    }
   }
 
   final Random _rng;
@@ -1782,18 +1801,19 @@ class GameState extends ChangeNotifier {
 
   /// 오늘 별 부탁이 남은 친구를 먼저 고른다 (다 썼으면 아무나).
   /// 방금 부탁을 들어준 친구가 다시 부탁하기까지 쉬는 시간 (같은 친구가 연달아 부탁하지 않게).
-  static const Duration orderRest = Duration(seconds: 45);
+  /// 친구별 쉬는 시간 (D-211): 부탁을 들어주면 그 친구는 60초 뒤에 다음 부탁.
+  /// 다른 친구들은 각자 시계대로 (쉬는 시간이 겹치면 잠깐 아무 부탁도 없을 수 있다). 튜토리얼 중에는 없음.
+  static const Duration orderRest = Duration(seconds: 60);
+  static const Duration orderGap = orderRest;
 
-  /// 부탁을 들어준 뒤 빈자리에 새 부탁이 오기까지 (D-207: 부탁이 쉬지 않고 쏟아지던 것).
-  /// 부탁이 하나도 없어도 기다린다 (첫날 진도가 너무 빨랐다). 튜토리얼 중에는 없음.
-  static const Duration orderGap = Duration(seconds: 60);
-  DateTime _nextOrderAt = DateTime(2000);
+  /// 새 부탁끼리 최소 간격 (D-211: 여러 친구 부탁이 한꺼번에 켜지지 않게).
+  static const Duration orderStagger = Duration(seconds: 6);
+  DateTime _lastNewOrderAt = DateTime(2000);
   final Map<String, DateTime> _restUntil = {};
   String _doneDay = '';
 
-  /// 쉬는 중인 친구 (친구가 셋 이상일 때만: 초반 한두 명일 때는 부탁이 끊기지 않게).
+  /// 쉬는 중인 친구.
   bool _resting(String f) {
-    if (friends.length < 3) return false;
     final t = _restUntil[f];
     return t != null && now.isBefore(t);
   }
@@ -2361,6 +2381,16 @@ class GameState extends ChangeNotifier {
     }
     b.level += up;
     _trace('merge', '${b.chain.name},${b.level - up},${b.level}');
+    // 튜토리얼 첫 부탁 (D-211): 첫 합치기로 만든 아이템을 원하게 해서, 합치자마자 전달 → 별 3 → 장식
+    if (firstOrderBonus &&
+        _inTut &&
+        stat(Stat.orders) == 0 &&
+        orders.isNotEmpty &&
+        !canDeliverOrder(orders.first)) {
+      final o = orders.first;
+      orders[0] = Order(o.id, o.friendId, b.chain, b.level, o.stars);
+      _applyFirstOrderBonus();
+    }
     _events.add(MergedEvent(to, b.level));
     // 합치기에서도 반짝 (D-159): 직접 합칠 때만(자동 합치기 제외), 반짝을 쓴 합치기 결과는 보통 아이템
     final inTutorial = tutorial >= 0 && tutorial < 99;
@@ -2758,22 +2788,26 @@ class GameState extends ChangeNotifier {
     }
     // 친구 한 명당 부탁 하나 (정원에서 친구 머리 위 말풍선 하나)
     final slots = min(GameConfig.orderSlots, friends.length);
+    final inTutorial = tutorial >= 0 && tutorial < 99;
     bool freeAsker() {
       final busy = {for (final o in orders) o.friendId};
-      // 쉬는 시간은 다른 친구가 부탁할 수 있을 때만 지킨다:
-      // 부탁이 하나도 없으면 쉬는 친구라도 바로 부탁한다 (정원이 비어 보이지 않게)
+      // 쉬는 친구는 부탁하지 않는다 (튜토리얼 중에는 기다리지 않는다)
       return _askers.any(
-        (f) => !busy.contains(f) && (orders.isEmpty || !_resting(f)),
+        (f) => !busy.contains(f) && (inTutorial || !_resting(f)),
       );
     }
 
-    final inTutorial = tutorial >= 0 && tutorial < 99;
     while (orders.length < slots && freeAsker()) {
-      if (!inTutorial && now.isBefore(_nextOrderAt)) {
-        break;
+      if (!inTutorial &&
+          now.difference(_lastNewOrderAt) < orderStagger &&
+          !now.isBefore(_lastNewOrderAt)) {
+        break; // 다음 친구는 조금 뒤에
       }
       orders.add(_newOrder());
+      _lastNewOrderAt = now;
+      if (!inTutorial) break; // 한 번에 하나씩
     }
+    _applyFirstOrderBonus();
   }
 
   bool canDeliverOrder(Order o) => _findItem(o.chain, o.level) >= 0;
@@ -2859,16 +2893,18 @@ class GameState extends ChangeNotifier {
         Garden.orderStars(relLevel(stuck.chain, stuck.level)),
       );
     }
-    // 정리 부탁: 바구니보다 낮아 쓸 데가 없어진 아이템을 가끔 원한다 (별은 적지만 코인은 그 가치만큼).
-    // 한 번에 하나만 (부탁 칸을 다 차지하지 않게).
-    if (preferChain == null &&
-        !orders.any((o) => o.level < spawnLevelOf(o.chain)) &&
-        _rng.nextDouble() < Tuning.cleanupChance) {
+    // 정리 부탁: 바구니보다 낮아 쓸 데가 없어진 아이템 (별은 적지만 코인은 그 가치만큼).
+    // D-211: 판에 남아 있고 친구 별 부탁 횟수가 남았으면 이것부터 (아니면 예전처럼 가끔).
+    // (lowCells 는 이미 부탁받은 종류를 빼고 준다: 같은 아이템을 두 친구가 원하지 않게)
+    if (preferChain == null) {
       final low = [
         for (final i in lowCells)
           if (chains.contains(board[i]!.chain)) board[i]!,
       ];
-      if (low.isNotEmpty) {
+      final starsLeft = !quotaActive || pool.any((f) => starOrdersLeft(f) > 0);
+      final first = low.isNotEmpty && starsLeft;
+      if (low.isNotEmpty &&
+          (first || _rng.nextDouble() < Tuning.cleanupChance)) {
         final it = low[_rng.nextInt(low.length)];
         return Order(
           _nextId++,
@@ -2963,6 +2999,13 @@ class GameState extends ChangeNotifier {
     board[cell] = null;
     final withStars = o.cleanup || orderGivesStars(o);
     var gained = withStars ? o.stars : 0;
+    // 새 계정 첫 부탁 (D-211): 별 3 보장, 한 번만 (전달하면 꺼지고 저장된다)
+    if (firstOrderBonus) {
+      firstOrderBonus = false;
+      if (withStars && _inTut && stat(Stat.orders) == 0) {
+        gained = max(gained, tutorialOrderStars);
+      }
+    }
     // 반짝 아이템으로 전달하면 (D-207): 선물은 그 보상을 그대로, 무지개는 별 · 코인 두 배
     if (special == 1) {
       final r = _specialGift(o.chain);
@@ -3021,7 +3064,6 @@ class GameState extends ChangeNotifier {
     if (_recentOrders.length > 3) _recentOrders.removeAt(0);
     orders.removeAt(orderIndex);
     _restUntil[o.friendId] = now.add(orderRest);
-    _nextOrderAt = now.add(orderGap);
     _fillOrders();
     if (ordersDoneToday && _doneDay != _dayKey(now)) {
       _doneDay = _dayKey(now);
@@ -5084,6 +5126,7 @@ class GameState extends ChangeNotifier {
       'life': lifetimeCoins,
       'renew': renewCount,
       'tut': tutorial,
+      if (firstOrderBonus) 'fob': true,
       'tips': {...tipsSeen, lvOffTip}.toList(),
       'ordDay': _ordersDay,
       'ordToday': _ordersToday,
@@ -5346,6 +5389,7 @@ class GameState extends ChangeNotifier {
     lifetimeCoins = (j['life'] as num?)?.toDouble() ?? coins;
     renewCount = (j['renew'] as num?)?.toInt() ?? 1;
     tutorial = (j['tut'] as num?)?.toInt() ?? -1;
+    firstOrderBonus = j['fob'] == true;
     tipsSeen
       ..clear()
       ..addAll([for (final t in (j['tips'] as List?) ?? const []) '$t']);
