@@ -3327,8 +3327,8 @@ class GameState extends ChangeNotifier {
     _events.add(EpisodeEvent(friendId, 0));
   }
 
-  /// 친구 레벨 3 · 5 · 10 에 그 친구의 사연 편지 (에너지 20 · 30 · 50, D-120).
-  static const Map<int, int> letterLevels = {3: 20, 5: 30, 10: 50};
+  /// 친구 레벨 3 · 5 · 10 에 그 친구의 사연 편지 (에너지 15 · 20 · 30, D-212 하향).
+  static const Map<int, int> letterLevels = {3: 15, 5: 20, 10: 30};
 
   /// 사연 편지 간격 (D-125): 여러 친구를 한꺼번에 올려도 편지가 몰려 오지 않게, 4시간에 한 통.
   static const Duration letterGap = Duration(hours: 4);

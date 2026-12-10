@@ -119,9 +119,9 @@ class GameConfig {
 
   /// 오프라인 수익 감쇄 (방치 장르 공통): 처음 1시간 50%, 1~3시간 25%, 그 뒤 10%.
   /// [seconds] 동안 초당 [perSec] 를 벌 때 받는 양.
-  /// 휴식 보상 (D-157): 쉰 시간 × 시간당 수입의 50% (한도까지). 예전 감쇄(50% → 25% → 10%)는
+  /// 휴식 보상 (D-157 → D-212 30%): 쉰 시간 × 시간당 수입의 30% (한도까지, 한도 강화를 레벨 최대로 산 기준 시뮬 A 오프라인 비중 17~26%). 예전 감쇄(50% → 25% → 10%)는
   /// 12시간에 1.75시간치뿐이라 너무 적었다.
-  static const double offlineRate = 0.5;
+  static const double offlineRate = 0.3;
   static double offlineEarnings(double perSec, double seconds) {
     return perSec * seconds * offlineRate;
   }

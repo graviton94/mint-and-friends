@@ -437,6 +437,16 @@ class Sim {
   int session(int day, double hour) {
     now = start.add(Duration(days: day, minutes: (hour * 60).round()));
     curDay = day;
+    // BALANCE_OFFMAX=1: 오프라인 한도 강화를 그 레벨 최대까지 산 사람 기준 (D-212)
+    if (Platform.environment['BALANCE_OFFMAX'] == '1' && g.level >= 8) {
+      final d = Upgrades.of(UpgradeType.offlineCap);
+      var n = 0;
+      while (n < d.maxLevel && d.levelFor(n) <= g.level) {
+        n++;
+      }
+      if (n > g.lv(UpgradeType.offlineCap))
+        g.upgrades[UpgradeType.offlineCap] = n;
+    }
     final off = track('offline', () => g.computeOffline());
     if (off != null) track('offline', () => g.grantOffline(off, doubled: true));
     housekeeping();
@@ -749,6 +759,8 @@ const profC = Profile('C focus-zone (designer-like, 4x12min)', [
   18,
   22,
 ], focusZone: true);
+// 가벼운 사용자 (D-212): 아침 · 밤 두 번, 오프라인 의존이 가장 크다
+const profL = Profile('L light', [8, 21]);
 const profN = Profile('A-noBoostAds', [8, 12.5, 18, 22], boostAds: false);
 const profS = Profile('A-noStyles (coins only on functional sinks)', [
   8,
@@ -795,7 +807,7 @@ void main() {
   test('profiles', () {
     final only = Platform.environment['BALANCE_PROFILES'];
     final seeds = only == null ? [1, 2, 3] : [1];
-    for (final p in [profA, profB, profC, profN, profS, profW]) {
+    for (final p in [profA, profB, profC, profN, profS, profW, profL]) {
       if (only != null && !only.split(',').contains(p.name.split(' ').first))
         continue;
       for (final seed in seeds) {
