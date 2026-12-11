@@ -13,9 +13,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Confirm candidate and QA-only overlay
         run: |
-          candidate=67e0414bce18b1b0ee87989f53431dd33542d011
+          candidate=154447e91cd06114bd0b0d8ef6a07d4032ba0cbe
           git cat-file -e "$candidate^{commit}" || git fetch --no-tags --depth=1 origin "$candidate"
           git diff --exit-code "$candidate" HEAD -- lib android assets pubspec.yaml pubspec.lock tool
       - uses: actions/setup-java@v5
