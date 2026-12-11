@@ -9,6 +9,7 @@ import 'package:mint_and_friends/services/save_service.dart';
 import 'package:mint_and_friends/ui/account_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/tutorial.dart';
+import 'package:mint_and_friends/ui/start_screens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -34,6 +35,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
       }
 
+      // The production app pauses at the title until the player taps it.
+      final title = find.byType(TitleView);
+      await waitFor(() => shown(title), 'Title screen after app boot');
+      await tester.pump(const Duration(milliseconds: 2400));
+      await press(title, 'Tap to start');
       await waitFor(
         () => find.byType(LoginScreen).evaluate().isNotEmpty,
         'Initial login screen',
