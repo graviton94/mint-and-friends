@@ -1248,9 +1248,8 @@ class GameState extends ChangeNotifier {
       Upgrades.energyRegenSeconds(lv(UpgradeType.energyRegen)) /
       (1 + buff(FriendBuff.energyRegen) + setBonus(SetEffect.energyRegen));
 
-  /// 마지막으로 화면을 만진 때 (자동 정원 보너스용, UI 가 [noteInput] 으로 알린다).
-  DateTime? _lastInput;
-  void noteInput() => _lastInput = now;
+  /// 화면을 만졌다 (D-215 부터 보너스와 무관, 호출하는 곳을 위해 남김).
+  void noteInput() {}
 
   /// 자동 정원 보너스 크기 (자동 놓기 · 합치기 중 하나라도 있어야).
   double get autoIdleBonus =>
@@ -1262,15 +1261,12 @@ class GameState extends ChangeNotifier {
               lv(UpgradeType.autoMerge),
         );
 
-  /// 지금 보너스가 붙는 중인지: 화면을 켜 두고 1분 넘게 손대지 않았다.
-  bool get autoIdle {
-    if (autoIdleBonus <= 0) return false;
-    // 앱을 막 켰으면 그때부터 1분을 잰다 (켜자마자 보너스가 붙지 않게, D-071)
-    _lastInput ??= now;
-    return now.difference(_lastInput!) >= Upgrades.idleAfter;
-  }
+  /// 자동 정원 보너스가 붙는 중인지. D-215: 예전엔 화면을 켜 두고 1분 넘게 손대지 않을 때만 붙어
+  /// 직접 플레이하는 동안의 시간당 수입이 방치보다 낮게 보였다(역전) → 자동 줄이 있으면 늘 붙는다.
+  /// 시뮬 A: 진행 그대로 (D1 Lv9 area2 5/8, D14 Lv25).
+  bool get autoIdle => autoIdleBonus > 0;
 
-  double get idleMult => autoIdle ? 1 + autoIdleBonus : 1;
+  double get idleMult => 1 + autoIdleBonus;
 
   double? get autoSpawnInterval =>
       Upgrades.autoSpawnInterval(lv(UpgradeType.autoSpawn));

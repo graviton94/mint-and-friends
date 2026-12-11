@@ -555,6 +555,30 @@ void main() {
       expect(aGame.stat(Stat.giftsSent), 2);
     });
 
+    test('선물은 누르자마자 보냄으로, 서버가 실패하면 되돌린다 (D-215)', () async {
+      final b = make('u2', seed: 2);
+      final bMe = await b.ensureProfile(game());
+      final a = make('u1');
+      final g = game();
+      await a.ensureProfile(g);
+      final f = await a.addFriendByCode(bMe.code);
+      final left = a.giftsLeft;
+      server.online = false;
+      final sending = a.sendGift(f, g);
+      // 서버 응답 전에 이미 보냄
+      expect(a.giftSentToday(f), isTrue);
+      expect(a.giftsLeft, left - 1);
+      await expectLater(sending, throwsA(isA<SocialException>()));
+      // 실패: 되돌림 · 기록 없음
+      expect(a.giftSentToday(f), isFalse);
+      expect(a.giftsLeft, left);
+      expect(g.stat(Stat.giftsSent), 0);
+      server.online = true;
+      await a.sendGift(f, g);
+      expect(a.giftSentToday(f), isTrue);
+      expect(g.stat(Stat.giftsSent), 1);
+    });
+
     test('서버가 이미 받았다고 하면 완료로만 표시 (기록은 늘리지 않음)', () async {
       final b = make('u2', seed: 2);
       final bMe = await b.ensureProfile(game());

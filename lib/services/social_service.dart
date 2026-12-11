@@ -1384,23 +1384,39 @@ class SocialService extends ChangeNotifier {
   bool isSending(SocialFriend f) => _sending.contains(f.uid);
 
   /// 오늘의 선물 보내기. 이미 보냈으면 조용히 완료 상태로.
+  /// D-215: 서버 함수가 쉬고 있다 깨어나면 2~8초 걸린다(콜드 스타트). 화면은 바로 '보냄'으로 바꾸고
+  /// (첫 await 전에 동기로 처리되므로 부른 쪽이 바로 확인할 수 있다) 서버가 거절하면 되돌리고 오류를 던진다.
   Future<void> sendGift(SocialFriend f, GameState game) async {
     if (_check() == null) throw SocialException('signIn');
     if (giftSentToday(f) || _sending.contains(f.uid)) return;
     if (giftsLeft <= 0) throw SocialException('limit');
     final day = today;
+    final prevDay = f.lastGiftSentDay;
+    final prevDays = prefs.getString(_k('giftDays'));
+    final prevN = prefs.getString(_k('giftN'));
     _sending.add(f.uid);
+    f.lastGiftSentDay = day;
+    _markGift(f.uid);
+    unawaited(_bumpToday(_k('giftN')));
     notifyListeners();
     try {
       await _net(backend.sendGift(f.uid, day));
-      await _bumpToday(_k('giftN'));
       game.recordGiftSent();
-      f.lastGiftSentDay = day;
-      _markGift(f.uid);
     } on SocialException catch (e) {
-      if (e.code != 'already') rethrow;
-      f.lastGiftSentDay = day;
-      _markGift(f.uid);
+      if (e.code != 'already') {
+        f.lastGiftSentDay = prevDay;
+        if (prevDays == null) {
+          unawaited(prefs.remove(_k('giftDays')));
+        } else {
+          unawaited(prefs.setString(_k('giftDays'), prevDays));
+        }
+        if (prevN == null) {
+          unawaited(prefs.remove(_k('giftN')));
+        } else {
+          unawaited(prefs.setString(_k('giftN'), prevN));
+        }
+        rethrow;
+      }
     } finally {
       _sending.remove(f.uid);
       notifyListeners();

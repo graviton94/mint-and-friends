@@ -178,14 +178,18 @@ class _FriendsBodyState extends State<_FriendsBody> {
     );
   });
 
+  // 바로 '보냄'으로 보여 주고 서버 응답은 뒤에서 기다린다 (실패하면 되돌리고 오류, D-215)
   Future<void> _gift(SocialFriend f) => _guard(() async {
-    await social.sendGift(f, game);
-    sfx(Sfx.coin);
-    _celebrate(
-      f.profile.avatar,
-      tr('social.giftSent', {'name': f.profile.name}),
-      '[[gift]] [[energy]]${SocialConfig.giftEnergy}',
-    );
+    final sending = social.sendGift(f, game);
+    if (social.giftSentToday(f)) {
+      sfx(Sfx.coin);
+      _celebrate(
+        f.profile.avatar,
+        tr('social.giftSent', {'name': f.profile.name}),
+        '[[gift]] [[energy]]${SocialConfig.giftEnergy}',
+      );
+    }
+    await sending;
   });
 
   Future<void> _addRec(SocialProfile p) => _guard(() async {
@@ -394,7 +398,8 @@ class _FriendsBodyState extends State<_FriendsBody> {
                           friend: f,
                           sent: social.giftSentToday(f),
                           outOfGifts: left <= 0,
-                          sending: social.isSending(f),
+                          sending:
+                              social.isSending(f) && !social.giftSentToday(f),
                           onGift: () => _gift(f),
                           onVisit: () =>
                               showVisitSheet(context, social, game, f),

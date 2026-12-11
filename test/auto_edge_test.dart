@@ -56,14 +56,14 @@ void main() {
     expect(g.board[v + 1]?.id, 9002);
   });
 
-  test('자동 정원 보너스: 켜자마자는 없고, 1분 안 만지면 붙고, 만지면 꺼진다', () {
+  test('자동 정원 보너스: 직접 할 때도 늘 붙는다 (방치가 플레이를 역전하지 않게, D-215)', () {
     final g = autoGame();
-    expect(g.autoIdle, isFalse);
-    now = now.add(const Duration(seconds: 61));
     expect(g.autoIdle, isTrue);
     expect(g.idleMult, greaterThan(1));
     g.noteInput();
-    expect(g.autoIdle, isFalse);
+    expect(g.autoIdle, isTrue);
+    now = now.add(const Duration(seconds: 61));
+    expect(g.idleMult, greaterThan(1));
   });
 
   test('자동 놓기가 꺼져 있으면 에너지를 안 쓴다', () {

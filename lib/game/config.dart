@@ -931,7 +931,7 @@ class Upgrades {
     UpgradeType.autoMerge,
   ];
 
-  /// 자동 정원 보너스 (D-059): 화면을 켜 두고 [idleAfter] 동안 손대지 않으면, 자동 줄 단계 합(최대 180)에 따라
+  /// 자동 정원 보너스 (D-059, D-215 부터 늘 붙음): 자동 줄 단계 합(최대 180)에 따라
   /// 정원 수입 +0% → 최대 +180%. 처음엔 조금, 중반부터 확실히 (제곱근 1.5 곡선).
   static const Duration idleAfter = Duration(seconds: 60);
   static double autoIdleBonus(int levelSum) =>
