@@ -59,7 +59,7 @@ class OfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = billing.offerProducts[id];
-    final price = d?.price ?? '₩${fmtInt(Offers.krw[id] ?? 0)}';
+    final price = storePriceLabel(d?.price, '₩${fmtInt(Offers.krw[id] ?? 0)}');
     final can = enabled && d != null && !billing.purchasing;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),

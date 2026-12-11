@@ -14,7 +14,7 @@ import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 출시 전 화면 점검: 세 언어 × 작은 폰 · 큰 폰에서 주요 화면을 그려
+/// 출시 전 화면 점검: 지원 언어 × 작은 폰 · 큰 폰에서 주요 화면을 그려
 /// 글자 넘침(RenderFlex overflow 등) 오류가 하나도 없어야 한다.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,7 +68,7 @@ void main() {
         'storage': (c, g, b) => showStorageSheet(c, g, onMessage: (_) {}),
       };
 
-  for (final lang in ['ko', 'en', 'ja', 'es']) {
+  for (final lang in L10n.supported.keys) {
     for (final size in [const Size(720, 1280), const Size(1080, 2400)]) {
       testWidgets(
         '글자 넘침 없음: $lang ${size.width.toInt()}x${size.height.toInt()}',

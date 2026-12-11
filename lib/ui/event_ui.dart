@@ -454,7 +454,10 @@ class _PassBuy extends StatelessWidget {
                   child: IconText(
                     billing.purchasing
                         ? tr('shop.connecting')
-                        : d?.price ?? '₩${fmtInt(EventPass.krw)}',
+                        : storePriceLabel(
+                            d?.price,
+                            '₩${fmtInt(EventPass.krw)}',
+                          ),
                     style: const TextStyle(fontSize: 17),
                   ),
                 ),

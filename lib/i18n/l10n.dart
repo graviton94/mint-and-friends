@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - 문구는 `assets/i18n/<언어>.json` 에 "키": "문구" 로 둔다. `{name}` 같은 자리표시자를 쓸 수 있다.
 /// - 코드에서는 `tr('키', {'name': ...})` 로 쓴다.
 /// - 언어를 바꾸면 [L10n] 이 notify 하고, 앱 루트가 다시 그린다.
-/// - 없는 키는 기본 언어(ko) → 키 자체 순으로 대체한다.
+/// - 없는 키는 기본 언어(en) → 키 자체 순으로 대체한다.
 /// - 새 언어 추가: json 파일 추가 + [supported] 에 한 줄 추가.
 class L10n extends ChangeNotifier {
   L10n._();
@@ -26,6 +26,7 @@ class L10n extends ChangeNotifier {
     'en': 'English',
     'ja': '日本語',
     'es': 'Español',
+    'id': 'Bahasa Indonesia',
   };
 
   String _lang = fallbackLang;
@@ -36,16 +37,25 @@ class L10n extends ChangeNotifier {
   ui.Locale get locale => ui.Locale(_lang);
 
   /// 저장된 언어 → 기기 언어 → 기본 언어 순으로 고른다.
-  Future<void> init() async {
+  Future<void> init({String? deviceLanguage}) async {
     _fallback = await _loadTable(fallbackLang);
     String? saved;
     try {
       saved = (await SharedPreferences.getInstance()).getString(_prefKey);
     } catch (_) {}
-    final device = ui.PlatformDispatcher.instance.locale.languageCode;
-    final pick =
-        saved ?? (supported.containsKey(device) ? device : fallbackLang);
-    await _apply(pick);
+    final device =
+        deviceLanguage ?? ui.PlatformDispatcher.instance.locale.languageCode;
+    await _apply(resolveLanguage(saved: saved, device: device));
+  }
+
+  static String _canonicalCode(String code) => code == 'in' ? 'id' : code;
+
+  /// Older Android versions can report Indonesian with the legacy code 'in'.
+  static String resolveLanguage({String? saved, required String device}) {
+    final preferred = saved == null ? null : _canonicalCode(saved);
+    if (preferred != null && supported.containsKey(preferred)) return preferred;
+    final detected = _canonicalCode(device);
+    return supported.containsKey(detected) ? detected : fallbackLang;
   }
 
   Future<void> setLanguage(String code) async {
@@ -208,11 +218,16 @@ String jaPhrases(String s) {
 String trPlain(String key, [Map<String, Object?> params = const {}]) =>
     tr(key, params).replaceAll('\u2060', '');
 
-/// 월/일 + 시:분 (D-202): 스페인어는 일/월 순서 (8/11), 나머지는 월/일.
+/// 스페인어·인도네시아어는 일/월, 그 외에는 월/일 + 시:분.
 String fmtDateTime(DateTime t) {
   String two(int v) => v.toString().padLeft(2, '0');
-  final md = L10n.instance.lang == 'es'
+  final md = const {'es', 'id'}.contains(L10n.instance.lang)
       ? '${t.day}/${t.month}'
       : '${t.month}/${t.day}';
   return '$md ${two(t.hour)}:${two(t.minute)}';
 }
+
+/// Use Google Play's localized price; never present a Korean estimate as an
+/// Indonesian price when the store hasn't returned product data yet.
+String storePriceLabel(String? localPrice, String krwFallback) =>
+    localPrice ?? (L10n.instance.lang == 'id' ? '—' : krwFallback);

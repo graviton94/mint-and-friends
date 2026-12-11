@@ -2162,13 +2162,31 @@ Future<void> showCollectionSheet(
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: FitLine(
-                            game.seasonSetComplete(a, st)
-                                ? '[[check]]${tr('style.$st')}'
-                                : '${tr('style.$st')} ${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
-                            iconScale: 1.0,
-                            style: const TextStyle(fontSize: 13),
-                          ),
+                          child: L10n.instance.lang == 'id'
+                              ? Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    FitLine.oneLine(
+                                      tr('style.$st'),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    IconText(
+                                      game.seasonSetComplete(a, st)
+                                          ? '[[check]]'
+                                          : '${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
+                                      iconScale: 1.0,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ],
+                                )
+                              : FitLine(
+                                  game.seasonSetComplete(a, st)
+                                      ? '[[check]]${tr('style.$st')}'
+                                      : '${tr('style.$st')} ${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
+                                  iconScale: 1.0,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
                         ),
                       ),
                     ),
@@ -3366,7 +3384,7 @@ Widget _gemPackCard(
         : pack.bonusPct > 0
         ? tr('shop.bonus', {'n': pack.bonusPct})
         : null,
-    button: d?.price ?? '₩${fmtInt(pack.krw)}',
+    button: storePriceLabel(d?.price, '₩${fmtInt(pack.krw)}'),
     enabled: d != null && !billing.purchasing,
     onTap: () => billing.buyGems(pack),
   );
@@ -3693,7 +3711,8 @@ class StarterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = billing.starter;
-    final price = d?.price ?? '₩${fmtInt(Starter.krw)}';
+    final price = storePriceLabel(d?.price, '₩${fmtInt(Starter.krw)}');
+    final showKrwComparison = L10n.instance.lang != 'id';
     final hours =
         Starter.boosts.values.fold(0, (a, b) => a + b.inMinutes) ~/ 60;
     final pct = (100 - 100 * Starter.krw / Starter.worthKrw).round();
@@ -3864,16 +3883,18 @@ class StarterCard extends StatelessWidget {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                '₩${fmtInt(Starter.worthKrw)}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xCCFFFFFF),
-                                  decoration: TextDecoration.lineThrough,
-                                  decorationColor: Colors.white,
+                              if (showKrwComparison) ...[
+                                Text(
+                                  '₩${fmtInt(Starter.worthKrw)}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Color(0xCCFFFFFF),
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationColor: Colors.white,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
+                                const SizedBox(width: 8),
+                              ],
                               Text(
                                 tr('starter.buy', {'p': price}),
                                 style: const TextStyle(fontSize: 21),
@@ -3888,60 +3909,61 @@ class StarterCard extends StatelessWidget {
           ),
           // 할인 배지: 크게, 오른쪽 위 테두리에 걸쳐서 살짝 기울여
           // 딱지는 카드 안쪽으로 내려서 (가장자리에서 잘리지 않게, D-090)
-          Positioned(
-            top: 2,
-            right: 2,
-            child: Transform.rotate(
-              angle: 0.18,
-              child: Container(
-                width: 78,
-                height: 78,
-                alignment: Alignment.center,
-                decoration: Art.frame('sale_badge').available
-                    ? BoxDecoration(
-                        image: DecorationImage(
-                          image: AssetImage(Art.frame('sale_badge').path),
-                          fit: BoxFit.contain,
-                        ),
-                      )
-                    : BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const RadialGradient(
-                          colors: [Color(0xFFFF6A4D), Color(0xFFD8392A)],
-                        ),
-                        border: Border.all(color: Colors.white, width: 3.5),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x55000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 3),
+          if (showKrwComparison)
+            Positioned(
+              top: 2,
+              right: 2,
+              child: Transform.rotate(
+                angle: 0.18,
+                child: Container(
+                  width: 78,
+                  height: 78,
+                  alignment: Alignment.center,
+                  decoration: Art.frame('sale_badge').available
+                      ? BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage(Art.frame('sale_badge').path),
+                            fit: BoxFit.contain,
                           ),
-                        ],
+                        )
+                      : BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const RadialGradient(
+                            colors: [Color(0xFFFF6A4D), Color(0xFFD8392A)],
+                          ),
+                          border: Border.all(color: Colors.white, width: 3.5),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x55000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$pct%',
+                        style: const TextStyle(
+                          fontSize: 26,
+                          height: 1,
+                          color: Colors.white,
+                        ),
                       ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$pct%',
-                      style: const TextStyle(
-                        fontSize: 26,
-                        height: 1,
-                        color: Colors.white,
+                      Text(
+                        tr('starter.off'),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.1,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    Text(
-                      tr('starter.off'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.1,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -4816,27 +4838,39 @@ Future<void> showSettingsSheet(
             },
           ),
         ),
-        // 언어 4개는 늘 한 줄로 같은 폭 (D-106), 고른 것은 연두 · 나머지는 흰 캡슐
         SetSection(
           title: tr('settings.language'),
-          // 네 버튼 글자는 한 크기 (가장 긴 이름에 맞춘다, D-201)
           child: LayoutBuilder(
             builder: (context, c) {
+              final choices = L10n.supported.entries.toList();
+              final hasOdd = choices.length.isOdd;
+              final paired = choices.take(choices.length - (hasOdd ? 1 : 0));
               final size = setUniformSize(
                 context,
-                L10n.supported.values.toList(),
+                paired.map((e) => e.value).toList(),
                 (c.maxWidth - kSetGap) / 2 - 40,
               );
-              return SetGrid(
+              Widget button(MapEntry<String, String> e, double size) =>
+                  SetButton(
+                    e.value,
+                    fontSize: size,
+                    kind: L10n.instance.lang == e.key
+                        ? SetKind.primary
+                        : SetKind.secondary,
+                    onPressed: () => L10n.instance.setLanguage(e.key),
+                  );
+              return SetColumn(
                 children: [
-                  for (final e in L10n.supported.entries)
-                    SetButton(
-                      e.value,
-                      fontSize: size,
-                      kind: L10n.instance.lang == e.key
-                          ? SetKind.primary
-                          : SetKind.secondary,
-                      onPressed: () => L10n.instance.setLanguage(e.key),
+                  if (paired.isNotEmpty)
+                    SetGrid(
+                      children: [for (final e in paired) button(e, size)],
+                    ),
+                  if (hasOdd)
+                    button(
+                      choices.last,
+                      setUniformSize(context, [
+                        choices.last.value,
+                      ], c.maxWidth - 40),
                     ),
                 ],
               );
