@@ -18,6 +18,11 @@ void main() {
     'Indonesian guest: first merge, 3 stars, first decoration and disk save',
     (tester) async {
       // Run on a dedicated fresh emulator. Select the locale in the real UI.
+      // Keep native audio tickers from outliving Flutter's test harness.
+      // These are ordinary settings on this fresh test emulator only.
+      final testPrefs = await SharedPreferences.getInstance();
+      await testPrefs.setBool('audio_music_on', false);
+      await testPrefs.setBool('audio_sfx_on', false);
       await app.main();
 
       final coach = find.byType(CoachOverlay);
@@ -144,6 +149,7 @@ void main() {
       expect(restored.stars, 0);
       expect(restored.firstOrderBonus, isFalse);
       expect(tester.takeException(), isNull);
+      debugPrint('ID_QA: guest, merge, first request 3 stars, decoration and native save verified');
     },
   );
 }
