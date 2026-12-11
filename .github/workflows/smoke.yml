@@ -46,6 +46,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            flutter test -d emulator-5554 --reporter expanded integration_test/id_first_play_test.dart
+            flutter test -d emulator-5554 --no-uninstall --reporter expanded integration_test/id_first_play_test.dart
             adb -s emulator-5554 shell am force-stop io.github.graviton94.mintandfriends
+            adb -s emulator-5554 shell pm path io.github.graviton94.mintandfriends
+            adb -s emulator-5554 shell run-as io.github.graviton94.mintandfriends cat shared_prefs/FlutterSharedPreferences.xml | grep -q '<string name="flutter.lang">id</string>'
             flutter test -d emulator-5554 --reporter expanded --dart-define=ID_RESTART_VERIFY=true integration_test/id_first_play_test.dart
