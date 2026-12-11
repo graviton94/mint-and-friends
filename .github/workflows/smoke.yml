@@ -45,4 +45,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: flutter test -d emulator-5554 --reporter expanded integration_test/id_first_play_test.dart
+          script: |
+            flutter test -d emulator-5554 --reporter expanded integration_test/id_first_play_test.dart
+            adb -s emulator-5554 shell am force-stop io.github.graviton94.mintandfriends
+            flutter test -d emulator-5554 --reporter expanded --dart-define=ID_RESTART_VERIFY=true integration_test/id_first_play_test.dart
