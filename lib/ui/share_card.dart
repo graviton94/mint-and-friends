@@ -9,6 +9,7 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
+import 'theme.dart';
 import '../i18n/names.dart';
 import '../services/social_service.dart' show FriendCode;
 import 'garden/garden_scene.dart' show GardenScene;
@@ -90,10 +91,10 @@ class ShareCard {
     double maxW = 860,
     Color? stroke,
   }) {
-    final ja = L10n.instance.lang == 'ja';
+    final language = L10n.instance.lang;
     TextStyle st(Paint? fg) => TextStyle(
-      fontFamily: ja ? 'MochiyPop' : 'Jua',
-      fontFamilyFallback: ja ? const ['Jua'] : const ['MochiyPop'],
+      fontFamily: languageFont(language),
+      fontFamilyFallback: languageFontFallback(language),
       fontSize: size,
       color: fg == null ? color : null,
       foreground: fg,
@@ -413,7 +414,8 @@ class ShareCard {
         text: TextSpan(
           text: label,
           style: TextStyle(
-            fontFamily: lang == 'ja' ? 'MochiyPop' : 'Jua',
+            fontFamily: languageFont(lang),
+            fontFamilyFallback: languageFontFallback(lang),
             fontSize: 40,
             color: const Color(0xFF5C402C),
           ),

@@ -2162,7 +2162,7 @@ Future<void> showCollectionSheet(
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: L10n.instance.lang == 'id'
+                          child: const {'id', 'vi'}.contains(L10n.instance.lang)
                               ? Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -3712,7 +3712,7 @@ class StarterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = billing.starter;
     final price = storePriceLabel(d?.price, '₩${fmtInt(Starter.krw)}');
-    final showKrwComparison = L10n.instance.lang != 'id';
+    final showKrwComparison = !const {'id', 'vi'}.contains(L10n.instance.lang);
     final hours =
         Starter.boosts.values.fold(0, (a, b) => a + b.inMinutes) ~/ 60;
     final pct = (100 - 100 * Starter.krw / Starter.worthKrw).round();

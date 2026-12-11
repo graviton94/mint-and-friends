@@ -27,6 +27,7 @@ class L10n extends ChangeNotifier {
     'ja': '日本語',
     'es': 'Español',
     'id': 'Bahasa Indonesia',
+    'vi': 'Tiếng Việt',
   };
 
   String _lang = fallbackLang;
@@ -218,16 +219,17 @@ String jaPhrases(String s) {
 String trPlain(String key, [Map<String, Object?> params = const {}]) =>
     tr(key, params).replaceAll('\u2060', '');
 
-/// 스페인어·인도네시아어는 일/월, 그 외에는 월/일 + 시:분.
+/// 스페인어·인도네시아어·베트남어는 일/월, 그 외에는 월/일 + 시:분.
 String fmtDateTime(DateTime t) {
   String two(int v) => v.toString().padLeft(2, '0');
-  final md = const {'es', 'id'}.contains(L10n.instance.lang)
+  final md = const {'es', 'id', 'vi'}.contains(L10n.instance.lang)
       ? '${t.day}/${t.month}'
       : '${t.month}/${t.day}';
   return '$md ${two(t.hour)}:${two(t.minute)}';
 }
 
 /// Use Google Play's localized price; never present a Korean estimate as an
-/// Indonesian price when the store hasn't returned product data yet.
+/// Indonesian or Vietnamese price when the store hasn't returned product data yet.
 String storePriceLabel(String? localPrice, String krwFallback) =>
-    localPrice ?? (L10n.instance.lang == 'id' ? '—' : krwFallback);
+    localPrice ??
+    (const {'id', 'vi'}.contains(L10n.instance.lang) ? '—' : krwFallback);

@@ -80,6 +80,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/i18n/
+    - assets/fonts/Nunito-OFL.txt
     - assets/art/items/
     - assets/art/friends/
     - assets/art/decor/
@@ -104,6 +105,9 @@ flutter:
     - family: MochiyPop
       fonts:
         - asset: assets/fonts/MochiyPopOne-ja.ttf
+    - family: NunitoVi
+      fonts:
+        - asset: assets/fonts/Nunito-Vietnamese.ttf
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
