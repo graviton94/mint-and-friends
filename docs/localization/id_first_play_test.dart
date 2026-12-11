@@ -45,15 +45,15 @@ void main() {
       await waitFor(() => shown(title), 'Title screen after app boot');
       await tester.pump(const Duration(milliseconds: 2400));
       await press(title, 'Tap to start');
-      await waitFor(
-        () => find.byType(LoginScreen).evaluate().isNotEmpty,
-        'Initial login screen',
-      );
       if (const bool.fromEnvironment('ID_RESTART_VERIFY')) {
         expect(L10n.instance.lang, 'id', reason: 'App reloaded the saved language');
         final savedGuest = find.text('Main sebagai tamu', findRichText: true);
-        await tester.ensureVisible(savedGuest);
-        await press(savedGuest, 'Resume guest game');
+        await waitFor(() => shown(find.byType(HomeScreen)) || savedGuest.evaluate().isNotEmpty,
+            'Saved guest is offered or already resumed');
+        if (savedGuest.evaluate().isNotEmpty) {
+          await tester.ensureVisible(savedGuest);
+          await press(savedGuest, 'Resume guest game');
+        }
         await waitFor(() => shown(find.byType(HomeScreen)) && GameState.active != null,
             'Reopened guest reaches the game');
         final reopened = GameState.active!;
@@ -65,6 +65,8 @@ void main() {
         debugPrint('ID_RESTART: language, decoration and spent stars survived Android force-stop');
         return;
       }
+      await waitFor(() => find.byType(LoginScreen).evaluate().isNotEmpty,
+          'Initial login screen');
       final locale = find.text('Bahasa Indonesia');
       await tester.ensureVisible(locale);
       await press(locale, 'Select Bahasa Indonesia');
