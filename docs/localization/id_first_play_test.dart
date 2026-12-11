@@ -23,6 +23,14 @@ void main() {
       final testPrefs = await SharedPreferences.getInstance();
       await testPrefs.setBool('audio_music_on', false);
       await testPrefs.setBool('audio_sfx_on', false);
+      final originalOnError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        if (details.exceptionAsString().contains('A RenderFlex overflowed')) {
+          FlutterError.dumpErrorToConsole(details, forceReport: true);
+        }
+        originalOnError?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = originalOnError);
       await app.main();
 
       final coach = find.byType(CoachOverlay);
@@ -61,6 +69,7 @@ void main() {
         expect(reopened.totalMerges, 1);
         expect(reopened.stars, 0);
         expect(reopened.firstOrderBonus, isFalse);
+        debugPrint('ID_RECOVERY_DATA: language and guest save restored before layout check');
         expect(tester.takeException(), isNull);
         debugPrint('ID_RESTART: language, decoration and spent stars survived Android force-stop');
         return;
