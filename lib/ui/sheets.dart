@@ -4859,6 +4859,18 @@ Future<void> showSettingsSheet(
                         : SetKind.secondary,
                     onPressed: () => L10n.instance.setLanguage(e.key),
                   );
+              // Keep native language names legible on narrow screens or
+              // with larger system text, rather than squeezing every chip.
+              if (size < 11) {
+                final wideSize = setUniformSize(
+                  context,
+                  choices.map((e) => e.value).toList(),
+                  c.maxWidth - 40,
+                );
+                return SetColumn(
+                  children: [for (final e in choices) button(e, wideSize)],
+                );
+              }
               return SetColumn(
                 children: [
                   if (paired.isNotEmpty)

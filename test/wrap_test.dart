@@ -118,6 +118,7 @@ void main() {
     for (final (family, file) in [
       ('Jua', 'assets/fonts/Jua.ttf'),
       ('MochiyPop', 'assets/fonts/MochiyPopOne-ja.ttf'),
+      ('NunitoVi', 'assets/fonts/Nunito-Vietnamese.ttf'),
     ]) {
       final l = FontLoader(family)..addFont(rootBundle.load(file));
       await l.load();
