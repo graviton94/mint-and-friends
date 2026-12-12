@@ -376,6 +376,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           context,
           const Reward(),
           title: tr('decorDone.title'),
+          inlineTitle: true,
           art: Art.decor(d, style: game.styleOf(area, slot)),
           sub: tr('decorDone.sub', {
             'name': decorName(d),

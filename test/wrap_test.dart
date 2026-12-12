@@ -118,6 +118,7 @@ void main() {
     for (final (family, file) in [
       ('Jua', 'assets/fonts/Jua.ttf'),
       ('MochiyPop', 'assets/fonts/MochiyPopOne-ja.ttf'),
+      ('NunitoVi', 'assets/fonts/Nunito-Vietnamese.ttf'),
     ]) {
       final l = FontLoader(family)..addFont(rootBundle.load(file));
       await l.load();
@@ -325,7 +326,7 @@ void main() {
     '360x640': Size(360, 640),
     '393x852': Size(393, 852),
   };
-  for (final lang in ['ko', 'en', 'ja', 'es']) {
+  for (final lang in L10n.supported.keys) {
     for (final sz in sizes.entries) {
       testWidgets('줄바꿈 점검: $lang ${sz.key}', (tester) async {
         SharedPreferences.setMockInitialValues({
