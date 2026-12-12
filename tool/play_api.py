@@ -71,62 +71,46 @@ FEATURE_LANG = {'ko': ['ko-KR'], 'en': ['en-US', 'en-GB'], 'ja': ['ja-JP'], 'es'
 
 
 def feature(season, apply=False):
-    import os
+    from verify_season_assets import LOCALES, REQUIRED_LOCALES, verify_season
+
+    # Validate the entire local bundle before calling Play. Never substitute old images.
+    try:
+        bundle = verify_season(season)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
     e = ok(s.post(f'{API}/edits'))['id']
-    have = {l['language'] for l in ok(s.get(f'{API}/edits/{e}/listings')).get('listings', [])}
-    print('listings:', sorted(have))
-    todo = []
-    for lang, codes in FEATURE_LANG.items():
-        f = f'docs/store/season/{season}/{lang}.png'
-        if not os.path.exists(f):
-            print('missing', f); sys.exit(1)
-        todo += [(c, f) for c in codes if c in have]
-    for code, f in todo:
-        print(('upload ' if apply else 'would upload ') + f'{f} -> {code}')
-        if apply:
-            ok(s.delete(f'{API}/edits/{e}/listings/{code}/featureGraphic'))
-            with open(f, 'rb') as fh:
-                ok(s.post(f'{UP}/edits/{e}/listings/{code}/featureGraphic', params={'uploadType': 'media'},
-                          data=fh, headers={'Content-Type': 'image/png'}, timeout=300))
-    # 스토어 아이콘(512): 시즌판 (홈 화면 아이콘은 앱 업데이트로, tool/launcher_icon.py)
-    icon = f'docs/store/season/{season}/icon_512.png'
-    if os.path.exists(icon):
-        for lang, codes in FEATURE_LANG.items():
+    committed = False
+    try:
+        have = {l['language'] for l in ok(s.get(f'{API}/edits/{e}/listings')).get('listings', [])}
+        missing = REQUIRED_LOCALES - have
+        if missing:
+            raise SystemExit('Expected locale not present; no assets committed: ' + ', '.join(sorted(missing)))
+        for lang, codes in LOCALES.items():
             for code in codes:
                 if code not in have:
                     continue
-                print(('replace ' if apply else 'would replace ') + f'icon {code}: {icon}')
-                if apply:
-                    ok(s.delete(f'{API}/edits/{e}/listings/{code}/icon'))
-                    with open(icon, 'rb') as fh:
-                        ok(s.post(f'{UP}/edits/{e}/listings/{code}/icon', params={'uploadType': 'media'},
-                                  data=fh, headers={'Content-Type': 'image/png'}, timeout=300))
-    # 휴대전화 스크린샷: [시즌 표지] + 기존 1~7 (8번은 뺀다)
-    for lang, codes in FEATURE_LANG.items():
-        # 시즌판 2~8번(docs/store/season/<시즌>/<언어>_<n>.jpg)이 있으면 그것, 없으면 기본 스크린샷 1~7
-        rest = [f'docs/store/season/{season}/{lang}_{i}.jpg' for i in range(1, 8)]
-        if not all(os.path.exists(f) for f in rest):
-            rest = [f'docs/store/screenshots/{lang}/{i}.jpg' for i in range(1, 8)]
-        shots = [f'docs/store/season/{season}/shot_{lang}.jpg'] + rest
-        for f in shots:
-            if not os.path.exists(f):
-                print('missing', f); sys.exit(1)
-        for code in codes:
-            if code not in have:
-                continue
-            print(('replace ' if apply else 'would replace ') + f'phoneScreenshots {code}: ' + ', '.join(x.split('/')[-1] for x in shots))
-            if apply:
-                ok(s.delete(f'{API}/edits/{e}/listings/{code}/phoneScreenshots'))
-                for f in shots:
-                    with open(f, 'rb') as fh:
-                        ok(s.post(f'{UP}/edits/{e}/listings/{code}/phoneScreenshots', params={'uploadType': 'media'},
-                                  data=fh, headers={'Content-Type': 'image/jpeg'}, timeout=300))
-    if apply:
-        ok(s.post(f'{API}/edits/{e}:commit'))
-        print(f'feature graphics and screenshots for {season} committed ({len(todo)} listings)')
-    else:
-        s.delete(f'{API}/edits/{e}')
-        print('dry run: nothing changed')
+                for image_type, inputs in bundle[lang].items():
+                    print(('replace ' if apply else 'would replace ') + f'{image_type} {code}: ' + ', '.join(x.name for x in inputs))
+                    if not apply:
+                        continue
+                    ok(s.delete(f'{API}/edits/{e}/listings/{code}/{image_type}'))
+                    for path in inputs:
+                        mime = 'image/jpeg' if path.suffix == '.jpg' else 'image/png'
+                        with path.open('rb') as fh:
+                            ok(s.post(
+                                f'{UP}/edits/{e}/listings/{code}/{image_type}',
+                                params={'uploadType': 'media'}, data=fh,
+                                headers={'Content-Type': mime}, timeout=300,
+                            ))
+        if apply:
+            ok(s.post(f'{API}/edits/{e}:commit'))
+            committed = True
+            print(f'validated season assets committed: {season}')
+        else:
+            print('dry run: nothing changed')
+    finally:
+        if not committed:
+            s.delete(f'{API}/edits/{e}')
 
 
 def listing(apply=False):
