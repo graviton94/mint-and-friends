@@ -421,65 +421,80 @@ class _FriendLevelRow extends StatelessWidget {
         : '[[coin]] ${unit(game.friendLevelCost(def.id))}';
     final buffLine =
         '${lv == 0 ? tr('book.noEffect') : buffText(def, lv)} → ${buffText(def, lv + 1)}';
+    final hearts2 = lv < hearts || hearts >= Friends.maxAffection
+        ? tr('upgrade.canLevel', {'n': hearts})
+        : tr('upgrade.needMore', {
+            'h': hearts,
+            'k': game.deliveriesToNextHeart(def.id),
+            'n': lv + 1,
+          });
+    final mile = lv < Friends.starMilestone
+        ? tr('upgrade.milestone5', {'n': Friends.starMilestone})
+        : lv < Friends.boostMilestone
+        ? tr('upgrade.milestone10', {'n': Friends.boostMilestone})
+        : lv < Friends.maxMilestone
+        ? tr('upgrade.milestone30', {'n': Friends.maxMilestone})
+        : tr('upgrade.milestoneDone');
+    const info = TextStyle(fontSize: 13, color: Color(0xFF5E6B5E));
+    const sub = TextStyle(fontSize: 13, color: Colors.black45);
+    // D-217: 모든 줄이 같은 모양. 머리줄(그림 · 이름 · 버튼)은 늘 한 줄,
+    // 설명은 그 아래 칸 전체 폭 (예전 AdaptiveRow 는 언어 · 폭마다 버튼 자리가 달랐다).
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 5),
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: AdaptiveRow(
-          leadingWidth: 38,
-          fitText: maxed ? null : buffLine,
-          fitStyle: const TextStyle(fontSize: 13),
-          leading: ArtImage(
-            Art.friend(def, outfit: game.outfitOf(def.id)),
-            size: 38,
-          ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FitLine(
-                '${friendName(def.id)}  Lv.$lv',
-                style: const TextStyle(fontSize: 17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                ArtImage(
+                  Art.friend(def, outfit: game.outfitOf(def.id)),
+                  size: 38,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FitLine(
+                    '${friendName(def.id)}  Lv.$lv',
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 17),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                CostButton(
+                  label: button,
+                  onPressed: game.canLevelFriend(def.id)
+                      ? () => game.levelFriend(def.id)
+                      : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F7EE),
+                borderRadius: BorderRadius.circular(10),
               ),
-              FitLine(
-                maxed ? buffText(def, lv) : buffLine,
-                maxLines: 2,
-                minScale: 0.8,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FitLine(
+                      maxed ? buffText(def, lv) : buffLine,
+                      maxLines: 2,
+                      style: info,
+                    ),
+                    const SizedBox(height: 3),
+                    // 13 × 0.78 ≥ 10px: 'Lv10:' 뒤에서 꺾이지 않게 한 줄로 (D-216)
+                    FitLine(hearts2, minScale: 0.78, style: sub),
+                    FitLine(mile, minScale: 0.78, style: sub),
+                  ],
+                ),
               ),
-              // 하트(부탁으로 쌓임) 줄과 다음 보너스 줄을 나눈다 (한 줄에 섞여 어색하게 꺾이던 것, D-216)
-              FitLine(
-                lv < hearts
-                    ? tr('upgrade.canLevel', {'n': hearts})
-                    : hearts >= Friends.maxAffection
-                    ? tr('upgrade.canLevel', {'n': hearts})
-                    : tr('upgrade.needMore', {
-                        'h': hearts,
-                        'k': game.deliveriesToNextHeart(def.id),
-                        'n': lv + 1,
-                      }),
-                minScale: 0.78, // 13 × 0.78 ≥ 10px: 'Lv10:' 뒤에서 꺾이지 않게 한 줄로
-                style: const TextStyle(fontSize: 13, color: Colors.black45),
-              ),
-              FitLine(
-                lv < Friends.starMilestone
-                    ? tr('upgrade.milestone5', {'n': Friends.starMilestone})
-                    : lv < Friends.boostMilestone
-                    ? tr('upgrade.milestone10', {'n': Friends.boostMilestone})
-                    : lv < Friends.maxMilestone
-                    ? tr('upgrade.milestone30', {'n': Friends.maxMilestone})
-                    : tr('upgrade.milestoneDone'),
-                minScale: 0.78, // 13 × 0.78 ≥ 10px: 'Lv10:' 뒤에서 꺾이지 않게 한 줄로
-                style: const TextStyle(fontSize: 13, color: Colors.black45),
-              ),
-            ],
-          ),
-          trailing: CostButton(
-            label: button,
-            onPressed: game.canLevelFriend(def.id)
-                ? () => game.levelFriend(def.id)
-                : null,
-          ),
+            ),
+          ],
         ),
       ),
     );

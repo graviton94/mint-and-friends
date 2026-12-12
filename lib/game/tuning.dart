@@ -48,7 +48,7 @@ class Tuning {
   static int latestVersionCode = 0;
 
   /// 친구 한 명의 하루 별 부탁 기본 횟수 (테스트 중 원격으로 조정).
-  static int orderQuotaPerFriend = 4;
+  static int orderQuotaPerFriend = 3;
 
   /// 7장 사과 과수원을 여는가 (D-128, 원격 area_orchard_open 1 = 열림).
   static bool orchardOpen = false;
