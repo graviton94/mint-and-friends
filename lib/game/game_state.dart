@@ -1207,6 +1207,11 @@ class GameState extends ChangeNotifier {
     (deliveries[friendId] ?? 0) ~/ Friends.deliveriesPerAffection,
   );
 
+  /// 다음 하트까지 남은 부탁 수 (강화 창 안내용, D-216).
+  int deliveriesToNextHeart(String friendId) =>
+      Friends.deliveriesPerAffection -
+      (deliveries[friendId] ?? 0) % Friends.deliveriesPerAffection;
+
   /// 친구 레벨 (강화로 올림). 하트(호감도)보다 높을 수 없다.
   final Map<String, int> friendLevels = {};
   int friendLevel(String id) => friendLevels[id] ?? 0;

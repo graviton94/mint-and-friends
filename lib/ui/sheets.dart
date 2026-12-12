@@ -251,7 +251,10 @@ Future<void> _upgradesSheet(
           const SizedBox(height: 12),
           IconText(tr('upgrade.friends'), style: const TextStyle(fontSize: 18)),
           IconText(
-            tr('upgrade.friendsNote'),
+            tr('upgrade.friendsNote', {
+              'd': Friends.deliveriesPerAffection,
+              'm': Friends.starMilestone,
+            }),
             style: const TextStyle(fontSize: 13, color: Colors.black54),
           ),
           const SizedBox(height: 4),
@@ -444,15 +447,30 @@ class _FriendLevelRow extends StatelessWidget {
                 minScale: 0.8,
                 style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
               ),
-              IconText(
-                '${lv < hearts ? tr('upgrade.canLevel', {'n': hearts}) : tr('upgrade.needMore')}  ·  ${lv < Friends.starMilestone
+              // 하트(부탁으로 쌓임) 줄과 다음 보너스 줄을 나눈다 (한 줄에 섞여 어색하게 꺾이던 것, D-216)
+              FitLine(
+                lv < hearts
+                    ? tr('upgrade.canLevel', {'n': hearts})
+                    : hearts >= Friends.maxAffection
+                    ? tr('upgrade.canLevel', {'n': hearts})
+                    : tr('upgrade.needMore', {
+                        'h': hearts,
+                        'k': game.deliveriesToNextHeart(def.id),
+                        'n': lv + 1,
+                      }),
+                minScale: 0.78, // 13 × 0.78 ≥ 10px: 'Lv10:' 뒤에서 꺾이지 않게 한 줄로
+                style: const TextStyle(fontSize: 13, color: Colors.black45),
+              ),
+              FitLine(
+                lv < Friends.starMilestone
                     ? tr('upgrade.milestone5', {'n': Friends.starMilestone})
                     : lv < Friends.boostMilestone
                     ? tr('upgrade.milestone10', {'n': Friends.boostMilestone})
                     : lv < Friends.maxMilestone
                     ? tr('upgrade.milestone30', {'n': Friends.maxMilestone})
-                    : tr('upgrade.milestoneDone')}',
-                style: const TextStyle(fontSize: 12, color: Colors.black45),
+                    : tr('upgrade.milestoneDone'),
+                minScale: 0.78, // 13 × 0.78 ≥ 10px: 'Lv10:' 뒤에서 꺾이지 않게 한 줄로
+                style: const TextStyle(fontSize: 13, color: Colors.black45),
               ),
             ],
           ),

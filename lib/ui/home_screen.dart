@@ -1833,10 +1833,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   'n': OrderQuota.perAd,
                 })
               : tr('quota.note', {
-                  'name': friendName(friendId),
-                  'max': game.starOrderLimit(friendId),
-                  'n': OrderQuota.perAd,
-                }),
+                      'name': friendName(friendId),
+                      'max': game.starOrderLimit(friendId),
+                      'n': OrderQuota.perAd,
+                    }) +
+                    // 친구 레벨이 별 부탁 수를 늘린다는 힌트 (D-216)
+                    (game.friendLevel(friendId) < Friends.starMilestone
+                        ? '\n${tr('quota.lvHint', {'m': Friends.starMilestone})}'
+                        : ''),
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx, false),
