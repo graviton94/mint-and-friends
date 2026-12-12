@@ -1,0 +1,60 @@
+name: Render two onsen end lines
+on:
+  push:
+    branches: ['dot-audio-onsen-id-vi-20261212']
+    paths: ['.github/workflows/onsen-voice.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mint-onsen-id-vi-single-render
+  cancel-in-progress: false
+jobs:
+  voice:
+    if: github.run_attempt == 1
+    timeout-minutes: 4
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        id: gcp
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+          create_credentials_file: false
+      - name: Render exactly two Chirp HD samples
+        env:
+          TTS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          GCP_PROJECT: ${{ steps.gcp.outputs.project_id }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, pathlib, urllib.request, urllib.error
+          rows = [('id-ID', 'Mint and Friends. Sampai jumpa di Google Play.'), ('vi-VN', 'Mint and Friends. Hẹn gặp bạn trên Google Play.')]
+          assert sum(len(s) for _,s in rows) == 93
+          for lang,text in rows:
+              data = {'input':{'text':text}, 'voice':{'languageCode':lang, 'name':f'{lang}-Chirp3-HD-Aoede'}, 'audioConfig':{'audioEncoding':'OGG_OPUS','sampleRateHertz':48000}}
+              req = urllib.request.Request('https://texttospeech.googleapis.com/v1/text:synthesize', data=json.dumps(data).encode(), headers={'Authorization':'Bearer '+os.environ['TTS_TOKEN'],'x-goog-user-project':os.environ['GCP_PROJECT'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      audio=base64.b64decode(json.load(r)['audioContent'], validate=True)
+              except urllib.error.HTTPError as e:
+                  err=json.load(e).get('error',{})
+                  reasons=[o.get('reason','') for o in err.get('details',[]) if isinstance(o,dict) and o.get('reason')]
+                  raise SystemExit(f'{lang} synthesis failed: {e.code} {err.get("status","")} {reasons}')
+              assert audio[:4]==b'OggS' and len(audio)>1000
+              pathlib.Path(lang+'.ogg').write_bytes(audio)
+          PY
+      - name: Seal files for private delivery
+        run: |
+          umask 077
+          mkdir sealed
+          printf '%s' 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUE4V053UElHc0hnRVZMVVA4b29rUQpzWWVSK3Y2RC9mNi9NbVhzd09TdHpxSkpwUS82MDd6SWJWR2piNXNSTjNIbm9reXBDUlJQcy9iZHJkWVZkS1VhCklmdDZ2TjE5U2RWdmZMZ1dlVy9ieWtzQ2xUclpjNU9WQW54WGtYbWxpRld2OTBKNDdESE16ajBwam0wSzlCUUUKWXVjTVkrOVNFcnZlSlUyRXl3KytveEJaNnRndWlHODhTMFVlUHBhUnFwUThRdzJicUYvT0dsQ1YrcEJhVS9KUQpiS2FOZXY4ZXdVc291aWU1MGF0aEVqZzBtQW1rcjlIOW42STlsdTR1QzVrUGlrMzNIbURmb09XaTIvU21kRG9kClhPRlphYThuWkx1S3ZSbjNtdEtmdnlJUU5wNHNqNHBaMTRIS09EdTBRRHFKMkpVWVZCdlA5T25ad1dROXM4ZFMKOXdJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > key.pub
+          openssl rand -hex 32 > passphrase
+          tar czf - id-ID.ogg vi-VN.ogg | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:passphrase -out sealed/voices.tar.gz.enc
+          openssl pkeyutl -encrypt -pubin -inkey key.pub -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in passphrase -out sealed/passphrase.rsa
+          rm -f id-ID.ogg vi-VN.ogg passphrase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onsen-endlines-sealed
+          path: sealed/
+          retention-days: 1
