@@ -262,6 +262,12 @@
    "name": "새싹 정원 패키지"
   },
   {
+   "id": "gems_50",
+   "type": "관리형 (소모성)",
+   "price": "₩1,200",
+   "name": "다이아 조금 (50)"
+  },
+  {
    "id": "gems_100",
    "type": "관리형 (소모성)",
    "price": "₩1,900",
@@ -415,6 +421,24 @@
  ],
  "productText": {
   "oneTime": {
+   "gems_50": {
+    "en": [
+     "A Few Diamonds (50)",
+     "50 diamonds. Double on your first diamond purchase."
+    ],
+    "ko": [
+     "다이아 조금 (50)",
+     "다이아 50개. 첫 다이아 구매라면 2배로 받아요."
+    ],
+    "ja": [
+     "ダイヤ少し (50)",
+     "ダイヤ50個。はじめてのダイヤ購入なら2倍。"
+    ],
+    "es": [
+     "Unos diamantes (50)",
+     "50 diamantes. El doble en tu primera compra de diamantes."
+    ]
+   },
    "gems_100": {
     "en": [
      "Handful of Diamonds (100)",

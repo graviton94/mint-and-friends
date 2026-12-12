@@ -146,6 +146,7 @@ class BillingService extends ChangeNotifier {
       Starter.productId,
       ...Offers.ids,
       for (final p in Gems.packs) p.id,
+      Gems.mini.id,
     });
     for (final d in resp.productDetails) {
       if (d.id == Starter.productId) {

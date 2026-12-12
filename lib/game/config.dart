@@ -1764,7 +1764,12 @@ class Gems {
     GemPack('gems_14000', 14000, 79000),
   ];
 
-  static GemPack? pack(String id) => packs.where((p) => p.id == id).firstOrNull;
+  /// 첫 결제용 작은 팩 (D-220): 아직 다이아 팩을 산 적 없을 때만 상점 맨 앞에 (첫 구매 2배 → 100개).
+  /// 그동안 가장 큰 팩(14,000)은 자리를 내준다. Play 에 상품이 없으면 보이지 않는다.
+  static const GemPack mini = GemPack('gems_50', 50, 1200);
+
+  static GemPack? pack(String id) =>
+      id == mini.id ? mini : packs.where((p) => p.id == id).firstOrNull;
 
   /// 레벨업마다 무료 다이아.
   static const int levelUp = 3;

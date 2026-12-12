@@ -3093,8 +3093,19 @@ Future<void> _shopSheet(
               },
             ),
           _CardGrid([
-            for (var i = 0; i < Gems.packs.length; i++)
-              _gemPackCard(billing, game, Gems.packs[i], i),
+            // 첫 결제 전에는 작은 팩을 맨 앞에, 가장 큰 팩을 빼서 6칸 그대로 (D-220)
+            if (game.firstPackBonus(Gems.mini) &&
+                billing.gemProducts.containsKey(Gems.mini.id))
+              for (var i = -1; i < Gems.packs.length - 1; i++)
+                _gemPackCard(
+                  billing,
+                  game,
+                  i < 0 ? Gems.mini : Gems.packs[i],
+                  i,
+                )
+            else
+              for (var i = 0; i < Gems.packs.length; i++)
+                _gemPackCard(billing, game, Gems.packs[i], i),
           ]),
           if (!billing.available || billing.gemProducts.isEmpty)
             Padding(
@@ -3391,7 +3402,10 @@ Widget _gemPackCard(
   return _ShopCard(
     // 팩 그림: 100 한 줌 · 430 바구니 · 900 주머니 · 2,000 상자 · 6,000 보물 상자 · 14,000 보물단지
     icon: Art.icon(
-      const ['dia_1', 'dia_basket', 'dia_2', 'dia_3', 'dia_4', 'dia_5'][index],
+      const ['dia_1', 'dia_basket', 'dia_2', 'dia_3', 'dia_4', 'dia_5'][max(
+        0,
+        index,
+      )],
     ),
     title: '[[diamond]] ${fmtInt(pack.gems)}',
     // 첫 구매: 같은 만큼 더 (2배)

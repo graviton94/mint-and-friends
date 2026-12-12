@@ -255,7 +255,7 @@
   "toast.boardFull": "¡Tablero lleno! Combina o vende",
   "tut.hello": "¡Hola! Soy Mint.\n¡Combinemos cosas y creemos un jardín con nuestros amigos!",
   "tut.spawner": "Toca la cesta [[basket]] de abajo.\nUsa [[energy]]{n} para soltar una semilla. ¡Pruébalo tres veces!",
-  "tut.merge": "Arrastra dos objetos iguales uno sobre otro\n¡para combinarlos en el siguiente!",
+  "tut.merge": "¡Arrastra dos objetos iguales para combinarlos!\nO toca uno y luego su pareja",
   "tut.orders": "Los bocadillos sobre tus amigos son sus pedidos.\n¡Cuando tengas el objeto, toca el bocadillo para dárselo!",
   "tut.ordersReady": "¡Tu amigo quiere lo que acabas de hacer!\nToca la burbuja para dárselo",
   "tut.decor": "Usa [[star]] estrellas para decorar el jardín.\n¡La decoración atrae nuevos amigos!",

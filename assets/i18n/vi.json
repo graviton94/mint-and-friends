@@ -255,7 +255,7 @@
   "toast.boardFull": "Bàn đã đầy! Ghép hoặc bán vật phẩm để lấy chỗ",
   "tut.hello": "Chào bạn, mình là Mint!\nCùng ghép vật phẩm và chăm vườn với các bạn nhé!",
   "tut.spawner": "Chạm vào [[basket]] giỏ bên dưới.\nDùng [[energy]]{n} để lấy một hạt giống. Thử ba lần nhé!",
-  "tut.merge": "Kéo một vật phẩm lên vật phẩm giống nó\nđể ghép chúng lại!",
+  "tut.merge": "Kéo hai vật phẩm giống nhau để ghép!\nHoặc chạm một cái, rồi chạm cái giống nó",
   "tut.orders": "Bong bóng trên đầu mỗi bạn thú là một lời nhờ.\nKhi có món cần tìm, chạm vào bong bóng để tặng nhé!",
   "tut.ordersReady": "Bạn ấy đang cần món bạn vừa ghép!\nChạm vào bong bóng để tặng nhé.",
   "tut.decor": "Dùng [[star]] sao để trang trí khu vườn.\nĐồ trang trí sẽ thu hút thêm bạn mới!",

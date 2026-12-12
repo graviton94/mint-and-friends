@@ -756,6 +756,22 @@ class _BoardViewState extends State<BoardView> {
     if (!game.canTake(i)) return widget.onLockedTap(i);
     if (it == null) return;
     if (it.isBubble) return widget.onBubbleTap(i);
+    // 눌러서 합치기 (D-219): 고른 아이템과 같은 그림을 누르면 합친다.
+    // 첫 합치기 단계에서 끌기를 못 해 나가는 사람이 많았다 (튜토리얼 2단계 20명 → 첫 합치기 12명).
+    final sel = widget.selected;
+    final a = sel == null ? null : game.board[sel];
+    if (sel != null &&
+        sel != i &&
+        a != null &&
+        !a.isBubble &&
+        game.canTake(sel) &&
+        a.chain == it.chain &&
+        a.level == it.level &&
+        a.level < Chains.maxLevel(a.chain)) {
+      _dragFrom = sel;
+      _drop(i);
+      return;
+    }
     widget.onSelect(widget.selected == i ? null : i);
   }
 

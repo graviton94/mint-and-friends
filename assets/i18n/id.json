@@ -255,7 +255,7 @@
   "toast.boardFull": "Papan penuh! Gabungkan atau jual benda agar ada ruang",
   "tut.hello": "Hai, aku Mint!\nYuk, gabungkan benda dan tata kebun bersama teman-teman!",
   "tut.spawner": "Ketuk [[basket]] keranjang di bawah.\nPakai [[energy]]{n} untuk mengeluarkan satu benih. Coba tiga kali!",
-  "tut.merge": "Seret ke benda yang sama\nuntuk menggabungkannya!",
+  "tut.merge": "Seret dua benda yang sama untuk menggabung!\nAtau ketuk satu, lalu ketuk pasangannya",
   "tut.orders": "Balon di atas teman menunjukkan permintaan mereka.\nKalau bendanya sudah ada, ketuk balon untuk memberikannya!",
   "tut.ordersReady": "Temanmu mau benda yang baru kamu buat!\nKetuk balon untuk memberikannya.",
   "tut.decor": "Pakai [[star]] bintang untuk menghias kebun.\nHiasan mengundang teman baru!",

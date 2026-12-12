@@ -17,7 +17,7 @@ void main() {
     expect(ask(n: 1, last: t0.subtract(const Duration(days: 13))), isFalse);
   });
 
-  test('리뷰: 30일 간격, 6번까지, 3일 미만 · 결제 직후 · 오류 판은 쉰다', () {
+  test('리뷰: 30일 간격, 6번까지, 첫날 전 · 결제 직후 · 오류 판은 쉰다', () {
     bool ask({
       int n = 0,
       DateTime? last,
@@ -36,7 +36,8 @@ void main() {
     expect(ask(n: 6), isFalse);
     expect(ask(n: 5, last: t0.subtract(const Duration(days: 30))), isTrue);
     expect(ask(n: 1, last: t0.subtract(const Duration(days: 29))), isFalse);
-    expect(ask(days: 2), isFalse);
+    expect(ask(days: 1), isTrue);
+    expect(ask(days: 0), isFalse);
     expect(ask(paid: t0.subtract(const Duration(minutes: 10))), isFalse);
     expect(ask(paid: t0.subtract(const Duration(hours: 2))), isTrue);
     expect(ask(err: true), isFalse);

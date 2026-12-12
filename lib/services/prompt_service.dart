@@ -20,8 +20,8 @@ class Prompts {
   static const reviewGap = Duration(days: 30);
   static const reviewMax = 6;
 
-  /// 리뷰는 3일 넘게 놀아 본 사람에게만.
-  static const reviewMinDays = 3;
+  /// 리뷰는 하루라도 놀아 본 사람에게 (D-221: 3일 → 1일. 리뷰 0건, 대부분 첫날 두 번째 구역까지 간다).
+  static const reviewMinDays = 1;
 
   /// 결제 직후 · 오류가 난 판에는 리뷰를 묻지 않는다.
   static const reviewQuietAfterPurchase = Duration(hours: 1);

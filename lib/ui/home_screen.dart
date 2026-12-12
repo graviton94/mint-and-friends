@@ -539,7 +539,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
           _catchUpReunion();
           _areaFlow = false;
-          _askReview();
+          // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
+          if (area >= 1) _askReview();
           if (area == 0 && game.showStarterOffer()) {
             await Future.delayed(const Duration(milliseconds: 600));
             if (mounted) showStarterSheet(context, widget.billing, game);
