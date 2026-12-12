@@ -43,7 +43,7 @@ class FriendCode {
 
   /// 사용자가 친 코드를 표준형으로 (대문자, 공백 · 하이픈 제거). 올바르지 않으면 null.
   static String? normalize(String input) {
-    final s = input.toUpperCase().replaceAll(RegExp(r'[\s\-_.]'), '');
+    final s = input.toUpperCase().replaceAll(RegExp(r'[\s\-_.‐-―−]'), '');
     if (s.length != length) return null;
     for (final c in s.split('')) {
       if (!alphabet.contains(c)) return null;
@@ -52,11 +52,6 @@ class FriendCode {
   }
 
   static bool isValid(String s) => normalize(s) == s;
-
-  /// 보여 줄 때: ABCD-EFGH.
-  static String display(String code) => code.length == length
-      ? '${code.substring(0, 4)}-${code.substring(4)}'
-      : code;
 }
 
 /// 기기 시간 기준 날짜 키 (하루 한 번 판정).

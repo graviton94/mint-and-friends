@@ -5,8 +5,11 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/ui/social_ui.dart';
+import 'package:mint_and_friends/ui/widgets/fit_line.dart';
+import 'package:mint_and_friends/ui/widgets/icon_text.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/invite_referrer.dart';
 import 'package:mint_and_friends/services/social_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -174,7 +177,8 @@ void main() {
       expect(FriendCode.normalize('ABCDEFG'), isNull); // 7자리
       expect(FriendCode.normalize('ABCDEFGO'), isNull); // O 는 쓰지 않는다
       expect(FriendCode.normalize('ABCDEFG1'), isNull);
-      expect(FriendCode.display('ABCDEFGH'), 'ABCD-EFGH');
+      expect(FriendCode.normalize(' abcd‑efgh '), 'ABCDEFGH');
+      expect(FriendCode.normalize('ABCDEFGHJ'), isNull);
     });
   });
 
@@ -411,7 +415,8 @@ void main() {
       expect(await err('12'), 'invalidCode');
       expect(await err(aMe.code), 'self');
       expect(await err('ZZZZZZZZ'), 'notFound');
-      expect(await err(FriendCode.display(bMe.code).toLowerCase()), 'ok');
+      final oldCode = '${bMe.code.substring(0, 4)}-${bMe.code.substring(4)}';
+      expect(await err(oldCode.toLowerCase()), 'ok');
       expect(a.friends.single.uid, 'u2');
       expect(await err(bMe.code), 'already');
       expect(server.links['u1']!.keys, ['u2']);
@@ -678,6 +683,46 @@ void main() {
       await open(tester, make(null), game());
       expect(find.textContaining('social.needSignIn'), findsOneWidget);
     });
+
+    for (final legacy in [false, true]) {
+      testWidgets('추천인 입력: ${legacy ? '이전 엽서' : '8자리 코드'}', (tester) async {
+        await tester.runAsync(L10n.instance.init);
+        addTearDown(() => L10n.instance.debugSetTables('en', {}));
+        final g = game();
+        final inviter = make('inviter', seed: 2);
+        final inviterCode = (await inviter.ensureProfile(game())).code;
+        final invitee = make('invitee');
+        final myCode = (await invitee.ensureProfile(g)).code;
+
+        await open(tester, invitee, g);
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) => w is IconText && w.text == tr('social.tabAdd'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byWidgetPredicate((w) => w is FitLine && w.text == myCode),
+          findsOneWidget,
+        );
+
+        final input = find.byType(TextField);
+        final pastedCode = legacy
+            ? ' ${inviterCode.substring(0, 4)}-'
+                  '${inviterCode.substring(4).toLowerCase()} '
+            : inviterCode;
+        await tester.enterText(input, pastedCode);
+        expect(tester.widget<TextField>(input).controller!.text, pastedCode);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(g.invitedBy, 'inviter');
+        final reward = g.mail.singleWhere((m) => m.id == 'invite-welcome');
+        expect(reward.reward.gems, Invite.welcomeGems);
+        expect(invitee.friends.single.uid, 'inviter');
+        await tester.pump(const Duration(seconds: 6));
+      });
+    }
 
     testWidgets('친구 목록 · 선물 · 구경', (tester) async {
       final g = game();
