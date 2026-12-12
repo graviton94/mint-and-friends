@@ -10,7 +10,6 @@ import '../game/config.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
-import '../services/social_service.dart' show FriendCode;
 import 'garden/garden_scene.dart' show GardenScene;
 
 /// 자랑 카드 종류 (D-045).
@@ -477,7 +476,7 @@ class ShareCard {
       );
       _text(
         c,
-        tr('share.code', {'code': FriendCode.display(code)}),
+        tr('share.code', {'code': code}),
         const Offset(w / 2, 1198),
         44,
         Colors.white,
