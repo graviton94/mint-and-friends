@@ -1540,78 +1540,180 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     builder: (ctx) => GameDialog(
       title: IconText(tr('xp.title'), textAlign: TextAlign.center),
       onClose: () => Navigator.pop(ctx),
+      // D-218: 큰 레벨 배지 + 두꺼운 막대, 보상은 칸 세 개, 방법은 그림 줄 세 개
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IconText(
-            tr('xp.progress', {
-              'lv': game.level,
-              'xp': game.xp,
-              'need': game.xpToNext,
-            }),
-            style: const TextStyle(fontSize: 20),
+          Row(
+            children: [
+              const SizedBox(width: 2),
+              SizedBox.square(
+                dimension: 72,
+                child: FittedBox(
+                  child: _LevelBadge(
+                    level: game.level,
+                    progress: game.xp / game.xpToNext,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FitLine(
+                      tr('xp.progress', {
+                        'lv': game.level,
+                        'xp': game.xp,
+                        'need': game.xpToNext,
+                      }),
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 19),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFE4CB),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(0xFF8A6A44),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(7),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            heightFactor: 1,
+                            widthFactor: (game.xp / game.xpToNext).clamp(
+                              0.0,
+                              1.0,
+                            ),
+                            child: const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xFFFFD36B),
+                                    Color(0xFFF2A93B),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: (game.xp / game.xpToNext).clamp(0.0, 1.0),
-              minHeight: 10,
-              color: Palette.primary,
-              backgroundColor: const Color(0xFFE8E0CC),
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           // 다음 레벨에 받는 것 · 열리는 것 (D-080)
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF6E0),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFFFF1CF),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFE2C48E), width: 1.5),
             ),
             child: Column(
               children: [
                 IconText(
                   tr('xp.next', {'lv': game.level + 1}),
-                  style: const TextStyle(fontSize: 15),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF8A5A1E),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                IconText(
-                  '[[coin]]${fmt(Leveling.levelUpCoins(game.level + 1))}  [[energy]]+${Leveling.levelUpEnergy(game.level + 1, 0)}  [[diamond]]+${Gems.levelUp}',
-                  style: const TextStyle(fontSize: 17),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    for (final (i, (art, v)) in [
+                      (Art.coin, fmt(Leveling.levelUpCoins(game.level + 1))),
+                      (
+                        Art.icon('energy'),
+                        '+${Leveling.levelUpEnergy(game.level + 1, 0)}',
+                      ),
+                      (Art.icon('diamond'), '+${Gems.levelUp}'),
+                    ].indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: _XpReward(art: art, value: v),
+                      ),
+                    ],
+                  ],
                 ),
                 for (final f in Feature.values)
                   if (Leveling.unlockLevel[f] == game.level + 1)
-                    IconText(
-                      tr('xp.unlock', {'name': featureName(f)}),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: IconText(
+                        tr('xp.unlock', {'name': featureName(f)}),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: Palette.primary,
+                        ),
+                      ),
+                    ),
+                if (Leveling.areaLevel(game.currentArea + 1) == game.level + 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: IconText(
+                      tr('xp.area'),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 15,
                         color: Palette.primary,
                       ),
                     ),
-                if (Leveling.areaLevel(game.currentArea + 1) == game.level + 1)
-                  IconText(
-                    tr('xp.area'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Palette.primary,
-                    ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           // 레벨업 방법 (D-082): 수치 없이 세 줄만
-          IconText(tr('xp.how'), style: const TextStyle(fontSize: 16)),
-          const SizedBox(height: 4),
-          for (final k in ['order', 'decor', 'discover'])
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: IconText(
-                tr('xp.$k'),
-                style: const TextStyle(fontSize: 15, color: Color(0xFF5E4B36)),
+          IconText(
+            tr('xp.how'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16),
+          ),
+          const SizedBox(height: 6),
+          for (final (k, icon) in [
+            ('order', 'friends'),
+            ('decor', 'decorate'),
+            ('discover', 'book'),
+          ])
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFEAD9B5), width: 1.5),
+              ),
+              child: Row(
+                children: [
+                  ArtImage(Art.icon(icon), size: 30),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FitLine(
+                      tr('xp.$k'),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Color(0xFF5E4B36),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -3495,6 +3597,35 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 }
 
 // ---------------------------------------------------------------- 작은 위젯들
+
+/// 경험치 창의 보상 칸: 그림 위, 값 아래.
+class _XpReward extends StatelessWidget {
+  const _XpReward({required this.art, required this.value});
+  final ArtRef art;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFEAD9B5), width: 1.5),
+    ),
+    child: Column(
+      children: [
+        ArtImage(art, size: 34),
+        const SizedBox(height: 2),
+        FitLine(
+          value,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 18, color: Color(0xFFB0640A)),
+        ),
+      ],
+    ),
+  );
+}
 
 class _LevelBadge extends StatelessWidget {
   const _LevelBadge({required this.level, required this.progress});
