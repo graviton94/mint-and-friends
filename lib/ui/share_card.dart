@@ -9,8 +9,8 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
+import 'theme.dart';
 import '../i18n/names.dart';
-import '../services/social_service.dart' show FriendCode;
 import 'garden/garden_scene.dart' show GardenScene;
 
 /// 자랑 카드 종류 (D-045).
@@ -89,11 +89,12 @@ class ShareCard {
     Color color, {
     double maxW = 860,
     Color? stroke,
+    bool singleLine = false,
   }) {
-    final ja = L10n.instance.lang == 'ja';
+    final language = L10n.instance.lang;
     TextStyle st(Paint? fg) => TextStyle(
-      fontFamily: ja ? 'MochiyPop' : 'Jua',
-      fontFamilyFallback: ja ? const ['Jua'] : const ['MochiyPop'],
+      fontFamily: languageFont(language),
+      fontFamilyFallback: languageFontFallback(language),
       fontSize: size,
       color: fg == null ? color : null,
       foreground: fg,
@@ -103,21 +104,31 @@ class ShareCard {
       text: TextSpan(text: s, style: st(fg)),
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
-      maxLines: 2,
-      ellipsis: '…',
-    )..layout(maxWidth: maxW);
+      maxLines: singleLine ? 1 : 2,
+      ellipsis: singleLine ? null : '…',
+    )..layout(maxWidth: singleLine ? double.infinity : maxW);
     final t = tp(null);
-    final o = center - Offset(t.width / 2, t.height / 2);
+    // 코드는 두 줄로 나누거나 일부를 생략하면 읽기 어렵다.
+    // 긴 언어도 라벨과 코드가 함께 한 줄에 들어오도록 살짝 줄인다.
+    final scale = singleLine && t.width > maxW ? maxW / t.width : 1.0;
+    final o = Offset(-t.width / 2, -t.height / 2);
+    c.save();
+    c.translate(center.dx, center.dy);
+    c.scale(scale);
     if (stroke != null) {
-      tp(
+      final outline = tp(
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = size * 0.16
           ..strokeJoin = StrokeJoin.round
           ..color = stroke,
-      ).paint(c, o);
+      );
+      outline.paint(c, o);
+      outline.dispose();
     }
     t.paint(c, o);
+    c.restore();
+    t.dispose();
   }
 
   /// 친구 그림 후보: 기본 · 기쁨 · 인사, 그리고 카드용 특별 자세가 있는 친구는 그 자세.
@@ -413,7 +424,8 @@ class ShareCard {
         text: TextSpan(
           text: label,
           style: TextStyle(
-            fontFamily: lang == 'ja' ? 'MochiyPop' : 'Jua',
+            fontFamily: languageFont(lang),
+            fontFamilyFallback: languageFontFallback(lang),
             fontSize: 40,
             color: const Color(0xFF5C402C),
           ),
@@ -477,12 +489,13 @@ class ShareCard {
       );
       _text(
         c,
-        tr('share.code', {'code': FriendCode.display(code)}),
+        tr('share.code', {'code': code}),
         const Offset(w / 2, 1198),
         44,
         Colors.white,
         maxW: 560,
         stroke: const Color(0xFF3F7F34),
+        singleLine: true,
       );
     }
     _text(

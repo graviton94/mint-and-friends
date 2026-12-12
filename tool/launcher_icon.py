@@ -7,6 +7,12 @@ from PIL import Image
 
 MIPMAPS = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
 s = sys.argv[1]
+if s != 'default':
+    from verify_season_assets import verify_season
+    try:
+        verify_season(s)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
 src = 'assets/art/icon/app_icon.png' if s == 'default' else f'docs/store/season/{s}/app_icon.png'
 im = Image.open(src).convert('RGB')
 for d, px in MIPMAPS.items():

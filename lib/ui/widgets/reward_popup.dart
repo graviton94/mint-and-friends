@@ -22,6 +22,7 @@ class RewardPopup {
     String? title,
     ArtRef? art,
     String? sub,
+    bool inlineTitle = false,
     Duration stay = const Duration(milliseconds: 2800),
   }) {
     if (r.isEmpty && art == null) return;
@@ -51,6 +52,7 @@ class RewardPopup {
         title: title ?? tr('reward.got'),
         art: art,
         sub: sub,
+        inlineTitle: inlineTitle,
         items: items,
         onClose: close,
       ),
@@ -80,10 +82,12 @@ class _RewardView extends StatelessWidget {
     required this.onClose,
     this.art,
     this.sub,
+    required this.inlineTitle,
   });
   final String title;
   final ArtRef? art;
   final String? sub;
+  final bool inlineTitle;
   final List<(ArtRef, String)> items;
   final VoidCallback onClose;
 
@@ -109,8 +113,9 @@ class _RewardView extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: Container(
+            key: inlineTitle ? const ValueKey('inline-reward-panel') : null,
             width: 300,
-            padding: const EdgeInsets.fromLTRB(18, 40, 18, 18),
+            padding: EdgeInsets.fromLTRB(18, inlineTitle ? 18 : 40, 18, 18),
             margin: const EdgeInsets.only(top: 30),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF8EA),
@@ -130,6 +135,18 @@ class _RewardView extends StatelessWidget {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (inlineTitle) ...[
+                      IconText(
+                        title,
+                        key: const ValueKey('inline-reward-title'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          color: Color(0xFF5A3A08),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                    ],
                     if (art != null)
                       GlowHalo(size: 150, child: ArtImage(art!, size: 110)),
                     if (sub != null) ...[
@@ -181,33 +198,34 @@ class _RewardView extends StatelessWidget {
                     ),
                   ],
                 ),
-                Positioned(
-                  left: -10,
-                  right: -10,
-                  top: -72,
-                  child: Center(
-                    child: FrameBox(
-                      frame: 'banner_gold',
-                      fallback: BoxDecoration(
-                        color: const Color(0xFFF2C14E),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: SizedBox(
-                        width: 240,
-                        height: 60,
-                        child: Center(
-                          child: IconText(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 21,
-                              color: Color(0xFF5A3A08),
+                if (!inlineTitle)
+                  Positioned(
+                    left: -10,
+                    right: -10,
+                    top: -72,
+                    child: Center(
+                      child: FrameBox(
+                        frame: 'banner_gold',
+                        fallback: BoxDecoration(
+                          color: const Color(0xFFF2C14E),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: SizedBox(
+                          width: 240,
+                          height: 60,
+                          child: Center(
+                            child: IconText(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 21,
+                                color: Color(0xFF5A3A08),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

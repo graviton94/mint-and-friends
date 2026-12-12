@@ -16,7 +16,6 @@ import 'start_screens.dart' show TitleLogo;
 import 'theme.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/frame_box.dart';
-import 'widgets/fit_line.dart';
 import 'widgets/settings_kit.dart';
 
 /// 첫 실행 로그인 화면: 카카오 / Google / 게스트.
@@ -317,28 +316,29 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                // 네 언어를 한 줄에 같은 칸으로 (하나만 아랫줄로 떨어지지 않게, D-202)
-                                Row(
+                                // 가로 공간이 부족하면 줄을 나눠 글자 크기를 유지한다.
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 0,
                                   children: [
                                     for (final e in L10n.supported.entries)
-                                      Expanded(
-                                        child: TextButton(
-                                          style: TextButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 2,
-                                            ),
-                                            minimumSize: const Size(0, 40),
+                                      TextButton(
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
                                           ),
-                                          onPressed: () =>
-                                              L10n.instance.setLanguage(e.key),
-                                          child: FitLine.oneLine(
-                                            e.value,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: L10n.instance.lang == e.key
-                                                  ? Palette.primary
-                                                  : Colors.black45,
-                                            ),
+                                          minimumSize: const Size(0, 40),
+                                        ),
+                                        onPressed: () =>
+                                            L10n.instance.setLanguage(e.key),
+                                        child: Text(
+                                          e.value,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: L10n.instance.lang == e.key
+                                                ? Palette.primary
+                                                : Colors.black54,
                                           ),
                                         ),
                                       ),

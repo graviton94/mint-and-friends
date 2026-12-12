@@ -150,10 +150,12 @@ class _FriendsBodyState extends State<_FriendsBody> {
 
   Future<void> _add() => _guard(() async {
     FocusScope.of(context).unfocus();
+    final code = FriendCode.normalize(_code.text);
+    if (code == null) throw SocialException('invalidCode');
     // 막 시작한 계정이 친구 코드를 넣으면 초대로 쳐서 환영 선물 (D-045)
     if (game.canBeInvited) {
       final before = social.friends.length;
-      if (await social.applyInvite(_code.text, game)) {
+      if (await social.applyInvite(code, game)) {
         _code.clear();
         sfx(Sfx.unlock);
         Analytics.instance.inviteApplied('manual');
@@ -168,7 +170,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
         return;
       }
     }
-    final f = await social.addFriendByCode(_code.text);
+    final f = await social.addFriendByCode(code);
     _code.clear();
     sfx(Sfx.unlock);
     _celebrate(
@@ -444,10 +446,13 @@ class _FriendsBodyState extends State<_FriendsBody> {
                           child: TextField(
                             controller: _code,
                             textCapitalization: TextCapitalization.characters,
-                            maxLength: 9,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            textInputAction: TextInputAction.done,
+                            // 이전 엽서의 하이픈이나 붙여넣은 공백 때문에 코드가 잘리지 않게 한다.
+                            // 8자리 검사는 구분 기호를 제거한 뒤 _add에서 한다.
                             onSubmitted: (_) => _add(),
                             decoration: InputDecoration(
-                              counterText: '',
                               isDense: true,
                               filled: true,
                               fillColor: Colors.white,
@@ -835,7 +840,7 @@ class _MyCard extends StatelessWidget {
               Expanded(
                 child: _Plaque(
                   child: FitLine.oneLine(
-                    FriendCode.display(me.code),
+                    me.code,
                     style: const TextStyle(
                       fontSize: 22,
                       letterSpacing: 2,

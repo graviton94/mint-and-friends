@@ -704,32 +704,49 @@ class _EnterViewState extends State<EnterView>
                               _art('tip_card'),
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  w * 0.12,
+                                  w * 0.10,
                                   w * 0.22,
-                                  w * 0.12,
-                                  w * 0.08,
+                                  w * 0.10,
+                                  w * 0.05,
                                 ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      tr('start.tipTitle'),
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        color: Color(0xFF7A5230),
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    // Localized tips and large system fonts
+                                    // may need more than the painted card's
+                                    // text area. Keep the art and type size.
+                                    return SingleChildScrollView(
+                                      primary: false,
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          minHeight: constraints.maxHeight,
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              tr('start.tipTitle'),
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                color: Color(0xFF7A5230),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              tr('start.tip.${widget.tip}'),
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 17,
+                                                height: 1.45,
+                                                color: Palette.text,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      tr('start.tip.${widget.tip}'),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        height: 1.45,
-                                        color: Palette.text,
-                                      ),
-                                    ),
-                                  ],
+                                    );
+                                  },
                                 ),
                               ),
                             ],
