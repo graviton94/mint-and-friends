@@ -1,0 +1,68 @@
+name: Render 30 onsen narration lines
+on:
+  push:
+    branches: ['dot-audio-onsen-full-20261212']
+    paths: ['.github/workflows/onsen-full-voice.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mint-onsen-full-single-render
+  cancel-in-progress: false
+jobs:
+  voice:
+    if: github.run_attempt == 1
+    timeout-minutes: 8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: google-github-actions/auth@v2
+        id: gcp
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+          create_credentials_file: false
+      - name: Render exactly the 30 approved Chirp HD lines
+        env:
+          TTS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          GCP_PROJECT: ${{ steps.gcp.outputs.project_id }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, pathlib, urllib.request, urllib.error, concurrent.futures
+          lines={"ko":["민트와 함께 눈꽃 온천 다과회로 놀러 오세요.","하루 퀘스트 네 개 중 세 개를 완료하면 한 칸 올라가요.","하루에 한 칸씩, 스무 번째 칸까지 가요.","스무 번째 칸에선 미니 유자 족욕통을 받아요.","민트의 폭신한 온천 가운도 구경해 보세요."],"en":["Mint’s invited you to a snowy hot spring tea party.","Finish three of four daily quests to move up one step.","Go one step a day, all the way to twenty.","Reach step twenty for the Mini Yuzu Footbath.","Say hello to Mint in a fluffy spa robe."],"ja":["ミントと一緒に、雪の温泉お茶会へ。","毎日のクエストを四つのうち三つクリアすると、一段進みます。","一日一段ずつ、二十段目を目指そう。","二十段目のごほうびは、ミニゆず足湯。","ミントのふわふわ温泉ガウンものぞいてみてね。"],"es":["Mint te invita a tomar el té en unas termas nevadas.","Completa tres de cuatro misiones diarias para avanzar un paso.","Avanza un paso al día hasta llegar al veinte.","En el paso veinte te espera el mini baño de pies de yuzu.","Mira la nueva bata esponjosa de Mint."],"id":["Mint mengajakmu ke pesta teh di onsen bersalju.","Tuntaskan tiga dari empat misi harian untuk maju satu langkah.","Maju satu langkah sehari sampai langkah dua puluh.","Di langkah dua puluh, kamu dapat bak rendam kaki yuzu mini.","Intip jubah spa lembut yang dipakai Mint."],"vi":["Mint mời bạn dự tiệc trà ở suối nước nóng mùa tuyết.","Xong ba trong bốn nhiệm vụ hằng ngày, bạn tiến một bậc.","Tiến mỗi ngày một bậc, đến bậc hai mươi nhé.","Đến bậc hai mươi, bạn nhận chậu ngâm chân yuzu mini.","Cùng ngắm chiếc áo choàng bông mềm mới của Mint nhé."]}
+          locales={'ko':'ko-KR','en':'en-US','ja':'ja-JP','es':'es-US','id':'id-ID','vi':'vi-VN'}
+          assert len(lines)==6 and all(len(v)==5 for v in lines.values())
+          assert sum(len(q) for v in lines.values() for q in v)==1228
+          out=pathlib.Path('voices')
+          out.mkdir()
+          def synth(row):
+              key,i,text=row
+              lang=locales[key]
+              data={'input':{'text':text},'voice':{'languageCode':lang,'name':f'{lang}-Chirp3-HD-Aoede'},'audioConfig':{'audioEncoding':'OGG_OPUS','sampleRateHertz':48000}}
+              req=urllib.request.Request('https://texttospeech.googleapis.com/v1/text:synthesize',data=json.dumps(data).encode(),headers={'Authorization':'Bearer '+os.environ['TTS_TOKEN'],'x-goog-user-project':os.environ['GCP_PROJECT'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=23) as res:
+                      audio=base64.b64decode(json.load(res)['audioContent'],validate=True)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(f'{key}#{i+1} synthesis failed: {e.code}')
+              assert audio[:4]==b'OggS' and len(audio)>1000
+              (out/f'{key}-{i+1}.ogg').write_bytes(audio)
+              print(f'{key}#{i+1} ready')
+          jobs=[(l,i,v) for l,group in lines.items() for i,v in enumerate(group)]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              list(executor.map(synth,jobs))
+          PY
+      - name: Seal the 30 audio files
+        run: |
+          umask 077
+          mkdir sealed
+          printf '%s' 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUExSkFxd0NNRWpDSVoyYmZyRkJ6UwpESGkrZGNDMTVRK0NteVNObjVKc2xGRERQdTZzd3JKNmNrRW8ycFJIT05rS3NHUVJrK2Nsd2JmZ1dJYURrM2FlCnpNdUcwZWxyM2xrSGhWUUp0SHpYYktOZVJTWGtERDdPZzFhRCtjazRUaGR2WDdSRmVjZDlQTHYxcW9YMU5MRDQKc1Z1Uko4cXRvdGNWdHdTbUJ4dGdaSjhDTnp4eTVPMUNwL0g4SXdZTEtHNzFlRmpQWk5PdFk5QWFPd2FILzlkZQpUdU1pWFNHU2dVOGF6WlZaQU9udis0K2VQeXBmdHVXN0FRbVZmNlVZVURQVHdLbnBnQnpQNDd5TGhFRko4Y3pBCjZ4bDRFaFZ1VWg5RlkrYUNzN1M3STc3NWk4UThkbnRTVXhwSU4zS1VVdjFrT0RiVW5BczFwRXNuU1BVbE9lRGsKK3dJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > key.pub
+          openssl rand -hex 32 > passphrase
+          tar czf - voices | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:passphrase -out sealed/voices.tar.gz.enc
+          openssl pkeyutl -encrypt -pubin -inkey key.pub -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in passphrase -out sealed/passphrase.rsa
+          rm -rf voices passphrase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onsen-30-voice-lines-sealed
+          path: sealed/
+          retention-days: 1
