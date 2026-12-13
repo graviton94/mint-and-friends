@@ -70,10 +70,12 @@ void main() {
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       expect(g2.placeDecor(s), isTrue, reason: 'slot $s');
     }
+    expect(g2.buildPath(), isTrue);
     await Future<void>.delayed(Duration.zero);
     await sub.cancel();
     final done = events.whereType<AreaCompletedEvent>().single;
     expect(done.first, isFalse);
+    expect(events.whereType<PathBuiltEvent>().single.first, isFalse);
     expect(g2.styleOf(0, 0), 0);
     expect(g2.currentArea, 1);
   });

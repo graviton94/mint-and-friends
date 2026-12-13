@@ -37,6 +37,9 @@ class Tuning {
   /// 구역 꾸미기 별 합계 배율 (구역 진행 속도 A/B).
   static double areaStarScale = 1.6;
 
+  /// 다 꾸민 구역에서 다음 구역으로 길을 놓는 별 배율 (다음 구역 가장 싼 장식 × 이 값, D-223: 시뮬 0.5 = 플레이 10~20분).
+  static double pathScale = 0.5;
+
   /// 회차별 바구니 등급 상한 (D-178 · D-180): 1회차 [runCapBase] · 회차마다 +[runCapStep].
   static int runCapBase = 13;
   static int runCapStep = 1;
@@ -71,6 +74,7 @@ class Tuning {
     'run_cap_base': (5, 40, (v) => runCapBase = v.toInt()),
     'run_cap_step': (1, 10, (v) => runCapStep = v.toInt()),
     'area_star_scale': (0.3, 3, (v) => areaStarScale = v.toDouble()),
+    'path_scale': (0, 5, (v) => pathScale = v.toDouble()),
     'coin_scale': (0.1, 10, (v) => coinScale = v.toDouble()),
     'seed_income': (0.01, 1, (v) => seedIncome = v.toDouble()),
     'seed_coin_base': (1e6, 1e15, (v) => seedCoinBase = v.toDouble()),
@@ -94,6 +98,7 @@ class Tuning {
     'order_level_shift': -1,
     'market_price_base': 10,
     'area_star_scale': 1.6,
+    'path_scale': 0.5,
     'run_cap_base': 13,
     'run_cap_step': 1,
     'coin_scale': 1.0,

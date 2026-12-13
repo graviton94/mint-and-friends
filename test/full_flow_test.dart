@@ -182,6 +182,7 @@ void main() {
             g.placeDecor(slots.first);
             used.add('decor');
           }
+          if (g.buildPath()) used.add('path');
           if (g.boardStuck) {
             var low = -1;
             for (var c = 0; c < g.board.length; c++) {

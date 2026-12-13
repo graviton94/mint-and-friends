@@ -240,6 +240,15 @@ class AreaCompletedEvent extends GameEvent {
   AreaCompletedEvent(this.area, {this.first = true});
 }
 
+/// 길을 놓아 [area] 구역으로 넘어갔다 (D-223).
+class PathBuiltEvent extends GameEvent {
+  final int area;
+
+  /// 처음 가는 구역인가 (재단장 뒤 다시 온 것이 아니라).
+  final bool first;
+  PathBuiltEvent(this.area, {this.first = true});
+}
+
 class LevelUpEvent extends GameEvent {
   final int level;
   final List<Feature> unlocked;
@@ -694,6 +703,7 @@ class GameState extends ChangeNotifier {
     // 정원도 처음부터 (D-178): 놓은 장식 · 구역 진행. 랜드마크 · 산 디자인(스킨) · 친구 · 이야기는 남는다
     _saveAlbum();
     areaBest = areaTop;
+    showcaseArea = null;
     // 정원 기억 (D-181): 앞 구역 몇 개는 꾸민 채로 남는다
     currentArea = min(perkLv(SeedPerk.gardenMemory), areaBest);
     placed = {};
@@ -1337,7 +1347,7 @@ class GameState extends ChangeNotifier {
   double get gardenMultiplier =>
       1 +
       decorCount * GameConfig.decorIncomeBonus +
-      currentArea * GameConfig.areaIncomeBonus +
+      areasDone * GameConfig.areaIncomeBonus +
       seasonPiecesOwned * Garden.seasonPieceBonus +
       completedSeasonSets * Garden.seasonCompleteBonus +
       decorScore * DecorSets.incomePerPoint +
@@ -3154,18 +3164,62 @@ class GameState extends ChangeNotifier {
     } else if (f != null && area < areaBest) {
       _events.add(FriendBackEvent(f));
     }
-    if (placed.length >= Garden.slotsPerArea) {
-      final first = area >= areaBest;
-      currentArea++;
-      areaBest = areaTop;
-      Garden.visited = Garden.sequence(areaTop).take(areaTop + 1).toList();
-      placed = {};
-      _openMilestone('area:$currentArea');
+    if (areaFull) {
+      // 다 꾸민 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223)
       _findDiary(area);
       _bump(Stat.areas);
-      _events.add(AreaCompletedEvent(area, first: first));
+      _events.add(AreaCompletedEvent(area, first: area >= areaBest));
     }
     _gainXp(Leveling.xpForDecor(area, slot));
+    notifyListeners();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- 대표 정원 (D-224)
+
+  /// 메인 화면 정원 창에 띄울 구역 (null = 지금 꾸미는 구역을 따라간다).
+  int? showcaseArea;
+
+  /// 메인 화면이 처음 보여 줄 구역: 고른 대표 정원 (이번 회차에 닿은 곳만), 아니면 지금 구역.
+  int get homeArea {
+    final a = showcaseArea;
+    return a != null && a >= 0 && a <= currentArea ? a : currentArea;
+  }
+
+  /// 대표 정원 고르기. 지금 구역을 고르면 '따라가기' 로 (다음 구역으로 가면 같이 넘어간다).
+  void setShowcase(int area) {
+    if (area < 0 || area > currentArea) return;
+    showcaseArea = area == currentArea ? null : area;
+    _trace('showcase', '$area');
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- 다음 구역 길 (D-223)
+
+  /// 지금 구역 장식 8개를 다 놓았다 (길을 놓기 전까지 이 구역에 머문다).
+  bool get areaFull => placed.length >= Garden.slotsPerArea;
+
+  /// 다 꾸민 구역 수 (지금 구역을 다 꾸몄으면 포함).
+  int get areasDone => currentArea + (areaFull ? 1 : 0);
+
+  /// 길 값: 다음 구역 가장 싼 장식의 [Tuning.pathScale] 배 (별).
+  int get pathStars =>
+      max(1, (Garden.decorCost(currentArea + 1, 0) * Tuning.pathScale).round());
+
+  bool get canBuildPath => areaFull && stars >= pathStars;
+
+  bool buildPath() {
+    if (!canBuildPath) return false;
+    stars -= pathStars;
+    final from = currentArea;
+    final first = from >= areaBest;
+    currentArea++;
+    areaBest = areaTop;
+    Garden.visited = Garden.sequence(areaTop).take(areaTop + 1).toList();
+    placed = {};
+    _openMilestone('area:$currentArea');
+    _trace('path', '$from');
+    _events.add(PathBuiltEvent(currentArea, first: first));
     notifyListeners();
     return true;
   }
@@ -5173,6 +5227,7 @@ class GameState extends ChangeNotifier {
       'hi': {for (final e in highest.entries) e.key.name: e.value},
       'area': currentArea,
       if (areaBest > currentArea) 'areaBest': areaBest,
+      if (showcaseArea != null) 'showcase': showcaseArea,
       'areaIds': Garden.sequence(areaTop).take(areaTop + 1).toList(),
       'bSeen': basketsSeen.toList(),
       'placed': placed.toList(),
@@ -5504,6 +5559,7 @@ class GameState extends ChangeNotifier {
     }
     currentArea = (j['area'] as num?)?.toInt() ?? 0;
     areaBest = max(currentArea, (j['areaBest'] as num?)?.toInt() ?? 0);
+    showcaseArea = (j['showcase'] as num?)?.toInt();
     // 지나온 구역 순서 (D-128). 예전 저장본은 이야기 구역 없이 순환하던 그대로.
     final ids = [for (final x in (j['areaIds'] as List? ?? [])) x as String];
     Garden.visited =

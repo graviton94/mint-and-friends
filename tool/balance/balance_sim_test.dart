@@ -71,6 +71,8 @@ class Sim {
   final Map<Chain, int> spawnsBy = {for (final c in Chain.values) c: 0};
   final List<String> rows = [];
   final List<String> areaDay = []; // 구역 i+2 에 들어간 날.세션
+  final List<int> pathWaits = []; // 구역마다 길을 놓기까지 기다린 플레이 분 (D-223)
+  var pathWait = 0;
   int gifts = 0, sells = 0, maxMerges = 0, delivered = 0;
   int adsBoost = 0, adsOther = 0;
   final rng = Random(99);
@@ -335,6 +337,14 @@ class Sim {
       if (g.canPlace(s)) {
         track('decor', () => g.placeDecor(s));
         return placeDecor();
+      }
+    }
+    // 다 꾸민 구역: 별을 모아 길 (D-223). 기다린 플레이 시간(분)을 남긴다
+    if (g.areaFull) {
+      pathWait += 5;
+      if (g.buildPath()) {
+        pathWaits.add(pathWait ~/ 60);
+        pathWait = 0;
       }
     }
   }
@@ -734,6 +744,7 @@ class Sim {
       '== ${p.name} ==',
       ...rows,
       'areaEnter(2..): $areaDay',
+      'pathWaitMin: $pathWaits',
       'maxDay: ${maxDay.map((k, v) => MapEntry(k.name, v))}',
       'renews(${renews.length}): ${renews.join(' ')}',
       'runs:',
@@ -796,6 +807,8 @@ void main() {
     if (orchard == 1) Chains.ready = (c) => c != Chain.fruit;
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
+    final ps = double.tryParse(Platform.environment['PATH_SCALE'] ?? '');
+    if (ps != null) Tuning.pathScale = ps;
     final q = int.tryParse(Platform.environment['SIM_QUOTA'] ?? '');
     if (q != null) Tuning.orderQuotaPerFriend = q;
     final sh = double.tryParse(Platform.environment['SIM_SHIFT'] ?? '');

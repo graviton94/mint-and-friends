@@ -118,6 +118,7 @@ void sim() {
             if (!g.placed.contains(x)) x,
         ]..sort((a, b) => g.decorCost(a).compareTo(g.decorCost(b)));
         if (slots.isNotEmpty) g.placeDecor(slots.first);
+        g.buildPath();
         final ups =
             UpgradeType.values
                 .where(

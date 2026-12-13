@@ -109,6 +109,8 @@ class Analytics {
         case AreaCompletedEvent():
           log('area_complete', {'area': e.area, 'level': game.level});
           _prop('area', '${e.area + 1}');
+        case PathBuiltEvent():
+          log('path_built', {'area': e.area, 'level': game.level});
         case FriendJoinedEvent():
           log('friend_joined', {'friend': e.friendId});
         case MergedEvent():

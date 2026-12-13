@@ -367,6 +367,338 @@ class LandmarkRow extends StatelessWidget {
   }
 }
 
+/// 대표 정원 고르기 (D-224): 메인 화면 정원 창에 띄울 구역. 이번 회차에 닿은 구역만.
+Future<void> showShowcaseSheet(
+  BuildContext context,
+  GameState game, {
+  required void Function(int area) onPick,
+}) => showGameSheet(
+  context,
+  game,
+  () => SheetFrame(
+    title: tr('showcase.title'),
+    icon: 'heart',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: ProseText(
+            tr('showcase.note'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
+          ),
+        ),
+        for (var a = game.currentArea; a >= 0; a--)
+          _ShowcaseCard(
+            game: game,
+            area: a,
+            picked: a == game.homeArea,
+            onPick: () {
+              sfx(Sfx.tap);
+              game.setShowcase(a);
+              onPick(a);
+            },
+          ),
+      ],
+    ),
+  ),
+);
+
+class _ShowcaseCard extends StatelessWidget {
+  const _ShowcaseCard({
+    required this.game,
+    required this.area,
+    required this.picked,
+    required this.onPick,
+  });
+  final GameState game;
+  final int area;
+  final bool picked;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = Garden.areaAt(area);
+    final cur = area == game.currentArea && !game.areaFull;
+    final lv = game.landmarkLevel(area);
+    final status = cur
+        ? tr('showcase.now', {
+            'n': game.placed.length,
+            'm': Garden.slotsPerArea,
+          })
+        : lv > 0
+        ? tr('showcase.doneLm', {'n': lv})
+        : tr('showcase.done');
+    return GestureDetector(
+      onTap: picked ? null : onPick,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: picked ? const Color(0xFFFFF3C4) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: picked ? Palette.accent : const Color(0xFFE5DCC8),
+            width: picked ? 2.5 : 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 88,
+                height: 58,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(Art.areaBackground(a).path, fit: BoxFit.cover),
+                    if (lv > 0)
+                      Align(
+                        alignment: const Alignment(0, 0.7),
+                        child: Image.asset(
+                          Art.landmark(area, lv).path,
+                          height: 42,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine(
+                    areaName(a),
+                    maxLines: 1,
+                    minScale: 0.75,
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  const SizedBox(height: 2),
+                  FitLine(
+                    status,
+                    maxLines: 2,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF7A6650),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            // 고른 정원 = 초록 체크, 나머지 = 빈 동그라미 (카드 어디를 눌러도 고른다)
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: picked ? const Color(0xFF7BC98F) : Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: picked
+                      ? const Color(0xFF5FAE74)
+                      : const Color(0xFFCFC3A8),
+                  width: 2,
+                ),
+              ),
+              child: picked
+                  ? const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    )
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 랜드마크 새 모습 축하 창 (D-225): 큰 그림 · 4단계 성장 줄 · 늘어난 수입.
+Future<void> showLandmarkGrowth(BuildContext context, int area, int level) {
+  final id = Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length];
+  final name = tr('landmark.$id');
+  final stage = Landmarks.stageOf(level);
+  final next = stage < Landmarks.stageAt.length
+      ? Landmarks.stageAt[stage]
+      : null;
+  // Lv.1 은 +0.4% 라 반올림하면 0 이 된다: 10% 아래는 소수 한 자리
+  final p = Landmarks.charm(level) * 100;
+  final pct = p < 10 && (p - p.round()).abs() > 0.05
+      ? p.toStringAsFixed(1)
+      : '${p.round()}';
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => GameDialog(
+      banner: 'gold',
+      title: IconText(
+        tr('landmark.lvTitle', {'name': name, 'n': level}),
+        textAlign: TextAlign.center,
+      ),
+      onClose: () => Navigator.pop(ctx),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: GlowHalo(
+              size: 180,
+              child: ArtImage(Art.landmark(area, level), size: 128),
+            ),
+          ),
+          const SizedBox(height: 6),
+          FitLine(
+            tr(level == 1 ? 'landmark.built' : 'landmark.grew', {'name': name}),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 19),
+          ),
+          const SizedBox(height: 12),
+          _LandmarkStages(area: area, stage: stage),
+          const SizedBox(height: 12),
+          // 늘어난 수입: 금빛 띠에 크게
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFF4CF), Color(0xFFFFE08A)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE0A93A), width: 2),
+            ),
+            child: Column(
+              children: [
+                FitLine(
+                  tr('landmark.charmUp'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF8A6420),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FitLine(
+                  '[[coin]] ${tr('landmark.income', {'pct': pct})}',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    color: Color(0xFF5A3A08),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          FitLine(
+            next == null
+                ? tr('landmark.maxLook')
+                : tr('landmark.nextLook', {'n': next}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF7A6650)),
+          ),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          style: framedButton(
+            FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 56),
+            ),
+            'button_gold',
+          ),
+          onPressed: () => Navigator.pop(ctx),
+          child: IconText(
+            tr('landmark.ok'),
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 랜드마크 4단계 줄: 지난 단계 · 지금 단계(금테) · 아직 안 온 단계(흐리게).
+class _LandmarkStages extends StatelessWidget {
+  const _LandmarkStages({required this.area, required this.stage});
+  final int area;
+  final int stage;
+
+  static const _grey = ColorFilter.matrix(<double>[
+    0.33, 0.33, 0.33, 0, 0, //
+    0.33, 0.33, 0.33, 0, 0, //
+    0.33, 0.33, 0.33, 0, 0, //
+    0, 0, 0, 0.45, 0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final n = Landmarks.stageAt.length;
+    return Row(
+      children: [
+        for (var i = 0; i < n; i++) ...[
+          if (i > 0)
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: i < stage
+                  ? const Color(0xFFE0A93A)
+                  : const Color(0xFFCFC3A8),
+            ),
+          Expanded(child: _tile(i + 1)),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(int st) {
+    final lv = Landmarks.stageAt[st - 1];
+    final now = st == stage;
+    final reached = st <= stage;
+    final art = ArtImage(Art.landmark(area, lv), size: 44);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 58,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: now
+                ? const Color(0xFFFFF1C2)
+                : reached
+                ? const Color(0xFFF7F1E2)
+                : const Color(0xFFEDE7DA),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: now ? const Color(0xFFE0A93A) : const Color(0xFFE0D6C0),
+              width: now ? 2.5 : 1.2,
+            ),
+          ),
+          child: reached ? art : ColorFiltered(colorFilter: _grey, child: art),
+        ),
+        const SizedBox(height: 3),
+        FitLine.oneLine(
+          tr('landmark.lv', {'n': lv}),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            color: now ? const Color(0xFF8A5A10) : const Color(0xFF9A8A70),
+            fontWeight: now ? FontWeight.w700 : FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// 랜드마크 창 (정원에서 랜드마크를 누르면).
 Future<void> showLandmarkSheet(
   BuildContext context,
@@ -3466,11 +3798,16 @@ Future<bool> confirmPurchase(
   required String title,
   required String price,
   String? detail,
+  String? heading,
+  String? okLabel,
 }) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
-      title: IconText(tr('buy.confirmTitle'), textAlign: TextAlign.center),
+      title: IconText(
+        heading ?? tr('buy.confirmTitle'),
+        textAlign: TextAlign.center,
+      ),
       content: PopupHero(
         art: ArtImage(art, size: 76),
         big: price,
@@ -3505,7 +3842,7 @@ Future<bool> confirmPurchase(
           ),
           onPressed: () => Navigator.pop(ctx, true),
           child: IconText(
-            tr('buy.confirm'),
+            okLabel ?? tr('buy.confirm'),
             style: const TextStyle(fontSize: 18),
           ),
         ),

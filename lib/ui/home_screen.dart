@@ -94,6 +94,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Map<String, VoidCallback> debugDialogs() {
     final itemCell = game.board.indexWhere((it) => it != null && !it.isBubble);
     return {
+      // 길 놓기 확인 창 (D-223)
+      'path': () => _buildPath(Garden.areaAt(game.currentArea + 1)),
       // 첫날 부탁 별을 다 받았을 때 알림 (D-208)
       'firstDayStars': () => _toast(tr('toast.firstDayStars')),
       // 반짝 아이템 첫 설명 카드 (3줄, D-159)
@@ -165,7 +167,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   void initState() {
     unawaited(Analytics.instance.funnel('home_view'));
     super.initState();
-    _viewArea = game.currentArea;
+    // 대표 정원이 있으면 그 구역부터 (D-224)
+    _viewArea = game.homeArea;
     _sub = game.events.listen(_onEvent);
     game.addListener(_checkNewTips);
     game.addListener(_syncTutorial);
@@ -531,13 +534,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             await showShareDialog(context, game, ShareKind.area, area: area);
             if (!mounted) return;
           }
+          // 완성한 구역에 머문다: 다음 구역은 길을 놓은 뒤 (D-223)
           setState(() => _viewArea = game.currentArea);
-          // 새 구역 열림 축하 (D-083)
-          if (first && Garden.areaAt(game.currentArea).round == 1) {
-            await showNewAreaDialog(context, game, game.currentArea);
-            if (!mounted) return;
-          }
-          _catchUpReunion();
           _areaFlow = false;
           // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
           if (area >= 1) _askReview();
@@ -545,6 +543,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             await Future.delayed(const Duration(milliseconds: 600));
             if (mounted) showStarterSheet(context, widget.billing, game);
           }
+        });
+      case PathBuiltEvent(:final area, :final first):
+        _areaFlow = true;
+        sfx(Sfx.levelup);
+        haptic(Haptic.big);
+        setState(() => _viewArea = area);
+        Future.delayed(const Duration(milliseconds: 500), () async {
+          if (!mounted) return;
+          // 새 구역 열림 축하 (D-083)
+          if (first && Garden.areaAt(area).round == 1) {
+            await showNewAreaDialog(context, game, area);
+            if (!mounted) return;
+          }
+          _catchUpReunion();
+          _areaFlow = false;
         });
       case LevelUpEvent():
         sfx(Sfx.levelup);
@@ -578,19 +591,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case LandmarkEvent(:final area, :final level, :final newStage):
         if (newStage) {
           sfx(Sfx.levelup);
-          TopToast.celebrate(
-            context,
-            art: ArtImage(Art.landmark(area, level), size: 64),
-            title: tr(level == 1 ? 'landmark.built' : 'landmark.grew', {
-              'name': tr(
-                'landmark.${Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length]}',
-              ),
-            }),
-            sub: tr('landmark.charmMax', {
-              'pct': (Landmarks.charm(level) * 100).round(),
-            }),
-            group: 'landmark',
-          );
+          haptic(Haptic.big);
+          // 새 모습 축하 창 (D-225): 토스트 대신 큰 그림 · 성장 단계 · 늘어난 수입
+          showLandmarkGrowth(context, area, level);
         }
       case UpgradeMilestoneEvent(:final type, :final level):
         sfx(Sfx.levelup);
@@ -2971,12 +2974,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         markerScale: 1.1,
         onSlotTap: _onSlotTap,
         onVisitorTap: _onVisitorTap,
-        onOrderTap: _viewArea == game.currentArea ? _onOrderTap : null,
+        // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
+        onOrderTap: _onOrderTap,
         orderTopInset: 50,
         overlay: [
-          Positioned(left: 8, top: 8, child: _areaPill()),
+          // 오른쪽 크게 보기 버튼과 겹치지 않게 폭을 묶는다 (긴 구역 이름은 줄여서 한 줄)
+          Positioned(
+            left: 8,
+            top: 8,
+            right: 52,
+            child: Align(alignment: Alignment.topLeft, child: _areaPill()),
+          ),
           // 오늘 부탁이 모두 끝: 작은 별 아이콘 (누르면 광고로 별 부탁 더 받기)
-          if (game.ordersDoneToday && _viewArea == game.currentArea)
+          if (game.ordersDoneToday)
             Positioned(
               left: 8,
               bottom: 10,
@@ -3189,6 +3199,43 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
+  /// 다 꾸민 구역: 꾸미기 자리에 '다음 구역' 칸. 별이 차오르고, 다 모이면 길을 놓는다 (D-223).
+  Widget _pathTile() {
+    final cost = game.pathStars;
+    final next = Garden.areaAt(game.currentArea + 1);
+    final ready = game.canBuildPath;
+    return _BarTile(
+      key: _kDecor,
+      icon: 'area_${next.id}',
+      label: tr('path.tile'),
+      sub: ready
+          ? '[[star]] ${fmt(cost.toDouble())}'
+          : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(cost.toDouble())}',
+      badge: ready,
+      fill: (game.stars / cost).clamp(0.0, 1.0).toDouble(),
+      onTap: () => _buildPath(next),
+    );
+  }
+
+  Future<void> _buildPath(AreaDef next) async {
+    sfx(Sfx.open);
+    final cost = game.pathStars;
+    if (!game.canBuildPath) {
+      _toast(tr('path.need', {'n': fmt((cost - game.stars).toDouble())}));
+      return;
+    }
+    final ok = await confirmPurchase(
+      context,
+      art: Art.areaIcon(next),
+      title: tr('path.name', {'name': areaName(next)}),
+      price: '[[star]] ${fmt(cost.toDouble())}',
+      detail: tr('path.note'),
+      heading: tr('path.title'),
+      okLabel: tr('path.ok'),
+    );
+    if (ok && mounted) game.buildPath();
+  }
+
   /// 정원 창 왼쪽 위: 구역 이름 · 장식 수 · 진행 막대.
   Widget _areaPill() {
     final a = Garden.areaAt(_viewArea);
@@ -3217,34 +3264,58 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               ),
               const SizedBox(width: 4),
             ],
-            ArtImage(Art.areaIcon(a), size: 24),
-            const SizedBox(width: 5),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconText(
-                  locked
-                      ? '${areaName(a)}  ${tr('common.lockedLevel', {'n': game.areaRequiredLevel})}'
-                      : '${areaName(a)}  $done/${Garden.slotsPerArea}',
-                  style: const TextStyle(fontSize: 13),
-                ),
-                const SizedBox(height: 2),
-                SizedBox(
-                  width: 90,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: done / Garden.slotsPerArea,
-                      minHeight: 4,
-                      backgroundColor: const Color(0xFFE8E0CC),
-                      color: Palette.primary,
+            // 좁은 폰(320)에서는 구역 그림을 빼고 이름 자리를 넓힌다 (긴 이름이 너무 작아지지 않게)
+            if (MediaQuery.sizeOf(context).width >= 360) ...[
+              ArtImage(Art.areaIcon(a), size: 24),
+              const SizedBox(width: 5),
+            ],
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 한 줄 고정: 좁으면 글자를 줄인다 (낱말이 잘려 숫자가 사라지지 않게)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: IconText(
+                      locked
+                          ? '${areaName(a)}  ${tr('common.lockedLevel', {'n': game.areaRequiredLevel})}'
+                          : '${areaName(a)}  $done/${Garden.slotsPerArea}',
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 13),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  SizedBox(
+                    width: 90,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: done / Garden.slotsPerArea,
+                        minHeight: 4,
+                        backgroundColor: const Color(0xFFE8E0CC),
+                        color: Palette.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            // 대표 정원 (D-224): 띄운 구역이 대표면 금색 하트, 아니면 흐린 하트. 누르면 고르기
             if (game.currentArea > 0) ...[
+              const SizedBox(width: 6),
+              _ShowcaseChip(
+                on: _viewArea == game.homeArea,
+                onTap: () {
+                  sfx(Sfx.open);
+                  showShowcaseSheet(
+                    context,
+                    game,
+                    onPick: (a) => setState(() => _viewArea = a),
+                  );
+                },
+              ),
               const SizedBox(width: 6),
               _PillArrow(
                 left: false,
@@ -3548,28 +3619,30 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       child: Row(
         children: [
           Expanded(
-            child: _BarTile(
-              key: _kDecor,
-              icon: 'decorate',
-              label: tr('menu.decorate'),
-              // 다음 장식까지 (D-189): 모자라면 '가진 별/값', 모이면 값만 (칸이 금빛으로)
-              sub: nextCost == null
-                  ? '[[check]]'
-                  : game.stars >= nextCost
-                  ? '[[star]] ${fmt(nextCost.toDouble())}'
-                  : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(nextCost.toDouble())}',
-              // 빨간 점은 지금 할 수 있는 것만 (D-201): 장식을 놓을 수 있을 때. 디자인 점은 꾸미기 창 안에서
-              badge: canDecorate,
-              fill: nextCost == null || nextCost <= 0
-                  ? null
-                  : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
-              onTap: () {
-                sfx(Sfx.open);
-                setState(() => _viewArea = game.currentArea);
-                game.markDesignSeen();
-                showDecorSheet(context, game);
-              },
-            ),
+            child: game.areaFull
+                ? _pathTile()
+                : _BarTile(
+                    key: _kDecor,
+                    icon: 'decorate',
+                    label: tr('menu.decorate'),
+                    // 다음 장식까지 (D-189): 모자라면 '가진 별/값', 모이면 값만 (칸이 금빛으로)
+                    sub: nextCost == null
+                        ? '[[check]]'
+                        : game.stars >= nextCost
+                        ? '[[star]] ${fmt(nextCost.toDouble())}'
+                        : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(nextCost.toDouble())}',
+                    // 빨간 점은 지금 할 수 있는 것만 (D-201): 장식을 놓을 수 있을 때. 디자인 점은 꾸미기 창 안에서
+                    badge: canDecorate,
+                    fill: nextCost == null || nextCost <= 0
+                        ? null
+                        : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
+                    onTap: () {
+                      sfx(Sfx.open);
+                      setState(() => _viewArea = game.currentArea);
+                      game.markDesignSeen();
+                      showDecorSheet(context, game);
+                    },
+                  ),
           ),
           SizedBox(width: game.openBaskets.length > 1 ? 4 : 10),
           _Spawner(
@@ -3995,6 +4068,35 @@ String _shortLeft(Duration d) => d.inMinutes >= 1
     : tr('boost.seconds', {'n': d.inSeconds});
 
 /// 아래 줄 넓은 버튼: 아이콘 + 이름 + 한 줄 정보 (광고 · 부스트는 보라, 도구는 크림색).
+/// 정원 이름표의 대표 정원 표시 (D-224).
+class _ShowcaseChip extends StatelessWidget {
+  const _ShowcaseChip({required this.on, required this.onTap});
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      width: 30,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? const Color(0xFFFFD36B) : const Color(0xFFF1E9D6),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: on ? const Color(0xFFE0A93A) : const Color(0xFFD8CCB0),
+        ),
+      ),
+      child: Opacity(
+        opacity: on ? 1 : 0.4,
+        child: ArtImage(Art.icon('heart'), size: 18),
+      ),
+    ),
+  );
+}
+
 class _BarTile extends StatelessWidget {
   const _BarTile({
     super.key,

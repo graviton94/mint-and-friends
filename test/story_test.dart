@@ -25,6 +25,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       expect(g.placeDecor(i), isTrue, reason: 'slot $i');
     }
+    g.buildPath();
     expect(g.currentArea, 1);
     expect(g.diaryFound, {0});
     expect(
@@ -154,6 +155,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildPath();
     expect(h.currentArea, 6);
     expect(Garden.areaAt(6).id, 'orchard');
     expect(h.needsReunion, isTrue);
