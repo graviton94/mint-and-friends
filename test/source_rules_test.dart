@@ -56,4 +56,43 @@ void main() {
     }
     expect(bad, isEmpty, reason: '확인 없이 다이아를 쓰는 곳');
   });
+
+  // 제목 띠는 GameRibbon 하나만 (D-228): 보상 창이 고정 폭 옛 띠를 따로 그려 긴 제목이 띠 밖으로 넘쳤다.
+  test('제목 띠 그림은 frame_box.dart(GameRibbon) 에서만 쓴다', () {
+    final bad = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      if (f.path.endsWith('frame_box.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (RegExp(r"'(banner_(gold|green)|ribbon_(mid|tail)_)")
+            .hasMatch(lines[i])) {
+          bad.add('${f.path}:${i + 1}');
+        }
+      }
+    }
+    expect(bad, isEmpty, reason: '제목 띠는 GameRibbon 을 쓰세요');
+  });
+
+  // 다이아로 산 상점 물건은 결과 창을 띄운다 (D-228): 추천 아이템 · 계절 효과 · 세트가 효과음만 났다.
+  // 칸 열기 · 계절 세트 등은 화면이 바로 바뀌거나 따로 알림이 있어 뺀다.
+  test('상점 다이아 구매 뒤에는 결과 창이 뜬다', () {
+    final buy = RegExp(
+      r'game\.(buySurprise|buyEffect|buySpecialSet|buyOutfitSet|buyCoinPack|buyEnergyRefill|buyBoost|buyOffer)\(',
+    );
+    final bad = <String>[];
+    for (final f in Directory('lib/ui').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (!buy.hasMatch(lines[i])) continue;
+        final after = lines.skip(i).take(16).join('\n');
+        if (!after.contains('RewardPopup.show') &&
+            !after.contains('_boostBought(')) {
+          bad.add('${f.path}:${i + 1}');
+        }
+      }
+    }
+    expect(bad, isEmpty, reason: '산 뒤 결과 창(RewardPopup)이 없는 곳');
+  });
 }

@@ -115,7 +115,7 @@ class _RewardView extends StatelessWidget {
           child: Container(
             key: inlineTitle ? const ValueKey('inline-reward-panel') : null,
             width: 300,
-            padding: EdgeInsets.fromLTRB(18, inlineTitle ? 18 : 40, 18, 18),
+            padding: EdgeInsets.fromLTRB(18, inlineTitle ? 18 : 34, 18, 18),
             margin: const EdgeInsets.only(top: 30),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF8EA),
@@ -198,32 +198,14 @@ class _RewardView extends StatelessWidget {
                     ),
                   ],
                 ),
+                // 제목 리본: 다른 창과 같은 늘어나는 리본 (D-228: 고정 폭 띠라 긴 제목이 밖으로 넘쳤다)
                 if (!inlineTitle)
                   Positioned(
-                    left: -10,
-                    right: -10,
-                    top: -72,
+                    left: -30,
+                    right: -30,
+                    top: -66,
                     child: Center(
-                      child: FrameBox(
-                        frame: 'banner_gold',
-                        fallback: BoxDecoration(
-                          color: const Color(0xFFF2C14E),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: SizedBox(
-                          width: 240,
-                          height: 60,
-                          child: Center(
-                            child: IconText(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 21,
-                                color: Color(0xFF5A3A08),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: GameRibbon(gold: true, child: IconText(title)),
                     ),
                   ),
               ],

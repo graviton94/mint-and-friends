@@ -270,7 +270,7 @@ class GameDialog extends StatelessWidget {
                   ),
                 Positioned(
                   top: -30,
-                  child: _Ribbon(gold: banner == 'gold', child: title!),
+                  child: GameRibbon(gold: banner == 'gold', child: title!),
                 ),
               ],
             ),
@@ -554,8 +554,9 @@ class _NineSlicePainter extends BoxPainter {
 
 /// 대화상자 제목 띠: 패널 위 테두리에 걸친다. 글자는 띠 가운데에만.
 /// 띠 그림(banner_green / banner_gold)이 들어오면 그 그림을, 없으면 코드로 그린 둥근 띠를 쓴다.
-class _Ribbon extends StatelessWidget {
-  const _Ribbon({required this.child, this.gold = false});
+/// 창 제목 리본: 글자 길이만큼 띠가 늘고(최대 220), 넘치면 글자를 줄인다.
+class GameRibbon extends StatelessWidget {
+  const GameRibbon({super.key, required this.child, this.gold = false});
   final Widget child;
   final bool gold;
 

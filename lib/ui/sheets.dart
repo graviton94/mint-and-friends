@@ -3523,7 +3523,18 @@ Future<void> _shopSheet(
               enabled: !game.boardFull && game.gems >= game.surpriseGems,
               confirm: true,
               onTap: () {
-                if (game.buySurprise(shown: feat)) sfx(Sfx.unlock);
+                if (!game.buySurprise(shown: feat)) return;
+                sfx(Sfx.unlock);
+                // D-228: 다이아로 산 것은 모두 결과 창을 띄운다 (전에는 효과음만 났다)
+                RewardPopup.show(
+                  context,
+                  const Reward(),
+                  title: tr('reward.bought'),
+                  art: Art.item(feat.$1, feat.$2),
+                  sub: tr('reward.toBoard', {
+                    'name': itemName(Chains.item(feat.$1, feat.$2)),
+                  }),
+                );
               },
             ),
             // 계절 효과: 사고 나면 '보유 중' 으로 남겨 3×3 을 지킨다
@@ -3539,7 +3550,15 @@ Future<void> _shopSheet(
                   game.gems >= Gems.effectGems,
               confirm: true,
               onTap: () {
-                if (game.buyEffect(Starter.effect)) sfx(Sfx.unlock);
+                if (!game.buyEffect(Starter.effect)) return;
+                sfx(Sfx.unlock);
+                RewardPopup.show(
+                  context,
+                  const Reward(),
+                  title: tr('reward.bought'),
+                  art: Art.icon('season_fx'),
+                  sub: tr('shop.effectBought'),
+                );
               },
             ),
           ]),
@@ -3596,7 +3615,17 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
           )) {
             return;
           }
-          if (game.buySpecialSet(a) == StyleResult.ok) sfx(Sfx.unlock);
+          final n = missing.length;
+          if (game.buySpecialSet(a) != StyleResult.ok) return;
+          sfx(Sfx.unlock);
+          if (!context.mounted) return;
+          RewardPopup.show(
+            context,
+            const Reward(),
+            title: tr('reward.bought'),
+            art: Art.icon('decorate'),
+            sub: tr('shop.setBought', {'n': n}),
+          );
         },
       ),
     );
@@ -3629,9 +3658,17 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
             )) {
               return;
             }
-            if (game.buyOutfitSet(o.id, canWear) == StyleResult.ok) {
-              sfx(Sfx.unlock);
-            }
+            final n = missing.length;
+            if (game.buyOutfitSet(o.id, canWear) != StyleResult.ok) return;
+            sfx(Sfx.unlock);
+            if (!context.mounted) return;
+            RewardPopup.show(
+              context,
+              const Reward(),
+              title: tr('reward.bought'),
+              art: Art.icon('outfit'),
+              sub: tr('shop.outfitBought', {'n': n}),
+            );
           },
         ),
       );
