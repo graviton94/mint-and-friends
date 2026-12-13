@@ -187,6 +187,9 @@ void main() {
     expect(ev.view, 1001);
     expect(Garden.areaAt(ev.view).id, 'ev_onsen');
     expect(Garden.areaAt(ev.view).decor.first.id, 'ev_onsen_pool');
+    // 큰 알림을 보기 전에는 원래 구역 그대로
+    expect(g.homeArea, g.currentArea);
+    g.markEventNotice('onsen');
     expect(g.homeArea, ev.view);
     expect(g.editable(ev.view), isTrue);
     expect(g.editable(g.currentArea), isTrue);

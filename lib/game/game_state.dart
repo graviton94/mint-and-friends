@@ -4486,9 +4486,14 @@ class GameState extends ChangeNotifier {
       eventPlaced(event).length >= EventGardens.steps.length;
 
   /// 이달 이벤트 정원이 아직 덜 꾸며졌으면 그 정원 (메인 화면 기본 정원이 이것으로 바뀐다).
+  /// 그달 큰 알림을 본 뒤부터 (튜토리얼 · 첫 장식 중인 새 유저의 정원이 갑자기 바뀌지 않게).
   EventGardenDef? get eventGardenActive {
     final g = eventGardenOpen;
-    return g != null && !eventDone(g.event) ? g : null;
+    return g != null &&
+            !eventDone(g.event) &&
+            eventStorySeen.contains('${g.event}:notice')
+        ? g
+        : null;
   }
 
   /// 정원 창에서 넘겨 볼 수 있는 이벤트 정원: 이달 정원 + 한 번이라도 꾸민 지난 정원.
