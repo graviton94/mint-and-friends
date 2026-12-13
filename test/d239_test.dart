@@ -142,10 +142,14 @@ void main() {
     expect(g.eventGardenOpen?.event, 'onsen');
     g.stars = 2000;
     final m0 = g.gardenMultiplier;
-    for (var i = 0; i < EventGardens.costs.length; i++) {
+    g.stars = 20000;
+    final s0 = g.stars;
+    var paid = 0;
+    for (var i = 0; i < EventGardens.steps.length; i++) {
+      paid += g.eventDecorCost('onsen');
       expect(g.placeEventDecor('onsen', i), isTrue);
     }
-    expect(g.stars, 2000 - EventGardens.costs.fold(0, (a, b) => a + b));
+    expect(g.stars, s0 - paid);
     expect(g.cards[PhotoCards.eventGarden(EventPass.byId('onsen')!).key], 1);
     expect(g.placeEventDecor('onsen', 0), isFalse);
     final cardCoins = g.cardFx(CardEffect.coins);
@@ -169,7 +173,7 @@ void main() {
     g.stars = 1000;
     expect(g.eventGardenOpen, isNull);
     g.level = 10;
-    g.stars = EventGardens.costs.first - 1;
+    g.stars = g.eventDecorCost('onsen') - 1;
     expect(g.placeEventDecor('onsen', 0), isFalse);
     expect(Garden.areas, isNotEmpty);
   });
@@ -188,11 +192,12 @@ void main() {
     expect(g.editable(g.currentArea), isTrue);
     expect(g.eventGardensVisible, [ev]);
     g.stars = 5000;
-    expect(g.slotCost(ev.view, 3), EventGardens.costs.first);
+    final base = g.eventBase('onsen');
+    expect(g.slotCost(ev.view, 3), EventGardens.costAt(base, 0));
     expect(g.placeAt(ev.view, 3), isTrue);
     expect(g.isPlaced(ev.view, 3), isTrue);
     expect(g.isPlaced(ev.view, 0), isFalse);
-    expect(g.slotCost(ev.view, 0), EventGardens.costs[1]);
+    expect(g.slotCost(ev.view, 0), EventGardens.costAt(base, 1));
     for (var i = 0; i < 8; i++) {
       if (i != 3) g.placeAt(ev.view, i);
     }
@@ -208,8 +213,31 @@ void main() {
     expect(g.homeArea, g.currentArea);
   });
 
-  test('장식 값 합: 하루 별 약 120 기준 8~9일치 (하루 한 개쯤)', () {
-    final total = EventGardens.costs.fold(0, (a, b) => a + b);
-    expect(total / 120, inInclusiveRange(7.5, 9.5));
+  test('장식 값 = 유저마다의 하루 별 수입 기준, 처음 연 날 정해져 그대로', () {
+    expect(EventGardens.steps.fold(0.0, (a, b) => a + b), closeTo(8, 1e-9));
+    final g = make();
+    g.level = 10;
+    // 지난 날 별 수입 기록: 300 · 300 · 300 · 튀는 날 3000 (가장 많은 날 · 적은 날은 뺀다)
+    for (final (d, n) in [(1, 300), (2, 300), (3, 300), (4, 3000), (5, 280)]) {
+      g.starDays['2027-1-$d'] = n;
+    }
+    now = DateTime(2027, 1, 6);
+    expect(g.dailyStarIncome, 300);
+    EventPass.debugEvent = EventPass.byId('onsen');
+    expect(g.eventBase('onsen'), 300);
+    expect(g.eventDecorCost('onsen'), 150);
+    // 수입이 늘어도 그달 값은 그대로, 저장 · 불러오기에도
+    g.starDays['2027-1-5'] = 9000;
+    expect(g.eventBase('onsen'), 300);
+    final g2 = make()..loadJson(g.toJson());
+    expect(g2.eventBase('onsen'), 300);
+    // 기록이 없는 새 유저는 지금 구역 장식 평균, 하한 60
+    final g3 = make();
+    expect(g3.dailyStarIncome, greaterThan(0));
+    expect(EventGardens.baseOf(10), EventGardens.baseMin);
+    // 별을 얻으면 그날 수입으로 적힌다
+    final before = g3.starDays[g3.dayKey] ?? 0;
+    g3.stars += 25;
+    expect(g3.starDays[g3.dayKey], before + 25);
   });
 }

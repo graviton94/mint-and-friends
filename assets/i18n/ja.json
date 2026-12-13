@@ -691,7 +691,6 @@
   "quota.allNote": "{name}の今日の星のお願い{max}回、おしまい！\n広告であと{n}回もらえる",
   "quota.totalTitle": "今日の星のお願い完了！",
   "quota.tomorrow": "みんなありがとう！\nまた明日お願いするね",
-  "quota.chip": "[[star]] 今日 {n}/{max}",
   "quota.moreOrders": "星のお願い +{n}回",
   "quota.moreEnergy": "エネルギー +{n}",
   "quota.adSub": "友だちがお願いを持ってきます",
@@ -1828,5 +1827,6 @@
   "card.inPack": "写真カード付き",
   "book.eventGardens": "イベントの庭",
   "evg.doneGot": "8か所ぜんぶ飾って、レインボー写真カードをもらいました！",
-  "evg.enter": "{name}を飾る"
+  "evg.enter": "{name}を飾る",
+  "quota.slot": "今日 {n}/{max}"
 }

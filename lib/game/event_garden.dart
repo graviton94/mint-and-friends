@@ -1,6 +1,8 @@
 // 이벤트 정원 (D-240): 그달 이벤트에만 꾸미는 정원. 메인 화면 정원 창에서 다른 구역처럼 넘겨 보고
 // 별로 장식 8개를 놓는다. 구역 번호와 따로 E-01, E-02 … 로 관리 (구역 번호 자리는 1000 + n).
 // 순환 구역 밖이라 재단장해도, 달이 지나도 그대로 남는다 (놓은 장식 · 매력 · 완성 카드).
+import 'dart:math';
+
 import 'config.dart';
 import 'event_pass.dart';
 
@@ -36,9 +38,17 @@ class EventGardenDef {
 }
 
 class EventGardens {
-  /// 장식 값 (별). 구역 진행과 상관없이 같다: 하루 별 약 120 (보통 유저) 기준 하루 한 개쯤,
-  /// 합 1040 ≈ 8~9일치. 그만큼 본 구역 진도가 살짝 늦춰진다.
-  static const List<int> costs = [60, 80, 100, 120, 140, 160, 180, 200];
+  /// 장식 값 = 기준(유저의 하루 별 수입) × 단계. 단계 합 8 → 하루에 하나씩 놓으면 8일쯤에 완성.
+  /// 그만큼 본 구역 진도가 조용히 늦춰진다. 기준은 정원을 처음 연 날 정해져 그달 내내 그대로.
+  static const List<double> steps = [0.5, 0.6, 0.8, 0.9, 1.1, 1.2, 1.4, 1.5];
+
+  /// 기준 하한 · 상한 (막 시작한 유저 · 튀는 날 대비).
+  static const int baseMin = 60, baseMax = 5000;
+  static int baseOf(int dailyStars) => dailyStars.clamp(baseMin, baseMax);
+
+  /// n번째 장식 값 (5 단위).
+  static int costAt(int base, int n) =>
+      max(5, (base * steps[n] / 5).round() * 5);
 
   /// 정원 창 구역 번호의 시작 (E-01 = 1001).
   static const int viewBase = 1000;
@@ -56,14 +66,16 @@ class EventGardens {
 
   static const List<EventGardenDef> all = [
     EventGardenDef('onsen', [
-      ('pool', 0.50, 0.60),
-      ('tea', 0.27, 0.68),
-      ('yuzu', 0.72, 0.68),
-      ('snowbunny', 0.13, 0.86),
-      ('lantern', 0.88, 0.52),
-      ('bamboo', 0.12, 0.60),
-      ('bench', 0.45, 0.88),
-      ('camellia', 0.76, 0.90),
+      // 부탁 든 친구 셋은 x 0.18 · 0.5 · 0.82 에 서고 말풍선이 그 위를 덮는다 → 장식은 그 사이 줄(0.34 · 0.66)과
+      // 앞줄에. 앞줄 양 끝은 왼쪽 · 오른쪽 아래 칸(이벤트 · 저금통)에 가리지 않게 안쪽으로
+      ('pool', 0.50, 0.86),
+      ('tea', 0.35, 0.68),
+      ('yuzu', 0.65, 0.68),
+      ('snowbunny', 0.73, 0.89),
+      ('lantern', 0.34, 0.48),
+      ('bamboo', 0.66, 0.48),
+      ('bench', 0.27, 0.89),
+      ('camellia', 0.09, 0.78),
     ]),
   ];
 

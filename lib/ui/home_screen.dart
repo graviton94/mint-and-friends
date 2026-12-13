@@ -1498,17 +1498,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   bool _allDoneShown = false;
 
   /// 정원 왼쪽 아래 별 부탁 칩 글.
-  String _quotaChip() {
-    final ad = '${adFree ? '' : '[[ad]]'}[[star]]+${OrderQuota.perAd}';
-    if (!game.quotaTotal) return ad;
-    final cap = game.starOrdersCapToday;
-    final used = min(game.starOrdersUsedToday, cap);
-    if (game.starOrdersLeftToday > 0) {
-      return tr('quota.chip', {'n': used, 'max': cap});
-    }
-    return '[[star]]$used/$cap  $ad';
-  }
-
   /// 정원 재단장: 확인 → (광고) → 재단장 → 완료 창.
   Future<void> _renew() async {
     final pick = await showRenewConfirm(context, game, adFree: adFree);
@@ -2971,10 +2960,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                           Positioned(
                             left: 4,
                             top: _hudH + gardenH - 36,
-                            child: _OfferSlotHost(
-                              game: game,
-                              build: _eventSlot,
-                            ),
+                            child: _OfferSlotHost(game: game, build: _leftSlot),
                           ),
                           // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
                           // 한정 패키지는 고정, 없으면 저금통 · 광고 코인 주머니 교대
@@ -3162,31 +3148,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             right: 52,
             child: Align(alignment: Alignment.topLeft, child: _areaPill()),
           ),
-          // 오늘 별 부탁 총량 (D-230): 늘 '오늘 x/총량', 다 쓰면 광고로 더 받기. 예전 방식은 끝났을 때만
-          if (game.quotaTotal && game.quotaActive || game.ordersDoneToday)
-            Positioned(
-              left: 8,
-              bottom: 10,
-              child: GestureDetector(
-                onTap: _allDoneDialog,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xF2FFFBF0),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: const Color(0xFF7A5230),
-                      width: 2,
-                    ),
-                  ),
-                  child: IconText(
-                    _quotaChip(),
-                    iconScale: 1.1,
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-              ),
-            ),
           Positioned(
             right: 8,
             top: 8,
@@ -3207,6 +3168,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 없으면 다이아 저금통과 광고 코인 주머니를 16초(흔들림 두 번)마다 번갈아. [beat] 는 8초 박자.
   /// 돌려주는 sig 가 같으면 다시 그리지 않는다 (분 단위 시계).
   (Widget?, String) _offerSlot(bool bagOpen, int beat) {
+    // 보여 줄 수 있는 것들을 16초씩 돌아가며 (한정 패키지 · 광고 코인 주머니 · 저금통). 패키지만 고정되면
+    // 광고 코인 주머니가 안 보여 광고 수익이 거의 안 나던 것 (D-241)
+    final kinds = [
+      if (game.milestoneActive || game.starterOfferActive) 'offer',
+      if (bagOpen && game.coinBagReady) 'bag',
+      if (game.piggyOpen) 'piggy',
+    ];
+    if (kinds.isEmpty) return (null, '');
+    final kind = kinds[(beat ~/ 2) % kinds.length];
+    if (kind == 'offer') return _limitedSlot(beat);
+    return _bagOrPiggy(kind == 'bag', beat);
+  }
+
+  (Widget?, String) _limitedSlot(int beat) {
     if (game.milestoneActive) {
       final c = _clock(game.milestoneLeft);
       return (
@@ -3235,10 +3210,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         'st$c',
       );
     }
-    final bag = bagOpen && game.coinBagReady;
-    final piggy = game.piggyOpen;
-    if (!bag && !piggy) return (null, '');
-    final showBag = bag && (!piggy || (beat ~/ 2).isOdd);
+    return (null, '');
+  }
+
+  (Widget?, String) _bagOrPiggy(bool showBag, int beat) {
     if (showBag) {
       final c = '[[coin]]${fmt(game.coinBagAmount)}';
       return (
@@ -3265,6 +3240,36 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         onTap: () => showPiggyOffer(context, widget.billing, game),
       ),
       'pg$c${game.piggyBreakable}',
+    );
+  }
+
+  /// 정원 왼쪽 아래 칸: 이달 이벤트 칸과 오늘 별 부탁 총량을 16초씩 번갈아 (서로 가리던 것, D-241).
+  (Widget?, String) _leftSlot(int beat) {
+    final ev = _eventSlot(beat);
+    final showQuota =
+        game.quotaTotal && game.quotaActive || game.ordersDoneToday;
+    if (!showQuota) return ev;
+    if (ev.$1 == null || (beat ~/ 2).isOdd) return _quotaSlot(beat);
+    return ev;
+  }
+
+  /// 오늘 별 부탁 총량 칸 (D-230): '오늘 x/총량', 다 쓰면 광고로 더 받기.
+  (Widget?, String) _quotaSlot(int beat) {
+    final cap = game.starOrdersCapToday;
+    final used = min(game.starOrdersUsedToday, cap);
+    final left = game.starOrdersLeftToday > 0;
+    final c = left
+        ? tr('quota.slot', {'n': used, 'max': cap})
+        : '${adFree ? '' : '[[ad]]'}[[star]]+${OrderQuota.perAd}';
+    return (
+      _OfferSlot(
+        beat: left ? 0 : beat,
+        art: Art.icon('star_jar'),
+        caption: c,
+        ad: !left && !adFree,
+        onTap: _allDoneDialog,
+      ),
+      'q$c',
     );
   }
 

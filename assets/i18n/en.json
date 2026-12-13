@@ -691,7 +691,6 @@
   "quota.allNote": "{name}'s {max} star requests are done today!\nWatch an ad for {n} more",
   "quota.totalTitle": "Star requests done!",
   "quota.tomorrow": "Thanks, everyone!\nMore requests tomorrow",
-  "quota.chip": "[[star]] Today {n}/{max}",
   "quota.moreOrders": "+{n} star requests",
   "quota.moreEnergy": "Energy +{n}",
   "quota.adSub": "Your friends will bring more requests",
@@ -1828,5 +1827,6 @@
   "card.inPack": "Photo card included",
   "book.eventGardens": "Event gardens",
   "evg.doneGot": "All 8 spots done! You got a rainbow photo card",
-  "evg.enter": "Decorate {name}"
+  "evg.enter": "Decorate {name}",
+  "quota.slot": "Today {n}/{max}"
 }

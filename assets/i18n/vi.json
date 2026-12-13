@@ -691,7 +691,6 @@
   "quota.allNote": "Đã hoàn thành {max} yêu cầu tặng sao của {name} hôm nay!\nXem quảng cáo để làm thêm {n} yêu cầu",
   "quota.totalTitle": "Xong yêu cầu tặng sao!",
   "quota.tomorrow": "Cảm ơn mọi người!\nMai lại nhờ tiếp nhé",
-  "quota.chip": "[[star]] Hôm nay {n}/{max}",
   "quota.moreOrders": "+{n} yêu cầu tặng sao",
   "quota.moreEnergy": "Năng lượng +{n}",
   "quota.adSub": "Bạn bè sẽ mang thêm yêu cầu",
@@ -1828,5 +1827,6 @@
   "card.inPack": "Có kèm thẻ ảnh",
   "book.eventGardens": "Vườn sự kiện",
   "evg.doneGot": "Xong cả 8 chỗ! Bạn nhận thẻ ảnh cầu vồng",
-  "evg.enter": "Trang trí {name}"
+  "evg.enter": "Trang trí {name}",
+  "quota.slot": "Hôm nay {n}/{max}"
 }

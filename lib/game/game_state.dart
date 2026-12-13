@@ -509,7 +509,60 @@ class GameState extends ChangeNotifier {
   void debugEmit(GameEvent e) => _events.add(e);
 
   double coins = 0;
-  int stars = 0;
+
+  /// 별. 늘어난 만큼은 그날 번 별로 적는다 (이벤트 정원 장식 값 = 유저마다의 하루 별 수입, D-240).
+  int _stars = 0;
+  int get stars => _stars;
+  set stars(int v) {
+    final d = v - _stars;
+    _stars = v;
+    if (d > 0) _noteStars(d);
+  }
+
+  /// 날짜 → 그날 번 별 (최근 8일만).
+  final Map<String, int> starDays = {};
+  void _noteStars(int d) {
+    final k = _dayKey(now);
+    starDays[k] = (starDays[k] ?? 0) + d;
+    if (starDays.length > 8) {
+      final keys = starDays.keys.toList()..sort(_dayCmp);
+      for (final x in keys.take(starDays.length - 8)) {
+        starDays.remove(x);
+      }
+    }
+  }
+
+  static int _dayCmp(String a, String b) {
+    List<int> p(String s) => [
+      for (final x in s.split('-')) int.tryParse(x) ?? 0,
+    ];
+    final x = p(a), y = p(b);
+    for (var i = 0; i < 3 && i < x.length && i < y.length; i++) {
+      if (x[i] != y[i]) return x[i] - y[i];
+    }
+    return 0;
+  }
+
+  /// 하루 별 수입: 오늘을 뺀 최근 날들의 평균 (가장 많이 번 날 · 적게 번 날 하나씩 빼서 튀는 날 무시).
+  /// 기록이 없으면 지금 구역 장식 평균 값으로 어림.
+  int get dailyStarIncome {
+    final today = _dayKey(now);
+    final v = [
+      for (final e in starDays.entries)
+        if (e.key != today) e.value,
+    ]..sort();
+    if (v.length >= 4)
+      v
+        ..removeAt(0)
+        ..removeLast();
+    if (v.isNotEmpty) return (v.reduce((a, b) => a + b) / v.length).round();
+    final avg =
+        [for (var i = 0; i < Garden.slotsPerArea; i++) decorCost(i)]
+            .reduce((a, b) => a + b) /
+        Garden.slotsPerArea;
+    return avg.round();
+  }
+
   double lifetimeCoins = 0;
 
   // ---- 튜토리얼 · 기능 안내 (계정 저장, 기기 설정이 아니라): -1 = 예전 저장(기기 값 사용)
@@ -4405,10 +4458,19 @@ class GameState extends ChangeNotifier {
   double get eventGardenCharm =>
       eventGardens.values.fold(0, (a, s) => a + s.length) * EventGardens.charm;
 
-  /// 이벤트 정원 장식 값: 놓은 수 순서대로 (어느 자리든 n번째 장식 = costs[n]).
+  /// 이벤트 정원 장식 값의 기준 (그 정원을 처음 연 날의 하루 별 수입으로 정해 그달 내내 그대로).
+  final Map<String, int> eventCostBase = {};
+  int eventBase(String event) => eventCostBase.putIfAbsent(
+    event,
+    () => EventGardens.baseOf(dailyStarIncome),
+  );
+
+  /// 이벤트 정원 장식 값: 놓은 수 순서대로 (어느 자리든 n번째 장식 = 기준 × steps[n]).
   int eventDecorCost(String event) {
     final n = eventPlaced(event).length;
-    return n < EventGardens.costs.length ? EventGardens.costs[n] : 0;
+    return n < EventGardens.steps.length
+        ? EventGardens.costAt(eventBase(event), n)
+        : 0;
   }
 
   bool canPlaceEvent(String event, int slot) {
@@ -4421,7 +4483,7 @@ class GameState extends ChangeNotifier {
 
   /// 이벤트 정원을 다 꾸몄는지.
   bool eventDone(String event) =>
-      eventPlaced(event).length >= EventGardens.costs.length;
+      eventPlaced(event).length >= EventGardens.steps.length;
 
   /// 이달 이벤트 정원이 아직 덜 꾸며졌으면 그 정원 (메인 화면 기본 정원이 이것으로 바뀐다).
   EventGardenDef? get eventGardenActive {
@@ -4478,7 +4540,7 @@ class GameState extends ChangeNotifier {
     final set = eventGardens.putIfAbsent(event, () => <int>{})..add(slot);
     final g = EventGardens.of(event)!;
     _trace('eventDecor', '${g.code} $slot $cost');
-    final done = set.length == EventGardens.costs.length;
+    final done = set.length == EventGardens.steps.length;
     _events.add(EventDecorEvent(g, slot, done: done));
     if (done) {
       final def = EventPass.byId(event);
@@ -5535,6 +5597,8 @@ class GameState extends ChangeNotifier {
       if (cards.isNotEmpty) 'cards': cards,
       if (newCards.isNotEmpty) 'newCards': newCards.toList(),
       if (cardStreak > 0) 'cardStreak': cardStreak,
+      if (starDays.isNotEmpty) 'starDays': starDays,
+      if (eventCostBase.isNotEmpty) 'evBase': eventCostBase,
       if (eventGardens.isNotEmpty)
         'evGardens': {
           for (final e in eventGardens.entries) e.key: e.value.toList(),
@@ -5777,8 +5841,8 @@ class GameState extends ChangeNotifier {
         : DateTime.fromMillisecondsSinceEpoch((j[k] as num).toInt());
 
     coins = (j['coins'] as num).toDouble();
-    stars = (j['stars'] as num?)?.toInt() ?? 0;
-    if (econ < 2) stars *= 4;
+    _stars = (j['stars'] as num?)?.toInt() ?? 0;
+    if (econ < 2) _stars *= 4;
     gems = (j['gems'] as num?)?.toInt() ?? 0;
     checkInCount = (j['checkIn'] as num?)?.toInt() ?? 0;
     _checkInDay = j['checkInDay'] as String? ?? '';
@@ -5810,6 +5874,18 @@ class GameState extends ChangeNotifier {
           if (cards.containsKey('$e')) '$e',
       ]);
     cardStreak = (j['cardStreak'] as num?)?.toInt() ?? 0;
+    starDays
+      ..clear()
+      ..addAll({
+        for (final e in ((j['starDays'] as Map?) ?? const {}).entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt(),
+      });
+    eventCostBase
+      ..clear()
+      ..addAll({
+        for (final e in ((j['evBase'] as Map?) ?? const {}).entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt(),
+      });
     eventGardens.clear();
     final eg = j['evGardens'];
     if (eg is Map) {

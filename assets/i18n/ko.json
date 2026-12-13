@@ -692,7 +692,6 @@
   "quota.allNote": "{name}의 오늘 별 부탁 {max}번 끝!\n광고를 보면 {n}번을 더 받아요",
   "quota.totalTitle": "오늘 별 부탁 끝!",
   "quota.tomorrow": "모두 고마워요!\n내일 또 부탁할게요",
-  "quota.chip": "[[star]] 오늘 {n}/{max}",
   "quota.moreOrders": "별 부탁 +{n}번",
   "quota.moreEnergy": "에너지 +{n}",
   "quota.adSub": "친구들이 부탁을 더 가져올 거예요",
@@ -1829,5 +1828,6 @@
   "card.inPack": "사진 카드 포함",
   "book.eventGardens": "이벤트 정원",
   "evg.doneGot": "8자리를 다 꾸며 무지개 사진 카드를 받았어요!",
-  "evg.enter": "{name} 꾸미기"
+  "evg.enter": "{name} 꾸미기",
+  "quota.slot": "오늘 {n}/{max}"
 }

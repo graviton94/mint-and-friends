@@ -691,7 +691,6 @@
   "quota.allNote": "{max} permintaan bintang {name} hari ini selesai!\nTonton iklan untuk mendapat {n} lagi.",
   "quota.totalTitle": "Permintaan bintang selesai!",
   "quota.tomorrow": "Terima kasih semuanya!\nBesok ada permintaan lagi",
-  "quota.chip": "[[star]] Hari ini {n}/{max}",
   "quota.moreOrders": "+{n} permintaan bintang",
   "quota.moreEnergy": "Energi +{n}",
   "quota.adSub": "Teman-temanmu akan membawa permintaan lagi",
@@ -1828,5 +1827,6 @@
   "card.inPack": "Termasuk kartu foto",
   "book.eventGardens": "Taman event",
   "evg.doneGot": "8 tempat selesai! Kamu dapat kartu foto pelangi",
-  "evg.enter": "Hias {name}"
+  "evg.enter": "Hias {name}",
+  "quota.slot": "Hari ini {n}/{max}"
 }
