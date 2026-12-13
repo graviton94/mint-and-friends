@@ -324,7 +324,14 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       RewardPopup.showGoods(
         ctx,
         title: tr('reward.purchase'),
-        goods: [Goods(Art.icon('no_ads'), tr('menu.removeAds'))],
+        goods: [
+          Goods(
+            Art.frame('pass_join_hero').available
+                ? Art.frame('pass_join_hero')
+                : Art.icon('no_ads'),
+            tr('menu.removeAds'),
+          ),
+        ],
         sub: tr('reward.adFree'),
       );
     };

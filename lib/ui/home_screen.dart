@@ -1300,13 +1300,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           final bundle =
               game.energyBundleAvailable &&
               game.energy < GameConfig.energyPerTap * 10;
+          // 에너지가 바닥이면 낮잠 자는 민트 (D-232)
+          final empty =
+              game.energy < GameConfig.energyPerTap &&
+              Art.frame('energy_empty_hero').available;
           final hero = PopupHero(
-            art: ArtImage(
-              Art.icon('energy_jar').available
-                  ? Art.icon('energy_jar')
-                  : Art.icon('energy'),
-              size: 84,
-            ),
+            art: empty
+                ? ArtImage(Art.frame('energy_empty_hero'), size: 120)
+                : ArtImage(
+                    Art.icon('energy_jar').available
+                        ? Art.icon('energy_jar')
+                        : Art.icon('energy'),
+                    size: 84,
+                  ),
             big: '${game.energy} / ${game.energyCap}',
             note: full
                 ? tr('energy.fullNow')
@@ -1991,16 +1997,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         banner: 'gold',
         title: IconText(tr('quota.totalTitle'), textAlign: TextAlign.center),
         content: PopupHero(
-          art: GlowHalo(
-            size: 150,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final f in fs.take(3))
-                  ArtImage(Art.friend(Friends.byId(f), happy: true), size: 60),
-              ],
-            ),
-          ),
+          art: Art.frame('quota_done_hero').available
+              ? ArtImage(Art.frame('quota_done_hero'), size: 150)
+              : GlowHalo(
+                  size: 150,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final f in fs.take(3))
+                        ArtImage(
+                          Art.friend(Friends.byId(f), happy: true),
+                          size: 60,
+                        ),
+                    ],
+                  ),
+                ),
           big: '[[star]]${game.starOrdersUsedToday} / $cap',
           note: tr('quota.tomorrow'),
         ),
