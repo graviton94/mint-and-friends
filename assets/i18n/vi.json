@@ -1001,7 +1001,7 @@
   "landmark.grew": "{name} trông đẹp hơn rồi!",
   "landmark.lvTitle": "{name} cấp {n}",
   "landmark.lv": "Cấp {n}",
-  "landmark.income": "Mọi thu nhập +{pct}%",
+  "landmark.income": "Thưởng xu +{pct}%",
   "landmark.charmUp": "Sức hút vườn tăng",
   "landmark.maxLook": "Đây là diện mạo đẹp nhất",
   "landmark.ok": "Tuyệt!",
@@ -1740,7 +1740,7 @@
   "upgrade.sparkShort": "Lấp lánh",
   "upgrade.utility": "Trợ giúp",
   "upgrade.tierNext": "Tiếp theo: giỏ cho vật phẩm cấp {n}",
-  "upgrade.stepCount": "Bước {n}/{m}",
+  "upgrade.stepCount": "Bậc tiếp {n}/{m}",
   "upgrade.stepLuck": "Cơ hội tăng một cấp +{p}%",
   "upgrade.chainClosed": "{name} · tăng thu nhập",
   "upgrade.holdTip": "Nhấn giữ để nâng cấp liên tục"

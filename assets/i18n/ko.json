@@ -1002,7 +1002,7 @@
   "landmark.grew": "{name}(이)가 더 멋져졌어요!",
   "landmark.lvTitle": "{name} Lv.{n}",
   "landmark.lv": "Lv.{n}",
-  "landmark.income": "모든 수입 +{pct}%",
+  "landmark.income": "코인 보상 +{pct}%",
   "landmark.charmUp": "정원 매력이 올라요",
   "landmark.maxLook": "가장 멋진 모습이 됐어요",
   "landmark.ok": "멋져요",
@@ -1741,7 +1741,7 @@
   "upgrade.sparkShort": "반짝",
   "upgrade.utility": "편의",
   "upgrade.tierNext": "다음: 바구니에서 Lv.{n}",
-  "upgrade.stepCount": "계단 {n}/{m}",
+  "upgrade.stepCount": "다음 등급 {n}/{m}",
   "upgrade.stepLuck": "한 단계 높게 +{p}%",
   "upgrade.chainClosed": "{name} · 열면 수입 +",
   "upgrade.holdTip": "꾹 누르면 계속 올려요"

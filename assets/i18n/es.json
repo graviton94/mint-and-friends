@@ -1001,7 +1001,7 @@
   "landmark.grew": "¡{name} se ve aún mejor!",
   "landmark.lvTitle": "{name} Nv.{n}",
   "landmark.lv": "Nv.{n}",
-  "landmark.income": "Todos los ingresos +{pct}%",
+  "landmark.income": "Monedas de premio +{pct}%",
   "landmark.charmUp": "Sube el encanto del jardín",
   "landmark.maxLook": "¡Ya luce su mejor aspecto!",
   "landmark.ok": "¡Genial!",
@@ -1740,7 +1740,7 @@
   "upgrade.sparkShort": "Brillo",
   "upgrade.utility": "Ayudas",
   "upgrade.tierNext": "Siguiente: la cesta da Nv.{n}",
-  "upgrade.stepCount": "Paso {n}/{m}",
+  "upgrade.stepCount": "Siguiente nivel {n}/{m}",
   "upgrade.stepLuck": "Nivel extra +{p}%",
   "upgrade.chainClosed": "{name} · +ingresos",
   "upgrade.holdTip": "Mantén para seguir"

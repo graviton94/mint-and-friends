@@ -1001,7 +1001,7 @@
   "landmark.grew": "{name} looks even better!",
   "landmark.lvTitle": "{name} Lv.{n}",
   "landmark.lv": "Lv.{n}",
-  "landmark.income": "All income +{pct}%",
+  "landmark.income": "Coin rewards +{pct}%",
   "landmark.charmUp": "Garden charm is up",
   "landmark.maxLook": "This is its finest look",
   "landmark.ok": "Nice!",
@@ -1740,7 +1740,7 @@
   "upgrade.sparkShort": "Sparkle",
   "upgrade.utility": "Helpers",
   "upgrade.tierNext": "Next: basket gives Lv.{n}",
-  "upgrade.stepCount": "Step {n}/{m}",
+  "upgrade.stepCount": "Next tier {n}/{m}",
   "upgrade.stepLuck": "One level up +{p}%",
   "upgrade.chainClosed": "{name} · adds income",
   "upgrade.holdTip": "Hold to keep upgrading"

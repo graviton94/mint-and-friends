@@ -1001,7 +1001,7 @@
   "landmark.grew": "{name}がもっとすてきになったよ!",
   "landmark.lvTitle": "{name} Lv.{n}",
   "landmark.lv": "Lv.{n}",
-  "landmark.income": "すべての収入 +{pct}%",
+  "landmark.income": "コイン報酬 +{pct}%",
   "landmark.charmUp": "お庭の魅力アップ",
   "landmark.maxLook": "いちばんすてきな姿になりました",
   "landmark.ok": "すてき!",
@@ -1740,7 +1740,7 @@
   "upgrade.sparkShort": "きらきら",
   "upgrade.utility": "べんり",
   "upgrade.tierNext": "次: かごからLv.{n}",
-  "upgrade.stepCount": "段 {n}/{m}",
+  "upgrade.stepCount": "次の等級 {n}/{m}",
   "upgrade.stepLuck": "1段上 +{p}%",
   "upgrade.chainClosed": "{name}・開くと収入+",
   "upgrade.holdTip": "長押しで続けて強化"

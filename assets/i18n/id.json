@@ -1001,7 +1001,7 @@
   "landmark.grew": "{name} makin cantik!",
   "landmark.lvTitle": "{name} Lv.{n}",
   "landmark.lv": "Lv.{n}",
-  "landmark.income": "Semua pendapatan +{pct}%",
+  "landmark.income": "Hadiah koin +{pct}%",
   "landmark.charmUp": "Daya tarik kebun naik",
   "landmark.maxLook": "Ini tampilan terbaiknya",
   "landmark.ok": "Keren!",
@@ -1740,7 +1740,7 @@
   "upgrade.sparkShort": "Kilau",
   "upgrade.utility": "Bantuan",
   "upgrade.tierNext": "Berikutnya: keranjang Lv.{n}",
-  "upgrade.stepCount": "Langkah {n}/{m}",
+  "upgrade.stepCount": "Kelas berikut {n}/{m}",
   "upgrade.stepLuck": "Naik satu tingkat +{p}%",
   "upgrade.chainClosed": "{name} · +koin",
   "upgrade.holdTip": "Tahan untuk naik"
