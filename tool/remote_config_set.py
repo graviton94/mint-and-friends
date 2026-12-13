@@ -14,7 +14,7 @@ ALLOWED = {
     'latest_version_code', 'min_version_code', 'order_quota_per_friend',
     'energy_regen_seconds', 'energy_ad_amount', 'refill_base', 'refill_step', 'refill_max',
     'rescue_chance', 'easy_order_chance', 'order_level_shift', 'market_price_base', 'area_star_scale', 'path_scale', 'order_quota_cap', 'quota_ad_energy',
-    'coin_scale', 'seed_income', 'seed_coin_base',
+    'coin_scale', 'seed_income', 'seed_coin_base', 'area_orchard_open', 'area_orchard_invite',
 }
 
 token, project = os.environ['ACCESS_TOKEN'], os.environ['PROJECT']
