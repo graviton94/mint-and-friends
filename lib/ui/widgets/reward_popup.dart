@@ -257,17 +257,25 @@ class _RewardView extends StatelessWidget {
                             child: SingleChildScrollView(
                               child: SizedBox(
                                 width: double.infinity,
-                                child: Wrap(
-                                  alignment: WrapAlignment.center,
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    for (var i = 0; i < goods.length; i++)
-                                      _Pop(
-                                        delay: 140 + i * 90,
-                                        child: _GoodsTile(goods[i]),
-                                      ),
-                                  ],
+                                // 셋까지는 큰 그림 칸 한 줄, 넷부터는 작은 아이콘 + 이름 한 줄 탭을 두 칸씩 (D-229)
+                                child: LayoutBuilder(
+                                  builder: (_, c) => Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: goods.length > 3 ? 6 : 8,
+                                    children: [
+                                      for (var i = 0; i < goods.length; i++)
+                                        _Pop(
+                                          delay: 140 + i * 90,
+                                          child: goods.length > 3
+                                              ? _GoodsRow(
+                                                  goods[i],
+                                                  width: (c.maxWidth - 8) / 2,
+                                                )
+                                              : _GoodsTile(goods[i]),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -481,6 +489,42 @@ class _GoodsTile extends StatelessWidget {
                 height: 1.15,
                 color: Color(0xFF6B5638),
               ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 산 물건 한 줄 탭: 왼쪽 작은 그림 + 오른쪽 이름 (많이 샀을 때, 창이 길어지지 않게).
+class _GoodsRow extends StatelessWidget {
+  const _GoodsRow(this.g, {required this.width});
+  final Goods g;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: 52,
+    padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xFFFFF3C4), Colors.white]),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFEAD9B5), width: 2),
+    ),
+    child: Row(
+      children: [
+        ArtImage(g.art, size: 40),
+        const SizedBox(width: 4),
+        Expanded(
+          child: FitLine(
+            g.label,
+            maxLines: 2,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.1,
+              color: Color(0xFF6B5638),
             ),
           ),
         ),
