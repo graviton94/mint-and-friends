@@ -11,6 +11,7 @@ import 'confetti.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
+import 'sprout_scrollbar.dart';
 
 /// 보상 받기 축하 창 (출석 · 쪽지 · 업적 · 선물 등 공용).
 /// 화면을 살짝 어둡게 하고 가운데에 금색 리본 + 보상 아이콘(빛) + 수량이 통통 튀어 나온다.
@@ -254,27 +255,42 @@ class _RewardView extends StatelessWidget {
                                   (MediaQuery.sizeOf(context).height * 0.45)
                                       .clamp(220.0, 344.0),
                             ),
-                            child: SingleChildScrollView(
-                              child: SizedBox(
-                                width: double.infinity,
-                                // 셋까지는 큰 그림 칸 한 줄, 넷부터는 작은 아이콘 + 이름 한 줄 탭을 위아래로 (D-229, 많으면 넘겨 본다)
-                                child: LayoutBuilder(
-                                  builder: (_, c) => Wrap(
-                                    alignment: WrapAlignment.center,
-                                    spacing: 8,
-                                    runSpacing: goods.length > 3 ? 6 : 8,
-                                    children: [
-                                      for (var i = 0; i < goods.length; i++)
-                                        _Pop(
-                                          delay: 140 + i * 90,
-                                          child: goods.length > 3
-                                              ? _GoodsRow(
-                                                  goods[i],
-                                                  width: c.maxWidth,
-                                                )
-                                              : _GoodsTile(goods[i]),
-                                        ),
-                                    ],
+                            // 넘겨 보기는 다른 창과 같은 새싹 손잡이 (넘칠 때만 보인다)
+                            child: SproutScrollbar(
+                              builder: (sc) => SingleChildScrollView(
+                                controller: sc,
+                                padding: EdgeInsets.only(
+                                  right:
+                                      goods.length > 3 &&
+                                          goods.length * 54 - 6 >
+                                              (MediaQuery.sizeOf(context)
+                                                          .height *
+                                                      0.45)
+                                                  .clamp(220.0, 344.0)
+                                      ? 18
+                                      : 0,
+                                ),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  // 셋까지는 큰 그림 칸 한 줄, 넷부터는 작은 아이콘 + 이름 한 줄 탭을 위아래로 (D-229, 많으면 넘겨 본다)
+                                  child: LayoutBuilder(
+                                    builder: (_, c) => Wrap(
+                                      alignment: WrapAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: goods.length > 3 ? 6 : 8,
+                                      children: [
+                                        for (var i = 0; i < goods.length; i++)
+                                          _Pop(
+                                            delay: 140 + i * 90,
+                                            child: goods.length > 3
+                                                ? _GoodsRow(
+                                                    goods[i],
+                                                    width: c.maxWidth,
+                                                  )
+                                                : _GoodsTile(goods[i]),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
