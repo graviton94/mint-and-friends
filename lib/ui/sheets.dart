@@ -4486,7 +4486,7 @@ class PassCard extends StatelessWidget {
       ('no_ads', tr('pass.card.noAds')),
       ('diamond', tr('pass.card.gems', {'n': OrderQuota.passDailyGems})),
       ('energy', '+${OrderQuota.passEnergyCap}'),
-      ('star', tr('pass.card.quota', {'n': OrderQuota.pass})),
+      ('star', tr('pass.card.quota', {'n': OrderQuota.passShown})),
       ('storage', tr('pass.card.vault', {'n': GameConfig.passVault.length})),
       ('boost', tr('pass.card.instant')),
     ];
@@ -5814,7 +5814,7 @@ Future<void> showPassSheet(
         ),
         row(
           'star',
-          tr('pass.quota', {'n': OrderQuota.pass}),
+          tr('pass.quota', {'n': OrderQuota.passShown}),
           tr('pass.on'),
           done: true,
         ),

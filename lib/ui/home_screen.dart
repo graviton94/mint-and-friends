@@ -2061,7 +2061,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       builder: (ctx) => GameDialog(
         title: IconText(tr('vault.title'), textAlign: TextAlign.center),
         content: PopupHero(
-          art: ArtImage(Art.icon('storage'), size: 76),
+          art: ArtImage(
+            Art.hero('vault_open_hero') ?? Art.icon('storage'),
+            size: Art.hero('vault_open_hero') != null ? 120 : 76,
+          ),
           big: '[[diamond]]$cost',
           note: tr(passCell ? 'vault.notePass' : 'vault.note'),
         ),
@@ -2156,7 +2159,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       builder: (ctx) => GameDialog(
         title: IconText(tr('cell.title'), textAlign: TextAlign.center),
         content: PopupHero(
-          art: ArtImage(Art.lock, size: 76),
+          art: ArtImage(
+            Art.hero('vault_open_hero') ?? Art.lock,
+            size: Art.hero('vault_open_hero') != null ? 120 : 76,
+          ),
           big: '[[coin]]${fmt(cost)}',
         ),
         actionsAlignment: MainAxisAlignment.center,
@@ -2444,7 +2450,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArtImage(Art.icon('garden_pass'), size: 96),
+            ArtImage(
+              Art.hero('pass_end_hero') ?? Art.icon('garden_pass'),
+              size: Art.hero('pass_end_hero') != null ? 130 : 96,
+            ),
             const SizedBox(height: 8),
             IconText(
               tr('pass.notice.$stage', {'d': days}),
@@ -2456,7 +2465,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               tr('pass.notice.body', {
                 'gems': OrderQuota.passDailyGems,
                 'energy': OrderQuota.passEnergyCap,
-                'quota': OrderQuota.pass,
+                'quota': OrderQuota.passShown,
                 'xp': OrderQuota.passXpPct,
                 'cells': GameConfig.passVault.length,
               }),

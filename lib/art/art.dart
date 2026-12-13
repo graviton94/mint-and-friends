@@ -291,6 +291,9 @@ class Art {
     if (id == 'google')
       return const ArtRef('assets/art/brand/google_g.png', '');
     final r = ArtRef('assets/art/icons/$id.webp', iconFallback[id] ?? '•');
+    // 발주 중인 아이콘: 들어오기 전까지 비슷한 그림으로 (D-233)
+    final alias = const {'order_book': 'star_jar'}[id];
+    if (alias != null && !r.available) return icon(alias);
     // 구역 엠블럼이 아직 없으면 그 구역의 첫 장식 그림으로
     if (!r.available && id.startsWith('area_')) {
       for (final a in Garden.areas) {
@@ -304,6 +307,12 @@ class Art {
 
   /// 9-slice 프레임 (버튼, 모달, 카드, 토스트, 말풍선…). 384x384 정사각, 가장자리 30% 는 늘어나지 않는다.
   static ArtRef frame(String id) => ArtRef('assets/art/frames/$id.webp', '');
+
+  /// 창 맨 위 장면 그림 (frames/<id>.webp). 아직 없으면 null → 예전 작은 그림을 쓴다.
+  static ArtRef? hero(String id) {
+    final r = frame(id);
+    return r.available ? r : null;
+  }
 
   /// 정원 랜드마크 그림 (D-048): 구역 · 레벨 → 그 레벨의 그림 단계. 레벨 0 이면 1단계(미리보기용).
   static ArtRef landmark(int area, int lv) => ArtRef(

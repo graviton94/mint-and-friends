@@ -567,7 +567,16 @@ Future<bool?> _askSaveConflictOnce(
     barrierDismissible: false,
     builder: (ctx) => GameDialog(
       title: IconText(tr('conflict.title'), textAlign: TextAlign.center),
-      content: IconText(tr('conflict.body'), textAlign: TextAlign.center),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (Art.hero('save_choice_hero') case final h?) ...[
+            ArtImage(h, size: 120),
+            const SizedBox(height: 8),
+          ],
+          IconText(tr('conflict.body'), textAlign: TextAlign.center),
+        ],
+      ),
       actions: [
         OutlinedButton(
           onPressed: () => Navigator.pop(ctx, false),

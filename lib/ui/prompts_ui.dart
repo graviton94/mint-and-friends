@@ -44,7 +44,10 @@ Future<bool?> showNotifyAsk(BuildContext context, {required bool reward}) =>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArtImage(Art.icon('alarm'), size: 84),
+            ArtImage(
+              Art.hero('notify_hero') ?? Art.icon('alarm'),
+              size: Art.hero('notify_hero') != null ? 130 : 84,
+            ),
             const SizedBox(height: 10),
             IconText(
               tr('notifyAsk.lead'),
