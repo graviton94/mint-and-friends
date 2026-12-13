@@ -2585,10 +2585,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final ending = game.offerEndingDue;
     if (ending != null) {
       game.markBigNotice(ending);
+      // 이벤트 큰 알림과 같은 창 · 말투로 (D-245). '지금 보기' → 상품 창
       if (ending.startsWith('starter')) {
-        showStarterSheet(context, widget.billing, game, ending: true);
+        Analytics.instance.offerView(Starter.productId, 'ending');
+        showStarterEnding(
+          context,
+          game,
+          onGo: () => showStarterSheet(context, widget.billing, game),
+        );
       } else {
-        showMilestoneOffer(context, widget.billing, game, ending: true);
+        Analytics.instance.offerView(Offers.milestone, 'ending');
+        showMilestoneEnding(
+          context,
+          game,
+          onGo: () => showMilestoneOffer(context, widget.billing, game),
+        );
       }
       return;
     }
@@ -3297,6 +3308,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final c = _clock(game.milestoneLeft);
       return (
         _OfferSlot(
+          track: 'milestone',
           beat: beat,
           art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
           caption: c,
@@ -3310,6 +3322,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final c = _clock(game.starterOfferLeft);
       return (
         _OfferSlot(
+          track: 'starter',
           beat: beat,
           art: Art.frame('promo_hero').available
               ? Art.frame('promo_hero')
@@ -3329,6 +3342,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final c = '[[coin]]${fmt(game.coinBagAmount)}';
       return (
         _OfferSlot(
+          track: 'coinbag',
           key: _kCoinBag,
           beat: beat,
           art: Art.icon('coinbag'),
@@ -3342,6 +3356,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final c = '${fmtInt(game.piggyGems)}/${fmtInt(Piggy.cap)}';
     return (
       _OfferSlot(
+        track: 'piggy',
         beat: beat,
         art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
         caption: c,
@@ -3374,6 +3389,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         : '${adFree ? '' : '[[ad]]'}[[star]]+${OrderQuota.perAd}';
     return (
       _OfferSlot(
+        track: 'quota',
         beat: left ? 0 : beat,
         art: Art.icon('star_jar'),
         caption: c,
@@ -3404,6 +3420,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         : tr('event.slotLeft', {'n': days});
     return (
       _OfferSlot(
+        track: 'event',
         beat: claim > 0 || fresh ? beat : 0,
         art: Art.icon('event_calendar').available
             ? Art.icon('event_calendar')
@@ -3971,9 +3988,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
                     onTap: () {
                       sfx(Sfx.open);
-                      setState(() => _viewArea = game.currentArea);
+                      // 정원 창이 보고 있는 구역의 꾸미기 (D-245): 지난 구역은 디자인 바꾸기 · 이벤트 정원은 그 장식
+                      final v = _viewArea;
+                      final view = v <= game.currentArea || game.editable(v)
+                          ? v
+                          : game.currentArea;
+                      setState(() => _viewArea = view);
                       game.markDesignSeen();
-                      showDecorSheet(context, game);
+                      showDecorSheet(context, game, view: view);
                     },
                   ),
           ),
@@ -4683,9 +4705,13 @@ class _OfferSlot extends StatefulWidget {
     this.hot = false,
     this.dot = false,
     this.ad = false,
+    this.track = '',
   });
   final ArtRef art;
   final String caption;
+
+  /// 측정 이름 (D-245): 정원 아래 순회 칸 중 무엇을 눌렀는지.
+  final String track;
 
   /// 8초 박자: 바뀔 때마다 한 번 통통 흔들린다.
   final int beat;
@@ -4735,6 +4761,9 @@ class _OfferSlotState extends State<_OfferSlot>
       behavior: HitTestBehavior.opaque,
       onTap: () {
         sfx(Sfx.tap);
+        if (widget.track.isNotEmpty) {
+          Analytics.instance.log('slot_tap', {'kind': widget.track});
+        }
         onTap();
       },
       child: Stack(

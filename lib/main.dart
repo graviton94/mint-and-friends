@@ -683,6 +683,10 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     // 광고 두 배는 광고가 끝난 그 자리에서 바로 넣는다. 광고 보는 동안 앱이 뒤로 갔다 오며
     // 창이 닫히거나(다른 저장 불러오기 등) 하면 창이 닫힌 뒤 주던 두 배를 잃던 것 (D-243)
     var doubledGiven = false;
+    Analytics.instance.log('offline_view', {
+      'away': reward.away.inMinutes,
+      'full': reward.full ? 1 : 0,
+    });
     final doubled = await showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
@@ -741,6 +745,10 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
                 } else {
                   TopToast.show(ctx, tr('toast.adRetry'));
                   Analytics.instance.adUnavailable();
+                  // 광고를 봤는데 보상이 안 온 경우 (D-243 · D-245)
+                  Analytics.instance.log('offline_x2_fail', {
+                    'ready': widget.ads.rewardedReady ? 1 : 0,
+                  });
                 }
               },
             ),

@@ -7,10 +7,12 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
 import '../game/event_pass.dart';
+import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
+import '../services/analytics_service.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 
@@ -25,146 +27,172 @@ Future<void> showBigNotice(
   required List<(ArtRef, String)> rewards,
   required String cta,
   VoidCallback? onGo,
-}) => showDialog<void>(
-  context: context,
-  barrierColor: const Color(0xAA1E1A14),
-  builder: (ctx) {
-    final w = MediaQuery.sizeOf(ctx).width;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(horizontal: w < 360 ? 12 : 20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFBF0),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
-            boxShadow: const [
-              BoxShadow(color: Color(0x55000000), blurRadius: 24),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Stack(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 2,
-                    child: Image.asset(banner, fit: BoxFit.cover),
-                  ),
-                  // 아래로 갈수록 종이색으로 번지게 (제목이 그림 위에 겹쳐도 읽히게)
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            const Color(0x00FFFBF0),
-                            const Color(0x00FFFBF0),
-                            const Color(0xFFFFFBF0).withValues(alpha: 0.95),
-                          ],
-                          stops: const [0, 0.6, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    top: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD8392A),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        tag,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 6,
-                    top: 6,
-                    child: IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Color(0xCCFFFFFF),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.close_rounded, size: 20),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget? bannerFallback,
+  bool urgent = false,
+  String track = '',
+}) {
+  // 측정 (D-245): 어떤 큰 알림을 봤고 · 눌렀는지
+  if (track.isNotEmpty) Analytics.instance.log('notice_view', {'id': track});
+  return showDialog<void>(
+    context: context,
+    barrierColor: const Color(0xAA1E1A14),
+    builder: (ctx) {
+      final w = MediaQuery.sizeOf(ctx).width;
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(horizontal: w < 360 ? 12 : 20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBF0),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
+              boxShadow: const [
+                BoxShadow(color: Color(0x55000000), blurRadius: 24),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Stack(
                   children: [
-                    FitLine.oneLine(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        color: Color(0xFF5A3B1E),
-                      ),
+                    AspectRatio(
+                      aspectRatio: 2,
+                      // 배너 그림이 아직 없으면 대신 그림 (D-245: 판촉 배너 발주 중)
+                      child:
+                          bannerFallback != null &&
+                              !ArtRef(banner, '').available
+                          ? bannerFallback
+                          : Image.asset(banner, fit: BoxFit.cover),
                     ),
-                    const SizedBox(height: 2),
-                    IconText(
-                      period,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF8A6A3A),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final (i, r) in rewards.indexed) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: _RewardTile(art: r.$1, label: r.$2),
+                    // 아래로 갈수록 종이색으로 번지게 (제목이 그림 위에 겹쳐도 읽히게)
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              const Color(0x00FFFBF0),
+                              const Color(0x00FFFBF0),
+                              const Color(0xFFFFFBF0).withValues(alpha: 0.95),
+                            ],
+                            stops: const [0, 0.6, 1],
                           ),
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          onGo?.call();
-                        },
-                        child: Text(cta, style: const TextStyle(fontSize: 20)),
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD8392A),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          tag,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Color(0xCCFFFFFF),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.close_rounded, size: 20),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FitLine.oneLine(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 26,
+                          color: Color(0xFF5A3B1E),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      // 마감 알림은 남은 시간을 빨갛게 크게 (D-245)
+                      IconText(
+                        period,
+                        textAlign: TextAlign.center,
+                        style: urgent
+                            ? const TextStyle(
+                                fontSize: 17,
+                                color: Color(0xFFD8392A),
+                              )
+                            : const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF8A6A3A),
+                              ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, r) in rewards.indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: _RewardTile(art: r.$1, label: r.$2),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            if (track.isNotEmpty) {
+                              Analytics.instance.log('notice_go', {
+                                'id': track,
+                              });
+                            }
+                            onGo?.call();
+                          },
+                          child: Text(
+                            cta,
+                            style: const TextStyle(fontSize: 20),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  },
-);
+      );
+    },
+  );
+}
 
 class _RewardTile extends StatelessWidget {
   const _RewardTile({required this.art, required this.label});
@@ -208,6 +236,7 @@ Future<void> showEventNotice(
   final look = Art.outfitArt(f, def.outfit);
   return showBigNotice(
     context,
+    track: 'event:${def.id}',
     banner: def.banner,
     tag: tr('notice.eventTag'),
     title: tr('event.name.${def.id}'),
@@ -247,6 +276,7 @@ Future<void> showEventLastDay(
   final look = Art.outfitArt(f, def.outfit);
   return showBigNotice(
     context,
+    track: 'last:${def.id}',
     banner: def.banner,
     tag: tr('notice.lastTag'),
     title: tr('event.name.${def.id}'),
@@ -291,6 +321,7 @@ Future<void> showEventPassPromo(
   final card = PhotoCards.eventPass(def);
   return showBigNotice(
     context,
+    track: 'pass:${def.id}',
     banner: def.banner,
     tag: tr('event.passTitle'),
     title: tr('notice.passTitle'),
@@ -321,6 +352,7 @@ Future<void> showGardenPassPromo(
   VoidCallback? onGo,
 }) => showBigNotice(
   context,
+  track: 'gpass',
   banner: gardenPassBanner,
   tag: tr('notice.gpTag'),
   title: tr('pass.notice.title'),
@@ -333,5 +365,87 @@ Future<void> showGardenPassPromo(
     (Art.icon('energy'), tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
   ],
   cta: tr('pass.open'),
+  onGo: onGo,
+);
+
+// ---- 기간 한정 묶음 마감 알림 (D-245): 이벤트 큰 알림과 같은 창 · 같은 말투
+
+/// 마감 알림 배너 (발주 중, 들어오기 전엔 [_offerFallback]).
+const String starterBanner = 'assets/art/events/starter_banner.webp';
+const String milestoneBanner = 'assets/art/events/milestone_banner.webp';
+
+/// 배너가 없을 때: 상품 그림을 따뜻한 바탕 위에.
+Widget _offerFallback(ArtRef art, List<Color> colors) => DecoratedBox(
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: colors,
+    ),
+  ),
+  child: Align(
+    alignment: const Alignment(0.55, -0.1),
+    child: ArtImage(art, size: 150),
+  ),
+);
+
+/// 남은 시간 한 줄 ('[[alarm]] 3시간 12분 뒤 끝나요!').
+String _leftLine(Duration left) =>
+    tr('offer.endsIn', {'time': fmtDuration(left)});
+
+/// 새싹 정원 패키지 마감 알림.
+Future<void> showStarterEnding(
+  BuildContext context,
+  GameState game, {
+  VoidCallback? onGo,
+}) => showBigNotice(
+  context,
+  track: 'end:starter',
+  banner: starterBanner,
+  bannerFallback: _offerFallback(Art.icon('welcome_gift'), const [
+    Color(0xFFE6F7D9),
+    Color(0xFFFFF1B8),
+  ]),
+  urgent: true,
+  tag: tr('offer.endsSoon'),
+  title: tr('starter.title'),
+  period: _leftLine(game.starterOfferLeft),
+  rewards: [
+    (
+      Art.icon('garden_pass'),
+      tr('starter.passShort', {'d': Starter.pass.inDays}),
+    ),
+    (Art.icon('diamond'), '×${Starter.gems}'),
+    (Art.icon('outfit'), tr('starter.outfitShort')),
+  ],
+  cta: tr('offer.endsGo'),
+  onGo: onGo,
+);
+
+/// 성장 기념 묶음(24시간) 마감 알림.
+Future<void> showMilestoneEnding(
+  BuildContext context,
+  GameState game, {
+  VoidCallback? onGo,
+}) => showBigNotice(
+  context,
+  track: 'end:milestone',
+  banner: milestoneBanner,
+  bannerFallback: _offerFallback(
+    Art.frame('milestone_hero').available
+        ? Art.frame('milestone_hero')
+        : Art.icon('milestone_gift'),
+    const [Color(0xFFFFF3C4), Color(0xFFFFD9A8)],
+  ),
+  urgent: true,
+  tag: tr('offer.endsSoon'),
+  title: tr('msOffer.title'),
+  period: _leftLine(game.milestoneLeft),
+  rewards: [
+    (Art.icon('diamond'), '×${MilestoneBundle.gems}'),
+    (Art.icon('energy'), '×${MilestoneBundle.energy}'),
+    (Art.icon('coins_m'), fmt(game.milestoneCoins)),
+  ],
+  cta: tr('offer.endsGo'),
   onGo: onGo,
 );

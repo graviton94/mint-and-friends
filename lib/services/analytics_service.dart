@@ -182,6 +182,16 @@ class Analytics {
           log('discover', {'chain': chain.name, 'lv': level});
         case SeasonSetEvent(:final area):
           log('season_set_done', {'area': area + 1});
+        // 이벤트 정원 장식 (D-245): 몇 번째 장식을 · 언제 다 채우는지
+        case EventDecorEvent(:final garden, :final done):
+          log('event_decor', {
+            'event': garden.event,
+            'n': game.eventPlaced(garden.event).length,
+            'done': done ? 1 : 0,
+            'level': game.level,
+          });
+        case StampEvent(:final n):
+          log('checkin', {'n': n, 'level': game.level});
         case AdRewardEvent():
           log('ad_reward', {'kind': e.kind, 'level': game.level});
         default:

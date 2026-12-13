@@ -79,7 +79,7 @@ void sim() {
               watch(AdKind.energy)) {
             g.grantEnergyAd();
           }
-          g.autoMergeOnce();
+          handMerge(g);
         }
         if (boosts < 2 &&
             g.isUnlocked(Feature.boost) &&
@@ -200,4 +200,23 @@ void sim() {
     '=== $days일 뒤: Lv${g.level}, 칸 ${g.unlockedCells.length}, 구역 ${g.currentArea}(${g.placed.length}/8), 별 ${g.stars}, '
     '강화 ${g.upgrades.map((k, v) => MapEntry(k.name, v))}, 판매 $sold, 광고 $ads회(하루 평균 ${(ads / days).toStringAsFixed(1)}) ===',
   );
+}
+
+/// 손으로 합치기 1회 (자동 합치기는 처음 만드는 단계를 건너뛰니, 시뮬레이션은 같은 것 둘을 직접 겹친다).
+void handMerge(GameState g) {
+  if (g.autoMergeOnce()) return;
+  final seen = <String, int>{};
+  for (var i = 0; i < g.board.length; i++) {
+    final it = g.board[i];
+    if (GameConfig.isVault(i) || !g.isCellOpen(i)) continue;
+    if (it == null || it.isBubble || it.special != 0) continue;
+    if (it.level >= Chains.maxLevel(it.chain)) continue;
+    final k = '${it.chain.index}-${it.level}';
+    final j = seen[k];
+    if (j != null) {
+      g.move(j, i);
+      return;
+    }
+    seen[k] = i;
+  }
 }

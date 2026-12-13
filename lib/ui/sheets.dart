@@ -8,6 +8,7 @@ import 'widgets/top_toast.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_garden.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/photo_cards.dart';
@@ -1667,65 +1668,80 @@ class _LevelPulseState extends State<_LevelPulse>
 
 // ---------------------------------------------------------------- 꾸미기
 
-Future<void> showDecorSheet(BuildContext context, GameState game) =>
-    showGameSheet(context, game, () {
-      final area = Garden.areaAt(game.currentArea);
-      final done = game.placed.length;
-      return SheetFrame(
-        title: tr('decor.title', {'name': areaName(area)}),
-        wallet: [
-          '[[decorate]]$done/${Garden.slotsPerArea}',
-          '[[star]]${fmt(game.stars.toDouble())}',
-        ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (game.areaLocked)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: IconText(
-                  tr('decor.areaLocked', {'n': game.areaRequiredLevel}),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFFB0640A),
-                  ),
-                ),
-              ),
-            LinearProgressIndicator(
-              value: done / Garden.slotsPerArea,
-              minHeight: 10,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            const SizedBox(height: 6),
-            IconText(
-              tr('decor.progress', {
-                'done': done,
-                'total': Garden.slotsPerArea,
-                'stars': game.stars,
-                'mult': game.gardenMultiplier.toStringAsFixed(1),
-              }),
+/// 꾸미기 창 (D-245): 정원 창이 보고 있는 구역 것 (지난 구역 · 이벤트 정원 포함). 기본은 지금 구역.
+Future<void> showDecorSheet(
+  BuildContext context,
+  GameState game, {
+  int? view,
+}) => showGameSheet(context, game, () {
+  final at = view ?? game.currentArea;
+  final area = Garden.areaAt(at);
+  final event = EventGardens.isView(at);
+  final done = [
+    for (var i = 0; i < area.decor.length; i++)
+      if (game.isPlaced(at, i)) i,
+  ].length;
+  return SheetFrame(
+    title: tr('decor.title', {'name': areaName(area)}),
+    wallet: [
+      '[[decorate]]$done/${area.decor.length}',
+      '[[star]]${fmt(game.stars.toDouble())}',
+    ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (at == game.currentArea && game.areaLocked)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: IconText(
+              tr('decor.areaLocked', {'n': game.areaRequiredLevel}),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15),
+              style: const TextStyle(fontSize: 16, color: Color(0xFFB0640A)),
             ),
-            const SizedBox(height: 8),
-            for (var i = 0; i < area.decor.length; i++)
-              _DecorRow(game: game, area: area, slot: i),
-          ],
+          ),
+        LinearProgressIndicator(
+          value: done / area.decor.length,
+          minHeight: 10,
+          borderRadius: BorderRadius.circular(5),
         ),
-      );
-    });
+        const SizedBox(height: 6),
+        if (!event)
+          IconText(
+            tr('decor.progress', {
+              'done': done,
+              'total': Garden.slotsPerArea,
+              'stars': game.stars,
+              'mult': game.gardenMultiplier.toStringAsFixed(1),
+            }),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15),
+          ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < area.decor.length; i++)
+          _DecorRow(game: game, area: area, at: at, slot: i),
+      ],
+    ),
+  );
+});
 
 class _DecorRow extends StatelessWidget {
-  const _DecorRow({required this.game, required this.area, required this.slot});
+  const _DecorRow({
+    required this.game,
+    required this.area,
+    required this.at,
+    required this.slot,
+  });
   final GameState game;
   final AreaDef area;
+
+  /// 구역 번호 (지난 구역 · 이벤트 정원 1001~ 도).
+  final int at;
   final int slot;
 
   @override
   Widget build(BuildContext context) {
     final d = area.decor[slot];
-    final placed = game.placed.contains(slot);
+    final placed = game.isPlaced(at, slot);
     final fid = d.bringsFriend;
     final newFriend = fid != null && !game.friends.contains(fid);
     return Card(
@@ -1738,7 +1754,7 @@ class _DecorRow extends StatelessWidget {
           fitText: decorName(d),
           fitStyle: const TextStyle(fontSize: 17),
           leading: ArtImage(
-            Art.decor(d, style: game.styleOf(game.currentArea, slot)),
+            Art.decor(d, style: game.styleOf(at, slot)),
             size: 40,
           ),
           body: Column(
@@ -1767,15 +1783,11 @@ class _DecorRow extends StatelessWidget {
                           CostButton(
                             label: tr('style.change'),
                             frame: 'button_white',
-                            onPressed: () => showStyleSheet(
-                              context,
-                              game,
-                              game.currentArea,
-                              slot,
-                            ),
+                            onPressed: () =>
+                                showStyleSheet(context, game, at, slot),
                           ),
                           // 코인(고급)으로 지금 살 수 있는 디자인 (D-063)
-                          if (game.designDot(game.currentArea, slot))
+                          if (game.designDot(at, slot))
                             const Positioned(
                               right: -3,
                               top: -3,
@@ -1794,11 +1806,11 @@ class _DecorRow extends StatelessWidget {
                         ),
                       ))
               : CostButton(
-                  label: game.areaLocked
+                  label: game.lockedAt(at)
                       ? tr('common.lockedLevel', {'n': game.areaRequiredLevel})
-                      : '[[star]] ${UnitFmt.of([for (var i = 0; i < Garden.slotsPerArea; i++) game.decorCost(i).toDouble()])(game.decorCost(slot))}',
-                  onPressed: game.canPlace(slot)
-                      ? () => game.placeDecor(slot)
+                      : '[[star]] ${UnitFmt.of([for (var i = 0; i < area.decor.length; i++) game.slotCost(at, i).toDouble()])(game.slotCost(at, slot))}',
+                  onPressed: game.canPlaceAt(at, slot)
+                      ? () => game.placeAt(at, slot)
                       : null,
                 ),
         ),
@@ -4834,26 +4846,21 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
 Future<void> showStarterSheet(
   BuildContext context,
   BillingService billing,
-  GameState game, {
-  bool ending = false,
-}) {
-  Analytics.instance.starterView(game, ending ? 'ending' : 'popup');
-  return _starterSheet(context, billing, game, ending: ending);
+  GameState game,
+) {
+  Analytics.instance.starterView(game, 'popup');
+  return _starterSheet(context, billing, game);
 }
 
 Future<void> _starterSheet(
   BuildContext context,
   BillingService billing,
-  GameState game, {
-  bool ending = false,
-}) => showGameSheet(
+  GameState game,
+) => showGameSheet(
   context,
   Listenable.merge([billing, game]),
   () => SheetFrame(
-    // 마감 알림 (D-244): 제목을 '내일 끝나요' 로 (남은 시간은 카드의 빨간 타이머)
-    title: ending && game.starterOfferActive
-        ? tr('offer.endsSoon')
-        : tr('starter.sheetTitle'),
+    title: tr('starter.sheetTitle'),
     icon: 'welcome_gift',
     child: game.starterBought
         ? IconText(

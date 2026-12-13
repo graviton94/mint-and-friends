@@ -214,7 +214,8 @@ void main() {
     // 달이 지나도 정원 창에서 볼 수 있다
     EventPass.debugEvent = null;
     now = DateTime(2027, 2, 3);
-    expect(g.eventGardensVisible, [ev]);
+    // (2월엔 코코아 정원 E-02 도 함께 열린다, D-245)
+    expect(g.eventGardensVisible, contains(ev));
     expect(g.homeArea, g.currentArea);
   });
 

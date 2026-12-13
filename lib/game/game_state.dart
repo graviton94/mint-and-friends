@@ -3471,6 +3471,14 @@ class GameState extends ChangeNotifier {
       }
       ownedStyles.add('$area:$slot:$style');
       _bump(Stat.stylesBought);
+      // 디자인 구매 (D-245): 코인 고급 디자인은 다이아 소비 기록에 안 잡혀서 따로
+      _events.add(
+        TrackEvent('style_buy', {
+          'area': area > EventGardens.viewBase ? area : area + 1,
+          'style': style,
+          'past': area < currentArea ? 1 : 0,
+        }),
+      );
       if (Garden.isSeasonStyle(style) && seasonSetComplete(area, style)) {
         _events.add(SeasonSetEvent(area, style));
       }
