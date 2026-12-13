@@ -1352,8 +1352,7 @@ class GameState extends ChangeNotifier {
       completedSeasonSets * Garden.seasonCompleteBonus +
       decorScore * DecorSets.incomePerPoint +
       landmarkCharm +
-      souvenirs.length * EventPass.souvenirCharm +
-      albumCharm;
+      souvenirs.length * EventPass.souvenirCharm;
 
   /// 친구 앨범 사진 효과 (D-237).
   double get albumCharm => album.length * CheckIn.albumCharm;

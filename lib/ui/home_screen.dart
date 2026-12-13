@@ -437,18 +437,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 : tr('stamp.sub', {'n': CheckIn.stampOrders}),
           ),
         );
-      case AlbumPhotoEvent():
-        // 도장 알림이 지나간 뒤 사진 창 (D-237: 알림만 겹쳐 지나가 아무 일도 없어 보였다)
-        final entry = game.album.isEmpty ? null : game.album.last;
-        if (entry != null) {
-          _afterDeliver(
-            () => _whenIdle(() {
-              sfx(Sfx.levelup);
-              haptic(Haptic.big);
-              showAlbumPhoto(context, game, entry);
-            }, delay: const Duration(milliseconds: 2200)),
-          );
-        }
+      case AlbumPhotoEvent(:final friendId):
+        // 도장 알림이 지나간 뒤에 (D-237: 같이 뜨면 도장 알림에 가려졌다). 사진 카드 시스템은 다음 패치
+        _afterDeliver(
+          () => Future.delayed(const Duration(milliseconds: 2600), () {
+            if (!mounted) return;
+            sfx(Sfx.levelup);
+            TopToast.celebrate(
+              context,
+              art: ArtImage(Art.friend(Friends.byId(friendId)), size: 56),
+              title: tr('album.toast', {'name': friendName(friendId)}),
+              sub: tr('album.sub'),
+            );
+          }),
+        );
       case OrderMilestoneEvent(:final count, :final gems):
         sfx(Sfx.unlock);
         _afterDeliver(

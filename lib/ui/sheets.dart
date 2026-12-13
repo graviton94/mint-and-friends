@@ -8,7 +8,6 @@ import 'widgets/top_toast.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
-import '../game/event_pass.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/tuning.dart';
@@ -2844,12 +2843,11 @@ class _AlbumStrip extends StatelessWidget {
           style: const TextStyle(fontSize: 16),
         ),
         const SizedBox(height: 2),
-        IconText(
-          photos.isEmpty
-              ? tr('album.empty', {'n': CheckIn.stampAlbumAt})
-              : tr('album.charm', {'p': fmtPct(CheckIn.albumCharm)}),
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
-        ),
+        if (photos.isEmpty)
+          IconText(
+            tr('album.empty', {'n': CheckIn.stampAlbumAt}),
+            style: const TextStyle(fontSize: 13, color: Colors.black54),
+          ),
         if (photos.isNotEmpty) ...[
           const SizedBox(height: 4),
           SingleChildScrollView(
@@ -2865,88 +2863,6 @@ class _AlbumStrip extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        _SouvenirShelf(game: game),
-      ],
-    );
-  }
-}
-
-/// 이벤트 기념품 선반 (D-237): 무료 줄 완주 보상을 모아 보여 준다. 하나마다 코인 보상 +.
-class _SouvenirShelf extends StatelessWidget {
-  const _SouvenirShelf({required this.game});
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final all = [
-      for (final e in EventPass.events)
-        if (e.souvenir != null) e,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IconText(
-          tr('souvenir.title', {'n': game.souvenirs.length}),
-          style: const TextStyle(fontSize: 16),
-        ),
-        const SizedBox(height: 2),
-        IconText(
-          tr('souvenir.note', {'p': fmtPct(EventPass.souvenirCharm)}),
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF6E5),
-            borderRadius: BorderRadius.circular(10),
-            border: Border(
-              bottom: BorderSide(color: const Color(0xFFB98A55), width: 6),
-            ),
-          ),
-          child: Row(
-            children: [
-              for (final e in all.take(4))
-                Expanded(
-                  child: Column(
-                    children: [
-                      Opacity(
-                        opacity: game.souvenirs.contains(e.souvenir) ? 1 : 0.28,
-                        child: ColorFiltered(
-                          colorFilter: game.souvenirs.contains(e.souvenir)
-                              ? const ColorFilter.mode(
-                                  Colors.transparent,
-                                  BlendMode.dst,
-                                )
-                              : const ColorFilter.mode(
-                                  Colors.black,
-                                  BlendMode.srcIn,
-                                ),
-                          child: ArtImage(
-                            ArtRef(
-                              'assets/art/souvenirs/${e.souvenir}.webp',
-                              '',
-                            ),
-                            size: 52,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      FitLine.oneLine(
-                        game.souvenirs.contains(e.souvenir)
-                            ? tr('event.free.${e.id}')
-                            : tr('souvenir.month', {'m': e.month}),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
       ],
     );
   }
