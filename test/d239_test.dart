@@ -10,7 +10,9 @@ import 'package:mint_and_friends/game/photo_cards.dart';
 /// 사진 카드 (D-239) · 이벤트 정원 (D-240).
 void main() {
   late DateTime now;
-  GameState make() => GameState(random: Random(5), clock: () => now);
+  GameState make() =>
+      GameState(random: Random(5), clock: () => now)
+        ..areaBest = 1; // 시즌 이벤트는 두 번째 구역부터 (D-244)
   setUp(() {
     now = DateTime(2027, 1, 3, 12);
     EventPass.debugEvent = null;

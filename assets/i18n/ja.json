@@ -1380,6 +1380,8 @@
   "energyBundle.note": "エネルギー切れに1日1回！",
   "offer.daily": "今日だけ",
   "offer.limited": "限定",
+  "offer.endsIn": "[[alarm]] あと{time}で終了！",
+  "offer.endsSoon": "あと1日で終了",
   "msOffer.title": "成長記念セット",
   "msOffer.popTitle": "成長記念の特別セット！",
   "msOffer.left": "あと{time}で終了",

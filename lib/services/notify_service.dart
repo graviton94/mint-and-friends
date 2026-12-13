@@ -389,7 +389,7 @@ class NotifyService extends ChangeNotifier {
     // 5) 다음 달 이벤트 시작 (D-237): 그달 1일 11시 (아침 알림과 90분 넘게 떨어지게)
     final nm = DateTime(now.year, now.month + 1);
     final next = EventPass.at(nm.year, nm.month);
-    if (next != null && EventPass.ready(next) && g.level >= 3) {
+    if (next != null && EventPass.ready(next) && g.level >= 3 && g.seasonOpen) {
       events.add((
         DateTime(nm.year, nm.month, 1, 11),
         trPlain('notify.event.title', {

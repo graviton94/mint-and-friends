@@ -3725,16 +3725,53 @@ class GameState extends ChangeNotifier {
     return eventEnds.difference(now) <= const Duration(days: 1);
   }
 
-  /// 이달 패스 알림: 이벤트를 3칸 넘게 올렸는데 패스가 없을 때 (패스 칸 보상이 쌓인 때, 한 번).
-  static const int passPromoStep = 4;
+  /// 이달 패스 알림 (D-244): 장기 이벤트라 기간 안에 3번까지. 패스가 없고 이벤트를 4칸 넘게 올렸을 때,
+  /// 앞 알림에서 6칸 더 오른 뒤에 (하루 한 칸이라 6일 넘게 떨어진다). 끝나는 날은 종료 알림이 대신한다.
+  static const int passPromoStep = 4, passPromoGap = 6, passPromoMax = 3;
+  int passPromoCount = 0, passPromoLastStep = 0;
+  String passPromoEvent = '';
   bool get eventPassPromoDue {
     final def = currentEvent;
     if (def == null || level < 3) return false;
     if (eventPasses.contains(def.id)) return false;
     if (!eventStorySeen.contains('${def.id}:notice')) return false;
-    if (eventStorySeen.contains('${def.id}:passPromo')) return false;
     if (eventEnds.difference(now) <= const Duration(days: 1)) return false;
-    return eventStep >= passPromoStep;
+    final n = passPromoEvent == def.id ? passPromoCount : 0;
+    if (n >= passPromoMax) return false;
+    if (eventStep < passPromoStep) return false;
+    return n == 0 || eventStep >= passPromoLastStep + passPromoGap;
+  }
+
+  void markEventPassPromo() {
+    final def = currentEvent;
+    if (def == null) return;
+    if (passPromoEvent != def.id) {
+      passPromoEvent = def.id;
+      passPromoCount = 0;
+    }
+    passPromoCount++;
+    passPromoLastStep = eventStep;
+    markBigNotice('${def.id}:passPromo$passPromoCount');
+  }
+
+  /// 기간 한정 묶음 마감 알림 (D-244): 새싹 정원 패키지는 끝나기 하루 전, 단계 묶음(24시간)은 4시간 전에 한 번.
+  /// 하루 한 번 큰 알림 규칙과 따로 (놓치면 다시 살 수 없으니).
+  static const Duration starterEndingAt = Duration(days: 1),
+      milestoneEndingAt = Duration(hours: 4);
+  String? get offerEndingDue {
+    if (starterOfferActive &&
+        starterOfferLeft <= starterEndingAt &&
+        !eventStorySeen.contains('starter:last')) {
+      return 'starter:last';
+    }
+    final k = milestoneKey;
+    if (k != null &&
+        milestoneActive &&
+        milestoneLeft <= milestoneEndingAt &&
+        !eventStorySeen.contains('ms:last:$k')) {
+      return 'ms:last:$k';
+    }
+    return null;
   }
 
   /// 정원 패스 알림: Lv8 부터, 패스가 없을 때, 14일 간격으로 3번까지.
@@ -3786,7 +3823,7 @@ class GameState extends ChangeNotifier {
     if (eventId != null && ((open && eventId != def.id) || (!open && ended))) {
       _settleEvent();
     }
-    if (!open) return null;
+    if (!open || !seasonOpen) return null;
     if (eventId != def.id) {
       eventId = def.id;
       eventStep = 0;
@@ -3796,6 +3833,10 @@ class GameState extends ChangeNotifier {
     }
     return def;
   }
+
+  /// 시즌 이벤트가 보이는지 (D-244): 두 번째 구역에 들어선 적이 있을 때부터.
+  /// 첫 구역의 새 유저는 기본 진도와 섞이지 않게, 두 번째 구역에 들어서는 순간 그달 이벤트가 열린다.
+  bool get seasonOpen => areaTop >= 1;
 
   /// 이벤트가 끝나는 때 (다음 달 1일 0시).
   DateTime get eventEnds => DateTime(now.year, now.month + 1);
@@ -5775,6 +5816,8 @@ class GameState extends ChangeNotifier {
       if (gardenPassPromos > 0) 'gpPromos': gardenPassPromos,
       if (gardenPassPromoAt != null)
         'gpPromoAt': gardenPassPromoAt!.millisecondsSinceEpoch,
+      if (passPromoEvent.isNotEmpty)
+        'ppPromo': [passPromoEvent, passPromoCount, passPromoLastStep],
       'boostTokens': {for (final e in boostTokens.entries) e.key.name: e.value},
       'effects': effects.toList(),
       'effectOn': effectOn,
@@ -6291,6 +6334,12 @@ class GameState extends ChangeNotifier {
     gardenPassPromoAt = j['gpPromoAt'] is num
         ? DateTime.fromMillisecondsSinceEpoch((j['gpPromoAt'] as num).toInt())
         : null;
+    final pp = j['ppPromo'];
+    if (pp is List && pp.length == 3) {
+      passPromoEvent = pp[0] as String? ?? '';
+      passPromoCount = (pp[1] as num?)?.toInt() ?? 0;
+      passPromoLastStep = (pp[2] as num?)?.toInt() ?? 0;
+    }
     passNoticeSeen =
         (j['passNoticeSeen'] as num?)?.toInt() ??
         (passUntil != null && !passUntil!.isAfter(now) ? 3 : 0);

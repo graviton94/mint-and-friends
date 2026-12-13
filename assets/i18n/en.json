@@ -1380,6 +1380,8 @@
   "energyBundle.note": "Out of energy? Once a day!",
   "offer.daily": "Today",
   "offer.limited": "Limited",
+  "offer.endsIn": "[[alarm]] Ends in {time}!",
+  "offer.endsSoon": "Gone within a day",
   "msOffer.title": "Milestone Bundle",
   "msOffer.popTitle": "Special Milestone Bundle!",
   "msOffer.left": "Gone in {time}",

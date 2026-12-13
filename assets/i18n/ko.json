@@ -1381,6 +1381,8 @@
   "energyBundle.note": "에너지가 떨어졌을 때 하루 한 번!",
   "offer.daily": "오늘만",
   "offer.limited": "한정",
+  "offer.endsIn": "[[alarm]] {time} 뒤 끝나요!",
+  "offer.endsSoon": "하루 안에 사라져요",
   "msOffer.title": "성장 기념 묶음",
   "msOffer.popTitle": "성장 기념 특별 묶음!",
   "msOffer.left": "{time} 뒤 사라져요",

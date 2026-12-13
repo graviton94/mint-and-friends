@@ -417,17 +417,24 @@ String milestoneReason(String? key) {
 Future<void> showMilestoneOffer(
   BuildContext context,
   BillingService billing,
-  GameState game,
-) {
+  GameState game, {
+  bool ending = false,
+}) {
   if (!game.milestoneActive) return Future.value();
-  Analytics.instance.offerView(Offers.milestone, 'popup');
+  Analytics.instance.offerView(Offers.milestone, ending ? 'ending' : 'popup');
   return showDialog<void>(
     context: context,
     builder: (ctx) => ListenableBuilder(
       listenable: Listenable.merge([billing, game]),
       builder: (ctx, _) => GameDialog(
         banner: 'gold',
-        title: IconText(tr('msOffer.popTitle'), textAlign: TextAlign.center),
+        title: IconText(
+          // 마감 알림 (D-244): 남은 시간을 제목에
+          ending
+              ? tr('offer.endsIn', {'time': fmtDuration(game.milestoneLeft)})
+              : tr('msOffer.popTitle'),
+          textAlign: TextAlign.center,
+        ),
         onClose: () => Navigator.pop(ctx),
         content: game.milestoneActive
             ? milestoneCard(billing, game, refundLine: true)

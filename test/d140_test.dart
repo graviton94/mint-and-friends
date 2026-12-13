@@ -8,7 +8,9 @@ import 'package:mint_and_friends/game/game_state.dart';
 /// 기능 점검(D-140)에서 고친 것들이 다시 깨지지 않게.
 void main() {
   late DateTime now;
-  GameState make() => GameState(random: Random(7), clock: () => now);
+  GameState make() =>
+      GameState(random: Random(7), clock: () => now)
+        ..areaBest = 1; // 시즌 이벤트는 두 번째 구역부터 (D-244)
   setUp(() {
     EventPass.debugEvent = null;
     now = DateTime(2027, 1, 20, 12);
@@ -71,10 +73,11 @@ void main() {
   });
 
   test('재단장해도 아직 끝내지 않은 구역의 일기는 열리지 않는다', () {
-    final g = make();
+    GameState plain() => GameState(random: Random(7), clock: () => now);
+    final g = plain();
     g.renewCount = 2;
     g.diaryFound.addAll([0, 1, 2, 3, 4, 5]); // 예전 버전이 채운 것
-    final g2 = make()..loadJson(g.toJson());
+    final g2 = plain()..loadJson(g.toJson());
     expect(g2.currentArea, 0);
     expect(g2.diaryFound.where((p) => p <= 5), isEmpty);
   });

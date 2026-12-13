@@ -1380,6 +1380,8 @@
   "energyBundle.note": "Kehabisan energi? Tersedia sekali sehari!",
   "offer.daily": "Hari ini",
   "offer.limited": "Terbatas",
+  "offer.endsIn": "[[alarm]] Berakhir {time} lagi!",
+  "offer.endsSoon": "Berakhir dalam sehari",
   "msOffer.title": "Paket Pencapaian",
   "msOffer.popTitle": "Paket Pencapaian Spesial!",
   "msOffer.left": "Berakhir dalam {time}",

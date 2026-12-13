@@ -4834,21 +4834,26 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
 Future<void> showStarterSheet(
   BuildContext context,
   BillingService billing,
-  GameState game,
-) {
-  Analytics.instance.starterView(game, 'popup');
-  return _starterSheet(context, billing, game);
+  GameState game, {
+  bool ending = false,
+}) {
+  Analytics.instance.starterView(game, ending ? 'ending' : 'popup');
+  return _starterSheet(context, billing, game, ending: ending);
 }
 
 Future<void> _starterSheet(
   BuildContext context,
   BillingService billing,
-  GameState game,
-) => showGameSheet(
+  GameState game, {
+  bool ending = false,
+}) => showGameSheet(
   context,
   Listenable.merge([billing, game]),
   () => SheetFrame(
-    title: tr('starter.sheetTitle'),
+    // 마감 알림 (D-244): 제목을 '내일 끝나요' 로 (남은 시간은 카드의 빨간 타이머)
+    title: ending && game.starterOfferActive
+        ? tr('offer.endsSoon')
+        : tr('starter.sheetTitle'),
     icon: 'welcome_gift',
     child: game.starterBought
         ? IconText(

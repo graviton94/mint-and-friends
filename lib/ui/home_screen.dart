@@ -601,6 +601,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
           _catchUpReunion();
           _areaFlow = false;
+          // 두 번째 구역에 처음 들어선 새 유저: 이때 그달 이벤트가 열린다 (D-244)
+          if (_tut == _tutDone && _eventNoticeDue) {
+            _whenIdle(_eventNotice, delay: const Duration(milliseconds: 1200));
+          }
         });
       case LevelUpEvent():
         sfx(Sfx.levelup);
@@ -1380,7 +1384,53 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        hero,
+                        // 묶음이 함께 뜨면 그림 · 숫자를 한 줄로 (창 안 스크롤 없이, D-244)
+                        Row(
+                          children: [
+                            ArtImage(
+                              empty
+                                  ? Art.frame('energy_empty_hero')
+                                  : (Art.icon('energy_jar').available
+                                        ? Art.icon('energy_jar')
+                                        : Art.icon('energy')),
+                              size: 76,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  FitLine.oneLine(
+                                    '${game.energy} / ${game.energyCap}',
+                                    style: const TextStyle(
+                                      fontSize: 28,
+                                      height: 1.1,
+                                      color: Color(0xFF3A2E22),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  FitLine.oneLine(
+                                    full
+                                        ? tr('energy.fullNow')
+                                        : tr('energy.next', {
+                                            'time': fmtDuration(
+                                              game.energyNextIn,
+                                            ),
+                                          }),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      color: Color(0xFF6B5A44),
+                                    ),
+                                  ),
+                                  if (hero.extra != null) ...[
+                                    const SizedBox(height: 6),
+                                    hero.extra!,
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 10),
                         ListenableBuilder(
                           listenable: widget.billing,
@@ -2475,44 +2525,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     else if (step == _tutDone && game.passNoticeDue != null) {
       _whenIdle(_passNotice, delay: const Duration(milliseconds: 1500));
     }
-    // 새 달 이벤트 첫 접속 (D-237 · D-240): 출석판 · 방치 보상 다음에 큰 알림 창 → '참여하기' 로
-    // 이벤트 1막 이야기 · 이벤트 창. 큰 알림은 그달 한 번 (닫아도 다시 띄우지 않는다)
-    final ev = game.currentEvent;
-    if (step == _tutDone &&
-        game.level >= 3 &&
-        !_beforeFirstDecor &&
-        ev != null &&
-        !game.eventStorySeen.contains('${ev.id}:notice')) {
-      _whenIdle(() {
-        if (game.eventStorySeen.contains('${ev.id}:notice')) return;
-        game.markEventNotice(ev.id);
-        showEventNotice(
-          context,
-          ev,
-          // 참여하기: 정원 창이 이벤트 정원으로 넘어가고, 1막 이야기 (D-240)
-          onGo: () {
-            final g = game.eventGardenActive;
-            if (g == null) {
-              showEventSheet(
-                context,
-                widget.billing,
-                game,
-                watchAd: _rewardedCapped,
-              );
-              return;
-            }
-            setState(() => _viewArea = g.view);
-            if (!game.eventStorySeen.contains('${ev.id}:0')) {
-              showEventStory(context, game, ev, 0);
-            }
-          },
-        );
-      }, delay: const Duration(milliseconds: 1800));
+    // 새 달 이벤트 첫 접속 (D-237 · D-240): 그달 한 번. 첫 구역 유저는 두 번째 구역에 들어설 때 (D-244)
+    if (step == _tutDone && _eventNoticeDue) {
+      _whenIdle(_eventNotice, delay: const Duration(milliseconds: 1800));
     }
-    // 그 밖의 큰 알림 (D-243): 하루에 하나만, 출석판 · 패스 끝 알림이 없는 날에
+    // 그 밖의 큰 알림 (D-243): 하루에 하나만, 출석판 · 패스 끝 알림이 없는 날에.
+    // 기간 한정 묶음 마감 알림은 하루 한 번 규칙과 따로 (D-244)
     else if (step == _tutDone &&
         !_beforeFirstDecor &&
-        game.bigNoticeFree &&
+        (game.bigNoticeFree || game.offerEndingDue != null) &&
         !(game.level >= 2 && game.checkInReady) &&
         game.passNoticeDue == null) {
       _whenIdle(_otherBigNotice, delay: const Duration(milliseconds: 1800));
@@ -2523,8 +2544,54 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     });
   }
 
+  bool get _eventNoticeDue {
+    final ev = game.currentEvent;
+    return game.level >= 3 &&
+        !_beforeFirstDecor &&
+        ev != null &&
+        !game.eventStorySeen.contains('${ev.id}:notice');
+  }
+
+  /// 그달 이벤트 큰 알림 → '참여하기' 로 이벤트 정원 · 1막 이야기 (D-240).
+  void _eventNotice() {
+    final ev = game.currentEvent;
+    if (ev == null || game.eventStorySeen.contains('${ev.id}:notice')) return;
+    game.markEventNotice(ev.id);
+    showEventNotice(
+      context,
+      ev,
+      onGo: () {
+        final g = game.eventGardenActive;
+        if (g == null) {
+          showEventSheet(
+            context,
+            widget.billing,
+            game,
+            watchAd: _rewardedCapped,
+          );
+          return;
+        }
+        setState(() => _viewArea = g.view);
+        if (!game.eventStorySeen.contains('${ev.id}:0')) {
+          showEventStory(context, game, ev, 0);
+        }
+      },
+    );
+  }
+
   /// 이벤트 끝 하루 전 → 이달 패스 → 정원 패스 순으로 하나 (D-243).
+  /// 기간 한정 묶음이 곧 끝나면 그것부터 (하루 한 번 규칙 밖, D-244).
   void _otherBigNotice() {
+    final ending = game.offerEndingDue;
+    if (ending != null) {
+      game.markBigNotice(ending);
+      if (ending.startsWith('starter')) {
+        showStarterSheet(context, widget.billing, game, ending: true);
+      } else {
+        showMilestoneOffer(context, widget.billing, game, ending: true);
+      }
+      return;
+    }
     if (!game.bigNoticeFree) return;
     final ev = game.currentEvent;
     void openEvent() =>
@@ -2546,7 +2613,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         },
       );
     } else if (ev != null && game.eventPassPromoDue) {
-      game.markBigNotice('${ev.id}:passPromo');
+      game.markEventPassPromo();
       showEventPassPromo(context, game, ev, onGo: openEvent);
     } else if (game.gardenPassPromoDue && gardenPassBannerReady) {
       game.markGardenPassPromo();

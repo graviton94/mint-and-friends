@@ -1380,6 +1380,8 @@
   "energyBundle.note": "Hết năng lượng rồi à? Mỗi ngày mua được một lần!",
   "offer.daily": "Hôm nay",
   "offer.limited": "Có hạn",
+  "offer.endsIn": "[[alarm]] Còn {time} là hết!",
+  "offer.endsSoon": "Kết thúc trong 1 ngày",
   "msOffer.title": "Gói mừng cột mốc",
   "msOffer.popTitle": "Gói cột mốc đặc biệt!",
   "msOffer.left": "Chỉ còn {time}",

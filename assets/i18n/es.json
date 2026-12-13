@@ -1380,6 +1380,8 @@
   "energyBundle.note": "¿Sin energía? ¡Una vez al día!",
   "offer.daily": "Hoy",
   "offer.limited": "Limitado",
+  "offer.endsIn": "[[alarm]] ¡Termina en {time}!",
+  "offer.endsSoon": "Termina en un día",
   "msOffer.title": "Pack de logro",
   "msOffer.popTitle": "¡Pack especial de logro!",
   "msOffer.left": "Termina en {time}",

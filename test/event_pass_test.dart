@@ -13,7 +13,9 @@ void main() {
     EventPass.ready = (_) => true;
     EventPass.debugEvent = null;
   });
-  GameState make() => GameState(random: Random(2), clock: () => now);
+  GameState make() =>
+      GameState(random: Random(2), clock: () => now)
+        ..areaBest = 1; // 시즌 이벤트는 두 번째 구역부터 (D-244)
 
   void doQuests(GameState g, List<QuestKind> ks) {
     for (final k in ks) {
