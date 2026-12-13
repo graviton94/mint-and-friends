@@ -257,7 +257,7 @@ class _RewardView extends StatelessWidget {
                             child: SingleChildScrollView(
                               child: SizedBox(
                                 width: double.infinity,
-                                // 셋까지는 큰 그림 칸 한 줄, 넷부터는 작은 아이콘 + 이름 한 줄 탭을 두 칸씩 (D-229)
+                                // 셋까지는 큰 그림 칸 한 줄, 넷부터는 작은 아이콘 + 이름 한 줄 탭을 위아래로 (D-229, 많으면 넘겨 본다)
                                 child: LayoutBuilder(
                                   builder: (_, c) => Wrap(
                                     alignment: WrapAlignment.center,
@@ -270,7 +270,7 @@ class _RewardView extends StatelessWidget {
                                           child: goods.length > 3
                                               ? _GoodsRow(
                                                   goods[i],
-                                                  width: (c.maxWidth - 8) / 2,
+                                                  width: c.maxWidth,
                                                 )
                                               : _GoodsTile(goods[i]),
                                         ),
@@ -506,8 +506,8 @@ class _GoodsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: width,
-    height: 52,
-    padding: const EdgeInsets.fromLTRB(4, 4, 6, 4),
+    height: 48,
+    padding: const EdgeInsets.fromLTRB(8, 3, 10, 3),
     decoration: BoxDecoration(
       gradient: const LinearGradient(colors: [Color(0xFFFFF3C4), Colors.white]),
       borderRadius: BorderRadius.circular(14),
@@ -516,13 +516,13 @@ class _GoodsRow extends StatelessWidget {
     child: Row(
       children: [
         ArtImage(g.art, size: 40),
-        const SizedBox(width: 4),
+        const SizedBox(width: 10),
         Expanded(
           child: FitLine(
             g.label,
             maxLines: 2,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               height: 1.1,
               color: Color(0xFF6B5638),
             ),
