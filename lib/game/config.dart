@@ -277,6 +277,9 @@ class OrderQuota {
   static const int perAd = 2;
   static const int pass = 2;
 
+  /// 정원 패스: 하루 별 부탁 총량 상한 위에 더하는 수 (D-230, 상한을 쓸 때).
+  static const int passTotal = 10;
+
   /// 부탁 바꾸기: 하루 무료 횟수 (그다음은 광고).
   static const int freeRerolls = 3;
 

@@ -1937,8 +1937,27 @@ class GameState extends ChangeNotifier {
   }
 
   int starOrdersLeft(String friendId) => quotaActive
-      ? max(0, starOrderLimit(friendId) - (starOrdersUsed[friendId] ?? 0))
+      ? min(
+          max(0, starOrderLimit(friendId) - (starOrdersUsed[friendId] ?? 0)),
+          starOrdersLeftToday,
+        )
       : 99;
+
+  /// 오늘 별 부탁 총량 (D-230). 친구 수와 상관없는 상한 + 광고 · 패스 · 친구 단계 보너스. 상한이 없으면 아주 큰 수.
+  int get starOrdersCapToday {
+    final cap = Tuning.orderQuotaCap;
+    if (cap <= 0) return 1 << 20;
+    _rollQuotaDay();
+    return cap +
+        starOrdersBonus.values.fold<int>(0, (a, b) => a + b) +
+        (passActive ? OrderQuota.passTotal : 0) +
+        friends.where((f) => friendLevel(f) >= Friends.starMilestone).length;
+  }
+
+  int get starOrdersLeftToday => max(
+    0,
+    starOrdersCapToday - starOrdersUsed.values.fold<int>(0, (a, b) => a + b),
+  );
   bool orderGivesStars(Order o) =>
       starOrdersLeft(o.friendId) > 0 && !firstDayStarsDone;
 
@@ -1952,6 +1971,8 @@ class GameState extends ChangeNotifier {
     _rollQuotaDay();
     starOrdersBonus[friendId] =
         (starOrdersBonus[friendId] ?? 0) + OrderQuota.perAd;
+    // 더 받은 부탁을 할 에너지도 같이 (D-230, 상한을 넘어도 된다)
+    energy += Tuning.quotaAdEnergy;
     _trace('quota', '$friendId,+${OrderQuota.perAd}');
     _fillOrders();
     notifyListeners();

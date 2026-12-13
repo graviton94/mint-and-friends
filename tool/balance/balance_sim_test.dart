@@ -811,6 +811,10 @@ void main() {
     if (ps != null) Tuning.pathScale = ps;
     final q = int.tryParse(Platform.environment['SIM_QUOTA'] ?? '');
     if (q != null) Tuning.orderQuotaPerFriend = q;
+    final qc = int.tryParse(Platform.environment['SIM_QCAP'] ?? '');
+    if (qc != null) Tuning.orderQuotaCap = qc;
+    final qe = int.tryParse(Platform.environment['SIM_QAD_E'] ?? '');
+    if (qe != null) Tuning.quotaAdEnergy = qe;
     final sh = double.tryParse(Platform.environment['SIM_SHIFT'] ?? '');
     if (sh != null) Tuning.orderLevelShift = sh;
     final ez = double.tryParse(Platform.environment['SIM_EASY'] ?? '');
