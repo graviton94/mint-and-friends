@@ -2509,10 +2509,54 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       }, delay: const Duration(milliseconds: 1800));
     }
+    // 그 밖의 큰 알림 (D-243): 하루에 하나만, 출석판 · 패스 끝 알림이 없는 날에
+    else if (step == _tutDone &&
+        !_beforeFirstDecor &&
+        game.bigNoticeFree &&
+        !(game.level >= 2 && game.checkInReady) &&
+        game.passNoticeDue == null) {
+      _whenIdle(_otherBigNotice, delay: const Duration(milliseconds: 1800));
+    }
     // 레이아웃이 끝난 뒤 위치를 다시 잰다
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  /// 이벤트 끝 하루 전 → 이달 패스 → 정원 패스 순으로 하나 (D-243).
+  void _otherBigNotice() {
+    if (!game.bigNoticeFree) return;
+    final ev = game.currentEvent;
+    void openEvent() =>
+        showEventSheet(context, widget.billing, game, watchAd: _rewardedCapped);
+    if (ev != null && game.eventLastDayDue) {
+      game.markBigNotice('${ev.id}:last');
+      showEventLastDay(
+        context,
+        game,
+        ev,
+        // 마저 하기: 덜 꾸민 이벤트 정원이 있으면 정원 창을 그리로, 아니면 이벤트 창
+        onGo: () {
+          final g = EventGardens.of(ev.id);
+          if (g != null && game.editable(g.view)) {
+            setState(() => _viewArea = g.view);
+          } else {
+            openEvent();
+          }
+        },
+      );
+    } else if (ev != null && game.eventPassPromoDue) {
+      game.markBigNotice('${ev.id}:passPromo');
+      showEventPassPromo(context, game, ev, onGo: openEvent);
+    } else if (game.gardenPassPromoDue && gardenPassBannerReady) {
+      game.markGardenPassPromo();
+      final b = widget.billing;
+      showGardenPassPromo(
+        context,
+        price: b.product?.price ?? '',
+        onGo: () => showPassSheet(context, game),
+      );
+    }
   }
 
   /// 정원 패스 끝 알림: 구독으로 이어 가게.

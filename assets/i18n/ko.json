@@ -1804,7 +1804,6 @@
   "book.all": "전체 보기",
   "notice.eventTag": "이달의 이벤트",
   "notice.period": "{m}월 1일 ~ {m}월 {d}일",
-  "notice.rwGarden": "온천 정원 꾸미기",
   "notice.rwCard": "이벤트 사진 카드",
   "notice.join": "참여하기",
   "evg.progress": "꾸민 자리 {n} / {max}",
@@ -1829,5 +1828,19 @@
   "book.eventGardens": "이벤트 정원",
   "evg.doneGot": "8자리를 다 꾸며 무지개 사진 카드를 받았어요!",
   "evg.enter": "{name} 꾸미기",
-  "quota.slot": "오늘 {n}/{max}"
+  "quota.slot": "오늘 {n}/{max}",
+  "notice.endsOn": "{m}월 {d}일 자정에 끝나요",
+  "notice.lastTag": "내일 끝나요",
+  "notice.lastGarden": "꾸민 자리 {n}/{max}",
+  "notice.lastSteps": "이벤트 칸 {n}/{max}",
+  "notice.lastPass": "패스 마지막 기회",
+  "notice.finish": "마저 하기",
+  "notice.passTitle": "패스 보상이 기다려요",
+  "notice.passWaiting": "지금까지 오른 {n}칸의 패스 보상도 바로 받아요",
+  "notice.passCard": "사진 카드 ({g})",
+  "notice.passGo": "패스 보기",
+  "notice.gpTag": "정원 패스",
+  "notice.gpPrice": "한 달 {price} · 언제든 해지",
+  "notice.gpSub": "한 달 구독 · 언제든 해지",
+  "notice.gpNoAds": "광고 없이 보상"
 }

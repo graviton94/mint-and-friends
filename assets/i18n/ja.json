@@ -1803,7 +1803,6 @@
   "book.all": "すべて見る",
   "notice.eventTag": "今月のイベント",
   "notice.period": "{m}月1日 ～ {m}月{d}日",
-  "notice.rwGarden": "温泉の庭",
   "notice.rwCard": "イベント写真カード",
   "notice.join": "参加する",
   "evg.progress": "飾った場所 {n} / {max}",
@@ -1828,5 +1827,19 @@
   "book.eventGardens": "イベントの庭",
   "evg.doneGot": "8か所ぜんぶ飾って、レインボー写真カードをもらいました！",
   "evg.enter": "{name}を飾る",
-  "quota.slot": "今日 {n}/{max}"
+  "quota.slot": "今日 {n}/{max}",
+  "notice.endsOn": "{m}月{d}日の夜12時に終わります",
+  "notice.lastTag": "明日終了",
+  "notice.lastGarden": "飾った場所 {n}/{max}",
+  "notice.lastSteps": "イベント {n}/{max}",
+  "notice.lastPass": "パス最後のチャンス",
+  "notice.finish": "続ける",
+  "notice.passTitle": "パス報酬が待っています",
+  "notice.passWaiting": "ここまでの{n}マス分もすぐ受け取れます",
+  "notice.passCard": "写真カード（{g}）",
+  "notice.passGo": "パスを見る",
+  "notice.gpTag": "ガーデンパス",
+  "notice.gpPrice": "月{price}・いつでも解約OK",
+  "notice.gpSub": "月額・いつでも解約OK",
+  "notice.gpNoAds": "広告なしで報酬"
 }

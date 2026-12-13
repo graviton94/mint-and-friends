@@ -1,10 +1,16 @@
 // 큰 알림 창 (이벤트 시작 · 큰 업데이트) + 이벤트 정원 화면 (D-240 시안).
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_garden.dart';
 import '../game/event_pass.dart';
+import '../game/game_state.dart';
+import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
+import '../i18n/names.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 
@@ -210,7 +216,9 @@ Future<void> showEventNotice(
       'd': DateTime(def.year, def.month + 1, 0).day,
     }),
     rewards: [
-      (Art.icon('area_ev_${def.id}'), tr('notice.rwGarden')),
+      // 이벤트 정원이 있는 달만 (D-240)
+      if (EventGardens.of(def.id) case final g?)
+        (Art.areaIcon(g.area), areaName(g.area)),
       (Art.icon('garden_album'), tr('notice.rwCard')),
       (
         look.available ? look : Art.icon('outfit'),
@@ -221,3 +229,109 @@ Future<void> showEventNotice(
     onGo: onGo,
   );
 }
+
+String _endDay(EventDef def) => tr('notice.endsOn', {
+  'm': def.month,
+  'd': DateTime(def.year, def.month + 1, 0).day,
+});
+
+/// 이벤트 끝나기 하루 전 (D-243): 정원 · 이벤트 칸 · 패스 중 아직 남은 것을 보여 준다.
+Future<void> showEventLastDay(
+  BuildContext context,
+  GameState game,
+  EventDef def, {
+  VoidCallback? onGo,
+}) {
+  final g = EventGardens.of(def.id);
+  final f = Friends.byId(def.friend);
+  final look = Art.outfitArt(f, def.outfit);
+  return showBigNotice(
+    context,
+    banner: def.banner,
+    tag: tr('notice.lastTag'),
+    title: tr('event.name.${def.id}'),
+    period: _endDay(def),
+    rewards: [
+      if (g != null)
+        (
+          Art.areaIcon(g.area),
+          tr('notice.lastGarden', {
+            'n': game.eventPlaced(g.event).length,
+            'max': g.decor.length,
+          }),
+        ),
+      (
+        Art.icon('event_calendar').available
+            ? Art.icon('event_calendar')
+            : Art.icon('party'),
+        tr('notice.lastSteps', {'n': game.eventStep, 'max': EventPass.steps}),
+      ),
+      if (!game.eventPasses.contains(def.id))
+        (look.available ? look : Art.icon('outfit'), tr('notice.lastPass'))
+      else
+        (Art.icon('garden_album'), tr('notice.rwCard')),
+    ],
+    cta: tr('notice.finish'),
+    onGo: onGo,
+  );
+}
+
+/// 이달 패스 알림 (D-243): 패스 칸 보상이 쌓였을 때 한 번. 정해진 사진 카드도 보여 준다.
+Future<void> showEventPassPromo(
+  BuildContext context,
+  GameState game,
+  EventDef def, {
+  VoidCallback? onGo,
+}) {
+  final f = Friends.byId(def.friend);
+  final look = Art.outfitArt(f, def.outfit);
+  final gems = EventPass.premium
+      .where((r) => r.kind == RewardKind.gems)
+      .fold<int>(0, (a, r) => a + r.amount);
+  final card = PhotoCards.eventPass(def);
+  return showBigNotice(
+    context,
+    banner: def.banner,
+    tag: tr('event.passTitle'),
+    title: tr('notice.passTitle'),
+    period: tr('notice.passWaiting', {
+      'n': min(game.eventStep, EventPass.steps),
+    }),
+    rewards: [
+      (look.available ? look : Art.icon('outfit'), tr('event.passOutfit')),
+      (Art.icon('diamond'), '[[diamond]]$gems'),
+      (
+        Art.icon('garden_album'),
+        tr('notice.passCard', {'g': tr('card.grade.${card.grade.name}')}),
+      ),
+    ],
+    cta: tr('notice.passGo'),
+    onGo: onGo,
+  );
+}
+
+/// 정원 패스 (구독) 배너 그림. 들어오기 전에는 알림을 띄우지 않는다.
+const String gardenPassBanner = 'assets/art/events/garden_pass_banner.webp';
+bool get gardenPassBannerReady => ArtRef(gardenPassBanner, '').available;
+
+/// 정원 패스 알림 (D-243): Lv8 부터, 패스가 없을 때, 14일 간격으로 3번까지.
+Future<void> showGardenPassPromo(
+  BuildContext context, {
+  required String price,
+  VoidCallback? onGo,
+}) => showBigNotice(
+  context,
+  banner: gardenPassBanner,
+  tag: tr('notice.gpTag'),
+  title: tr('pass.notice.title'),
+  period: price.isEmpty
+      ? tr('notice.gpSub')
+      : tr('notice.gpPrice', {'price': price}),
+  rewards: [
+    (Art.icon('ad'), tr('notice.gpNoAds')),
+    (Art.icon('diamond'), tr('pass.gems', {'n': OrderQuota.passDailyGems})),
+    (Art.icon('energy'), tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
+  ],
+  cta: tr('pass.open'),
+  onGo: onGo,
+);

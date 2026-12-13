@@ -1803,7 +1803,6 @@
   "book.all": "Ver todo",
   "notice.eventTag": "Este mes",
   "notice.period": "1/{m} – {d}/{m}",
-  "notice.rwGarden": "Jardín termal",
   "notice.rwCard": "Cartas del evento",
   "notice.join": "Participar",
   "evg.progress": "Lugares decorados {n} / {max}",
@@ -1828,5 +1827,19 @@
   "book.eventGardens": "Jardines de evento",
   "evg.doneGot": "¡Los 8 lugares listos! Recibiste una carta arcoíris",
   "evg.enter": "Decorar {name}",
-  "quota.slot": "Hoy {n}/{max}"
+  "quota.slot": "Hoy {n}/{max}",
+  "notice.endsOn": "Termina a medianoche del {d}/{m}",
+  "notice.lastTag": "Acaba mañana",
+  "notice.lastGarden": "Decorado {n}/{max}",
+  "notice.lastSteps": "Pasos {n}/{max}",
+  "notice.lastPass": "Último pase",
+  "notice.finish": "Terminar",
+  "notice.passTitle": "Premios del pase esperan",
+  "notice.passWaiting": "Recibe los premios de tus {n} pasos",
+  "notice.passCard": "Carta {g}",
+  "notice.passGo": "Ver el pase",
+  "notice.gpTag": "Pase del jardín",
+  "notice.gpPrice": "{price} al mes · cancela cuando quieras",
+  "notice.gpSub": "Mensual · cancela cuando quieras",
+  "notice.gpNoAds": "Premios sin anuncios"
 }

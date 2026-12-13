@@ -3704,6 +3704,56 @@ class GameState extends ChangeNotifier {
     if (eventStorySeen.add('$id:notice')) notifyListeners();
   }
 
+  // ---- 큰 알림 창 (D-243): 그달 첫 알림 말고는 하루에 하나만
+
+  /// 마지막으로 큰 알림을 띄운 날.
+  String bigNoticeDay = '';
+  bool get bigNoticeFree => bigNoticeDay != dayKey;
+  void markBigNotice(String key) {
+    bigNoticeDay = dayKey;
+    if (key.isNotEmpty) eventStorySeen.add(key);
+    _trace('bigNotice', key);
+    notifyListeners();
+  }
+
+  /// 이달 이벤트 끝나기 하루 전 알림 (그달 마지막 날, 한 번).
+  bool get eventLastDayDue {
+    final def = currentEvent;
+    if (def == null || level < 3) return false;
+    if (!eventStorySeen.contains('${def.id}:notice')) return false;
+    if (eventStorySeen.contains('${def.id}:last')) return false;
+    return eventEnds.difference(now) <= const Duration(days: 1);
+  }
+
+  /// 이달 패스 알림: 이벤트를 3칸 넘게 올렸는데 패스가 없을 때 (패스 칸 보상이 쌓인 때, 한 번).
+  static const int passPromoStep = 4;
+  bool get eventPassPromoDue {
+    final def = currentEvent;
+    if (def == null || level < 3) return false;
+    if (eventPasses.contains(def.id)) return false;
+    if (!eventStorySeen.contains('${def.id}:notice')) return false;
+    if (eventStorySeen.contains('${def.id}:passPromo')) return false;
+    if (eventEnds.difference(now) <= const Duration(days: 1)) return false;
+    return eventStep >= passPromoStep;
+  }
+
+  /// 정원 패스 알림: Lv8 부터, 패스가 없을 때, 14일 간격으로 3번까지.
+  int gardenPassPromos = 0;
+  DateTime? gardenPassPromoAt;
+  static const int gardenPassPromoLevel = 8, gardenPassPromoMax = 3;
+  bool get gardenPassPromoDue {
+    if (passActive || level < gardenPassPromoLevel) return false;
+    if (gardenPassPromos >= gardenPassPromoMax) return false;
+    final at = gardenPassPromoAt;
+    return at == null || now.difference(at) >= const Duration(days: 14);
+  }
+
+  void markGardenPassPromo() {
+    gardenPassPromos++;
+    gardenPassPromoAt = now;
+    markBigNotice('');
+  }
+
   void markReunionSeen() {
     if (eventStorySeen.add('reunion:7')) {
       _trace('reunion', '7');
@@ -5721,6 +5771,10 @@ class GameState extends ChangeNotifier {
       'starterUntil': starterOfferUntil?.millisecondsSinceEpoch,
       'starterShows': starterShows,
       'passNoticeSeen': passNoticeSeen,
+      if (bigNoticeDay.isNotEmpty) 'bigNoticeDay': bigNoticeDay,
+      if (gardenPassPromos > 0) 'gpPromos': gardenPassPromos,
+      if (gardenPassPromoAt != null)
+        'gpPromoAt': gardenPassPromoAt!.millisecondsSinceEpoch,
       'boostTokens': {for (final e in boostTokens.entries) e.key.name: e.value},
       'effects': effects.toList(),
       'effectOn': effectOn,
@@ -6232,6 +6286,11 @@ class GameState extends ChangeNotifier {
     starterOfferUntil = ts('starterUntil');
     starterShows = (j['starterShows'] as num?)?.toInt() ?? 0;
     // 예전 저장: 이미 끝난 패스는 '끝났어요' 창을 새로 띄우지 않는다
+    bigNoticeDay = j['bigNoticeDay'] as String? ?? '';
+    gardenPassPromos = (j['gpPromos'] as num?)?.toInt() ?? 0;
+    gardenPassPromoAt = j['gpPromoAt'] is num
+        ? DateTime.fromMillisecondsSinceEpoch((j['gpPromoAt'] as num).toInt())
+        : null;
     passNoticeSeen =
         (j['passNoticeSeen'] as num?)?.toInt() ??
         (passUntil != null && !passUntil!.isAfter(now) ? 3 : 0);

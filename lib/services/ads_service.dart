@@ -148,7 +148,8 @@ class AdsService extends ChangeNotifier {
         if (earned) {
           if (!done.isCompleted) done.complete(true);
         } else {
-          Future.delayed(const Duration(milliseconds: 1500), () {
+          // 1.5초로는 모자란 광고 네트워크가 있어 '보고 왔는데 안 받아짐'이 생겼다 (D-243)
+          Future.delayed(const Duration(milliseconds: 4000), () {
             if (!done.isCompleted) done.complete(earned);
           });
         }

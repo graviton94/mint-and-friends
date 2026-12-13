@@ -680,6 +680,9 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     final gen = _loadGen;
     final adFree = widget.billing.adFree;
     var adBusy = false;
+    // 광고 두 배는 광고가 끝난 그 자리에서 바로 넣는다. 광고 보는 동안 앱이 뒤로 갔다 오며
+    // 창이 닫히거나(다른 저장 불러오기 등) 하면 창이 닫힌 뒤 주던 두 배를 잃던 것 (D-243)
+    var doubledGiven = false;
     final doubled = await showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
@@ -716,7 +719,23 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
                 }
                 final ok = await widget.ads.showRewarded();
                 adBusy = false;
-                if (!ctx.mounted) return;
+                if (ok && !doubledGiven) {
+                  doubledGiven = true;
+                  game.grantOffline(reward);
+                  save.saveLocal(game);
+                  Analytics.instance.log('offline_x2', {
+                    'away': reward.away.inMinutes,
+                  });
+                }
+                if (!ctx.mounted) {
+                  if (ok) {
+                    _celebrate(
+                      Reward(coins: (reward.coins * 2).round()),
+                      tr('reward.ad'),
+                    );
+                  }
+                  return;
+                }
                 if (ok) {
                   Navigator.pop(ctx, true);
                 } else {
@@ -734,9 +753,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       },
     );
     _offlineDialog = null;
-    if (gen != _loadGen) return; // 그 사이 다른 저장을 불러왔다
-    final x2 = doubled == true; // 광고는 창 안에서 이미 봤다
-    if (x2) game.grantOffline(reward);
+    if (gen != _loadGen && !doubledGiven) return; // 그 사이 다른 저장을 불러왔다
+    final x2 = doubledGiven || doubled == true; // 두 배는 광고가 끝난 자리에서 이미 넣었다
     save.saveLocal(game);
     _celebrate(
       Reward(coins: (reward.coins * (x2 ? 2 : 1)).round()),

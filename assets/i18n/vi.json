@@ -1803,7 +1803,6 @@
   "book.all": "Xem hết",
   "notice.eventTag": "Tháng này",
   "notice.period": "1/{m} – {d}/{m}",
-  "notice.rwGarden": "Vườn suối nóng",
   "notice.rwCard": "Thẻ ảnh sự kiện",
   "notice.join": "Tham gia",
   "evg.progress": "Chỗ đã trang trí {n} / {max}",
@@ -1828,5 +1827,19 @@
   "book.eventGardens": "Vườn sự kiện",
   "evg.doneGot": "Xong cả 8 chỗ! Bạn nhận thẻ ảnh cầu vồng",
   "evg.enter": "Trang trí {name}",
-  "quota.slot": "Hôm nay {n}/{max}"
+  "quota.slot": "Hôm nay {n}/{max}",
+  "notice.endsOn": "Kết thúc lúc nửa đêm {d}/{m}",
+  "notice.lastTag": "Mai kết thúc",
+  "notice.lastGarden": "Trang trí {n}/{max}",
+  "notice.lastSteps": "Ô sự kiện {n}/{max}",
+  "notice.lastPass": "Quà vé lần cuối",
+  "notice.finish": "Hoàn thành nốt",
+  "notice.passTitle": "Quà vé đang chờ bạn",
+  "notice.passWaiting": "Nhận ngay quà vé của {n} ô đã qua",
+  "notice.passCard": "Thẻ {g}",
+  "notice.passGo": "Xem vé",
+  "notice.gpTag": "Vé khu vườn",
+  "notice.gpPrice": "{price}/tháng · hủy bất cứ lúc nào",
+  "notice.gpSub": "Hằng tháng · hủy bất cứ lúc nào",
+  "notice.gpNoAds": "Nhận quà không cần quảng cáo"
 }

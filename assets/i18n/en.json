@@ -1803,7 +1803,6 @@
   "book.all": "See all",
   "notice.eventTag": "This month",
   "notice.period": "{m}/1 – {m}/{d}",
-  "notice.rwGarden": "Hot spring garden",
   "notice.rwCard": "Event photo cards",
   "notice.join": "Join in",
   "evg.progress": "Spots decorated {n} / {max}",
@@ -1828,5 +1827,19 @@
   "book.eventGardens": "Event gardens",
   "evg.doneGot": "All 8 spots done! You got a rainbow photo card",
   "evg.enter": "Decorate {name}",
-  "quota.slot": "Today {n}/{max}"
+  "quota.slot": "Today {n}/{max}",
+  "notice.endsOn": "Ends at midnight, {m}/{d}",
+  "notice.lastTag": "Ends tomorrow",
+  "notice.lastGarden": "Decorated {n}/{max}",
+  "notice.lastSteps": "Steps {n}/{max}",
+  "notice.lastPass": "Last pass chance",
+  "notice.finish": "Finish up",
+  "notice.passTitle": "Pass rewards are waiting",
+  "notice.passWaiting": "Get pass rewards for all {n} steps so far",
+  "notice.passCard": "{g} card",
+  "notice.passGo": "See the pass",
+  "notice.gpTag": "Garden Pass",
+  "notice.gpPrice": "{price} a month · cancel anytime",
+  "notice.gpSub": "Monthly · cancel anytime",
+  "notice.gpNoAds": "Rewards with no ads"
 }

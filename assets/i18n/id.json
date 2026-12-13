@@ -1803,7 +1803,6 @@
   "book.all": "Lihat semua",
   "notice.eventTag": "Bulan ini",
   "notice.period": "1/{m} – {d}/{m}",
-  "notice.rwGarden": "Taman onsen",
   "notice.rwCard": "Kartu foto event",
   "notice.join": "Ikut",
   "evg.progress": "Tempat dihias {n} / {max}",
@@ -1828,5 +1827,19 @@
   "book.eventGardens": "Taman event",
   "evg.doneGot": "8 tempat selesai! Kamu dapat kartu foto pelangi",
   "evg.enter": "Hias {name}",
-  "quota.slot": "Hari ini {n}/{max}"
+  "quota.slot": "Hari ini {n}/{max}",
+  "notice.endsOn": "Berakhir tengah malam {d}/{m}",
+  "notice.lastTag": "Besok berakhir",
+  "notice.lastGarden": "Dihias {n}/{max}",
+  "notice.lastSteps": "Langkah {n}/{max}",
+  "notice.lastPass": "Pass terakhir",
+  "notice.finish": "Selesaikan",
+  "notice.passTitle": "Hadiah pass menunggu",
+  "notice.passWaiting": "Dapatkan hadiah pass {n} langkah sejauh ini",
+  "notice.passCard": "Kartu {g}",
+  "notice.passGo": "Lihat pass",
+  "notice.gpTag": "Pass Taman",
+  "notice.gpPrice": "{price}/bulan · batal kapan saja",
+  "notice.gpSub": "Bulanan · batal kapan saja",
+  "notice.gpNoAds": "Hadiah tanpa iklan"
 }
