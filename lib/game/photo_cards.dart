@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'config.dart';
+import 'event_pass.dart';
 
 /// 카드 등급: 일반 · 반짝 · 황금 · 무지개.
 enum CardGrade { normal, shiny, gold, rainbow }
@@ -61,7 +62,7 @@ class PhotoCards {
 
   /// 효과 크기: [효과][등급]. 코인 등 퍼센트는 0.001 = 0.1%.
   static const Map<CardEffect, List<double>> table = {
-    CardEffect.coins: [0.001, 0.002, 0.005, 0.012],
+    CardEffect.coins: [0.002, 0.004, 0.01, 0.025],
     CardEffect.energyRegen: [0.002, 0.004, 0.01, 0.025],
     CardEffect.energyCap: [1, 2, 4, 10],
     CardEffect.offline: [2, 4, 10, 25],
@@ -73,11 +74,102 @@ class PhotoCards {
 
   static double amount(CardEffect e, CardGrade g) => table[e]![g.index];
 
-  /// 카드 장면이 될 수 있는 배경: 그림이 있는 구역.
-  static List<String> backgrounds() => [
+  /// 카드 장면이 될 수 있는 배경: 그림이 있는 구역 (이벤트 정원 배경은 Art.init 이 더한다).
+  static List<String> Function() backgrounds = () => [
     for (final a in Garden.areas)
       if (Garden.ready(a)) a.id,
   ];
+
+  /// 친구마다 카드에 나올 수 있는 옷 ('' = 기본 옷). Art.init 이 그림이 있는 것만으로 바꿔 낀다.
+  /// 산 옷 · 못 만난 친구 상관없이 모두 나온다.
+  static Map<String, List<String>> Function() looks = () => {
+    for (final f in Friends.all.take(Friends.coreCount))
+      f.id: ['', for (final o in Outfits.all) o.id],
+  };
+
+  /// 모을 수 있는 장면 수 (친구 × 옷 × 배경).
+  static int get sceneCount =>
+      looks().values.fold(0, (a, l) => a + l.length) * backgrounds().length;
+
+  /// 예전 앨범 사진 ('친구:계절:구역번호') → 일반 카드 (효과는 사진마다 정해진 것).
+  static PhotoCard fromAlbum(String entry, int index) {
+    final p = entry.split(':');
+    final area = p.length > 2 ? int.tryParse(p[2]) ?? 0 : 0;
+    final bg = Garden.areaAt(area).id;
+    final e =
+        CardEffect.values[(entry.hashCode + index) % CardEffect.values.length];
+    return PhotoCard(p.first, '', bg, CardGrade.normal, e);
+  }
+
+  // ---- 결제 묶음에 넣는 정해진 카드 (확률 없음: 상품 칸에 미리 보여 준다)
+
+  /// 첫 만남 패키지: 별빛 옷 보리 · 앞마당 · 황금 · 코인.
+  static const PhotoCard starter = PhotoCard(
+    Starter.outfitFriend,
+    Starter.outfit,
+    'yard',
+    CardGrade.gold,
+    CardEffect.coins,
+  );
+
+  static int _h(String s) {
+    var h = 7;
+    for (final c in s.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return h;
+  }
+
+  /// 단계 묶음: 단계 키마다 정해진 황금 카드.
+  static PhotoCard milestone(String key) {
+    final h = _h(key);
+    final fs = Friends.all.take(Friends.coreCount).toList();
+    final bgs = [for (final a in Garden.areas.take(Garden.coreAreas)) a.id];
+    return PhotoCard(
+      fs[h % fs.length].id,
+      '',
+      bgs[(h ~/ 7) % bgs.length],
+      CardGrade.gold,
+      const [
+        CardEffect.coins,
+        CardEffect.orderStars,
+        CardEffect.energyRegen,
+        CardEffect.visitorCoins,
+      ][(h ~/ 13) % 4],
+    );
+  }
+
+  /// 에너지 묶음 (하루 한 번): 그날마다 정해진 반짝 카드 (에너지 효과).
+  static PhotoCard energy(String day) {
+    final h = _h(day);
+    final fs = Friends.all.take(Friends.coreCount).toList();
+    final bgs = [for (final a in Garden.areas.take(Garden.coreAreas)) a.id];
+    return PhotoCard(
+      fs[h % fs.length].id,
+      '',
+      bgs[(h ~/ 7) % bgs.length],
+      CardGrade.shiny,
+      (h ~/ 13).isEven ? CardEffect.energyRegen : CardEffect.energyCap,
+    );
+  }
+
+  /// 이달 패스: 그달 의상을 입은 친구 · 이벤트 정원 · 무지개 · 코인.
+  static PhotoCard eventPass(EventDef d) => PhotoCard(
+    d.friend,
+    d.outfit,
+    'ev_${d.id}',
+    CardGrade.rainbow,
+    CardEffect.coins,
+  );
+
+  /// 이벤트 정원 8자리를 다 꾸민 선물: 그달 친구(기본 옷) · 이벤트 정원 · 무지개 · 별 부탁 별.
+  static PhotoCard eventGarden(EventDef d) => PhotoCard(
+    d.friend,
+    '',
+    'ev_${d.id}',
+    CardGrade.rainbow,
+    CardEffect.orderStars,
+  );
 
   /// 무료 카드 하나 뽑기. [looks] 는 친구마다 그림이 있는 옷 목록 ('' 포함),
   /// [normalStreak] 는 지금까지 이어진 일반 카드 수 (보장용).

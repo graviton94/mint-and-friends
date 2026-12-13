@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 
 import 'config.dart';
 import 'event_pass.dart';
+import 'event_garden.dart';
+import 'photo_cards.dart';
 import 'tuning.dart';
 import 'meta.dart';
 
@@ -171,6 +173,20 @@ class OrderDeliveredEvent extends GameEvent {
     this.affectionUp, [
     this.xp = 0,
   ]);
+}
+
+/// 이벤트 정원에 장식을 놓았다 (D-240). [done] = 8자리를 다 채웠다.
+class EventDecorEvent extends GameEvent {
+  final EventGardenDef garden;
+  final int slot;
+  final bool done;
+  EventDecorEvent(this.garden, this.slot, {this.done = false});
+}
+
+/// 정원 창을 이 구역으로 넘겨 달라 (이벤트 시트 · 도감에서 이벤트 정원 열기).
+class ViewAreaEvent extends GameEvent {
+  final int area;
+  ViewAreaEvent(this.area);
 }
 
 class DecorPlacedEvent extends GameEvent {
@@ -356,9 +372,12 @@ class StampEvent extends GameEvent {
 }
 
 /// 도장 7개: 그 주 친구 앨범 사진 (D-158).
-class AlbumPhotoEvent extends GameEvent {
-  final String friendId;
-  AlbumPhotoEvent(this.friendId);
+/// 사진 카드를 얻었다 (D-239). [count] = 얻은 뒤 같은 카드 장 수, [source] = 문구 키.
+class CardEvent extends GameEvent {
+  final PhotoCard card;
+  final int count;
+  final String source;
+  CardEvent(this.card, this.count, this.source);
 }
 
 class OrderMilestoneEvent extends GameEvent {
@@ -605,7 +624,7 @@ class GameState extends ChangeNotifier {
       GameConfig.energyCap +
       (passActive ? OrderQuota.passEnergyCap : 0) +
       10 * perkLv(SeedPerk.energyJar) +
-      setBonus(SetEffect.energyCap).round();
+      fx(SetEffect.energyCap).round();
 
   /// 씨앗 강화의 지금 최대 단계 (출발 바구니는 다음 회차 상한 − 3 까지, D-181).
   int perkMax(SeedPerk p) {
@@ -724,6 +743,8 @@ class GameState extends ChangeNotifier {
     _fillOrders();
     _trace('renew', '$renewCount,$got,${lastRun.round()}');
     _events.add(RenewEvent(renewCount, got));
+    // 재단장 선물: 무작위 사진 카드 한 장 (D-239, 반복 플레이 이유)
+    rollCard('card.src.renew');
     notifyListeners();
     return got;
   }
@@ -1001,8 +1022,20 @@ class GameState extends ChangeNotifier {
   /// 이번 출석 주기에 도장을 받은 날 (D-158)
   final List<String> stampDays = [];
 
-  /// 친구 앨범 사진 ('친구:계절', 받은 순서)
+  /// 친구 앨범 사진 ('친구:계절', 받은 순서). D-239 부터 사진 카드로 옮겨 담고 기록으로만 남긴다.
   final List<String> album = [];
+
+  /// 사진 카드 (D-239): 카드 키 → 장 수. 재단장해도 남는다.
+  final Map<String, int> cards = {};
+
+  /// 아직 사진첩에서 보지 않은 카드 (빨간 점).
+  final Set<String> newCards = {};
+
+  /// 무료 카드에서 일반이 이어진 수 (4번째는 반짝 이상).
+  int cardStreak = 0;
+
+  /// 이벤트 정원 (D-240): 이벤트 id → 놓은 자리. 재단장 · 달이 지나도 남는다.
+  final Map<String, Set<int>> eventGardens = {};
 
   /// 다음 바구니 몇 번이 반짝 선물로 나오는지 (도장 5개 보상, 하루 상한과 별개)
   int bonusSpecials = 0;
@@ -1261,7 +1294,7 @@ class GameState extends ChangeNotifier {
   /// 에너지 1 회복에 걸리는 시간(초): 강화 + 친구 버프.
   double get energyRegenSeconds =>
       Upgrades.energyRegenSeconds(lv(UpgradeType.energyRegen)) /
-      (1 + buff(FriendBuff.energyRegen) + setBonus(SetEffect.energyRegen));
+      (1 + buff(FriendBuff.energyRegen) + fx(SetEffect.energyRegen));
 
   /// 화면을 만졌다 (D-215 부터 보너스와 무관, 호출하는 곳을 위해 남김).
   void noteInput() {}
@@ -1329,14 +1362,20 @@ class GameState extends ChangeNotifier {
       Upgrades.qualityChance(lv(UpgradeType.spawnLevel)) +
       basketStep * Upgrades.tierStepLucky +
       buff(FriendBuff.lucky) +
-      setBonus(SetEffect.lucky) +
+      fx(SetEffect.lucky) +
       (boosted(BoostKind.lucky) ? Boosts.luckyBonus : 0);
   Duration get offlineCap =>
       Upgrades.offlineCap(lv(UpgradeType.offlineCap)) +
-      Duration(minutes: setBonus(SetEffect.offline).round());
+      Duration(minutes: fx(SetEffect.offline).round());
 
-  bool isPlaced(int area, int slot) =>
-      area < currentArea || (area == currentArea && placed.contains(slot));
+  bool isPlaced(int area, int slot) {
+    if (EventGardens.isView(area)) {
+      final g = EventGardens.byView(area);
+      return g != null && eventPlaced(g.event).contains(slot);
+    }
+    return area < currentArea || (area == currentArea && placed.contains(slot));
+  }
+
   int get decorCount => currentArea * Garden.slotsPerArea + placed.length;
 
   /// 지금 구역을 꾸미는 데 필요한 레벨. 모자라면 별이 있어도 설치할 수 없다.
@@ -1352,7 +1391,9 @@ class GameState extends ChangeNotifier {
       completedSeasonSets * Garden.seasonCompleteBonus +
       decorScore * DecorSets.incomePerPoint +
       landmarkCharm +
-      souvenirs.length * EventPass.souvenirCharm;
+      souvenirs.length * EventPass.souvenirCharm +
+      cardFx(CardEffect.coins) +
+      eventGardenCharm;
 
   /// 친구 앨범 사진 효과 (D-237).
   double get albumCharm => album.length * CheckIn.albumCharm;
@@ -2376,11 +2417,11 @@ class GameState extends ChangeNotifier {
       GameConfig.specialGiftChance +
       Upgrades.sparkGift(lv(Upgrades.sparkOf(c))) +
       bookSpark(c) +
-      setBonus(SetEffect.sparkle) * 2 / 3;
+      fx(SetEffect.sparkle) * 2 / 3;
   double rainbowChance(Chain c) =>
       GameConfig.specialRainbowChance +
       Upgrades.sparkRainbow(lv(Upgrades.sparkOf(c))) +
-      setBonus(SetEffect.sparkle) / 3;
+      fx(SetEffect.sparkle) / 3;
 
   /// 선물 크기 배율 (코인 · 에너지에만, 별 · 다이아는 고정).
   double giftSize(Chain c) => Upgrades.sparkSize(lv(Upgrades.sparkOf(c)));
@@ -3176,7 +3217,7 @@ class GameState extends ChangeNotifier {
       gained = (gained * (1 + GameConfig.roundStarBonus(renewCount))).round();
     }
     // 온실 세트: 부탁 별 +% (소수 부분은 확률로 한 개 더)
-    final sb = setBonus(SetEffect.orderStars);
+    final sb = fx(SetEffect.orderStars);
     if (withStars && sb > 0) {
       final x = gained * (1 + sb);
       gained = x.floor() + (_rng.nextDouble() < x - x.floor() ? 1 : 0);
@@ -3304,6 +3345,9 @@ class GameState extends ChangeNotifier {
 
   /// 메인 화면이 처음 보여 줄 구역: 고른 대표 정원 (이번 회차에 닿은 곳만), 아니면 지금 구역.
   int get homeArea {
+    // 이달 이벤트 정원을 다 꾸미기 전에는 그 정원이 기본 (D-240)
+    final ev = eventGardenActive;
+    if (ev != null) return ev.view;
     final a = showcaseArea;
     return a != null && a >= 0 && a <= currentArea ? a : currentArea;
   }
@@ -3599,6 +3643,14 @@ class GameState extends ChangeNotifier {
     if (eventStorySeen.add(key)) notifyListeners();
   }
 
+  /// 오늘 날짜 키 (하루 한 번 상품의 정해진 카드 등).
+  String get dayKey => _dayKey(now);
+
+  /// 이달 이벤트 큰 알림을 봤다 (그달 한 번, D-240).
+  void markEventNotice(String id) {
+    if (eventStorySeen.add('$id:notice')) notifyListeners();
+  }
+
   void markReunionSeen() {
     if (eventStorySeen.add('reunion:7')) {
       _trace('reunion', '7');
@@ -3879,6 +3931,7 @@ class GameState extends ChangeNotifier {
     } else {
       eventPasses.add(def.id);
       lastPurchaseGems = 0;
+      addCard(PhotoCards.eventPass(def), 'card.src.pack');
     }
     _trace('eventPass', def?.id ?? '-');
     notifyListeners();
@@ -4031,7 +4084,7 @@ class GameState extends ChangeNotifier {
   double visitorCoins({required bool withAd}) =>
       GameConfig.visitorCoinsOf(level, baseIncomePerSec) *
       _coinMult *
-      (1 + setBonus(SetEffect.visitorCoins)) *
+      (1 + fx(SetEffect.visitorCoins)) *
       (withAd ? GameConfig.visitorAdMultiplier : 1);
 
   /// 깜짝 손님 선물 받기. 광고를 봤으면 더 크게.
@@ -4270,8 +4323,8 @@ class GameState extends ChangeNotifier {
           : m <= 8
           ? 'summer'
           : 'autumn';
-      album.add('$f:$season:$currentArea'); // 사진 배경 = 받은 때 꾸미던 구역
-      _events.add(AlbumPhotoEvent(f));
+      album.add('$f:$season:$currentArea'); // 기록 (D-239 부터 카드가 보상)
+      rollCard('card.src.stamp');
     }
   }
 
@@ -4283,6 +4336,156 @@ class GameState extends ChangeNotifier {
     ];
     if (pool.isEmpty) return Friends.starter;
     return pool[album.length % pool.length];
+  }
+
+  // ---------------------------------------------------------------- 사진 카드 (D-239)
+
+  /// 꾸밈 세트 효과 + 사진 카드 효과 (같은 자리에 더한다).
+  double fx(SetEffect e) =>
+      setBonus(e) + cardFx(CardEffect.values.byName(e.name));
+
+  Map<CardEffect, double>? _cardTotals;
+
+  /// 사진 카드 효과 합계 (상한 없음).
+  double cardFx(CardEffect e) =>
+      (_cardTotals ??= PhotoCards.totals(cards))[e] ?? 0;
+
+  int get cardCount => cards.values.fold(0, (a, n) => a + n);
+  int get cardScenes =>
+      {for (final k in cards.keys) ?PhotoCard.parse(k)?.scene}.length;
+
+  /// 카드 한 장 넣기. [source] = 얻은 곳 문구 키 (card.src.*).
+  PhotoCard addCard(PhotoCard c, String source) {
+    final n = (cards[c.key] ?? 0) + 1;
+    cards[c.key] = n;
+    newCards.add(c.key);
+    _cardTotals = null;
+    _events.add(CardEvent(c, n, source));
+    _events.add(
+      TrackEvent('card', {
+        'src': source,
+        'grade': c.grade.name,
+        'fx': c.effect.name,
+      }),
+    );
+    _trace('card', '$source ${c.key} x$n');
+    return c;
+  }
+
+  /// 무료 카드 (출석 · 재단장): 친구 · 옷 · 배경 · 등급 · 효과 모두 무작위.
+  PhotoCard rollCard(String source) {
+    final c = PhotoCards.roll(
+      _rng,
+      PhotoCards.looks(),
+      PhotoCards.backgrounds(),
+      normalStreak: cardStreak,
+    );
+    cardStreak = c.grade == CardGrade.normal ? cardStreak + 1 : 0;
+    return addCard(c, source);
+  }
+
+  void seenCards() {
+    if (newCards.isEmpty) return;
+    newCards.clear();
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- 이벤트 정원 (D-240)
+
+  /// 지금 꾸밀 수 있는 이벤트 정원 (이달 이벤트 + 레벨).
+  EventGardenDef? get eventGardenOpen {
+    if (level < EventGardens.minLevel) return null;
+    final g = EventGardens.forEvent(currentEvent);
+    return g != null && EventGardens.ready(g) ? g : null;
+  }
+
+  Set<int> eventPlaced(String event) => eventGardens[event] ?? const {};
+
+  /// 지난 정원까지 모든 이벤트 정원 장식 매력.
+  double get eventGardenCharm =>
+      eventGardens.values.fold(0, (a, s) => a + s.length) * EventGardens.charm;
+
+  /// 이벤트 정원 장식 값: 놓은 수 순서대로 (어느 자리든 n번째 장식 = costs[n]).
+  int eventDecorCost(String event) {
+    final n = eventPlaced(event).length;
+    return n < EventGardens.costs.length ? EventGardens.costs[n] : 0;
+  }
+
+  bool canPlaceEvent(String event, int slot) {
+    final g = eventGardenOpen;
+    if (g == null || g.event != event) return false;
+    if (eventPlaced(event).contains(slot)) return false;
+    if (slot < 0 || slot >= g.decor.length) return false;
+    return stars >= eventDecorCost(event);
+  }
+
+  /// 이벤트 정원을 다 꾸몄는지.
+  bool eventDone(String event) =>
+      eventPlaced(event).length >= EventGardens.costs.length;
+
+  /// 이달 이벤트 정원이 아직 덜 꾸며졌으면 그 정원 (메인 화면 기본 정원이 이것으로 바뀐다).
+  EventGardenDef? get eventGardenActive {
+    final g = eventGardenOpen;
+    return g != null && !eventDone(g.event) ? g : null;
+  }
+
+  /// 정원 창에서 넘겨 볼 수 있는 이벤트 정원: 이달 정원 + 한 번이라도 꾸민 지난 정원.
+  List<EventGardenDef> get eventGardensVisible => [
+    for (final g in EventGardens.all)
+      if (EventGardens.ready(g) &&
+          (eventGardenOpen?.event == g.event ||
+              eventPlaced(g.event).isNotEmpty))
+        g,
+  ];
+
+  /// 이 구역(정원 창 번호)에 지금 장식을 놓을 수 있는 곳인지: 지금 구역 · 이달 이벤트 정원.
+  bool editable(int area) =>
+      area == currentArea ||
+      (EventGardens.isView(area) &&
+          eventGardenOpen?.view == area &&
+          !eventDone(eventGardenOpen!.event));
+
+  /// 구역 번호 기준 장식 값 · 놓기 (정원 씬 · 정원 창이 쓴다).
+  int slotCost(int area, int slot) {
+    final g = EventGardens.byView(area);
+    return g != null ? eventDecorCost(g.event) : decorCost(slot);
+  }
+
+  bool lockedAt(int area) => !EventGardens.isView(area) && areaLocked;
+
+  bool canPlaceAt(int area, int slot) {
+    final g = EventGardens.byView(area);
+    return g != null ? canPlaceEvent(g.event, slot) : canPlace(slot);
+  }
+
+  bool placeAt(int area, int slot) {
+    final g = EventGardens.byView(area);
+    return g != null ? placeEventDecor(g.event, slot) : placeDecor(slot);
+  }
+
+  /// 메인 화면 정원 창을 이벤트 정원으로 넘긴다.
+  void showEventGarden(String event) {
+    final g = EventGardens.of(event);
+    if (g == null) return;
+    _events.add(ViewAreaEvent(g.view));
+    notifyListeners();
+  }
+
+  bool placeEventDecor(String event, int slot) {
+    if (!canPlaceEvent(event, slot)) return false;
+    final cost = eventDecorCost(event);
+    stars -= cost;
+    final set = eventGardens.putIfAbsent(event, () => <int>{})..add(slot);
+    final g = EventGardens.of(event)!;
+    _trace('eventDecor', '${g.code} $slot $cost');
+    final done = set.length == EventGardens.costs.length;
+    _events.add(EventDecorEvent(g, slot, done: done));
+    if (done) {
+      final def = EventPass.byId(event);
+      if (def != null) addCard(PhotoCards.eventGarden(def), 'card.src.garden');
+    }
+    notifyListeners();
+    return true;
   }
 
   // ---------------------------------------------------------------- 도감 줄 (D-158)
@@ -5064,6 +5267,7 @@ class GameState extends ChangeNotifier {
   void grantEnergyBundle() {
     purchaseCount++;
     energyBundleDay = _dayKey(now);
+    addCard(PhotoCards.energy(energyBundleDay), 'card.src.pack');
     energy += EnergyBundle.energy;
     gems += EnergyBundle.gems;
     lastPurchaseGems = EnergyBundle.gems;
@@ -5107,6 +5311,7 @@ class GameState extends ChangeNotifier {
     boostTokens[BoostKind.coins] =
         (boostTokens[BoostKind.coins] ?? 0) + MilestoneBundle.boost.inMinutes;
     milestoneUntil = null;
+    addCard(PhotoCards.milestone(milestoneKey ?? ''), 'card.src.pack');
     _trace('milestone', milestoneKey ?? '');
     notifyListeners();
   }
@@ -5129,6 +5334,7 @@ class GameState extends ChangeNotifier {
     effects.add(Starter.effect);
     effectOn = Starter.effect;
     ownedOutfits.add('${Starter.outfitFriend}:${Starter.outfit}');
+    addCard(PhotoCards.starter, 'card.src.pack');
     _trace('starter', '${Starter.krw}');
     notifyListeners();
     return true;
@@ -5326,6 +5532,13 @@ class GameState extends ChangeNotifier {
       'checkInDay': _checkInDay,
       if (stampDays.isNotEmpty) 'stamps': stampDays,
       if (album.isNotEmpty) 'album': album,
+      if (cards.isNotEmpty) 'cards': cards,
+      if (newCards.isNotEmpty) 'newCards': newCards.toList(),
+      if (cardStreak > 0) 'cardStreak': cardStreak,
+      if (eventGardens.isNotEmpty)
+        'evGardens': {
+          for (final e in eventGardens.entries) e.key: e.value.toList(),
+        },
       if (gardens.isNotEmpty) 'gardens': [for (final g in gardens) g.toJson()],
       if (bonusSpecials > 0) 'bonusSp': bonusSpecials,
       if (bookRowsClaimed.isNotEmpty) 'bookRows': bookRowsClaimed.toList(),
@@ -5575,6 +5788,38 @@ class GameState extends ChangeNotifier {
     album
       ..clear()
       ..addAll([for (final e in (j['album'] as List? ?? const [])) '$e']);
+    cards.clear();
+    final cj = j['cards'];
+    if (cj is Map) {
+      for (final e in cj.entries) {
+        final n = (e.value as num?)?.toInt() ?? 0;
+        if (n > 0 && PhotoCard.parse('${e.key}') != null) cards['${e.key}'] = n;
+      }
+    } else {
+      // D-239 전 저장: 앨범 사진을 일반 카드로 옮겨 담는다
+      for (final (i, a) in album.indexed) {
+        final c = PhotoCards.fromAlbum(a, i);
+        cards[c.key] = (cards[c.key] ?? 0) + 1;
+      }
+    }
+    _cardTotals = null;
+    newCards
+      ..clear()
+      ..addAll([
+        for (final e in (j['newCards'] as List? ?? const []))
+          if (cards.containsKey('$e')) '$e',
+      ]);
+    cardStreak = (j['cardStreak'] as num?)?.toInt() ?? 0;
+    eventGardens.clear();
+    final eg = j['evGardens'];
+    if (eg is Map) {
+      for (final e in eg.entries) {
+        eventGardens['${e.key}'] = {
+          for (final v in (e.value as List? ?? const []))
+            if (v is num) v.toInt(),
+        };
+      }
+    }
     gardens
       ..clear()
       ..addAll([

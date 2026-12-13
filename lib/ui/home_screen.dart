@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_garden.dart';
 import '../game/event_pass.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
@@ -24,6 +25,8 @@ import 'meta_ui.dart';
 import 'offers_ui.dart';
 import 'prompts_ui.dart';
 import '../services/prompt_service.dart';
+import 'cards_ui.dart';
+import 'notice_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'renew_ui.dart';
@@ -370,6 +373,33 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _allDoneShown = true;
           _whenIdle(_allDoneDialog, delay: const Duration(milliseconds: 900));
         }
+      case EventDecorEvent(:final garden, :final slot, :final done):
+        // 이벤트 정원 장식 (D-240): 일반 장식과 같은 축하. 다 꾸미면 카드 뒤 원래 구역으로
+        sfx(Sfx.place);
+        haptic(Haptic.big);
+        final d = garden.area.decor[slot];
+        RewardPopup.show(
+          context,
+          const Reward(),
+          title: tr('decorDone.title'),
+          inlineTitle: true,
+          art: Art.decor(d),
+          sub: tr('decorDone.sub', {
+            'name': decorName(d),
+            'n': '${EventGardens.charm * 100}',
+          }),
+          stay: const Duration(milliseconds: 2200),
+        );
+        setState(() => _viewArea = garden.view);
+        if (done) {
+          _toast(tr('toast.areaDone', {'name': areaName(garden.area)}));
+          _whenIdle(() {
+            if (mounted) setState(() => _viewArea = game.homeArea);
+          }, delay: const Duration(milliseconds: 4200));
+        }
+      case ViewAreaEvent(:final area):
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        setState(() => _viewArea = area);
       case DecorPlacedEvent(:final area, :final slot):
         sfx(Sfx.place);
         haptic(Haptic.big);
@@ -437,19 +467,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 : tr('stamp.sub', {'n': CheckIn.stampOrders}),
           ),
         );
-      case AlbumPhotoEvent(:final friendId):
-        // 도장 알림이 지나간 뒤에 (D-237: 같이 뜨면 도장 알림에 가려졌다). 사진 카드 시스템은 다음 패치
+      case CardEvent(:final card, :final count, :final source):
+        // 사진 카드 (D-239): 도장 알림이 지나간 뒤, 다른 창이 다 닫히면 카드가 뒤집히며 나온다
         _afterDeliver(
-          () => Future.delayed(const Duration(milliseconds: 2600), () {
-            if (!mounted) return;
-            sfx(Sfx.levelup);
-            TopToast.celebrate(
-              context,
-              art: ArtImage(Art.friend(Friends.byId(friendId)), size: 56),
-              title: tr('album.toast', {'name': friendName(friendId)}),
-              sub: tr('album.sub'),
-            );
-          }),
+          () => _whenIdle(
+            () {
+              sfx(card.grade.index >= 2 ? Sfx.levelup : Sfx.unlock);
+              showCardReveal(
+                context,
+                card,
+                count: count,
+                owned: game.cards,
+                source: tr(source),
+                onAlbum: () => showCardAlbum(context, game),
+              );
+            },
+            delay: Duration(
+              milliseconds: source == 'card.src.stamp' ? 2600 : 900,
+            ),
+          ),
         );
       case OrderMilestoneEvent(:final count, :final gems):
         sfx(Sfx.unlock);
@@ -1350,6 +1386,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                           listenable: widget.billing,
                           builder: (_, _) => energyBundleCard(
                             widget.billing,
+                            game,
                             refundLine: true,
                           ),
                         ),
@@ -2127,6 +2164,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   void _onSlotTap(int slot) {
+    // 이벤트 정원 (D-240): 놓은 순서대로 값이 오른다
+    final ev = EventGardens.byView(_viewArea);
+    if (ev != null) {
+      if (game.isPlaced(_viewArea, slot)) return;
+      if (game.placeAt(_viewArea, slot)) return;
+      final d = ev.area.decor[slot];
+      _toast(
+        tr('toast.needStars', {
+          'emoji': decorToken(d),
+          'name': decorName(d),
+          'cost': game.slotCost(_viewArea, slot),
+        }),
+      );
+      return;
+    }
     // 놓은 장식: 디자인 화면으로 (D-063)
     if (game.isPlaced(game.currentArea, slot)) {
       final d = Garden.areaAt(game.currentArea).decor[slot];
@@ -2434,22 +2486,38 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     else if (step == _tutDone && game.passNoticeDue != null) {
       _whenIdle(_passNotice, delay: const Duration(milliseconds: 1500));
     }
-    // 새 달 이벤트 첫 접속 (D-237): 출석판 · 방치 보상 다음에 이벤트 1막 이야기 → 이벤트 창, 그달 한 번
+    // 새 달 이벤트 첫 접속 (D-237 · D-240): 출석판 · 방치 보상 다음에 큰 알림 창 → '참여하기' 로
+    // 이벤트 1막 이야기 · 이벤트 창. 큰 알림은 그달 한 번 (닫아도 다시 띄우지 않는다)
     final ev = game.currentEvent;
     if (step == _tutDone &&
         game.level >= 3 &&
         !_beforeFirstDecor &&
         ev != null &&
-        !game.eventStorySeen.contains('${ev.id}:0')) {
+        !game.eventStorySeen.contains('${ev.id}:notice')) {
       _whenIdle(() {
-        if (!game.eventStorySeen.contains('${ev.id}:0')) {
-          showEventSheet(
-            context,
-            widget.billing,
-            game,
-            watchAd: _rewardedCapped,
-          );
-        }
+        if (game.eventStorySeen.contains('${ev.id}:notice')) return;
+        game.markEventNotice(ev.id);
+        showEventNotice(
+          context,
+          ev,
+          // 참여하기: 정원 창이 이벤트 정원으로 넘어가고, 1막 이야기 (D-240)
+          onGo: () {
+            final g = game.eventGardenActive;
+            if (g == null) {
+              showEventSheet(
+                context,
+                widget.billing,
+                game,
+                watchAd: _rewardedCapped,
+              );
+              return;
+            }
+            setState(() => _viewArea = g.view);
+            if (!game.eventStorySeen.contains('${ev.id}:0')) {
+              showEventStory(context, game, ev, 0);
+            }
+          },
+        );
       }, delay: const Duration(milliseconds: 1800));
     }
     // 레이아웃이 끝난 뒤 위치를 다시 잰다
@@ -2826,7 +2894,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   if (sel != null &&
                       (game.board[sel] == null || game.board[sel]!.isBubble))
                     _selected = null;
-                  if (_viewArea > game.currentArea)
+                  if (_viewArea > game.currentArea &&
+                      !_eventViews.contains(_viewArea))
                     _viewArea = game.currentArea;
                   return LayoutBuilder(
                     builder: (context, c) {
@@ -3356,12 +3425,37 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 정원 창 왼쪽 위: 구역 이름 · 장식 수 · 진행 막대.
+  /// 정원 창에서 넘겨 볼 수 있는 이벤트 정원 번호 (지금 구역 오른쪽에 E-01 …).
+  List<int> get _eventViews => [
+    for (final g in game.eventGardensVisible) g.view,
+  ];
+
+  /// 정원 창 순서: 지난 구역 … 지금 구역, 이벤트 정원들.
+  List<int> get _viewOrder => [
+    for (var a = 0; a <= game.currentArea; a++) a,
+    ..._eventViews,
+  ];
+
+  void _stepView(int d) {
+    final order = _viewOrder;
+    final i = order.indexOf(_viewArea);
+    final j = (i < 0 ? order.indexOf(game.currentArea) : i) + d;
+    if (j < 0 || j >= order.length) return;
+    setState(() => _viewArea = order[j]);
+  }
+
   Widget _areaPill() {
     final a = Garden.areaAt(_viewArea);
-    final done = _viewArea < game.currentArea
+    final ev = EventGardens.byView(_viewArea);
+    final done = ev != null
+        ? game.eventPlaced(ev.event).length
+        : _viewArea < game.currentArea
         ? Garden.slotsPerArea
         : game.placed.length;
     final locked = game.areaLocked && _viewArea == game.currentArea;
+    final order = _viewOrder;
+    final at = order.indexOf(_viewArea);
+    final arrows = order.length > 1;
     return GestureDetector(
       onTap: _openGarden,
       child: Container(
@@ -3375,11 +3469,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           mainAxisSize: MainAxisSize.min,
           children: [
             // 지난 구역 보기 (말풍선을 가리지 않게 이름표 안에)
-            if (game.currentArea > 0) ...[
+            if (arrows) ...[
               _PillArrow(
                 left: true,
-                enabled: _viewArea > 0,
-                onTap: () => setState(() => _viewArea--),
+                enabled: at > 0,
+                onTap: () => _stepView(-1),
               ),
               const SizedBox(width: 4),
             ],
@@ -3422,24 +3516,26 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               ),
             ),
             // 대표 정원 (D-224): 띄운 구역이 대표면 금색 하트, 아니면 흐린 하트. 누르면 고르기
-            if (game.currentArea > 0) ...[
-              const SizedBox(width: 6),
-              _ShowcaseChip(
-                on: _viewArea == game.homeArea,
-                onTap: () {
-                  sfx(Sfx.open);
-                  showShowcaseSheet(
-                    context,
-                    game,
-                    onPick: (a) => setState(() => _viewArea = a),
-                  );
-                },
-              ),
+            if (arrows) ...[
+              if (ev == null && game.currentArea > 0) ...[
+                const SizedBox(width: 6),
+                _ShowcaseChip(
+                  on: _viewArea == game.homeArea,
+                  onTap: () {
+                    sfx(Sfx.open);
+                    showShowcaseSheet(
+                      context,
+                      game,
+                      onPick: (a) => setState(() => _viewArea = a),
+                    );
+                  },
+                ),
+              ],
               const SizedBox(width: 6),
               _PillArrow(
                 left: false,
-                enabled: _viewArea < game.currentArea,
-                onTap: () => setState(() => _viewArea++),
+                enabled: at >= 0 && at < order.length - 1,
+                onTap: () => _stepView(1),
               ),
             ],
           ],

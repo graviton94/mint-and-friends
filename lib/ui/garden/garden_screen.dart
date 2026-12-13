@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
 import '../../game/config.dart';
+import '../../game/event_garden.dart';
 import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
@@ -73,6 +74,21 @@ class _GardenScreenState extends State<GardenScreen> {
   }
 
   void _onSlot(int slot) {
+    // 이벤트 정원 (D-240)
+    if (EventGardens.isView(_area)) {
+      if (!game.editable(_area) || game.isPlaced(_area, slot)) return;
+      if (game.placeAt(_area, slot)) return;
+      sfx(Sfx.error);
+      final d = Garden.areaAt(_area).decor[slot];
+      _say(
+        tr('toast.needStars', {
+          'emoji': decorToken(d),
+          'name': decorName(d),
+          'cost': game.slotCost(_area, slot),
+        }),
+      );
+      return;
+    }
     if (_area != game.currentArea) return;
     final d = Garden.areaAt(game.currentArea).decor[slot];
     if (game.isPlaced(game.currentArea, slot) &&
@@ -106,7 +122,9 @@ class _GardenScreenState extends State<GardenScreen> {
       body: ListenableBuilder(
         listenable: Listenable.merge([game, L10n.instance]),
         builder: (context, _) {
-          if (_area > game.currentArea) _area = game.currentArea;
+          if (_area > game.currentArea && !EventGardens.isView(_area)) {
+            _area = game.currentArea;
+          }
           final a = Garden.areaAt(_area);
           return Stack(
             children: [

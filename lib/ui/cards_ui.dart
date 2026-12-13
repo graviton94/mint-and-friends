@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/game_state.dart';
 import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -78,12 +79,17 @@ class PhotoCardView extends StatelessWidget {
   final VoidCallback? onTap;
   final bool isNew;
 
+  /// 효과 글씨가 10px 아래로 작아지는 작은 카드는 사진만 보여 준다.
+  bool get showFx => width >= 72;
+
   @override
   Widget build(BuildContext context) {
     final k = width / 92;
     final def = Friends.all.where((f) => f.id == card.friend).firstOrNull;
     final area = Garden.areas.where((a) => a.id == card.bg).firstOrNull;
-    final bg = area == null ? null : Art.areaBackground(area);
+    final bg = area == null
+        ? ArtRef('assets/art/areas/${card.bg}_bg.webp', '')
+        : Art.areaBackground(area);
     final g = card.grade.index;
     final colors = cardFrames[g];
     final big = k > 1.5;
@@ -94,7 +100,7 @@ class PhotoCardView extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (bg != null && bg.available)
+            if (bg.available)
               Image.asset(
                 bg.path,
                 fit: BoxFit.cover,
@@ -167,21 +173,22 @@ class PhotoCardView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             photo,
-            SizedBox(height: 2 * k),
-            SizedBox(
-              height: 18 * k,
-              child: Center(
-                child: FitLine.oneLine(
-                  cardFxShort(card.effect, card.value),
-                  textAlign: TextAlign.center,
-                  iconScale: 1.0,
-                  style: TextStyle(
-                    fontSize: 13 * k,
-                    color: const Color(0xFF6B4E2E),
+            if (showFx) SizedBox(height: 2 * k),
+            if (showFx)
+              SizedBox(
+                height: 18 * k,
+                child: Center(
+                  child: FitLine.oneLine(
+                    cardFxShort(card.effect, card.value),
+                    textAlign: TextAlign.center,
+                    iconScale: 1.0,
+                    style: TextStyle(
+                      fontSize: 13 * k,
+                      color: const Color(0xFF6B4E2E),
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -212,9 +219,10 @@ class PhotoCardView extends StatelessWidget {
               ),
             ),
           if (count > 1)
+            // 수량은 사진 오른쪽 아래 (빨간 새 점 · 등급 별과 겹치지 않게)
             Positioned(
-              right: -4 * k,
-              top: -6 * k,
+              right: 9 * k,
+              bottom: (showFx ? 28.5 : 9.5) * k,
               child: Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: 6 * k,
@@ -347,7 +355,8 @@ String _lookName(PhotoCard c) =>
 
 String _bgName(String id) {
   final a = Garden.areas.where((x) => x.id == id).firstOrNull;
-  return a == null ? tr('event.$id.garden') : tr(a.key);
+  if (a != null) return tr(a.key);
+  return tr('event.${id.replaceFirst('ev_', '')}.garden');
 }
 
 class _CardBack extends StatelessWidget {
@@ -559,23 +568,33 @@ class CardTotals extends StatelessWidget {
 }
 
 /// 사진첩 전체 보기: 효과 합계 · 모은 장면 수 · 등급 고르기 · 카드 격자.
-Future<void> showCardAlbum(
-  BuildContext context,
-  Listenable listen,
-  Map<String, int> owned, {
-  int scenes = 0,
-}) => showGameSheet(context, listen, () {
-  return SheetFrame(
-    title: tr('card.album'),
-    icon: 'garden_album',
-    child: _CardAlbumBody(owned: owned, scenes: scenes),
+Future<void> showCardAlbum(BuildContext context, GameState game) {
+  final fresh = Set<String>.of(game.newCards);
+  game.seenCards();
+  return showGameSheet(
+    context,
+    game,
+    () => SheetFrame(
+      title: tr('card.album'),
+      icon: 'garden_album',
+      child: _CardAlbumBody(
+        owned: game.cards,
+        scenes: PhotoCards.sceneCount,
+        fresh: fresh,
+      ),
+    ),
   );
-});
+}
 
 class _CardAlbumBody extends StatefulWidget {
-  const _CardAlbumBody({required this.owned, required this.scenes});
+  const _CardAlbumBody({
+    required this.owned,
+    required this.scenes,
+    this.fresh = const {},
+  });
   final Map<String, int> owned;
   final int scenes;
+  final Set<String> fresh;
   @override
   State<_CardAlbumBody> createState() => _CardAlbumBodyState();
 }
@@ -584,10 +603,16 @@ class _CardAlbumBodyState extends State<_CardAlbumBody> {
   int grade = -1; // -1 = 전체
   @override
   Widget build(BuildContext context) {
-    final cards = [
-      for (final e in widget.owned.entries)
-        if (PhotoCard.parse(e.key) case final c?) (c, e.value),
-    ]..sort((a, b) => b.$1.grade.index.compareTo(a.$1.grade.index));
+    final cards =
+        [
+          for (final e in widget.owned.entries)
+            if (PhotoCard.parse(e.key) case final c?) (c, e.value),
+        ]..sort((a, b) {
+          final fa = widget.fresh.contains(a.$1.key) ? 1 : 0;
+          final fb = widget.fresh.contains(b.$1.key) ? 1 : 0;
+          if (fa != fb) return fb - fa;
+          return b.$1.grade.index.compareTo(a.$1.grade.index);
+        });
     final shown = [
       for (final x in cards)
         if (grade < 0 || x.$1.grade.index == grade) x,
@@ -641,6 +666,7 @@ class _CardAlbumBodyState extends State<_CardAlbumBody> {
                     card: card,
                     count: n,
                     width: w,
+                    isNew: widget.fresh.contains(card.key),
                     onTap: () => showCardDetail(context, card, n, widget.owned),
                   ),
               ],
@@ -739,6 +765,62 @@ class FriendTile extends StatelessWidget {
           Text(
             has ? 'Lv.$level' : ' ',
             style: const TextStyle(fontSize: 12, color: Color(0xFF5E6B5E)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 결제 상품 안의 정해진 사진 카드 (D-239): 확률 없이 이 카드 그대로. 누르면 자세히.
+class PackCardLine extends StatelessWidget {
+  const PackCardLine({super.key, required this.card, required this.owned});
+  final PhotoCard card;
+  final Map<String, int> owned;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => showCardDetail(context, card, owned[card.key] ?? 1, owned),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cardFrames[card.grade.index].last),
+      ),
+      child: Row(
+        children: [
+          PhotoCardView(card: card, width: 46),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FitLine(
+                  '${tr('card.inPack')} · ${tr('card.grade.${card.grade.name}')}',
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.15,
+                    color: Color(0xFF5A3A22),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FitLine(
+                  cardFxLong(card.effect, card.value),
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    height: 1.15,
+                    color: Color(0xFF8A6A3A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: Color(0xFF8A6A3A),
           ),
         ],
       ),

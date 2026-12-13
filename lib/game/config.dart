@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'event_garden.dart';
 import 'meta.dart' show Reward;
 import 'season_key.dart';
 import 'tuning.dart';
@@ -1541,6 +1542,10 @@ class Garden {
 
   /// [index] 번째 구역. 두 번째로 오는 구역부터는 순환 회차(새 친구 없음).
   static AreaDef areaAt(int index) {
+    // 이벤트 정원 (D-240): 1000 + n
+    if (EventGardens.isView(index)) {
+      return EventGardens.byView(index)?.area ?? areas.first;
+    }
     final seq = sequence(index);
     final id = seq[index];
     final base = byId(id);

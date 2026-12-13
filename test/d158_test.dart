@@ -53,10 +53,13 @@ void main() {
     }
     expect(g.album.length, 1);
     expect(g.album.first, startsWith('${Friends.starter}:'));
+    // D-239: 도장 7개 = 무작위 사진 카드 한 장
+    expect(g.cardCount, 1);
     // 저장 · 불러오기
     final g2 = make()..loadJson(g.toJson());
     expect(g2.stamps, 7);
     expect(g2.album, g.album);
+    expect(g2.cards, g.cards);
     expect(g2.bonusSpecials, CheckIn.stampBonusSpecials);
   });
 

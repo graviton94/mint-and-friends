@@ -10,6 +10,7 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
+import '../game/photo_cards.dart';
 import '../game/tuning.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -18,6 +19,8 @@ import '../services/analytics_service.dart';
 import '../services/billing_service.dart';
 import '../services/feedback_service.dart';
 import '../services/notify_service.dart';
+import 'cards_ui.dart';
+import 'event_garden_ui.dart';
 import 'offers_ui.dart';
 import 'renew_ui.dart';
 import 'theme.dart';
@@ -2528,9 +2531,112 @@ Future<void> showCollectionSheet(
           ),
           const SizedBox(height: 14),
         ],
-        IconText(tr('book.friends'), style: const TextStyle(fontSize: 18)),
-        const SizedBox(height: 6),
-        GridView.count(
+        // 도감 배치 규칙 (D-239): 칸마다 머리 줄 + 가로 한 줄 + '전체 보기'. 도감이 끝없이 길어지지 않게.
+        BookStrip(
+          title: tr('book.friends'),
+          count: '${game.friends.length}/${_bookFriends(game).length}',
+          height: 124,
+          onAll: () => _showBookFriends(context, game),
+          children: [
+            for (final f in _bookFriends(game))
+              FriendTile(
+                def: f,
+                has: game.friends.contains(f.id),
+                level: game.friendLevel(f.id),
+                outfit: game.outfitOf(f.id),
+                onTap:
+                    game.friends.contains(f.id) && Art.outfitsFor(f).isNotEmpty
+                    ? () => showOutfitSheet(context, game, f)
+                    : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _CardStrip(game: game),
+        if (visibleEventGardens(game).isNotEmpty) ...[
+          const SizedBox(height: 16),
+          BookStrip(
+            title: tr('book.eventGardens'),
+            height: 104,
+            children: [
+              for (final g in visibleEventGardens(game))
+                EventGardenTile(game: game, garden: g),
+            ],
+          ),
+        ],
+        // 계절 컬렉션: 구역 × 계절 시즌 장식 모은 수 (8종 완성 = 계절 풍경 + 정원 매력)
+        if (Garden.seasonStyles.keys.any(
+          (st) => Art.decorStyle(Garden.areaAt(0).decor[0], st).available,
+        )) ...[
+          const SizedBox(height: 16),
+          BookStrip(
+            title: tr('book.seasons'),
+            count:
+                '${game.completedSeasonSets}/${Garden.firstAreas(game.areaTop).length * Garden.seasonOrder.length}',
+            note: tr('book.seasonsNote', {
+              'n': (Garden.seasonSetBonus * 100).round(),
+            }),
+            height: 104,
+            onAll: () => _showBookSeasons(context, game),
+            children: [
+              for (final a in Garden.firstAreas(game.areaTop))
+                _SeasonTile(game: game, area: a),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        // 도감 줄 보상 (D-158): 5단계씩 한 줄, 줄을 다 찾으면 다이아
+        _BookProgress(game: game),
+        for (final chain in Chain.values.where(Chains.ready)) ...[
+          const SizedBox(height: 14),
+          BookStrip(
+            title: chainName(chain),
+            count: '${_found(game, chain)}/${Chains.maxLevel(chain)}',
+            height: 54,
+            onAll: () => _showBookChain(context, game, chain, isNew),
+            children: [
+              for (var lv = 1; lv <= Chains.maxLevel(chain); lv++)
+                _ItemChip(
+                  chain: chain,
+                  level: lv,
+                  found: _isFound(game, chain, lv),
+                  isNew: isNew(chain, lv),
+                  bonus: game.rankBonus(chain),
+                ),
+            ],
+          ),
+        ],
+      ],
+    ),
+  );
+});
+
+// ---------------------------------------------------------------- 도감 칸 '전체 보기' (D-239)
+
+List<FriendDef> _bookFriends(GameState game) => [
+  for (final (i, f) in Friends.all.indexed)
+    if ((i < Friends.coreCount || Art.friend(f).available) &&
+        (game.friends.contains(f.id) || !Garden.hiddenFriend(f.id)))
+      f,
+];
+
+bool _isFound(GameState game, Chain chain, int lv) =>
+    (game.isUnlocked(Feature.snack) || chain == Chain.flower) &&
+    lv <= (game.highest[chain] ?? 0);
+
+int _found(GameState game, Chain chain) => [
+  for (var lv = 1; lv <= Chains.maxLevel(chain); lv++)
+    if (_isFound(game, chain, lv)) lv,
+].length;
+
+Future<void> _showBookFriends(BuildContext context, GameState game) =>
+    showGameSheet(
+      context,
+      game,
+      () => SheetFrame(
+        title: tr('book.friends'),
+        icon: 'friends',
+        child: GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -2538,110 +2644,194 @@ Future<void> showCollectionSheet(
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
           children: [
-            for (final (i, f) in Friends.all.indexed)
-              if ((i < Friends.coreCount || Art.friend(f).available) &&
-                  (game.friends.contains(f.id) || !Garden.hiddenFriend(f.id)))
-                _FriendCard(game: game, def: f),
+            for (final f in _bookFriends(game)) _FriendCard(game: game, def: f),
           ],
         ),
-        const SizedBox(height: 10),
-        _AlbumStrip(game: game),
-        const SizedBox(height: 14),
-        // 계절 컬렉션: 구역 × 계절 시즌 장식 모은 수 (8종 완성 = 계절 풍경 + 정원 매력)
-        if (Garden.seasonStyles.keys.any(
-          (st) => Art.decorStyle(Garden.areaAt(0).decor[0], st).available,
-        )) ...[
-          IconText(tr('book.seasons'), style: const TextStyle(fontSize: 18)),
-          const SizedBox(height: 2),
-          IconText(
-            tr('book.seasonsNote', {
-              'n': (Garden.seasonSetBonus * 100).round(),
-            }),
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          ),
-          const SizedBox(height: 6),
-          for (final a in Garden.firstAreas(game.areaTop))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                children: [
-                  ArtImage(Art.areaIcon(Garden.areaAt(a)), size: 26),
-                  const SizedBox(width: 6),
-                  for (final st in Garden.seasonOrder)
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => showSeasonInfo(context, game, a, st),
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          decoration: BoxDecoration(
+      ),
+    );
+
+Future<void> _showBookSeasons(
+  BuildContext context,
+  GameState game,
+) => showGameSheet(
+  context,
+  game,
+  () => SheetFrame(
+    title: tr('book.seasons'),
+    icon: 'season_fx',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final a in Garden.firstAreas(game.areaTop))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                ArtImage(Art.areaIcon(Garden.areaAt(a)), size: 26),
+                const SizedBox(width: 6),
+                for (final st in Garden.seasonOrder)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => showSeasonInfo(context, game, a, st),
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        decoration: BoxDecoration(
+                          color: game.seasonSetComplete(a, st)
+                              ? const Color(0xFFFFF0B8)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
                             color: game.seasonSetComplete(a, st)
-                                ? const Color(0xFFFFF0B8)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: game.seasonSetComplete(a, st)
-                                  ? const Color(0xFFE0A21B)
-                                  : const Color(0xFFE2D3B5),
-                              width: 1.5,
-                            ),
+                                ? const Color(0xFFE0A21B)
+                                : const Color(0xFFE2D3B5),
+                            width: 1.5,
                           ),
-                          alignment: Alignment.center,
-                          child: const {'id', 'vi'}.contains(L10n.instance.lang)
-                              ? Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    FitLine.oneLine(
-                                      tr('style.$st'),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    IconText(
-                                      game.seasonSetComplete(a, st)
-                                          ? '[[check]]'
-                                          : '${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
-                                      iconScale: 1.0,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                  ],
-                                )
-                              : FitLine(
-                                  game.seasonSetComplete(a, st)
-                                      ? '[[check]]${tr('style.$st')}'
-                                      : '${tr('style.$st')} ${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
-                                  iconScale: 1.0,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
                         ),
+                        alignment: Alignment.center,
+                        child: const {'id', 'vi'}.contains(L10n.instance.lang)
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FitLine.oneLine(
+                                    tr('style.$st'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  IconText(
+                                    game.seasonSetComplete(a, st)
+                                        ? '[[check]]'
+                                        : '${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
+                                    iconScale: 1.0,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ],
+                              )
+                            : FitLine(
+                                game.seasonSetComplete(a, st)
+                                    ? '[[check]]${tr('style.$st')}'
+                                    : '${tr('style.$st')} ${game.seasonSetOwned(a, st)}/${Garden.slotsPerArea}',
+                                iconScale: 1.0,
+                                style: const TextStyle(fontSize: 13),
+                              ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          const SizedBox(height: 10),
-        ],
-        // 도감 줄 보상 (D-158): 5단계씩 한 줄, 줄을 다 찾으면 다이아
-        _BookProgress(game: game),
-        const SizedBox(height: 12),
-        for (final chain in Chain.values.where(Chains.ready)) ...[
-          Text(chainName(chain), style: const TextStyle(fontSize: 18)),
-          const SizedBox(height: 6),
-          for (var r = 0; r * BookRows.per < Chains.maxLevel(chain); r++)
-            _BookRow(
-              game: game,
-              chain: chain,
-              row: r,
-              found: (lv) =>
-                  (game.isUnlocked(Feature.snack) || chain == Chain.flower) &&
-                  lv <= (game.highest[chain] ?? 0),
-              isNew: (lv) => isNew(chain, lv),
-            ),
-          const SizedBox(height: 12),
-        ],
+          ),
       ],
     ),
-  );
-});
+  ),
+);
+
+Future<void> _showBookChain(
+  BuildContext context,
+  GameState game,
+  Chain chain,
+  bool Function(Chain c, int lv) isNew,
+) => showGameSheet(
+  context,
+  game,
+  () => SheetFrame(
+    title: chainName(chain),
+    icon: 'book',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var r = 0; r * BookRows.per < Chains.maxLevel(chain); r++)
+          _BookRow(
+            game: game,
+            chain: chain,
+            row: r,
+            found: (lv) => _isFound(game, chain, lv),
+            isNew: (lv) => isNew(chain, lv),
+          ),
+      ],
+    ),
+  ),
+);
+
+/// 계절 칸 (가로 줄): 구역 아이콘 · 이름 · 완성한 계절 수.
+class _SeasonTile extends StatelessWidget {
+  const _SeasonTile({required this.game, required this.area});
+  final GameState game;
+  final int area;
+  @override
+  Widget build(BuildContext context) {
+    final a = Garden.areaAt(area);
+    final done = [
+      for (final st in Garden.seasonOrder)
+        if (game.seasonSetComplete(area, st)) st,
+    ].length;
+    return GestureDetector(
+      onTap: () => _showBookSeasons(context, game),
+      child: Container(
+        width: 120,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: done == Garden.seasonOrder.length
+              ? const Color(0xFFFFF0B8)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          children: [
+            ArtImage(Art.areaIcon(a), size: 34),
+            const SizedBox(height: 4),
+            FitLine.oneLine(
+              areaName(a),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13),
+            ),
+            Text(
+              '$done/${Garden.seasonOrder.length}',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF5E6B5E)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 사진 카드 줄: 새 카드 · 높은 등급부터 12장, 효과 합계 한 줄, 전체 보기 = 사진첩.
+class _CardStrip extends StatelessWidget {
+  const _CardStrip({required this.game});
+  final GameState game;
+  @override
+  Widget build(BuildContext context) {
+    final list =
+        [
+          for (final e in game.cards.entries)
+            if (PhotoCard.parse(e.key) case final c?) (c, e.value),
+        ]..sort((a, b) {
+          final fa = game.newCards.contains(a.$1.key) ? 1 : 0;
+          final fb = game.newCards.contains(b.$1.key) ? 1 : 0;
+          if (fa != fb) return fb - fa;
+          return b.$1.grade.index.compareTo(a.$1.grade.index);
+        });
+    final coins = game.cardFx(CardEffect.coins);
+    return BookStrip(
+      title: tr('card.album'),
+      count: '${game.cardScenes}/${PhotoCards.sceneCount}',
+      note: list.isEmpty
+          ? tr('card.empty', {'n': CheckIn.stampAlbumAt})
+          : '${cardFxLong(CardEffect.coins, coins)} · ${tr('card.more')}',
+      height: list.isEmpty ? 0 : 128,
+      onAll: list.isEmpty ? null : () => showCardAlbum(context, game),
+      children: [
+        for (final (c, n) in list.take(12))
+          PhotoCardView(
+            card: c,
+            count: n,
+            isNew: game.newCards.contains(c.key),
+            onTap: () => showCardAlbum(context, game),
+          ),
+      ],
+    );
+  }
+}
 
 /// 도감 줄 진행 (D-158)
 class _BookProgress extends StatelessWidget {
@@ -2828,208 +3018,6 @@ class _BookRowReward extends StatelessWidget {
 }
 
 /// 친구 앨범 (D-158): 출석 도장 7개마다 한 장.
-class _AlbumStrip extends StatelessWidget {
-  const _AlbumStrip({required this.game});
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final photos = game.album;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IconText(
-          tr('album.title', {'n': photos.length}),
-          style: const TextStyle(fontSize: 16),
-        ),
-        const SizedBox(height: 2),
-        if (photos.isEmpty)
-          IconText(
-            tr('album.empty', {'n': CheckIn.stampAlbumAt}),
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          ),
-        if (photos.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final p in photos.reversed)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
-                    child: AlbumPhoto(entry: p, width: 78),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// 친구 앨범 사진 한 장 (D-158): 그 구역 정원 배경 + 친구, 계절 색 테두리.
-class AlbumPhoto extends StatelessWidget {
-  const AlbumPhoto({super.key, required this.entry, this.width = 78});
-  final String entry;
-  final double width;
-
-  static const frames = {
-    'spring': Color(0xFFF4A7B9),
-    'summer': Color(0xFF7CC7E8),
-    'autumn': Color(0xFFE7A04A),
-    'winter': Color(0xFFA9C4E8),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = entry.split(':');
-    final id = parts.first;
-    final season = parts.length > 1 ? parts[1] : 'spring';
-    final area = parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0;
-    final def = Friends.all.where((f) => f.id == id).firstOrNull;
-    if (def == null) return const SizedBox();
-    final bg = Art.areaBackground(Garden.areaAt(area));
-    final k = width / 78;
-    return Container(
-      width: width,
-      padding: EdgeInsets.fromLTRB(5 * k, 5 * k, 5 * k, 4 * k),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6 * k),
-        border: Border.all(
-          color: frames[season] ?? const Color(0xFFE2D3B5),
-          width: 3 * k,
-        ),
-        boxShadow: k > 1.5
-            ? const [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3 * k),
-            child: SizedBox(
-              height: 60 * k,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (bg.available)
-                    Image.asset(
-                      bg.path,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0, 0.4),
-                      cacheWidth: (240 * k).round(),
-                    )
-                  else
-                    ColoredBox(
-                      color: (frames[season] ?? Colors.white).withValues(
-                        alpha: 0.18,
-                      ),
-                    ),
-                  Align(
-                    alignment: const Alignment(0, 1.2),
-                    child: ArtImage(
-                      Art.friend(def, happy: k > 1.5),
-                      size: 54 * k,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 3 * k),
-          FitLine.oneLine(
-            friendName(id),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: k > 1.5 ? 18 : 12),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 출석 도장 7개 = 친구 앨범 사진 (D-237): 사진이 찰칵 나오는 창 + 앨범 효과.
-Future<void> showAlbumPhoto(
-  BuildContext context,
-  GameState game,
-  String entry,
-) {
-  final id = entry.split(':').first;
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      banner: 'gold',
-      title: IconText(
-        tr('album.toast', {'name': friendName(id)}),
-        textAlign: TextAlign.center,
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutBack,
-            builder: (c, t, child) => Transform.rotate(
-              angle: (1 - t) * 0.5 - 0.05,
-              child: Transform.scale(
-                scale: 0.6 + 0.4 * t,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    child!,
-                    // 찰칵: 처음 잠깐 하얗게 번쩍
-                    IgnorePointer(
-                      child: Opacity(
-                        opacity: (1 - t * 2.2).clamp(0.0, 1.0),
-                        child: Container(
-                          width: 190,
-                          height: 180,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            child: AlbumPhoto(entry: entry, width: 190),
-          ),
-          const SizedBox(height: 14),
-          IconText(
-            tr('album.gain', {
-              'n': game.album.length,
-              'p': fmtPct(game.albumCharm),
-            }),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15),
-          ),
-          const SizedBox(height: 2),
-          IconText(
-            tr('album.sub'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          ),
-        ],
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(tr('album.ok')),
-        ),
-      ],
-    ),
-  );
-}
 
 class _FriendCard extends StatelessWidget {
   const _FriendCard({required this.game, required this.def});
@@ -3529,7 +3517,7 @@ Future<void> _shopSheet(
           ],
           if (game.energyBundleAvailable &&
               game.energy < GameConfig.energyPerTap * 10) ...[
-            energyBundleCard(billing),
+            energyBundleCard(billing, game),
             const SizedBox(height: 12),
           ],
           if (game.starterVisible) ...[
@@ -4469,6 +4457,8 @@ class StarterCard extends StatelessWidget {
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                PackCardLine(card: PhotoCards.starter, owned: game.cards),
                 const SizedBox(height: 10),
                 // 가격: 정가 줄긋기 → 판매가, 버튼은 살짝 숨 쉬듯 커졌다 작아진다
                 _Pulse(

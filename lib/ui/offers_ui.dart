@@ -6,10 +6,12 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
+import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../services/analytics_service.dart';
 import '../services/billing_service.dart';
 import '../i18n/names.dart';
+import 'cards_ui.dart';
 import 'sheets.dart' show boostIcon;
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
@@ -33,7 +35,13 @@ class OfferCard extends StatelessWidget {
     this.colors = const [Color(0xFFFFF1D6), Color(0xFFFFE0C2)],
     this.border = const Color(0xFFE0903D),
     this.refundLine = false,
+    this.card,
+    this.owned = const {},
   });
+
+  /// 상품 안의 정해진 사진 카드 (D-239, 확률 없음).
+  final PhotoCard? card;
+  final Map<String, int> owned;
 
   /// 버튼 아래 청약철회 한 줄 (상점 밖 결제 창, D-196). 상점은 맨 아래 긴 안내가 있어 끈다.
   final bool refundLine;
@@ -164,6 +172,10 @@ class OfferCard extends StatelessWidget {
                 ],
               ],
             ),
+          ],
+          if (card != null) ...[
+            const SizedBox(height: 8),
+            PackCardLine(card: card!, owned: owned),
           ],
           const SizedBox(height: 10),
           FilledButton(
@@ -341,23 +353,28 @@ Widget piggyCard(
 );
 
 /// 에너지 묶음 카드 (하루 한 번).
-Widget energyBundleCard(BillingService billing, {bool refundLine = false}) =>
-    OfferCard(
-      refundLine: refundLine,
-      billing: billing,
-      id: Offers.energy,
-      art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
-      title: tr('energyBundle.title'),
-      tag: tr('offer.daily'),
-      items: [
-        (Art.icon('energy'), '${EnergyBundle.energy}'),
-        (Art.icon('diamond'), '${EnergyBundle.gems}'),
-        (
-          Art.icon(boostIcon(BoostKind.energy)),
-          tr('shop.boostTime', {'n': EnergyBundle.boost.inMinutes}),
-        ),
-      ],
-    );
+Widget energyBundleCard(
+  BillingService billing,
+  GameState game, {
+  bool refundLine = false,
+}) => OfferCard(
+  refundLine: refundLine,
+  billing: billing,
+  id: Offers.energy,
+  card: PhotoCards.energy(game.dayKey),
+  owned: game.cards,
+  art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
+  title: tr('energyBundle.title'),
+  tag: tr('offer.daily'),
+  items: [
+    (Art.icon('energy'), '${EnergyBundle.energy}'),
+    (Art.icon('diamond'), '${EnergyBundle.gems}'),
+    (
+      Art.icon(boostIcon(BoostKind.energy)),
+      tr('shop.boostTime', {'n': EnergyBundle.boost.inMinutes}),
+    ),
+  ],
+);
 
 /// 단계 묶음 카드 (24시간 한정).
 Widget milestoneCard(
@@ -368,6 +385,8 @@ Widget milestoneCard(
   refundLine: refundLine,
   billing: billing,
   id: Offers.milestone,
+  card: PhotoCards.milestone(game.milestoneKey ?? ''),
+  owned: game.cards,
   art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
   title: tr('msOffer.title'),
   timer: tr('msOffer.left', {'time': fmtDuration(game.milestoneLeft)}),

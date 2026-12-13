@@ -985,11 +985,12 @@ class _GardenSceneState extends State<GardenScene>
         ),
       );
     }
-    if (widget.area != game.currentArea) return out;
+    if (!game.editable(widget.area)) return out;
     for (var i = 0; i < area.decor.length; i++) {
       if (game.isPlaced(widget.area, i)) continue;
       final g = _slotGeom(area, i, s);
-      final affordable = game.canPlace(i) && !game.areaLocked;
+      final affordable =
+          game.canPlaceAt(widget.area, i) && !game.lockedAt(widget.area);
       final glow = affordable ? 0.5 + 0.5 * sin(_t * 4) : 0.0;
       out.add(
         Positioned(
@@ -1014,9 +1015,9 @@ class _GardenSceneState extends State<GardenScene>
               Positioned(
                 bottom: g.w * 0.1,
                 child: _CostTag(
-                  locked: game.areaLocked,
+                  locked: game.lockedAt(widget.area),
                   affordable: affordable,
-                  cost: game.decorCost(i),
+                  cost: game.slotCost(widget.area, i),
                   size: g.w * 0.24,
                 ),
               ),
@@ -1047,7 +1048,7 @@ class _GardenSceneState extends State<GardenScene>
             },
           ),
         ),
-      if (widget.area == game.currentArea) ..._decorHits(area, s),
+      if (game.editable(widget.area)) ..._decorHits(area, s),
     ];
   }
 

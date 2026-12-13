@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/config.dart';
+import '../game/event_garden.dart';
+import '../game/photo_cards.dart';
 import '../game/event_pass.dart';
 import '../game/tuning.dart';
 import '../ui/garden/garden_scene.dart' show FxSprites;
@@ -49,6 +51,25 @@ class Art {
     Garden.styleReady = (d, st) => decorStyle(d, st).available;
     // 월간 이벤트는 배너 그림이 들어온 달만 연다 (D-112)
     EventPass.ready = (e) => has(e.banner);
+    // 이벤트 정원 (D-240): 배경 · 장식 8개 그림이 다 들어와야 연다
+    EventGardens.ready = (g) =>
+        has(g.background) &&
+        [for (var i = 0; i < g.decor.length; i++) g.decorArt(i)].every(has);
+    // 사진 카드 (D-239): 그림이 있는 친구 · 옷 · 배경만
+    PhotoCards.looks = () => {
+      for (final f in Friends.all)
+        if (friend(f).available)
+          f.id: ['', for (final o in outfitsFor(f)) o.id],
+    };
+    PhotoCards.backgrounds = () => [
+      for (final a in Garden.areas)
+        if (Garden.ready(a) &&
+            Garden.storyOpen(a) &&
+            areaBackground(a).available)
+          a.id,
+      for (final g in EventGardens.all)
+        if (has(g.background)) g.id,
+    ];
     // 새 구역은 배경 · 장식 · 데려오는 친구 그림이 모두 들어와야 연다
     Garden.ready = (a) =>
         Garden.areas.indexOf(a) < Garden.coreAreas ||
