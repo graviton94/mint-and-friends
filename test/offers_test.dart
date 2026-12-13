@@ -122,7 +122,7 @@ void main() {
     expect(consumed.toSet(), {'p1', 'p2'});
   });
 
-  test('특별 디자인 구역 세트: 안 산 자리만 25% 할인, 놓은 장식에 바로 입힌다', () {
+  test('특별 디자인 구역 세트: 안 산 자리만 25% 할인, 입히기는 따로 (무료)', () {
     final g = make()
       ..currentArea = 1
       ..gems = 100000;
@@ -138,7 +138,11 @@ void main() {
     expect(g.buySpecialSet(1), StyleResult.ok);
     expect(g.gems, 100000 - cost);
     expect(g.specialSetMissing(1), isEmpty);
+    // 입히기는 결과 창에서 고른다 (D-229)
+    expect(g.styleOf(1, 0), 0);
+    expect(g.useStyles(1, missing, 2), 2, reason: '놓은 두 자리만');
     expect(g.styleOf(1, 0), 2);
+    expect(g.gems, 100000 - cost, reason: '입히기는 무료');
     expect(g.specialSetGems(1), 0);
     expect(g.buySpecialSet(2), StyleResult.notPlaced, reason: '아직 안 연 구역');
   });
@@ -158,5 +162,8 @@ void main() {
     expect(g.buyOutfitSet(o.id, all), StyleResult.ok);
     expect(g.gems, 100000 - cost);
     expect(g.outfitSetMissing(o.id, all), isEmpty);
+    expect(g.wearOutfitAll(o.id, missing), missing.length);
+    expect(g.outfitOf('kwak'), o.id);
+    expect(g.wearOutfitAll(o.id, ['mint_none']), 0, reason: '없는 친구');
   });
 }

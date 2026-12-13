@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'art/art.dart';
 import 'ui/widgets/reward_popup.dart';
 import 'game/config.dart'
-    show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy;
+    show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy, Friends;
 import 'game/format.dart';
 import 'game/game_state.dart';
 import 'i18n/l10n.dart';
@@ -202,10 +202,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       if (game.grantStarter()) {
         save.saveLocal(game);
         save.upload(game);
-        _celebrate(
-          const Reward(gems: Starter.gems, energy: Starter.energy),
-          tr('reward.purchase'),
-        );
+        unawaited(_starterThanks());
       } else {
         // 이미 받은 패키지가 또 결제됐다(기기 두 대 등): 돈만 나가지 않게 같은 값의 다이아로 (D-140)
         final n = game.grantGemsInstead(Starter.gems * 2);
@@ -274,6 +271,26 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         r = Reward(gems: n > 0 ? n : game.grantGemsInstead(Piggy.minBreak));
       } else if (id == Offers.eventPass) {
         game.grantEventPass();
+        final def = game.currentEvent;
+        // 패스가 열렸으면 한정 의상을 크게 보여 준다 (D-229: 다이아 0 이라 창이 아예 안 떴다)
+        final ctx = _navKey.currentContext;
+        if (game.lastPurchaseGems == 0 && def != null && ctx != null) {
+          save.saveLocal(game);
+          save.upload(game);
+          final art = Art.outfitArt(Friends.byId(def.friend), def.outfit);
+          RewardPopup.showGoods(
+            ctx,
+            title: tr('reward.purchase'),
+            goods: [
+              Goods(
+                art.available ? art : Art.icon('outfit'),
+                tr('event.passTitle'),
+              ),
+            ],
+            sub: tr('event.passBought'),
+          );
+          return;
+        }
         r = Reward(gems: game.lastPurchaseGems);
       } else if (id == Offers.energy) {
         game.grantEnergyBundle();
@@ -707,6 +724,43 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   }
 
   /// 결제 · 광고 보상 축하 창 (결제는 화면 밖에서 끝나므로 맨 위 내비게이터에 띄운다).
+  /// 새싹 정원 패키지: 든 것을 모두 그림으로 보여 주고, 한정 의상은 바로 입힐지 묻는다 (D-229).
+  Future<void> _starterThanks() async {
+    final ctx = _navKey.currentContext;
+    if (ctx == null) return;
+    final hours =
+        Starter.boosts.values.fold(0, (a, b) => a + b.inMinutes) ~/ 60;
+    final f = Friends.byId(Starter.outfitFriend);
+    final look = Art.outfitArt(f, Starter.outfit);
+    final canWear = game.friends.contains(f.id);
+    final wear = await RewardPopup.showGoods(
+      ctx,
+      title: tr('reward.purchase'),
+      goods: [
+        Goods(
+          Art.icon('garden_pass'),
+          tr('starter.passShort', {'d': Starter.pass.inDays}),
+        ),
+        Goods(Art.icon('diamond'), '×${Starter.gems}'),
+        Goods(Art.icon('energy_crate'), '×${Starter.energy}'),
+        Goods(Art.icon('boost_bundle'), tr('starter.boostShort', {'h': hours})),
+        Goods(Art.icon('season_fx'), tr('starter.effectShort')),
+        Goods(
+          look.available ? look : Art.icon('outfit'),
+          tr('starter.outfitShort'),
+        ),
+      ],
+      sub: canWear
+          ? tr('starter.outfitAsk', {'name': friendName(f.id)})
+          : tr('starter.thanks'),
+      action: canWear ? tr('shop.wearOne') : null,
+    );
+    if (wear && game.wearOutfitAll(Starter.outfit, [f.id]) > 0) {
+      sfx(Sfx.place);
+      save.saveLocal(game);
+    }
+  }
+
   void _celebrate(Reward r, String title, {ArtRef? art, String? sub}) {
     final ctx = _navKey.currentContext;
     if (ctx == null) return;

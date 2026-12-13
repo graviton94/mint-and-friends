@@ -2208,7 +2208,21 @@ class _StyleCard extends StatelessWidget {
                     }
                     switch (game.setStyle(area, slot, style)) {
                       case StyleResult.ok:
-                        sfx(Sfx.unlock);
+                        if (owned) {
+                          sfx(Sfx.unlock);
+                        } else {
+                          // 새로 산 디자인은 크게 보여 준다 (D-229)
+                          RewardPopup.showGoods(
+                            context,
+                            goods: [
+                              Goods(
+                                Art.decorStyle(d, style),
+                                tr('style.$style'),
+                              ),
+                            ],
+                            sub: tr('shop.styleNew', {'name': decorName(d)}),
+                          );
+                        }
                       case StyleResult.noCoins || StyleResult.noGems:
                         sfx(Sfx.error);
                         TopToast.show(
@@ -2376,7 +2390,16 @@ class _OutfitCard extends StatelessWidget {
                       if (!go || !context.mounted) return;
                     }
                     final r = game.wearOutfit(def.id, id);
-                    if (r == StyleResult.ok) {
+                    if (r == StyleResult.ok && !owned) {
+                      // 새 옷은 입은 모습을 크게 보여 준다 (D-229)
+                      RewardPopup.showGoods(
+                        context,
+                        goods: [
+                          Goods(Art.friend(def, outfit: id), tr(outfit!.key)),
+                        ],
+                        sub: tr('shop.wornNew', {'name': friendName(def.id)}),
+                      );
+                    } else if (r == StyleResult.ok) {
                       sfx(Sfx.unlock);
                     } else if (r == StyleResult.noGems) {
                       sfx(Sfx.error);
@@ -3524,16 +3547,12 @@ Future<void> _shopSheet(
               confirm: true,
               onTap: () {
                 if (!game.buySurprise(shown: feat)) return;
-                sfx(Sfx.unlock);
                 // D-228: 다이아로 산 것은 모두 결과 창을 띄운다 (전에는 효과음만 났다)
-                RewardPopup.show(
+                final name = itemName(Chains.item(feat.$1, feat.$2));
+                RewardPopup.showGoods(
                   context,
-                  const Reward(),
-                  title: tr('reward.bought'),
-                  art: Art.item(feat.$1, feat.$2),
-                  sub: tr('reward.toBoard', {
-                    'name': itemName(Chains.item(feat.$1, feat.$2)),
-                  }),
+                  goods: [Goods(Art.item(feat.$1, feat.$2), name)],
+                  sub: tr('reward.toBoard', {'name': name}),
                 );
               },
             ),
@@ -3551,12 +3570,9 @@ Future<void> _shopSheet(
               confirm: true,
               onTap: () {
                 if (!game.buyEffect(Starter.effect)) return;
-                sfx(Sfx.unlock);
-                RewardPopup.show(
+                RewardPopup.showGoods(
                   context,
-                  const Reward(),
-                  title: tr('reward.bought'),
-                  art: Art.icon('season_fx'),
+                  goods: [Goods(Art.icon('season_fx'), tr('shop.effect'))],
                   sub: tr('shop.effectBought'),
                 );
               },
@@ -3615,17 +3631,22 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
           )) {
             return;
           }
-          final n = missing.length;
           if (game.buySpecialSet(a) != StyleResult.ok) return;
-          sfx(Sfx.unlock);
           if (!context.mounted) return;
-          RewardPopup.show(
+          // 산 디자인을 하나씩 보여 주고, 놓은 장식이 있으면 바로 입힐지 묻는다 (D-229)
+          final placed = missing.where((i) => game.isPlaced(a, i)).toList();
+          final use = await RewardPopup.showGoods(
             context,
-            const Reward(),
-            title: tr('reward.bought'),
-            art: Art.icon('decorate'),
-            sub: tr('shop.setBought', {'n': n}),
+            goods: [
+              for (final i in missing)
+                Goods(Art.decorStyle(def.decor[i], 2), decorName(def.decor[i])),
+            ],
+            sub: tr(placed.isEmpty ? 'shop.setBought' : 'shop.setAsk', {
+              'n': missing.length,
+            }),
+            action: placed.isEmpty ? null : tr('shop.applyAll'),
           );
+          if (use && game.useStyles(a, placed, 2) > 0) sfx(Sfx.place);
         },
       ),
     );
@@ -3658,17 +3679,24 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
             )) {
               return;
             }
-            final n = missing.length;
             if (game.buyOutfitSet(o.id, canWear) != StyleResult.ok) return;
-            sfx(Sfx.unlock);
             if (!context.mounted) return;
-            RewardPopup.show(
+            // 새 옷 입은 친구들을 하나씩 보여 주고 바로 입힐지 묻는다 (D-229)
+            final wear = await RewardPopup.showGoods(
               context,
-              const Reward(),
-              title: tr('reward.bought'),
-              art: Art.icon('outfit'),
-              sub: tr('shop.outfitBought', {'n': n}),
+              goods: [
+                for (final f in missing)
+                  Goods(
+                    Art.friend(Friends.byId(f), outfit: o.id),
+                    friendName(f),
+                  ),
+              ],
+              sub: tr('shop.outfitBought', {'n': missing.length}),
+              action: tr('shop.wearAll'),
             );
+            if (wear && game.wearOutfitAll(o.id, missing) > 0) {
+              sfx(Sfx.place);
+            }
           },
         ),
       );

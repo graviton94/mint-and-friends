@@ -3780,7 +3780,8 @@ class GameState extends ChangeNotifier {
       (styleGemsAt(area) * specialSetMissing(area).length * Garden.setDiscount)
           .round();
 
-  /// 이 구역 특별 디자인을 한 번에 산다. 놓은 장식에는 바로 입힌다 (안 놓은 자리는 놓은 뒤 무료로 고른다).
+  /// 이 구역 특별 디자인을 한 번에 산다. 입히기는 결과 창에서 묻는다 ([useStyles], D-229).
+  /// 안 놓은 자리는 놓은 뒤 무료로 고른다.
   StyleResult buySpecialSet(int area) {
     if (area > currentArea) return StyleResult.notPlaced;
     final missing = specialSetMissing(area);
@@ -3790,7 +3791,6 @@ class GameState extends ChangeNotifier {
     }
     for (final i in missing) {
       ownedStyles.add('$area:$i:2');
-      if (isPlaced(area, i)) decorStyle['$area:$i'] = 2;
     }
     _bump(Stat.stylesBought, missing.length);
     _trace('specialSet', '$area ${missing.length}');
@@ -3836,7 +3836,31 @@ class GameState extends ChangeNotifier {
     return StyleResult.ok;
   }
 
+  /// 산 디자인을 놓은 장식에 한꺼번에 입힌다 (산 것만, 무료). 바꾼 자리 수.
+  int useStyles(int area, Iterable<int> slots, int style) {
+    var n = 0;
+    for (final i in slots) {
+      if (!isPlaced(area, i) || !ownsStyle(area, i, style)) continue;
+      decorStyle['$area:$i'] = style;
+      n++;
+    }
+    if (n > 0) notifyListeners();
+    return n;
+  }
+
   // ---------------------------------------------------------------- 친구 의상
+
+  /// 산 의상을 여러 친구에게 한꺼번에 입힌다 (산 것만). 입힌 친구 수.
+  int wearOutfitAll(String outfit, Iterable<String> friendIds) {
+    var n = 0;
+    for (final f in friendIds) {
+      if (!friends.contains(f) || !ownsOutfit(f, outfit)) continue;
+      outfits[f] = outfit;
+      n++;
+    }
+    if (n > 0) notifyListeners();
+    return n;
+  }
 
   String? outfitOf(String friendId) => outfits[friendId];
   bool ownsOutfit(String friendId, String outfit) =>
