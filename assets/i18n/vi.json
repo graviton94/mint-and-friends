@@ -1771,5 +1771,15 @@
   "upgrade.stepCount": "Bậc tiếp {n}/{m}",
   "upgrade.stepLuck": "Cơ hội tăng một cấp +{p}%",
   "upgrade.chainClosed": "{name} · tăng thu nhập",
-  "upgrade.holdTip": "Nhấn giữ để nâng cấp liên tục"
+  "upgrade.holdTip": "Nhấn giữ để nâng cấp liên tục",
+  "album.charm": "Mỗi ảnh: thưởng [[coin]] xu +{p}%",
+  "album.gain": "[[coin]] Thưởng xu +{p}% ({n} ảnh)",
+  "album.ok": "Cất vào album",
+  "souvenir.title": "[[gift]] Kỷ niệm sự kiện: {n}",
+  "souvenir.note": "Mỗi món: thưởng [[coin]] xu +{p}%",
+  "souvenir.month": "Tháng {m}",
+  "event.slotNew": "Mới!",
+  "event.slotToday": "Nhiệm vụ {n}/{max}",
+  "notify.event.title": "«{name}» bắt đầu!",
+  "notify.event.body": "Trang phục giới hạn của {name} và quà đang chờ. Mỗi ngày một ô!"
 }

@@ -1771,5 +1771,15 @@
   "upgrade.stepCount": "次の等級 {n}/{m}",
   "upgrade.stepLuck": "1段上 +{p}%",
   "upgrade.chainClosed": "{name}・開くと収入+",
-  "upgrade.holdTip": "長押しで続けて強化"
+  "upgrade.holdTip": "長押しで続けて強化",
+  "album.charm": "写真1枚ごとに [[coin]] コイン報酬 +{p}%",
+  "album.gain": "[[coin]] コイン報酬 +{p}%(写真{n}枚)",
+  "album.ok": "アルバムに入れる",
+  "souvenir.title": "[[gift]] イベント記念品 {n}個",
+  "souvenir.note": "1つごとに [[coin]] コイン報酬 +{p}%",
+  "souvenir.month": "{m}月",
+  "event.slotNew": "開始!",
+  "event.slotToday": "クエスト {n}/{max}",
+  "notify.event.title": "「{name}」開始!",
+  "notify.event.body": "{name}の限定衣装とプレゼントが待っています。今日から1マスずつ!"
 }

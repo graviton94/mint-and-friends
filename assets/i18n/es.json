@@ -1771,5 +1771,15 @@
   "upgrade.stepCount": "Siguiente nivel {n}/{m}",
   "upgrade.stepLuck": "Nivel extra +{p}%",
   "upgrade.chainClosed": "{name} · +ingresos",
-  "upgrade.holdTip": "Mantén para seguir"
+  "upgrade.holdTip": "Mantén para seguir",
+  "album.charm": "Cada foto: recompensas de [[coin]] monedas +{p}%",
+  "album.gain": "[[coin]] Monedas +{p}% ({n} fotos)",
+  "album.ok": "Guardar en el álbum",
+  "souvenir.title": "[[gift]] Recuerdos de eventos: {n}",
+  "souvenir.note": "Cada uno: [[coin]] monedas +{p}%",
+  "souvenir.month": "Mes {m}",
+  "event.slotNew": "¡Nuevo!",
+  "event.slotToday": "Misiones {n}/{max}",
+  "notify.event.title": "¡Empieza «{name}»!",
+  "notify.event.body": "Te esperan regalos y un traje limitado para {name}. ¡Un paso al día!"
 }

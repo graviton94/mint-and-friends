@@ -1771,5 +1771,15 @@
   "upgrade.stepCount": "Kelas berikut {n}/{m}",
   "upgrade.stepLuck": "Naik satu tingkat +{p}%",
   "upgrade.chainClosed": "{name} · +koin",
-  "upgrade.holdTip": "Tahan untuk naik"
+  "upgrade.holdTip": "Tahan untuk naik",
+  "album.charm": "Tiap foto: hadiah [[coin]] koin +{p}%",
+  "album.gain": "[[coin]] Hadiah koin +{p}% ({n} foto)",
+  "album.ok": "Simpan ke album",
+  "souvenir.title": "[[gift]] Suvenir event: {n}",
+  "souvenir.note": "Tiap suvenir: [[coin]] koin +{p}%",
+  "souvenir.month": "Bulan {m}",
+  "event.slotNew": "Baru!",
+  "event.slotToday": "Misi {n}/{max}",
+  "notify.event.title": "«{name}» dimulai!",
+  "notify.event.body": "Baju terbatas {name} dan hadiah menunggu. Satu langkah sehari!"
 }

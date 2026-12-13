@@ -437,14 +437,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 : tr('stamp.sub', {'n': CheckIn.stampOrders}),
           ),
         );
-      case AlbumPhotoEvent(:final friendId):
-        sfx(Sfx.levelup);
-        TopToast.celebrate(
-          context,
-          art: ArtImage(Art.friend(Friends.byId(friendId)), size: 56),
-          title: tr('album.toast', {'name': friendName(friendId)}),
-          sub: tr('album.sub'),
-        );
+      case AlbumPhotoEvent():
+        // 도장 알림이 지나간 뒤 사진 창 (D-237: 알림만 겹쳐 지나가 아무 일도 없어 보였다)
+        final entry = game.album.isEmpty ? null : game.album.last;
+        if (entry != null) {
+          _afterDeliver(
+            () => _whenIdle(() {
+              sfx(Sfx.levelup);
+              haptic(Haptic.big);
+              showAlbumPhoto(context, game, entry);
+            }, delay: const Duration(milliseconds: 2200)),
+          );
+        }
       case OrderMilestoneEvent(:final count, :final gems):
         sfx(Sfx.unlock);
         _afterDeliver(
@@ -2428,6 +2432,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     else if (step == _tutDone && game.passNoticeDue != null) {
       _whenIdle(_passNotice, delay: const Duration(milliseconds: 1500));
     }
+    // 새 달 이벤트 첫 접속 (D-237): 출석판 · 방치 보상 다음에 이벤트 1막 이야기 → 이벤트 창, 그달 한 번
+    final ev = game.currentEvent;
+    if (step == _tutDone &&
+        game.level >= 3 &&
+        !_beforeFirstDecor &&
+        ev != null &&
+        !game.eventStorySeen.contains('${ev.id}:0')) {
+      _whenIdle(() {
+        if (!game.eventStorySeen.contains('${ev.id}:0')) {
+          showEventSheet(
+            context,
+            widget.billing,
+            game,
+            watchAd: _rewardedCapped,
+          );
+        }
+      }, delay: const Duration(milliseconds: 1800));
+    }
     // 레이아웃이 끝난 뒤 위치를 다시 잰다
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
@@ -3181,16 +3203,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (def == null) return (null, '');
     final days = game.eventEnds.difference(game.now).inHours ~/ 24 + 1;
     final claim = game.eventClaimable;
-    final c = tr('event.slotLeft', {'n': days});
+    // D-237: 아직 안 열어 본 이벤트는 '시작!' + 빨간 점, 열어 본 뒤엔 오늘 퀘스트 진행 (한 칸 오르면 남은 날)
+    final fresh = !game.eventStorySeen.contains('${def.id}:0');
+    final today =
+        !fresh && !game.eventSteppedToday && game.eventStep < EventPass.steps;
+    final c = fresh
+        ? tr('event.slotNew')
+        : today
+        ? tr('event.slotToday', {
+            'n': min(game.questsDone, EventPass.questsNeeded),
+            'max': EventPass.questsNeeded,
+          })
+        : tr('event.slotLeft', {'n': days});
     return (
       _OfferSlot(
-        beat: claim > 0 ? beat : 0,
+        beat: claim > 0 || fresh ? beat : 0,
         art: Art.icon('event_calendar').available
             ? Art.icon('event_calendar')
             : Art.icon('party'),
         caption: c,
         hot: true,
-        dot: claim > 0,
+        dot: claim > 0 || fresh,
         onTap: () => showEventSheet(
           context,
           widget.billing,
@@ -3198,7 +3231,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           watchAd: _rewardedCapped,
         ),
       ),
-      'ev$c$claim',
+      'ev$c$claim$fresh',
     );
   }
 

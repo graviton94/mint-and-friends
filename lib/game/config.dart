@@ -1860,6 +1860,9 @@ class CheckIn {
   static const int stampBonusSpecials = 3;
   static const int stampBonusGems = 5;
   static const int stampAlbumAt = 7;
+
+  /// 앨범 사진 한 장마다 코인 보상 배율 (D-237).
+  static const double albumCharm = 0.002;
   static int coins(int level, double incomePerHour, double hours, int mult) =>
       _nice(max((40 + 20 * level) * mult.toDouble(), incomePerHour * hours));
 

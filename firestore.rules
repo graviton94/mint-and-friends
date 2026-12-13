@@ -112,6 +112,12 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // 운영자 표시 (D-238): 본인만 읽는다. 만들기 · 지우기는 운영 도구(서비스 계정)만.
+    match /ops/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
     // 받은 선물함: 본인만 읽고 지운다. 만드는 것은 sendGift 함수(관리자 권한)만.
     // 받은 선물함 표지 (마지막 선물 시각, sendGift 만 쓴다): 본인만 읽는다 (D-172)
     match /inbox/{uid} {

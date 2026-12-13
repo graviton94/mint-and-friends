@@ -171,7 +171,9 @@ def _gift_txn(txn, db, sender: str, to: str, day: str, sday: str, from_name: str
     if gift.exists:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.ALREADY_EXISTS, 'already sent today')
     n = int((count.to_dict() or {}).get('n', 0)) if count.exists else 0
-    if n >= GIFT_DAILY_MAX:
+    # 운영자 계정(ops/{uid}, 콘솔 · 운영 도구로만 만든다)은 보내는 하루 개수 제한 없음 (D-238).
+    # 평소엔 읽지 않고, 상한에 닿았을 때만 한 번 확인한다 (읽기 비용 0).
+    if n >= GIFT_DAILY_MAX and not db.collection('ops').document(sender).get(transaction=txn).exists:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.RESOURCE_EXHAUSTED, 'daily gift limit')
     got = int((recv.to_dict() or {}).get('n', 0)) if recv.exists else 0
     if got >= GIFT_RECV_DAILY_MAX:

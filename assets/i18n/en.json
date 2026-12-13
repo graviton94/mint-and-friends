@@ -1771,5 +1771,15 @@
   "upgrade.stepCount": "Next tier {n}/{m}",
   "upgrade.stepLuck": "One level up +{p}%",
   "upgrade.chainClosed": "{name} · adds income",
-  "upgrade.holdTip": "Hold to keep upgrading"
+  "upgrade.holdTip": "Hold to keep upgrading",
+  "album.charm": "Each photo: [[coin]] coin rewards +{p}%",
+  "album.gain": "[[coin]] Coin rewards +{p}% ({n} photos)",
+  "album.ok": "Add to album",
+  "souvenir.title": "[[gift]] Event keepsakes {n}",
+  "souvenir.note": "Each: [[coin]] coin rewards +{p}%",
+  "souvenir.month": "Month {m}",
+  "event.slotNew": "New!",
+  "event.slotToday": "Quests {n}/{max}",
+  "notify.event.title": "\"{name}\" has begun!",
+  "notify.event.body": "A limited outfit for {name} and gifts are waiting. One step a day!"
 }

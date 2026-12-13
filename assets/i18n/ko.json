@@ -1772,5 +1772,15 @@
   "upgrade.stepCount": "다음 등급 {n}/{m}",
   "upgrade.stepLuck": "한 단계 높게 +{p}%",
   "upgrade.chainClosed": "{name} · 열면 수입 +",
-  "upgrade.holdTip": "꾹 누르면 계속 올려요"
+  "upgrade.holdTip": "꾹 누르면 계속 올려요",
+  "album.charm": "사진 1장마다 [[coin]] 코인 보상 +{p}%",
+  "album.gain": "[[coin]] 코인 보상 +{p}% (사진 {n}장)",
+  "album.ok": "앨범에 넣기",
+  "souvenir.title": "[[gift]] 이벤트 기념품 {n}개",
+  "souvenir.note": "하나마다 [[coin]] 코인 보상 +{p}%",
+  "souvenir.month": "{m}월",
+  "event.slotNew": "시작!",
+  "event.slotToday": "퀘스트 {n}/{max}",
+  "notify.event.title": "「{name}」 시작!",
+  "notify.event.body": "{name}의 한정 의상과 선물이 기다려요. 오늘부터 한 칸씩!"
 }

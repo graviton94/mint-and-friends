@@ -43,8 +43,15 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/player_stats.py
+      - name: Operator account (op:CODE 부여 · op:-CODE 해제, D-238)
+        if: startsWith(inputs.values, 'op:')
+        env:
+          VALUES: ${{ inputs.values }}
+        run: |
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          python3 tool/op_grant.py "${VALUES#op:}"
       - name: Set values
-        if: inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback'
+        if: inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && !startsWith(inputs.values, 'op:')
         env:
           VALUES: ${{ inputs.values }}
         run: |

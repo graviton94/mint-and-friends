@@ -34,8 +34,12 @@ class FakeBackend implements SocialBackend {
     return f();
   }
 
+  final ops = <String>{};
+
   @override
   bool get available => true;
+  @override
+  Future<bool> isOperator(String uid) => _go(() => ops.contains(uid));
   @override
   Future<Map<String, dynamic>?> getProfile(String uid) =>
       _go(() => profiles[uid]);
@@ -241,6 +245,21 @@ void main() {
       expect(gb2.canBeInvited, isFalse);
     },
   );
+
+  test('운영자 계정(D-238): ops 표시가 있으면 하루 선물 · 친구 추가 · 친구 수 제한 없음', () async {
+    final a = make('A');
+    await a.refresh(game(), force: true);
+    expect(a.isOp, isFalse);
+    expect(a.giftsLeft, SocialConfig.giftsPerDay);
+    expect(a.friendCap, SocialConfig.maxFriends);
+    server.ops.add('O');
+    final o = make('O');
+    await o.refresh(game(), force: true);
+    expect(o.isOp, isTrue);
+    expect(o.giftsLeft, greaterThan(SocialConfig.giftsPerDay));
+    expect(o.addsLeft, greaterThan(SocialConfig.addsPerDay));
+    expect(o.friendCap, SocialConfig.opMaxFriends);
+  });
 
   test('설치 추천인: code=… 에서 코드만', () {
     expect(InviteReferrer.parse('code=ABCD2345&utm_source=x'), 'ABCD2345');

@@ -8,6 +8,7 @@ import 'widgets/top_toast.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_pass.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/tuning.dart';
@@ -2832,13 +2833,6 @@ class _AlbumStrip extends StatelessWidget {
   const _AlbumStrip({required this.game});
   final GameState game;
 
-  static const _frames = {
-    'spring': Color(0xFFF4A7B9),
-    'summer': Color(0xFF7CC7E8),
-    'autumn': Color(0xFFE7A04A),
-    'winter': Color(0xFFA9C4E8),
-  };
-
   @override
   Widget build(BuildContext context) {
     final photos = game.album;
@@ -2849,22 +2843,130 @@ class _AlbumStrip extends StatelessWidget {
           tr('album.title', {'n': photos.length}),
           style: const TextStyle(fontSize: 16),
         ),
-        const SizedBox(height: 4),
-        if (photos.isEmpty)
-          IconText(
-            tr('album.empty', {'n': CheckIn.stampAlbumAt}),
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          )
-        else
+        const SizedBox(height: 2),
+        IconText(
+          photos.isEmpty
+              ? tr('album.empty', {'n': CheckIn.stampAlbumAt})
+              : tr('album.charm', {'p': fmtPct(CheckIn.albumCharm)}),
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+        if (photos.isNotEmpty) ...[
+          const SizedBox(height: 4),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(children: [for (final p in photos.reversed) _photo(p)]),
+            child: Row(
+              children: [
+                for (final p in photos.reversed)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
+                    child: AlbumPhoto(entry: p, width: 78),
+                  ),
+              ],
+            ),
           ),
+        ],
+        const SizedBox(height: 12),
+        _SouvenirShelf(game: game),
       ],
     );
   }
+}
 
-  Widget _photo(String entry) {
+/// 이벤트 기념품 선반 (D-237): 무료 줄 완주 보상을 모아 보여 준다. 하나마다 코인 보상 +.
+class _SouvenirShelf extends StatelessWidget {
+  const _SouvenirShelf({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = [
+      for (final e in EventPass.events)
+        if (e.souvenir != null) e,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IconText(
+          tr('souvenir.title', {'n': game.souvenirs.length}),
+          style: const TextStyle(fontSize: 16),
+        ),
+        const SizedBox(height: 2),
+        IconText(
+          tr('souvenir.note', {'p': fmtPct(EventPass.souvenirCharm)}),
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF6E5),
+            borderRadius: BorderRadius.circular(10),
+            border: Border(
+              bottom: BorderSide(color: const Color(0xFFB98A55), width: 6),
+            ),
+          ),
+          child: Row(
+            children: [
+              for (final e in all.take(4))
+                Expanded(
+                  child: Column(
+                    children: [
+                      Opacity(
+                        opacity: game.souvenirs.contains(e.souvenir) ? 1 : 0.28,
+                        child: ColorFiltered(
+                          colorFilter: game.souvenirs.contains(e.souvenir)
+                              ? const ColorFilter.mode(
+                                  Colors.transparent,
+                                  BlendMode.dst,
+                                )
+                              : const ColorFilter.mode(
+                                  Colors.black,
+                                  BlendMode.srcIn,
+                                ),
+                          child: ArtImage(
+                            ArtRef(
+                              'assets/art/souvenirs/${e.souvenir}.webp',
+                              '',
+                            ),
+                            size: 52,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      FitLine.oneLine(
+                        game.souvenirs.contains(e.souvenir)
+                            ? tr('event.free.${e.id}')
+                            : tr('souvenir.month', {'m': e.month}),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 친구 앨범 사진 한 장 (D-158): 그 구역 정원 배경 + 친구, 계절 색 테두리.
+class AlbumPhoto extends StatelessWidget {
+  const AlbumPhoto({super.key, required this.entry, this.width = 78});
+  final String entry;
+  final double width;
+
+  static const frames = {
+    'spring': Color(0xFFF4A7B9),
+    'summer': Color(0xFF7CC7E8),
+    'autumn': Color(0xFFE7A04A),
+    'winter': Color(0xFFA9C4E8),
+  };
+
+  @override
+  Widget build(BuildContext context) {
     final parts = entry.split(':');
     final id = parts.first;
     final season = parts.length > 1 ? parts[1] : 'spring';
@@ -2872,25 +2974,33 @@ class _AlbumStrip extends StatelessWidget {
     final def = Friends.all.where((f) => f.id == id).firstOrNull;
     if (def == null) return const SizedBox();
     final bg = Art.areaBackground(Garden.areaAt(area));
+    final k = width / 78;
     return Container(
-      width: 78,
-      margin: const EdgeInsets.only(right: 8, top: 2, bottom: 2),
-      padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
+      width: width,
+      padding: EdgeInsets.fromLTRB(5 * k, 5 * k, 5 * k, 4 * k),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(6 * k),
         border: Border.all(
-          color: _frames[season] ?? const Color(0xFFE2D3B5),
-          width: 3,
+          color: frames[season] ?? const Color(0xFFE2D3B5),
+          width: 3 * k,
         ),
+        boxShadow: k > 1.5
+            ? const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         children: [
-          // 사진: 그 구역 정원 배경 + 친구 (D-158)
           ClipRRect(
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(3 * k),
             child: SizedBox(
-              height: 60,
+              height: 60 * k,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -2899,32 +3009,110 @@ class _AlbumStrip extends StatelessWidget {
                       bg.path,
                       fit: BoxFit.cover,
                       alignment: const Alignment(0, 0.4),
-                      cacheWidth: 240,
+                      cacheWidth: (240 * k).round(),
                     )
                   else
                     ColoredBox(
-                      color: (_frames[season] ?? Colors.white).withValues(
+                      color: (frames[season] ?? Colors.white).withValues(
                         alpha: 0.18,
                       ),
                     ),
                   Align(
                     alignment: const Alignment(0, 1.2),
-                    child: ArtImage(Art.friend(def), size: 54),
+                    child: ArtImage(
+                      Art.friend(def, happy: k > 1.5),
+                      size: 54 * k,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 3),
+          SizedBox(height: 3 * k),
           FitLine.oneLine(
             friendName(id),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12),
+            style: TextStyle(fontSize: k > 1.5 ? 18 : 12),
           ),
         ],
       ),
     );
   }
+}
+
+/// 출석 도장 7개 = 친구 앨범 사진 (D-237): 사진이 찰칵 나오는 창 + 앨범 효과.
+Future<void> showAlbumPhoto(
+  BuildContext context,
+  GameState game,
+  String entry,
+) {
+  final id = entry.split(':').first;
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => GameDialog(
+      banner: 'gold',
+      title: IconText(
+        tr('album.toast', {'name': friendName(id)}),
+        textAlign: TextAlign.center,
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutBack,
+            builder: (c, t, child) => Transform.rotate(
+              angle: (1 - t) * 0.5 - 0.05,
+              child: Transform.scale(
+                scale: 0.6 + 0.4 * t,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    child!,
+                    // 찰칵: 처음 잠깐 하얗게 번쩍
+                    IgnorePointer(
+                      child: Opacity(
+                        opacity: (1 - t * 2.2).clamp(0.0, 1.0),
+                        child: Container(
+                          width: 190,
+                          height: 180,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            child: AlbumPhoto(entry: entry, width: 190),
+          ),
+          const SizedBox(height: 14),
+          IconText(
+            tr('album.gain', {
+              'n': game.album.length,
+              'p': fmtPct(game.albumCharm),
+            }),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15),
+          ),
+          const SizedBox(height: 2),
+          IconText(
+            tr('album.sub'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Colors.black54),
+          ),
+        ],
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(tr('album.ok')),
+        ),
+      ],
+    ),
+  );
 }
 
 class _FriendCard extends StatelessWidget {

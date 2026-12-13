@@ -11,6 +11,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../game/config.dart';
+import '../game/event_pass.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -383,6 +384,18 @@ class NotifyService extends ChangeNotifier {
               })
             : trPlain('notify.mail.title'),
         trPlain('notify.mail.body.$v'),
+      ));
+    }
+    // 5) 다음 달 이벤트 시작 (D-237): 그달 1일 11시 (아침 알림과 90분 넘게 떨어지게)
+    final nm = DateTime(now.year, now.month + 1);
+    final next = EventPass.at(nm.year, nm.month);
+    if (next != null && EventPass.ready(next) && g.level >= 3) {
+      events.add((
+        DateTime(nm.year, nm.month, 1, 11),
+        trPlain('notify.event.title', {
+          'name': trPlain('event.name.${next.id}'),
+        }),
+        trPlain('notify.event.body', {'name': friendName(next.friend)}),
       ));
     }
     // 아침 알림: 첫날은 출석 선물(Lv3+) 또는 아침 인사, 이튿날은 친구가 보고 싶대요, 사흗날은 친구들이 기다려요

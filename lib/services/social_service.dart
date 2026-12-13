@@ -116,6 +116,9 @@ Reward clampReward(
 
 class SocialConfig {
   static const int maxFriends = 50;
+
+  /// 운영자 계정 (D-238): 친구 수 · 하루 선물 · 친구 추가 횟수 제한을 풀어 준다 (보상 한도는 같다).
+  static const int opMaxFriends = 500;
   static const int nameMax = 16;
   static const Duration timeout = Duration(seconds: 10);
 
@@ -509,6 +512,9 @@ abstract class SocialBackend {
   Future<void> deleteInbox(String uid, List<String> ids);
   Future<List<Notice>> notices(DateTime now);
 
+  /// 운영자 표시(ops/{uid})가 있는지 (D-238).
+  Future<bool> isOperator(String uid);
+
   /// 서버(sendGift)가 친구 관계 · 하루 한 번을 확인한다. 이미 보냈으면 SocialException('already').
   Future<void> sendGift(String to, String day);
 
@@ -554,6 +560,10 @@ class FirestoreSocialBackend implements SocialBackend {
       }, timeout: SocialConfig.timeout);
 
   @override
+  Future<bool> isOperator(String uid) async =>
+      (await _db.collection('ops').doc(uid).get()).exists;
+
+  @override
   Future<String?> lookupCode(String code) async {
     final v = (await _db.collection('codes').doc(code).get()).data()?['uid'];
     return v is String ? v : null;
@@ -564,7 +574,7 @@ class FirestoreSocialBackend implements SocialBackend {
 
   @override
   Future<List<FriendLink>> friendLinks(String uid) async {
-    final q = await _friends(uid).limit(SocialConfig.maxFriends + 10).get();
+    final q = await _friends(uid).limit(SocialConfig.opMaxFriends + 10).get();
     return [
       for (final d in q.docs)
         FriendLink(
@@ -1017,6 +1027,15 @@ class SocialService extends ChangeNotifier {
   }
 
   Future<void> _refresh(GameState game, bool force) async {
+    final u = _check();
+    if (u != null && _opUid != u) {
+      try {
+        isOp = await _net(backend.isOperator(u));
+        _opUid = u;
+      } catch (_) {
+        // 다음 새로고침에 다시
+      }
+    }
     try {
       await ensureProfile(game);
       await syncProfile(game);
@@ -1191,7 +1210,7 @@ class SocialService extends ChangeNotifier {
   }
 
   void _checkAdd() {
-    if (friends.length >= SocialConfig.maxFriends) {
+    if (friends.length >= friendCap) {
       throw SocialException('full');
     }
     if (addsLeft <= 0) throw SocialException('addLimit');
@@ -1264,8 +1283,7 @@ class SocialService extends ChangeNotifier {
     final p = await _net(backend.getProfile(fuid));
     if (p == null) return false;
     final prof = SocialProfile.fromMap(fuid, p);
-    if (!friends.any((f) => f.uid == fuid) &&
-        friends.length < SocialConfig.maxFriends) {
+    if (!friends.any((f) => f.uid == fuid) && friends.length < friendCap) {
       await _net(backend.addFriendLink(u, fuid));
       friends = [...friends, SocialFriend(fuid, prof)];
     }
@@ -1289,8 +1307,7 @@ class SocialService extends ChangeNotifier {
     invitees = list;
     var got = 0;
     for (final f in list) {
-      if (!friends.any((x) => x.uid == f.uid) &&
-          friends.length < SocialConfig.maxFriends) {
+      if (!friends.any((x) => x.uid == f.uid) && friends.length < friendCap) {
         try {
           await _net(backend.addFriendLink(u, f.uid));
           friends = [...friends, f];
@@ -1358,16 +1375,27 @@ class SocialService extends ChangeNotifier {
   Future<void> _bumpToday(String key) =>
       prefs.setString(key, '$today|${_countToday(key) + 1}');
 
+  /// 운영자 계정 (D-238, 서버 ops/{uid}). 새로고침 때 한 번 읽는다.
+  bool _isOp = false;
+  String? _opUid;
+  bool get isOp => _isOp && _opUid != null && _opUid == uid;
+  set isOp(bool v) => _isOp = v;
+  int get friendCap =>
+      isOp ? SocialConfig.opMaxFriends : SocialConfig.maxFriends;
+
   /// 오늘 남은 선물 · 친구 추가 횟수.
-  int get giftsLeft => max(
-    0,
-    SocialConfig.giftsPerDay -
-        max(
-          _countToday(_k('giftN')),
-          friends.where((f) => giftSentToday(f)).length,
-        ),
-  );
-  int get addsLeft => max(0, SocialConfig.addsPerDay - _countToday(_k('addN')));
+  int get giftsLeft => isOp
+      ? 99
+      : max(
+          0,
+          SocialConfig.giftsPerDay -
+              max(
+                _countToday(_k('giftN')),
+                friends.where((f) => giftSentToday(f)).length,
+              ),
+        );
+  int get addsLeft =>
+      isOp ? 99 : max(0, SocialConfig.addsPerDay - _countToday(_k('addN')));
 
   /// 이 친구에게 지금 선물할 수 있나.
   bool canGift(SocialFriend f) => !giftSentToday(f) && giftsLeft > 0;

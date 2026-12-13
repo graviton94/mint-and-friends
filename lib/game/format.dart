@@ -84,3 +84,9 @@ class UnitFmt {
   /// 모든 값을 제 단위로 표기한다 (D-087). 어디서나 같은 값은 같은 글자.
   String call(num value) => fmt(value.toDouble());
 }
+
+/// 배율 → 퍼센트 글자 (0.002 → '0.2', 0.03 → '3'). 소수 첫째 자리까지, 0 은 뗀다.
+String fmtPct(double v) {
+  final s = (v * 100).toStringAsFixed(1);
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}
