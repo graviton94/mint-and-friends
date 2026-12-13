@@ -308,7 +308,7 @@ class Art {
   /// 9-slice 프레임 (버튼, 모달, 카드, 토스트, 말풍선…). 384x384 정사각, 가장자리 30% 는 늘어나지 않는다.
   static ArtRef frame(String id) => ArtRef('assets/art/frames/$id.webp', '');
 
-  /// 창 맨 위 장면 그림 (frames/<id>.webp). 아직 없으면 null → 예전 작은 그림을 쓴다.
+  /// 창 맨 위 장면 그림 (`frames/<id>.webp`). 아직 없으면 null → 예전 작은 그림을 쓴다.
   static ArtRef? hero(String id) {
     final r = frame(id);
     return r.available ? r : null;

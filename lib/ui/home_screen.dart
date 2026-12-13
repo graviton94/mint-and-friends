@@ -2812,9 +2812,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                       final h = c.maxHeight;
                       const gap = 8.0;
                       const fixed = _hudH + _controlsH + gap * 3;
+                      // 긴 화면 (D-234): 칸을 70dp 까지 키워 남는 높이를 판이 받는다. 정원 창은 배경 비율 그대로
+                      // (늘리면 그림을 확대해 잘라야 해서 양옆 친구 · 말풍선이 가려졌다). 보통 화면은 그대로.
                       final boardIdeal = min(
                         w - 20,
-                        58.0 * GameConfig.cols + 10,
+                        70.0 * GameConfig.cols + 10,
                       );
                       final natural = (w - 20) / GardenScene.aspect;
                       final gardenH = (h - fixed - boardIdeal)
