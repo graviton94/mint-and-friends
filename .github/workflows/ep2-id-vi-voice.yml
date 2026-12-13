@@ -1,0 +1,67 @@
+name: Render 12 EP2 ID and VI narration lines
+on:
+  push:
+    branches: ['dot-audio-ep2-id-vi-20261214']
+    paths: ['.github/workflows/ep2-id-vi-voice.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mint-ep2-id-vi-single-render
+  cancel-in-progress: false
+jobs:
+  voice:
+    if: github.run_attempt == 1
+    timeout-minutes: 8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        id: gcp
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+          create_credentials_file: false
+      - name: Render exactly the 12 approved Chirp HD lines
+        env:
+          TTS_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          GCP_PROJECT: ${{ steps.gcp.outputs.project_id }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, pathlib, urllib.request, urllib.error, concurrent.futures
+          lines={"id":["Kalau benih kecil ini terus digabung, jadi apa, ya?","Gabungkan dua benda yang sama untuk naik ke tahap berikutnya.","Eh? Kukira sudah sampai akhir.","Benih pertama kita ternyata bisa tumbuh sejauh ini.","Penuhi permintaan teman, lalu pakai bintangnya untuk menghias kebun.","Mint & Friends. Sampai jumpa di Google Play."],"vi":["Nếu ghép hạt giống nhỏ này đến cùng, nó sẽ thành gì nhỉ?","Ghép hai món giống nhau để lên cấp tiếp theo.","Ơ? Mình tưởng đến đây là hết rồi.","Hạt giống ban đầu đã đi xa đến thế này.","Dùng vật phẩm đã ghép để giúp bạn bè, rồi lấy sao trang trí vườn.","Mint & Friends. Hẹn gặp bạn trên Google Play."]}
+          locales={'id':'id-ID','vi':'vi-VN'}
+          assert len(lines)==2 and all(len(v)==6 for v in lines.values())
+          assert sum(len(q) for v in lines.values() for q in v)==588
+          out=pathlib.Path('voices')
+          out.mkdir()
+          def synth(row):
+              key,i,text=row
+              lang=locales[key]
+              data={'input':{'text':text},'voice':{'languageCode':lang,'name':f'{lang}-Chirp3-HD-Aoede'},'audioConfig':{'audioEncoding':'OGG_OPUS','sampleRateHertz':48000}}
+              req=urllib.request.Request('https://texttospeech.googleapis.com/v1/text:synthesize',data=json.dumps(data).encode(),headers={'Authorization':'Bearer '+os.environ['TTS_TOKEN'],'x-goog-user-project':os.environ['GCP_PROJECT'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=23) as res:
+                      audio=base64.b64decode(json.load(res)['audioContent'],validate=True)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(f'{key}#{i+1} synthesis failed: {e.code}')
+              assert audio[:4]==b'OggS' and len(audio)>1000
+              (out/f'{key}-{i+1}.ogg').write_bytes(audio)
+              print(f'{key}#{i+1} ready')
+          jobs=[(l,i,v) for l,group in lines.items() for i,v in enumerate(group)]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              list(executor.map(synth,jobs))
+          PY
+      - name: Seal the 12 audio files
+        run: |
+          umask 077
+          mkdir sealed
+          printf '%s' 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUFubHNLRGpCNURGR0hjejZOR00wegpkMGt4ODN0ck5nR01DL3IzRzh1aFJmVXBzTGZGWWpTV0o0SHNDNWw2T2laNkNGT2UwaVd6NmZGaTBMVjNjMUtVCi9iRjdCeS9uYTNYN1ZiYUNnWHBXMmxsWS9zc0Z2TlVmWnc1a0ZCRUdpaldRdTRqcGpVVXVxZHJPYXJZQ09pNngKTUw1QkduczZtNVNIcFdYb0l2UFNDYzZES29IOXN1Vld0THo3RmsxVzlKaTF2TzJKK001b1B3LzdJc1V2U2R1OAp2T1VTamxlelhGYkoyYm5oVXhjS1h1OVhzRUlkNWtlVkhRcGtBUjRuSmtmMWlpdlBOK2M0bUcwakRNRDd5MEcxCnNBaHB6aUNwTDZ5U3RIenl4WnJVQWluNTJnV0hoOStjZCtMY2hROXBVMUhGcGhaVGxXM3NpR0FUZlNxOUM2MkwKNXdJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > key.pub
+          openssl rand -hex 32 > passphrase
+          tar czf - voices | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:passphrase -out sealed/voices.tar.gz.enc
+          openssl pkeyutl -encrypt -pubin -inkey key.pub -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in passphrase -out sealed/passphrase.rsa
+          rm -rf voices passphrase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ep2-id-vi-12-voice-lines-sealed
+          path: sealed/
+          retention-days: 1
