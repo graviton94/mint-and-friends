@@ -277,6 +277,9 @@ class OrderQuota {
   static const int perAd = 2;
   static const int pass = 2;
 
+  /// 부탁 수첩 씨앗 강화 한 단계마다 하루 총량 + (D-230).
+  static const int perBook = 2;
+
   /// 정원 패스: 하루 별 부탁 총량 상한 위에 더하는 수 (D-230, 상한을 쓸 때).
   static const int passTotal = 10;
 
@@ -1049,6 +1052,9 @@ enum SeedPerk {
 
   /// 자동 강화 (해금): 가장 싼 강화를 알아서 산다 (켜고 끄기).
   autoBuy,
+
+  /// 부탁 수첩 (D-230): 하루 별 부탁 총량 +2, 끝없음. 저장 순서 때문에 맨 뒤에.
+  orderBook,
 }
 
 /// 씨앗 강화 한 줄 (D-181 씨앗 나무).
@@ -1138,6 +1144,15 @@ class Renewal {
       endless,
       6,
       growth: 1.5,
+      branch: SeedBranch.wall,
+    ),
+    SeedPerkDef(
+      SeedPerk.orderBook,
+      'star_jar',
+      endless,
+      8,
+      growth: 1.6,
+      needRun: 2,
       branch: SeedBranch.wall,
     ),
     SeedPerkDef(

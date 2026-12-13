@@ -166,4 +166,50 @@ void main() {
     expect(g.outfitOf('kwak'), o.id);
     expect(g.wearOutfitAll(o.id, ['mint_none']), 0, reason: '없는 친구');
   });
+
+  test('새로 산 것 빨간 점 (D-231): 안 입힌 옷 · 안 쓴 디자인, 열어 보면 꺼진다, 예전 저장본은 점 없음', () {
+    final g = make()
+      ..currentArea = 1
+      ..gems = 100000;
+    g.friends.addAll(['dubu', 'kwak']);
+    final o = Outfits.all.firstWhere(
+      (x) => !x.limited && x.onSaleIn(Season.month),
+    );
+    expect(g.wardrobeDot, isFalse);
+    expect(g.buyOutfitSet(o.id, (_) => true), StyleResult.ok);
+    expect(g.friendOutfitDot('dubu'), isTrue);
+    expect(g.outfitNew('dubu', o.id), isTrue);
+    expect(g.wardrobeDot, isTrue);
+    // 입히면 그 친구 점은 꺼진다
+    g.wearOutfitAll(o.id, ['dubu']);
+    expect(g.friendOutfitDot('dubu'), isFalse);
+    expect(g.friendOutfitDot('kwak'), isTrue);
+    // 옷 창을 열어 보면 꺼진다
+    g.seeOutfits('kwak');
+    expect(g.friendOutfitDot('kwak'), isFalse);
+    for (final f in g.friends.toList()) {
+      g.seeOutfits(f);
+    }
+    expect(g.wardrobeDot, isFalse);
+    // 디자인
+    g.placed = {0, 1};
+    expect(g.buySpecialSet(1), StyleResult.ok);
+    expect(g.styleNew(1, 0, 2), isTrue);
+    expect(g.styleNewAny, isTrue);
+    expect(g.designDot(1, 0), isTrue);
+    g.useStyles(1, [0], 2);
+    expect(g.styleNew(1, 0, 2), isFalse);
+    g.seeStyles(1, 1);
+    expect(g.styleNewAny, isFalse);
+    // 저장 · 불러오기
+    g.ownedOutfits.add('nabi:${o.id}');
+    g.friends.add('nabi');
+    final g2 = make()..loadJson(g.toJson());
+    expect(g2.friendOutfitDot('nabi'), isTrue);
+    expect(g2.friendOutfitDot('kwak'), isFalse);
+    // 예전 저장본 (seenGoods 없음): 이미 가진 것은 본 것으로
+    final old = g.toJson()..remove('seenGoods');
+    final g3 = make()..loadJson(old);
+    expect(g3.wardrobeDot, isFalse);
+  });
 }

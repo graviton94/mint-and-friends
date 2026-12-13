@@ -80,7 +80,8 @@ class _OrderCard extends StatelessWidget {
   Widget _avatar(Order o) {
     final friend = Friends.byId(o.friendId);
     final face = ArtImage(Art.friend(friend), size: 28);
-    if (!game.quotaActive) return face;
+    // 총량(D-230)이면 친구별 남은 수는 없다 (정원 왼쪽 아래 '오늘 x/총량')
+    if (!game.quotaActive || game.quotaTotal) return face;
     final left = game.starOrdersLeft(o.friendId);
     return SizedBox(
       width: 30,

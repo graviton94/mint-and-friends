@@ -349,7 +349,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 'coins': fmt(coins),
               });
         final heart = affectionUp ? tr('toast.affectionUp') : '';
-        final quota = done && stars > 0
+        // 총량(D-230)이면 한 친구의 '오늘 끝' 알림은 없다 (모두 끝나면 창 하나)
+        final quota = done && stars > 0 && !game.quotaTotal
             ? tr('toast.quotaDone', {'name': friendName(friendId)})
             // 첫날 부탁 별을 막 다 받았을 때 (D-208): 부탁은 계속 오지만 코인만
             : game.firstDayStarsDone && stars > 0
@@ -1447,6 +1448,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   bool _allDoneShown = false;
 
+  /// 정원 왼쪽 아래 별 부탁 칩 글.
+  String _quotaChip() {
+    final ad = '${adFree ? '' : '[[ad]]'}[[star]]+${OrderQuota.perAd}';
+    if (!game.quotaTotal) return ad;
+    final cap = game.starOrdersCapToday;
+    final used = min(game.starOrdersUsedToday, cap);
+    if (game.starOrdersLeftToday > 0) {
+      return tr('quota.chip', {'n': used, 'max': cap});
+    }
+    return '[[star]]$used/$cap  $ad';
+  }
+
   /// 정원 재단장: 확인 → (광고) → 재단장 → 완료 창.
   Future<void> _renew() async {
     final pick = await showRenewConfirm(context, game, adFree: adFree);
@@ -1876,45 +1889,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 계절 세트 완성: 레벨 업처럼 화면 가운데 축하 창.
-  Future<void> _seasonSetDialog(int area, int style) => showDialog<void>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      banner: 'gold',
-      title: IconText(tr('season.title'), textAlign: TextAlign.center),
-      onClose: () => Navigator.pop(ctx),
-      content: PopupHero(
-        art: GlowHalo(
-          size: 170,
-          child: ArtImage(
-            Art.decor(Garden.areaAt(area).decor.first, style: style),
-            size: 110,
-          ),
-        ),
-        big: tr('style.$style'),
-        note: tr('season.note', {
-          'area': areaName(Garden.areaAt(area)),
-          'n': (Garden.seasonSetBonus * 100).round(),
-        }),
-      ),
-      actions: [
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(
-              minimumSize: const Size(double.infinity, 56),
-            ),
-            'button_gold',
-          ),
-          onPressed: () => Navigator.pop(ctx),
-          child: IconText(
-            tr('season.ok'),
-            style: const TextStyle(fontSize: 18),
-          ),
-        ),
+  /// 계절 세트 완성 (D-231): 그 구역 장식 8개를 계절 디자인 그대로 한 줄씩 + 금색 '구경하기'.
+  Future<void> _seasonSetDialog(int area, int style) {
+    final def = Garden.areaAt(area);
+    return RewardPopup.showGoods(
+      context,
+      title: tr('season.title'),
+      goods: [
+        for (final d in def.decor)
+          Goods(Art.decorStyle(d, style), decorName(d)),
       ],
-    ),
-  );
+      sub: tr('season.note', {
+        'area': areaName(def),
+        'n': (Garden.seasonSetBonus * 100).round(),
+      }),
+      ok: tr('season.ok'),
+      gold: true,
+    );
+  }
 
   Future<void> _quotaDialog(String friendId, {bool allDone = false}) async {
+    if (game.quotaTotal) return _quotaTotalDialog();
     final f = Friends.byId(friendId);
     final watch = await showDialog<bool>(
       context: context,
@@ -1973,6 +1968,73 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             'name': friendName(friendId),
             'n': OrderQuota.perAd,
           }),
+        );
+      }
+    }
+  }
+
+  /// 오늘 별 부탁 총량을 다 썼을 때 (D-230): 큰 숫자 한 줄 + 짧은 인사 + 광고 (별 부탁 · 에너지).
+  Future<void> _quotaTotalDialog() async {
+    final fs = game.friends.toList()
+      ..sort(
+        (a, b) => (game.deliveries[b] ?? 0).compareTo(game.deliveries[a] ?? 0),
+      );
+    final cap = game.starOrdersCapToday;
+    final energy = Tuning.quotaAdEnergy;
+    final reward =
+        '[[star]]+${OrderQuota.perAd}'
+        '${energy > 0 ? '  [[energy]]+$energy' : ''}';
+    final canAd = game.adsLeft(AdKind.quota) > 0;
+    final watch = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => GameDialog(
+        banner: 'gold',
+        title: IconText(tr('quota.totalTitle'), textAlign: TextAlign.center),
+        content: PopupHero(
+          art: GlowHalo(
+            size: 150,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final f in fs.take(3))
+                  ArtImage(Art.friend(Friends.byId(f), happy: true), size: 60),
+              ],
+            ),
+          ),
+          big: '[[star]]${game.starOrdersUsedToday} / $cap',
+          note: tr('quota.tomorrow'),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        onClose: () => Navigator.pop(ctx, false),
+        actions: [
+          if (canAd)
+            DialogAdButton(
+              label: reward,
+              sub: tr('energy.left', {'n': game.adsLeft(AdKind.quota)}),
+              adFree: adFree,
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+        ],
+      ),
+    );
+    if (watch == true && await _rewardedCapped(AdKind.quota)) {
+      game.grantQuotaAd();
+      if (mounted) {
+        RewardPopup.showGoods(
+          context,
+          title: tr('reward.ad'),
+          goods: [
+            Goods(
+              Art.icon('star_jar'),
+              tr('quota.moreOrders', {'n': OrderQuota.perAd}),
+            ),
+            if (energy > 0)
+              Goods(
+                Art.icon('energy_jar'),
+                tr('quota.moreEnergy', {'n': energy}),
+              ),
+          ],
+          sub: tr('quota.adSub'),
         );
       }
     }
@@ -2985,8 +3047,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             right: 52,
             child: Align(alignment: Alignment.topLeft, child: _areaPill()),
           ),
-          // 오늘 부탁이 모두 끝: 작은 별 아이콘 (누르면 광고로 별 부탁 더 받기)
-          if (game.ordersDoneToday)
+          // 오늘 별 부탁 총량 (D-230): 늘 '오늘 x/총량', 다 쓰면 광고로 더 받기. 예전 방식은 끝났을 때만
+          if (game.quotaTotal && game.quotaActive || game.ordersDoneToday)
             Positioned(
               left: 8,
               bottom: 10,
@@ -3003,7 +3065,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     ),
                   ),
                   child: IconText(
-                    '${adFree ? '' : '[[ad]]'}[[star]]+${OrderQuota.perAd}',
+                    _quotaChip(),
                     iconScale: 1.1,
                     style: const TextStyle(fontSize: 14),
                   ),
@@ -3536,6 +3598,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             'outfit',
             tr('menu.wardrobe'),
             () => showWardrobePicker(context, game),
+            badge: game.wardrobeDot ? -1 : 0,
           ),
         if (game.diaryFound.isNotEmpty || game.storyIntroSeen)
           MenuEntry(
@@ -3632,7 +3695,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         ? '[[star]] ${fmt(nextCost.toDouble())}'
                         : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(nextCost.toDouble())}',
                     // 빨간 점은 지금 할 수 있는 것만 (D-201): 장식을 놓을 수 있을 때. 디자인 점은 꾸미기 창 안에서
-                    badge: canDecorate,
+                    // 산 뒤 아직 안 쓴 디자인도 (D-231)
+                    badge: canDecorate || game.styleNewAny,
                     fill: nextCost == null || nextCost <= 0
                         ? null
                         : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),

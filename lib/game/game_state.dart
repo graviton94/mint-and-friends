@@ -1547,10 +1547,75 @@ class GameState extends ChangeNotifier {
   // 상점과 같은 규칙: 코인(고급)으로 지금 살 수 있는 디자인만. 다이아(특별 · 시즌)는 점 없음.
 
   bool designDot(int area, int slot) =>
+      slotStyleNew(area, slot) ||
       isPlaced(area, slot) &&
-      Garden.styleReady(Garden.areaAt(area).decor[slot], 1) &&
-      !ownsStyle(area, slot, 1) &&
-      coins >= styleCost(area, slot);
+          Garden.styleReady(Garden.areaAt(area).decor[slot], 1) &&
+          !ownsStyle(area, slot, 1) &&
+          coins >= styleCost(area, slot);
+
+  // ---------------------------------------------------------------- 새로 산 것 빨간 점 (D-231)
+  // 가졌지만 아직 입히지 · 쓰지 않은 의상 · 디자인. 그 창을 한 번 열어 보면 꺼진다.
+  // 키: 'o:친구:의상', 's:구역:자리:디자인'.
+  Set<String> seenGoods = {};
+
+  bool outfitNew(String friendId, String outfit) =>
+      ownsOutfit(friendId, outfit) &&
+      outfitOf(friendId) != outfit &&
+      !seenGoods.contains('o:$friendId:$outfit');
+
+  Iterable<String> _ownedOutfitsOf(String friendId) sync* {
+    for (final k in ownedOutfits) {
+      if (k.startsWith('$friendId:')) yield k.substring(friendId.length + 1);
+    }
+  }
+
+  bool friendOutfitDot(String friendId) =>
+      friends.contains(friendId) &&
+      _ownedOutfitsOf(friendId).any((o) => outfitNew(friendId, o));
+
+  /// 메뉴 '옷장' 점.
+  bool get wardrobeDot => friends.any(friendOutfitDot);
+
+  void seeOutfits(String friendId) {
+    var changed = false;
+    for (final o in _ownedOutfitsOf(friendId).toList()) {
+      changed |= seenGoods.add('o:$friendId:$o');
+    }
+    if (changed) notifyListeners();
+  }
+
+  bool styleNew(int area, int slot, int style) =>
+      style != 0 &&
+      isPlaced(area, slot) &&
+      ownedStyles.contains('$area:$slot:$style') &&
+      styleOf(area, slot) != style &&
+      !seenGoods.contains('s:$area:$slot:$style');
+
+  Iterable<int> _ownedStylesAt(int area, int slot) sync* {
+    final pre = '$area:$slot:';
+    for (final k in ownedStyles) {
+      if (k.startsWith(pre)) {
+        final st = int.tryParse(k.substring(pre.length));
+        if (st != null) yield st;
+      }
+    }
+  }
+
+  bool slotStyleNew(int area, int slot) =>
+      _ownedStylesAt(area, slot).any((st) => styleNew(area, slot, st));
+
+  /// 꾸미기 버튼 점: 지금 구역에 산 뒤 아직 안 쓴 디자인.
+  bool get styleNewAny =>
+      [for (var i = 0; i < Garden.slotsPerArea; i++) i]
+          .any((i) => slotStyleNew(currentArea, i));
+
+  void seeStyles(int area, int slot) {
+    var changed = false;
+    for (final st in _ownedStylesAt(area, slot).toList()) {
+      changed |= seenGoods.add('s:$area:$slot:$st');
+    }
+    if (changed) notifyListeners();
+  }
 
   /// 꾸미기 버튼의 점: 지금 구역에 코인으로 살 디자인이 있고, 오늘 꾸미기를 아직 안 열어 봤을 때.
   bool get designDotAny =>
@@ -1866,7 +1931,18 @@ class GameState extends ChangeNotifier {
       for (final f in base)
         if (starOrdersLeft(f) > 0) f,
     ];
-    final from = left.isEmpty ? base : left;
+    var from = left.isEmpty ? base : left;
+    // 총량을 쓰면 (D-230) 정이 덜 든 친구가 먼저: 친구 레벨 아래쪽 절반에서 고른다.
+    // 친구 수만큼 부탁이 늘지 않으니 한 친구만 크고 나머지가 멈추지 않게.
+    if (quotaTotal && quotaActive && from.length > 2) {
+      final byLv = from.toList()
+        ..sort((a, b) => friendLevel(a).compareTo(friendLevel(b)));
+      final cut = friendLevel(byLv[(byLv.length - 1) ~/ 2]);
+      from = [
+        for (final f in byLv)
+          if (friendLevel(f) <= cut) f,
+      ];
+    }
     return from[_rng.nextInt(from.length)];
   }
 
@@ -1930,20 +2006,27 @@ class GameState extends ChangeNotifier {
       (areaTop >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders);
   int starOrderLimit(String friendId) {
     _rollQuotaDay();
+    if (quotaTotal) return starOrdersCapToday;
     return OrderQuota.perFriend +
         (friendLevel(friendId) >= Friends.starMilestone ? 1 : 0) +
         (starOrdersBonus[friendId] ?? 0) +
         (passActive ? OrderQuota.pass : 0);
   }
 
-  int starOrdersLeft(String friendId) => quotaActive
-      ? min(
+  /// 하루 별 부탁을 친구별이 아니라 모두 합친 총량으로 센다 (D-230, 원격 상한이 0보다 클 때).
+  bool get quotaTotal => Tuning.orderQuotaCap > 0;
+
+  int starOrdersLeft(String friendId) => !quotaActive
+      ? 99
+      : quotaTotal
+      ? starOrdersLeftToday
+      : min(
           max(0, starOrderLimit(friendId) - (starOrdersUsed[friendId] ?? 0)),
           starOrdersLeftToday,
-        )
-      : 99;
+        );
 
-  /// 오늘 별 부탁 총량 (D-230). 친구 수와 상관없는 상한 + 광고 · 패스 · 친구 단계 보너스. 상한이 없으면 아주 큰 수.
+  /// 오늘 별 부탁 총량 (D-230). 친구 수와 상관없는 상한 + 광고 · 패스 · 친구 단계 · 부탁 수첩 보너스.
+  /// 상한이 없으면 아주 큰 수.
   int get starOrdersCapToday {
     final cap = Tuning.orderQuotaCap;
     if (cap <= 0) return 1 << 20;
@@ -1951,29 +2034,34 @@ class GameState extends ChangeNotifier {
     return cap +
         starOrdersBonus.values.fold<int>(0, (a, b) => a + b) +
         (passActive ? OrderQuota.passTotal : 0) +
+        OrderQuota.perBook * perkLv(SeedPerk.orderBook) +
         friends.where((f) => friendLevel(f) >= Friends.starMilestone).length;
   }
 
-  int get starOrdersLeftToday => max(
-    0,
-    starOrdersCapToday - starOrdersUsed.values.fold<int>(0, (a, b) => a + b),
-  );
+  /// 오늘 들어준 별 부탁 수 (모두 합쳐).
+  int get starOrdersUsedToday {
+    _rollQuotaDay();
+    return starOrdersUsed.values.fold<int>(0, (a, b) => a + b);
+  }
+
+  int get starOrdersLeftToday =>
+      max(0, starOrdersCapToday - starOrdersUsedToday);
   bool orderGivesStars(Order o) =>
       starOrdersLeft(o.friendId) > 0 && !firstDayStarsDone;
 
-  /// 첫날 부탁 별을 다 받았다 (D-208). 둘째 날부터는 친구별 하루 한도.
+  /// 첫날 부탁 별을 다 받았다 (D-208). 둘째 날부터는 하루 한도.
   bool get firstDayStarsDone =>
       (stats[Stat.daysPlayed] ?? 0) == 1 &&
       (stats[Stat.orderStars] ?? 0) >= OrderQuota.firstDayStars;
 
-  /// 광고를 보고 그 친구의 오늘 별 부탁 +2.
-  void grantQuotaAd(String friendId) {
+  /// 광고를 보고 오늘 별 부탁 +2 (총량을 쓰면 모두의 총량에, 아니면 그 친구에게).
+  void grantQuotaAd([String? friendId]) {
     _rollQuotaDay();
-    starOrdersBonus[friendId] =
-        (starOrdersBonus[friendId] ?? 0) + OrderQuota.perAd;
+    final key = quotaTotal || friendId == null ? '*' : friendId;
+    starOrdersBonus[key] = (starOrdersBonus[key] ?? 0) + OrderQuota.perAd;
     // 더 받은 부탁을 할 에너지도 같이 (D-230, 상한을 넘어도 된다)
     energy += Tuning.quotaAdEnergy;
-    _trace('quota', '$friendId,+${OrderQuota.perAd}');
+    _trace('quota', '$key,+${OrderQuota.perAd}');
     _fillOrders();
     notifyListeners();
   }
@@ -2800,13 +2888,23 @@ class GameState extends ChangeNotifier {
     final pool = friends.toList()..sort();
     if (!quotaActive) return pool;
     final ep = episodeFriend;
+    bool epAsks(String f) => f == ep && !orders.any((o) => o.friendId == f);
+    if (quotaTotal) {
+      // 총량 (D-230): 이미 받아 둔 별 부탁(최대 3개)도 총량에서 미리 뺀다. 남으면 누구든 부탁한다.
+      final inFlight = orders.where((o) => !o.cleanup).length;
+      final room = starOrdersLeftToday - inFlight > 0;
+      return [
+        for (final f in pool)
+          if (room || epAsks(f)) f,
+      ];
+    }
     return [
       for (final f in pool)
         if (starOrdersLeft(f) -
                     orders.where((o) => o.friendId == f && !o.cleanup).length >
                 0 ||
             // 이야기 중인 친구는 오늘 별 부탁이 끝나도 (코인) 부탁을 계속한다 (D-149: 이야기가 다음 날까지 멈췄다)
-            (f == ep && !orders.any((o) => o.friendId == f)))
+            epAsks(f))
           f,
     ];
   }
@@ -5281,6 +5379,7 @@ class GameState extends ChangeNotifier {
       if (outfits.isNotEmpty) 'outfits': outfits,
       if (ownedOutfits.isNotEmpty) 'ownedOutfits': ownedOutfits.toList(),
       if (ownedStyles.isNotEmpty) 'ownedStyles': ownedStyles.toList(),
+      'seenGoods': seenGoods.toList(),
       'friends': friends.toList(),
       'deliv': deliveries,
       'orders': [for (final o in orders) o.toJson()],
@@ -5629,6 +5728,13 @@ class GameState extends ChangeNotifier {
       (k, v) => MapEntry('$k', (v as num).toInt()),
     );
     ownedStyles = {for (final s in (j['ownedStyles'] as List? ?? [])) '$s'};
+    // 새로 산 것 점 (D-231): 예전 저장본은 이미 가진 것을 모두 본 것으로 (업데이트하자마자 점이 쏟아지지 않게)
+    seenGoods = j['seenGoods'] is List
+        ? {for (final s in j['seenGoods'] as List) '$s'}
+        : {
+            for (final k in ownedOutfits) 'o:$k',
+            for (final k in ownedStyles) 's:$k',
+          };
     friends = {
       Friends.starter,
       for (final f in (j['friends'] as List? ?? [])) f as String,

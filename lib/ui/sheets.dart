@@ -853,28 +853,32 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
               if (game.friends.contains(f.id) && Art.outfitsFor(f).isNotEmpty)
                 GestureDetector(
                   onTap: () => showOutfitSheet(context, game, f),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFFE2D3B5),
-                        width: 1.5,
+                  child: _dotted(
+                    // 산 뒤 아직 안 입힌 옷 (D-231)
+                    game.friendOutfitDot(f.id),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0xFFE2D3B5),
+                          width: 1.5,
+                        ),
                       ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ArtImage(
-                          Art.friend(f, outfit: game.outfitOf(f.id)),
-                          size: 64,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          friendName(f.id),
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ],
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ArtImage(
+                            Art.friend(f, outfit: game.outfitOf(f.id)),
+                            size: 64,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            friendName(f.id),
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -882,6 +886,18 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
         ),
       ),
     );
+
+/// 오른쪽 위 빨간 점 (크기를 바꾸지 않는다).
+Widget _dotted(bool on, Widget child) => !on
+    ? child
+    : Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
+        children: [
+          child,
+          const Positioned(right: -3, top: -3, child: RedDot()),
+        ],
+      );
 
 // ---------------------------------------------------------------- 강화 카드 (D-182)
 // 사슬마다 생산력 · 반짝을 한 카드에, 안 연 사슬은 얇은 한 줄, 편의 강화는 두 칸 타일.
@@ -1796,6 +1812,18 @@ Future<void> showStyleSheet(
   GameState game,
   int area,
   int slot,
+) => _styleSheet(
+  context,
+  game,
+  area,
+  slot,
+).then((_) => game.seeStyles(area, slot));
+
+Future<void> _styleSheet(
+  BuildContext context,
+  GameState game,
+  int area,
+  int slot,
 ) => showGameSheet(context, game, () {
   final d = Garden.areaAt(area).decor[slot];
   final season = game.seasonStyleNow;
@@ -2240,7 +2268,9 @@ class _StyleCard extends StatelessWidget {
         ],
       ),
     );
-    final dot = style == 1 && !owned && affordable;
+    // 코인 디자인을 살 수 있을 때 · 산 뒤 아직 안 쓴 디자인 (D-231)
+    final dot =
+        style == 1 && !owned && affordable || game.styleNew(area, slot, style);
     if (!dot) return card;
     return Stack(
       clipBehavior: Clip.none,
@@ -2257,6 +2287,12 @@ class _StyleCard extends StatelessWidget {
 // ---------------------------------------------------------------- 친구 의상
 
 Future<void> showOutfitSheet(
+  BuildContext context,
+  GameState game,
+  FriendDef def,
+) => _outfitSheet(context, game, def).then((_) => game.seeOutfits(def.id));
+
+Future<void> _outfitSheet(
   BuildContext context,
   GameState game,
   FriendDef def,
@@ -2417,7 +2453,8 @@ class _OutfitCard extends StatelessWidget {
         ],
       ),
     );
-    if (!onSale) return card;
+    // 산 뒤 아직 안 입힌 옷 (D-231)
+    if (!onSale) return _dotted(id != null && game.outfitNew(def.id, id), card);
     return Stack(
       clipBehavior: Clip.none,
       fit: StackFit.passthrough,
@@ -3488,10 +3525,14 @@ Future<void> _shopSheet(
                 onTap: () {
                   final c = game.coinPackAmount(i);
                   if (game.buyCoinPack(i)) {
-                    RewardPopup.show(
+                    RewardPopup.showGoods(
                       context,
-                      Reward(coins: c.round()),
-                      title: tr('reward.bought'),
+                      goods: [
+                        Goods(
+                          Art.icon(const ['coins_s', 'coins_m', 'coins_l'][i]),
+                          tr('goods.coins', {'n': fmt(c)}),
+                        ),
+                      ],
                     );
                   }
                 },
@@ -3526,10 +3567,10 @@ Future<void> _shopSheet(
               confirm: true,
               onTap: () {
                 if (game.buyEnergyRefill()) {
-                  RewardPopup.show(
+                  RewardPopup.showGoods(
                     context,
-                    const Reward(energy: Gems.refillEnergy),
-                    title: tr('reward.bought'),
+                    goods: goodsOf(const Reward(energy: Gems.refillEnergy)),
+                    sub: tr('goods.nowEnergy', {'n': fmtInt(game.energy)}),
                   );
                 }
               },
@@ -3767,7 +3808,19 @@ Widget _offerCard(
       }
       if (game.buyOffer(index, adWatched: watched, expect: o) == BuyResult.ok) {
         sfx(Sfx.coin);
-        if (context.mounted) {
+        if (context.mounted && o.kind != 1 && o.kind != 4) {
+          // 다이아 · 코인으로 산 것은 닫힐 때까지 그림으로 (D-231)
+          RewardPopup.showGoods(
+            context,
+            goods: [
+              Goods(
+                Art.item(o.chain, o.level),
+                itemName(Chains.item(o.chain, o.level)),
+              ),
+            ],
+            sub: tr('reward.toBoardShort'),
+          );
+        } else if (context.mounted) {
           RewardPopup.show(
             context,
             const Reward(),
@@ -5405,16 +5458,23 @@ Future<void> showSettingsSheet(
 
 /// 부스트를 얻었을 때 (광고 · 다이아): 부스트 그림 + 몇 분.
 void _boostBought(BuildContext context, BoostKind k, {bool gems = false}) =>
-    RewardPopup.show(
-      context,
-      const Reward(),
-      title: tr(gems ? 'reward.bought' : 'reward.ad'),
-      art: IconText.resolve(boostIcon(k)),
-      sub: tr('reward.boostAd', {
-        'name': tr('boost.${k.name}'),
-        'n': (gems ? Boosts.perGems[k]! : Boosts.perAd[k]!).inMinutes,
-      }),
-    );
+    gems
+    // 다이아로 산 부스트는 닫힐 때까지 그림으로 (D-231)
+    ? RewardPopup.showGoods(
+        context,
+        goods: [Goods(IconText.resolve(boostIcon(k)), tr('boost.${k.name}'))],
+        sub: tr('goods.boostMin', {'n': Boosts.perGems[k]!.inMinutes}),
+      )
+    : RewardPopup.show(
+        context,
+        const Reward(),
+        title: tr(gems ? 'reward.bought' : 'reward.ad'),
+        art: IconText.resolve(boostIcon(k)),
+        sub: tr('reward.boostAd', {
+          'name': tr('boost.${k.name}'),
+          'n': (gems ? Boosts.perGems[k]! : Boosts.perAd[k]!).inMinutes,
+        }),
+      );
 
 /// 재화 캡슐 옆에 제목이 두 줄 안에 들어가지 않으면 true (그때는 캡슐을 아래 줄로).
 bool _titleCrowded(BuildContext context, String title, int pills) {

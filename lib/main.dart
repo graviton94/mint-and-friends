@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'art/art.dart';
 import 'ui/widgets/reward_popup.dart';
 import 'game/config.dart'
-    show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy, Friends;
+    show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy, Friends, Gems;
 import 'game/format.dart';
 import 'game/game_state.dart';
 import 'i18n/l10n.dart';
@@ -208,7 +208,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         final n = game.grantGemsInstead(Starter.gems * 2);
         save.saveLocal(game);
         save.upload(game);
-        _celebrate(Reward(gems: n), tr('reward.purchase'));
+        _celebrateGoods(Reward(gems: n));
       }
     };
     // 반복 환불 계정은 결제를 막는다 (D-068)
@@ -260,7 +260,17 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       final n = game.grantGemPack(pack);
       save.saveLocal(game);
       save.upload(game);
-      _celebrate(Reward(gems: n), tr('reward.purchase'));
+      // 산 팩 그림 그대로 (상점 카드와 같은 그림) + 지금 가진 다이아 (D-231)
+      final i = Gems.packs.indexOf(pack);
+      _celebrateGoods(
+        Reward(gems: n),
+        gemArt: Art.icon(
+          const ['dia_1', 'dia_basket', 'dia_2', 'dia_3', 'dia_4', 'dia_5'][max(
+            0,
+            i,
+          )],
+        ),
+      );
     };
     // 결제 묶음 (D-110): 저금통 · 에너지 묶음 · 단계 묶음
     widget.billing.onOffer = (id) {
@@ -306,14 +316,18 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       }
       save.saveLocal(game);
       save.upload(game);
-      _celebrate(r, tr('reward.purchase'));
+      _celebrateGoods(r);
     };
-    widget.billing.onAdFree = () => _celebrate(
-      const Reward(),
-      tr('reward.purchase'),
-      art: Art.icon('no_ads'),
-      sub: tr('reward.adFree'),
-    );
+    widget.billing.onAdFree = () {
+      final ctx = _navKey.currentContext;
+      if (ctx == null) return;
+      RewardPopup.showGoods(
+        ctx,
+        title: tr('reward.purchase'),
+        goods: [Goods(Art.icon('no_ads'), tr('menu.removeAds'))],
+        sub: tr('reward.adFree'),
+      );
+    };
     auth.addListener(_onAuthChanged);
     save.onCloudLoaded = _onCloudLoaded;
     _start();
@@ -759,6 +773,18 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       sfx(Sfx.place);
       save.saveLocal(game);
     }
+  }
+
+  /// 결제로 받은 재화: 그림 줄 + 지금 가진 다이아 (D-231, 저절로 닫히지 않는다).
+  void _celebrateGoods(Reward r, {ArtRef? gemArt}) {
+    final ctx = _navKey.currentContext;
+    if (ctx == null) return;
+    RewardPopup.showGoods(
+      ctx,
+      title: tr('reward.purchase'),
+      goods: goodsOf(r, gemArt: gemArt),
+      sub: r.gems > 0 ? tr('goods.nowGems', {'n': fmtInt(game.gems)}) : null,
+    );
   }
 
   void _celebrate(Reward r, String title, {ArtRef? art, String? sub}) {

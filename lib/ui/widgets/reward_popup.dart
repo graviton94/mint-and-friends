@@ -23,6 +23,24 @@ class Goods {
   final String label;
 }
 
+/// 재화 보상을 그림 줄로 (D-231): 다이아 · 코인 · 에너지 · 별. [gemArt] 는 다이아 팩 그림.
+List<Goods> goodsOf(Reward r, {ArtRef? gemArt}) => [
+  if (r.gems > 0)
+    Goods(gemArt ?? Art.icon('dia_2'), tr('goods.gems', {'n': fmtInt(r.gems)})),
+  if (r.coins > 0)
+    Goods(
+      Art.icon('coins_l'),
+      tr('goods.coins', {'n': fmt(r.coins.toDouble())}),
+    ),
+  if (r.energy > 0)
+    Goods(
+      Art.icon('energy_crate'),
+      tr('goods.energy', {'n': fmtInt(r.energy)}),
+    ),
+  if (r.stars > 0)
+    Goods(Art.icon('star_jar'), tr('goods.stars', {'n': fmtInt(r.stars)})),
+];
+
 class RewardPopup {
   static OverlayEntry? _live;
 
@@ -56,6 +74,8 @@ class RewardPopup {
     String? title,
     String? sub,
     String? action,
+    String? ok,
+    bool gold = false,
   }) {
     final done = Completer<bool>();
     _open(
@@ -65,6 +85,8 @@ class RewardPopup {
       sub: sub,
       goods: goods,
       action: action,
+      ok: ok,
+      gold: gold,
       done: done,
     );
     return done.future;
@@ -80,6 +102,8 @@ class RewardPopup {
     Duration? stay,
     List<Goods> goods = const [],
     String? action,
+    String? ok,
+    bool gold = false,
     Completer<bool>? done,
   }) {
     final overlay =
@@ -116,6 +140,8 @@ class RewardPopup {
         items: items,
         goods: goods,
         action: action,
+        ok: ok,
+        gold: gold,
         onClose: close,
         onAction: () => close(true),
       ),
@@ -150,7 +176,11 @@ class _RewardView extends StatelessWidget {
     this.goods = const [],
     this.action,
     this.onAction,
+    this.ok,
+    this.gold = false,
   });
+  final String? ok;
+  final bool gold;
   final String title;
   final ArtRef? art;
   final String? sub;
@@ -332,16 +362,16 @@ class _RewardView extends StatelessWidget {
                         // D-202: 작은 '눌러서 닫기' 글씨 대신 다른 창과 같은 초록 버튼
                         if (action == null)
                           SizedBox(
-                            width: 180,
+                            width: ok == null ? 180 : 220,
                             height: 52,
                             child: FilledButton(
                               style: framedButton(
                                 FilledButton.styleFrom(),
-                                'button_green',
+                                gold ? 'button_gold' : 'button_green',
                               ),
                               onPressed: onClose,
-                              child: Text(
-                                tr('common.ok'),
+                              child: FitLine(
+                                ok ?? tr('common.ok'),
                                 style: const TextStyle(fontSize: 18),
                               ),
                             ),

@@ -495,6 +495,10 @@ void main() {
   });
 
   test('친구별 하루 별 부탁 한도: 4번 뒤엔 그 친구 부탁 없음, 광고 +2, 다음 날 초기화, 첫 구역은 한도 없음', () {
+    // 예전 방식 (친구별 한도, 원격 상한 0)
+    final cap = Tuning.orderQuotaCap;
+    Tuning.orderQuotaCap = 0;
+    addTearDown(() => Tuning.orderQuotaCap = cap);
     final g = make();
     final o = g.orders[0];
     expect(g.quotaActive, isFalse);
@@ -540,6 +544,10 @@ void main() {
   });
 
   test('첫 구역에서도 부탁 20번 뒤부터는 하루 한도 (별을 쓰지 않고 머물며 무한히 모으지 못하게)', () {
+    // 예전 방식 (친구별 한도, 원격 상한 0)
+    final cap = Tuning.orderQuotaCap;
+    Tuning.orderQuotaCap = 0;
+    addTearDown(() => Tuning.orderQuotaCap = cap);
     final g = make();
     expect(g.currentArea, 0);
     expect(g.quotaActive, isFalse);
@@ -547,6 +555,74 @@ void main() {
     expect(g.quotaActive, isTrue);
     final f = g.orders[0].friendId;
     expect(g.starOrdersLeft(f), lessThanOrEqualTo(OrderQuota.perFriend + 1));
+  });
+
+  test('하루 별 부탁 총량 (D-230): 친구 수와 상관없이 40, 받아 둔 부탁도 미리 빼고, 광고는 +2 · 에너지', () {
+    expect(Tuning.orderQuotaCap, 40);
+    final g = make();
+    g.stats[Stat.daysPlayed] = 2;
+    g.currentArea = 1;
+    g.friends.addAll(['dubu', 'kwak', 'nabi', 'dotori', 'kongtteok']);
+    expect(g.quotaTotal, isTrue);
+    expect(g.starOrdersCapToday, 40);
+    final f = g.friends.first;
+    // 친구별 한도는 없다: 한 친구가 총량까지
+    expect(g.starOrdersLeft(f), 40);
+    g.starOrdersUsed[f] = 39;
+    expect(g.starOrdersLeftToday, 1);
+    // 남은 1번은 이미 받아 둔 별 부탁 하나로 끝: 더 부탁하지 않는다
+    g.orders
+      ..clear()
+      ..add(Order(990, 'dubu', Chain.flower, 3, 1));
+    g.fillOrdersForTest();
+    expect(g.orders.length, 1);
+    g.board[7] = Item(991, Chain.flower, 3);
+    final stars = g.stars;
+    expect(g.deliver(0), isTrue);
+    expect(g.stars, greaterThan(stars));
+    expect(g.starOrdersLeftToday, 0);
+    expect(g.ordersDoneToday, isTrue);
+    // 광고: 총량 +2, 에너지 +30 (상한을 넘어도)
+    g.energy = g.energyCap;
+    g.grantQuotaAd();
+    expect(g.starOrdersCapToday, 42);
+    expect(g.starOrdersLeftToday, 2);
+    expect(g.energy, g.energyCap + Tuning.quotaAdEnergy);
+    // 부탁 수첩 · 패스 · 친구 Lv10 이 총량을 늘린다
+    g.seedPerks[SeedPerk.orderBook] = 3;
+    expect(g.starOrdersCapToday, 42 + 3 * OrderQuota.perBook);
+    g.adFree = true;
+    expect(
+      g.starOrdersCapToday,
+      42 + 3 * OrderQuota.perBook + OrderQuota.passTotal,
+    );
+    // 다음 날 초기화
+    now = now.add(const Duration(days: 1));
+    expect(g.starOrdersLeftToday, g.starOrdersCapToday);
+    expect(
+      g.starOrdersCapToday,
+      40 + 3 * OrderQuota.perBook + OrderQuota.passTotal,
+    );
+    final g2 = make()..loadJson(g.toJson());
+    expect(g2.perkLv(SeedPerk.orderBook), 3);
+  });
+
+  test('총량 (D-230): 정이 덜 든 친구가 먼저 부탁한다', () {
+    final g = make();
+    g.stats[Stat.daysPlayed] = 2;
+    g.currentArea = 1;
+    g.friends.addAll(['dubu', 'kwak', 'nabi']);
+    // bori · dubu 는 친구 레벨이 높다
+    g.friendLevels['bori'] = 8;
+    g.friendLevels['dubu'] = 8;
+    final seen = <String>{};
+    for (var k = 0; k < 40; k++) {
+      g.orders.clear();
+      g.fillOrdersForTest();
+      seen.addAll(g.orders.map((o) => o.friendId));
+    }
+    expect(seen.contains('kwak') || seen.contains('nabi'), isTrue);
+    expect(seen.difference({'kwak', 'nabi'}).length, lessThan(seen.length));
   });
 
   test('꾸밈 세트 (D-046): 고급 세트 = 특별 세트의 40%, 높은 쪽 하나만, 꾸밈 점수 수입', () {
@@ -774,7 +850,7 @@ void main() {
     expect(g.passActive, isTrue);
     expect(g.isCellOpen(30), isTrue);
     final f = g.friends.first;
-    expect(g.starOrderLimit(f), OrderQuota.perFriend + OrderQuota.pass);
+    expect(g.starOrderLimit(f), Tuning.orderQuotaCap + OrderQuota.passTotal);
     expect(g.ownsOutfit(Starter.outfitFriend, Starter.outfit), isTrue);
     expect(g.effectOn, Starter.effect);
     expect(g.useBoostToken(BoostKind.coins), isTrue);

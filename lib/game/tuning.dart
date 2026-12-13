@@ -54,10 +54,10 @@ class Tuning {
   static int orderQuotaPerFriend = 3;
 
   /// 하루 별 부탁 총량 상한 (D-230): 친구가 늘어도 이 수에서 멈춘다 (광고 · 패스 · 친구 단계 보너스는 그 위에). 0 = 없음.
-  static int orderQuotaCap = 0;
+  static int orderQuotaCap = 40;
 
   /// 광고로 별 부탁을 더 받을 때 같이 주는 에너지 (D-230). 0 = 안 줌.
-  static int quotaAdEnergy = 0;
+  static int quotaAdEnergy = 30;
 
   /// 7장 사과 과수원을 여는가 (D-128, 원격 area_orchard_open 1 = 열림).
   static bool orchardOpen = false;
@@ -115,8 +115,8 @@ class Tuning {
     'min_version_code': 0,
     'latest_version_code': 0,
     'order_quota_per_friend': 4,
-    'order_quota_cap': 0,
-    'quota_ad_energy': 0,
+    'order_quota_cap': 40,
+    'quota_ad_energy': 30,
     'area_orchard_open': 0,
     'area_orchard_invite': 0,
   };
