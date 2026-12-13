@@ -115,6 +115,8 @@ class Tuning {
     'min_version_code': 0,
     'latest_version_code': 0,
     'order_quota_per_friend': 4,
+    'order_quota_cap': 0,
+    'quota_ad_energy': 0,
     'area_orchard_open': 0,
     'area_orchard_invite': 0,
   };
