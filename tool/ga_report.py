@@ -39,6 +39,24 @@ def report(title, dims, mets, limit=40, order=None, filt=None):
         print('  ' + ' | '.join([v['value'] for v in row.get('dimensionValues', [])] + [v['value'] for v in row['metricValues']]))
 
 
+# ---------------------------------------------------------------- 봇 제외 (D-248)
+# Play 출시 전 보고서 · Test Lab 기기는 앱이 자체 이벤트를 끄지만(D-068) first_open · session_start 같은
+# 자동 이벤트는 Dart 가 뜨기 전에 남아 위 숫자를 부풀린다. 앱이 켜질 때마다 남기는 update_check(자체 이벤트)를
+# 남긴 사람 = 진짜 사람, 처음 로그인 화면을 본 기기(funnel_login_view) = 진짜 새 사용자로 따로 센다.
+REAL = {'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'update_check'}}}
+NEW = {'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'funnel_login_view'}}}
+report('[봇 제외] 날짜별 진짜 사용자 (앱을 켠 사람)', ['date'], ['totalUsers'], filt=REAL,
+       order={'dimension': {'dimensionName': 'date'}})
+report('[봇 제외] 날짜별 진짜 새 기기 (로그인 화면 처음 본 기기)', ['date'], ['totalUsers'], filt=NEW,
+       order={'dimension': {'dimensionName': 'date'}})
+report('[봇 제외] 나라별 진짜 사용자', ['country'], ['totalUsers'], limit=15, filt=REAL,
+       order={'metric': {'metricName': 'totalUsers'}, 'desc': True})
+report('[봇 제외] 앱 버전별 진짜 사용자 (보안 2단계 판단, D-222)', ['appVersion'], ['totalUsers'], filt=REAL,
+       order={'metric': {'metricName': 'totalUsers'}, 'desc': True})
+report('[봇 제외] 부스트 (D-246)', ['eventName', 'customEvent:kind'], ['eventCount', 'totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': ['boost_trial', 'boost_end', 'boost_reup']}}})
+
+
 report('날짜별 사용자', ['date'], ['activeUsers', 'newUsers', 'sessions', 'averageSessionDuration'],
        order={'dimension': {'dimensionName': 'date'}})
 report('앱 버전별 사용자', ['appVersion'], ['activeUsers'])
