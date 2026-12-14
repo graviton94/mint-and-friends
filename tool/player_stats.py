@@ -42,6 +42,7 @@ while True:
     docs += r.get('documents', [])
     tok = r.get('nextPageToken')
     if not tok: break
+created = {u.get('localId'): int(u.get('createdAt', 0)) for u in users}
 rows = []
 for d in docs:
     raw = d.get('fields', {}).get('data', {}).get('stringValue')
@@ -56,7 +57,13 @@ for d in docs:
                  # 에너지 · 부탁 한도 점검 (D-230): 친구 수 · 오늘 별 부탁 쓴 수(합/친구별 최대) · 보너스 · 에너지 · 누적 에너지 · 플레이 일수 · 오늘 광고 · 패스
                  f"fr{len(j.get('friends') or [])}", f"q{sum(qu.values())}/{max(qu.values()) if qu else 0}+{j.get('quotaBonus', 0)}@{j.get('quotaDay', '-')}",
                  f"E{j.get('energy')}", f"eSpent{st.get('energySpent', '-')}", f"ord{st.get('orders', '-')}", f"days{st.get('daysPlayed', '-')}",
-                 f"ads{j.get('ads', {})}", f"pass{'Y' if (j.get('passUntil') or 0) > now else 'N'}", f"up{up}"))
+                 f"ads{j.get('ads', {})}", f"pass{'Y' if (j.get('passUntil') or 0) > now else 'N'}",
+                 # 재단장 진도 (D-250): 회차 · 씨앗 · 가입 뒤 며칠 · 합치기/플레이일 · 생성/플레이일
+                 f"renew{j.get('renew', 1)}", f"seeds{j.get('seedsT', '-')}", f"life{j.get('life', 0):.3g}",
+                 f"age{round((now - created.get(d['name'].split('/')[-1], now)) / DAY, 1)}d",
+                 f"mpd{round((st.get('merges') or 0) / max(1, st.get('daysPlayed') or 1))}",
+                 f"spd{round((st.get('spawns') or 0) / max(1, st.get('daysPlayed') or 1))}",
+                 f"up{up}"))
 rows.sort()
 print(f'\n== 클라우드 저장 {len(rows)}개 (최근 저장 순) : 몇시간전 | 앱버전코드 | 튜토리얼단계(99=완료) | Lv | 구역 | 바구니등급 | 합치기 수 | 체인별 최고단계')
 for r in rows:
