@@ -4873,11 +4873,6 @@ Future<void> _starterSheet(
 );
 
 /// 부스트 아이콘 (HUD · 창 공용).
-String boostIcon(BoostKind k) => switch (k) {
-  BoostKind.coins => 'coinbag',
-  BoostKind.energy => 'energy_jar',
-  BoostKind.lucky => 'sparkle',
-};
 
 /// 시간제 부스트 3종: 광고로 짧게, 다이아로 길게. 남은 시간은 쌓인다 (최대 60분).
 Future<void> showBoostSheet(

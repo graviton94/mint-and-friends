@@ -25,11 +25,27 @@ class Item {
   /// 합치면 효과를 한 번 쓰고 사라진다 (결과는 보통 아이템).
   int special;
 
-  Item(this.id, this.chain, this.level, {this.bubbleUntil, this.special = 0});
+  /// 부스트 방울 (D-246): 아이템 대신 이 부스트가 들어 있다. 꺼내면 아이템은 사라지고 부스트가 켜진다.
+  BoostKind? boost;
+
+  Item(
+    this.id,
+    this.chain,
+    this.level, {
+    this.bubbleUntil,
+    this.special = 0,
+    this.boost,
+  });
 
   /// 같은 아이템을 새 번호로 (번호가 겹칠 때만, D-100).
-  Item withId(int newId) =>
-      Item(newId, chain, level, bubbleUntil: bubbleUntil, special: special);
+  Item withId(int newId) => Item(
+    newId,
+    chain,
+    level,
+    bubbleUntil: bubbleUntil,
+    special: special,
+    boost: boost,
+  );
 
   bool get isBubble => bubbleUntil != null;
   ItemDef get def => Chains.item(chain, level);
@@ -40,6 +56,7 @@ class Item {
     'l': level,
     if (bubbleUntil != null) 'b': bubbleUntil!.millisecondsSinceEpoch,
     if (special != 0) 'x': special,
+    if (boost != null) 'bk': boost!.name,
   };
 
   static Item fromJson(Map<String, dynamic> j) => Item(
@@ -50,6 +67,7 @@ class Item {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(j['b'] as int),
     special: (j['x'] as num?)?.toInt() ?? 0,
+    boost: BoostKind.values.where((k) => k.name == j['bk']).firstOrNull,
   );
 }
 
@@ -305,7 +323,20 @@ class LuckySpawnEvent extends GameEvent {
 
   /// 몇 단계 높게 (1 보통, 2 대박).
   final int jump;
-  LuckySpawnEvent(this.cell, {this.jump = 1});
+
+  /// 행운 부스트가 없었으면 안 나왔을 행운 (D-246): 글자를 늘 띄운다.
+  final bool byBoost;
+  LuckySpawnEvent(this.cell, {this.jump = 1, this.byBoost = false});
+}
+
+/// 에너지 절약 부스트가 터져 바구니 한 번이 무료였다 (D-246).
+class EnergySavedEvent extends GameEvent {}
+
+/// 부스트 하나가 끝났다 (D-246). [gain] = 코인은 더 번 코인, 에너지는 아낀 에너지, 행운은 더 나온 횟수.
+class BoostEndEvent extends GameEvent {
+  final BoostKind kind;
+  final double gain;
+  BoostEndEvent(this.kind, this.gain);
 }
 
 class BubbleEvent extends GameEvent {
@@ -2231,6 +2262,8 @@ class GameState extends ChangeNotifier {
       }
     }
 
+    _checkBoostEnds();
+
     // 시간이 다 된 비눗방울은 터진다
     for (var i = 0; i < board.length; i++) {
       final it = board[i];
@@ -2262,6 +2295,8 @@ class GameState extends ChangeNotifier {
     lifetimeCoins += v;
     _bump(Stat.coinsEarned, v.round());
     if (live) _winCoins += v;
+    // 코인 2배로 더 번 몫 (플레이 수입만, D-246)
+    if (live && boostActive) _boostGain(BoostKind.coins, v / 2);
   }
 
   /// 플레이하는 동안 실제로 버는 코인 속도 (시간당, 5분 창의 지수 평균. 오프라인 보상은 빼고).
@@ -2326,6 +2361,9 @@ class GameState extends ChangeNotifier {
     if (!free) {
       energy -= GameConfig.energyPerTap;
       _bump(Stat.energySpent, GameConfig.energyPerTap);
+    } else {
+      _boostGain(BoostKind.energy, GameConfig.energyPerTap.toDouble());
+      _events.add(EnergySavedEvent());
     }
     if (Chains.basketCharges[basket] > 0) basketCharge[basket] -= 1;
     _spawnOne(at: at);
@@ -2393,8 +2431,15 @@ class GameState extends ChangeNotifier {
     var lvl = spawnLevelOf(chain);
     // 튜토리얼 중에는 행운 없음: 한 단계 높게 나오면 합칠 짝이 안 생겨 첫 합치기에서 갇힐 수 있었다 (D-101)
     final inTutorial = tutorial >= 0 && tutorial < 99;
-    final lucky =
-        debugAlwaysLucky || (!inTutorial && _rng.nextDouble() < luckyChance);
+    final roll = _rng.nextDouble();
+    final lucky = debugAlwaysLucky || (!inTutorial && roll < luckyChance);
+    // 부스트 덕 (D-246): 부스트 몫을 뺀 확률로는 안 나왔을 때
+    final byBoost =
+        lucky &&
+        !debugAlwaysLucky &&
+        boosted(BoostKind.lucky) &&
+        roll >= luckyChance - Boosts.luckyBonus;
+    if (byBoost) _boostGain(BoostKind.lucky, 1);
     final jump = !lucky
         ? 0
         : _rng.nextDouble() < GameConfig.luckyJackpotChance
@@ -2410,7 +2455,9 @@ class GameState extends ChangeNotifier {
       special = 1;
     }
     board[cell] = Item(_nextId++, chain, lvl, special: special);
-    if (lucky) _events.add(LuckySpawnEvent(cell, jump: jump));
+    if (lucky) {
+      _events.add(LuckySpawnEvent(cell, jump: jump, byBoost: byBoost));
+    }
     if (special != 0) {
       _events.add(
         SpecialFoundEvent(cell, special, first: specialSeen.add(special)),
@@ -2645,11 +2692,17 @@ class GameState extends ChangeNotifier {
       _lastBubble = now;
       final cell = _emptyCell;
       if (cell != null) {
+        // 부스트 방울 (D-246): 부스트가 열렸으면 몇 개 중 하나는 아이템 대신 부스트
+        final boostIn =
+            isUnlocked(Feature.boost) && _rng.nextDouble() < Boosts.bubbleShare
+            ? BoostKind.values[_rng.nextInt(BoostKind.values.length)]
+            : null;
         board[cell] = Item(
           _nextId++,
           b.chain,
           b.level,
           bubbleUntil: now.add(GameConfig.bubbleLife),
+          boost: boostIn,
         );
         _trace('bubble', '${b.chain.name},${b.level}');
         _events.add(BubbleEvent(cell));
@@ -2664,6 +2717,12 @@ class GameState extends ChangeNotifier {
   bool popBubble(int cell) {
     final it = board[cell];
     if (it == null || !it.isBubble) return false;
+    if (it.boost case final k?) {
+      board[cell] = null;
+      grantBoostTrial(k, Boosts.trial, 'bubble');
+      _bump(Stat.bubblesPopped);
+      return true;
+    }
     it.bubbleUntil = null;
     _bump(Stat.bubblesPopped);
     notifyListeners();
@@ -4240,16 +4299,23 @@ class GameState extends ChangeNotifier {
       (withAd ? GameConfig.visitorAdMultiplier : 1);
 
   /// 깜짝 손님 선물 받기. 광고를 봤으면 더 크게.
-  ({double coins, int stars})? claimVisitor({required bool withAd}) {
+  ({double coins, int stars, BoostKind? boost})? claimVisitor({
+    required bool withAd,
+  }) {
     if (!visitorVisible) return null;
     final c = visitorCoins(withAd: withAd);
     final s = withAd ? GameConfig.visitorAdStars : 0;
+    // 광고 선물에는 무작위 부스트 체험 (D-246)
+    final bk = withAd && isUnlocked(Feature.boost)
+        ? BoostKind.values[_rng.nextInt(BoostKind.values.length)]
+        : null;
+    if (bk != null) grantBoostTrial(bk, Boosts.trial, 'visitor');
     _earn(c, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
     stars += s;
     visitorUntil = null;
     _bump(Stat.visitors);
     notifyListeners();
-    return (coins: c, stars: s);
+    return (coins: c, stars: s, boost: bk);
   }
 
   // ---------------------------------------------------------------- 누적 기록 · 업적
@@ -5315,6 +5381,7 @@ class GameState extends ChangeNotifier {
   // ---------------------------------------------------------------- 광고 보상
 
   void _addBoost(BoostKind k, Duration d) {
+    if (!boosted(k)) boostGains.remove(k); // 새로 켜면 결산을 처음부터
     final start = boosted(k) ? boosts[k]! : now;
     var until = start.add(d);
     final cap = now.add(Boosts.max);
@@ -5339,6 +5406,64 @@ class GameState extends ChangeNotifier {
   }
 
   void grantBoost() => grantBoostAd(BoostKind.coins);
+
+  // ---------------------------------------------------------------- 부스트 체험 · 결산 (D-246)
+
+  /// 이번에 켠 부스트로 얻은 몫 (끝날 때 알려 준다).
+  final Map<BoostKind, double> boostGains = {};
+  final Set<BoostKind> _boostOn = {};
+
+  /// 맛보기 광고 창을 이미 보였나 (한 번만).
+  bool boostTrialOffered = false;
+
+  void _boostGain(BoostKind k, double v) =>
+      boostGains[k] = (boostGains[k] ?? 0) + v;
+
+  /// 체험 부스트를 켠다. 60분이 꽉 찼으면 넘치는 만큼 보관함으로.
+  void grantBoostTrial(BoostKind k, Duration d, String source) {
+    final room = Boosts.max - boostLeft(k);
+    final on = d <= room ? d : (room.isNegative ? Duration.zero : room);
+    if (on > Duration.zero) _addBoost(k, on);
+    final rest = (d - on).inMinutes;
+    if (rest > 0) boostTokens[k] = (boostTokens[k] ?? 0) + rest;
+    _trace('boost', '${k.name},trial,$source');
+    _events.add(TrackEvent('boost_trial', {'kind': k.name, 'source': source}));
+    notifyListeners();
+  }
+
+  /// 부스트가 열렸고 아직 맛보기 창을 안 보였을 때 (튜토리얼 뒤).
+  bool get boostTrialDue =>
+      isUnlocked(Feature.boost) && !boostTrialOffered && !_inTut;
+
+  /// 맛보기: 광고 한 번에 세 가지 모두 [Boosts.firstTrial].
+  void claimBoostTrial() {
+    boostTrialOffered = true;
+    for (final k in BoostKind.values) {
+      grantBoostTrial(k, Boosts.firstTrial, 'first');
+    }
+  }
+
+  void skipBoostTrial() {
+    boostTrialOffered = true;
+    notifyListeners();
+  }
+
+  /// 켜져 있던 부스트가 끝났으면 결산 이벤트.
+  void _checkBoostEnds() {
+    for (final k in BoostKind.values) {
+      if (boosted(k)) {
+        _boostOn.add(k);
+      } else if (_boostOn.remove(k)) {
+        final g = boostGains.remove(k) ?? 0;
+        _events.add(BoostEndEvent(k, g));
+        _events.add(
+          TrackEvent('boost_end', {'kind': k.name, 'gain': g.round()}),
+        );
+      } else {
+        boostGains.remove(k);
+      }
+    }
+  }
 
   /// 보관 부스트 한 묶음 크기(분)와 개수.
   int boostTokenPack(BoostKind k) => Starter.boostUse.inMinutes;
@@ -5771,6 +5896,9 @@ class GameState extends ChangeNotifier {
       'boostE': boosts[BoostKind.energy]?.millisecondsSinceEpoch,
       'bCharge': basketCharge,
       'boostL': boosts[BoostKind.lucky]?.millisecondsSinceEpoch,
+      if (boostTrialOffered) 'bTrial': true,
+      if (boostGains.isNotEmpty)
+        'bGain': {for (final e in boostGains.entries) e.key.name: e.value},
       'quotaDay': _quotaDay,
       'quotaUsed': starOrdersUsed,
       'quotaBonus': starOrdersBonus,
@@ -6198,6 +6326,15 @@ class GameState extends ChangeNotifier {
     ]) {
       final t = ts(key);
       if (t != null) boosts[k] = t;
+    }
+    boostTrialOffered = j['bTrial'] == true;
+    boostGains.clear();
+    if (j['bGain'] case final Map m) {
+      for (final e in m.entries) {
+        final k = BoostKind.values.where((b) => b.name == e.key).firstOrNull;
+        if (k != null && boosted(k))
+          boostGains[k] = (e.value as num).toDouble();
+      }
     }
     final bc = j['bCharge'] as List?;
     for (var b = 0; b < basketCharge.length; b++) {

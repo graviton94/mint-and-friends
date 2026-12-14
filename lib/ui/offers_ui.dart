@@ -12,7 +12,6 @@ import '../services/analytics_service.dart';
 import '../services/billing_service.dart';
 import '../i18n/names.dart';
 import 'cards_ui.dart';
-import 'sheets.dart' show boostIcon;
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';

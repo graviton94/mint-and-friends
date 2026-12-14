@@ -1854,5 +1854,20 @@
   "notice.gpTag": "정원 패스",
   "notice.gpPrice": "한 달 {price} · 언제든 해지",
   "notice.gpSub": "한 달 구독 · 언제든 해지",
-  "notice.gpNoAds": "광고 없이 보상"
+  "notice.gpNoAds": "광고 없이 보상",
+  "boost.freePop": "무료!",
+  "boost.trialLine": "{name} {n}분",
+  "bubble.boostNote": "꺼내면 바로 켜져요",
+  "boost.trialOn": "{name} {n}분 켜졌어요!",
+  "boost.trialTitle": "부스트 맛보기",
+  "boost.trialBig": "세 가지 모두 {n}분!",
+  "boost.trialNote": "코인 2배 · 에너지 절약 · 행운 바구니를 써 봐요",
+  "boost.trialGo": "광고 보고 켜기",
+  "boost.trialAll": "부스트 세 가지가 {n}분 켜졌어요!",
+  "boost.end": "{name} 끝!",
+  "boost.endCoins": "[[coin]]{n} 더 벌었어요",
+  "boost.endEnergy": "[[energy]]{n} 아꼈어요",
+  "boost.endLucky": "높은 단계 {n}번 더 나왔어요",
+  "boost.endAgain": "다시 켜 볼까요?",
+  "boost.endMore": "{n}분 더"
 }

@@ -1853,5 +1853,20 @@
   "notice.gpTag": "Garden Pass",
   "notice.gpPrice": "{price} a month · cancel anytime",
   "notice.gpSub": "Monthly · cancel anytime",
-  "notice.gpNoAds": "Rewards with no ads"
+  "notice.gpNoAds": "Rewards with no ads",
+  "boost.freePop": "Free!",
+  "boost.trialLine": "{name} {n} min",
+  "bubble.boostNote": "Turns on right away",
+  "boost.trialOn": "{name} on for {n} min!",
+  "boost.trialTitle": "Try boosts",
+  "boost.trialBig": "All three for {n} min!",
+  "boost.trialNote": "Try double coins, energy saver and lucky basket",
+  "boost.trialGo": "Watch ad to start",
+  "boost.trialAll": "All three boosts on for {n} min!",
+  "boost.end": "{name} ended!",
+  "boost.endCoins": "Earned [[coin]]{n} extra",
+  "boost.endEnergy": "Saved [[energy]]{n}",
+  "boost.endLucky": "{n} extra higher-tier items",
+  "boost.endAgain": "Turn it on again?",
+  "boost.endMore": "+{n} min"
 }

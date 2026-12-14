@@ -231,6 +231,17 @@ class Boosts {
 
   /// 행운 바구니: 한 단계 높게 나올 확률 추가.
   static const double luckyBonus = 0.20;
+
+  /// 체험 (D-246, 모두 광고 보상): 고슴도치 광고 선물 · 부스트 방울은 무작위 부스트 [trial],
+  /// 부스트가 열린 뒤 한 번 '맛보기' 광고는 세 가지 모두 [firstTrial].
+  static const Duration trial = Duration(minutes: 5);
+  static const Duration firstTrial = Duration(minutes: 10);
+
+  /// 비눗방울 중 부스트가 든 방울의 비율.
+  static const double bubbleShare = 0.25;
+
+  /// 끝 알림이 떠 있는 시간.
+  static const Duration endToast = Duration(seconds: 10);
 }
 
 /// 친구 부탁 하루 한도: 친구마다 하루 [perFriend] 번까지 별을 준다.

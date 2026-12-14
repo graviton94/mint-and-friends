@@ -1853,5 +1853,20 @@
   "notice.gpTag": "Pase del jardín",
   "notice.gpPrice": "{price} al mes · cancela cuando quieras",
   "notice.gpSub": "Mensual · cancela cuando quieras",
-  "notice.gpNoAds": "Premios sin anuncios"
+  "notice.gpNoAds": "Premios sin anuncios",
+  "boost.freePop": "¡Gratis!",
+  "boost.trialLine": "{name} {n} min",
+  "bubble.boostNote": "Se activa al instante",
+  "boost.trialOn": "¡{name} activo {n} min!",
+  "boost.trialTitle": "Prueba los impulsos",
+  "boost.trialBig": "¡Los tres {n} min!",
+  "boost.trialNote": "Prueba monedas x2, ahorro de energía y cesta de la suerte",
+  "boost.trialGo": "Ver anuncio y activar",
+  "boost.trialAll": "¡Los tres impulsos activos {n} min!",
+  "boost.end": "¡{name} terminó!",
+  "boost.endCoins": "Ganaste [[coin]]{n} extra",
+  "boost.endEnergy": "Ahorraste [[energy]]{n}",
+  "boost.endLucky": "{n} objetos de nivel alto extra",
+  "boost.endAgain": "¿Activarlo otra vez?",
+  "boost.endMore": "+{n} min"
 }

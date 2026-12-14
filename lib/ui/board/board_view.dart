@@ -188,12 +188,12 @@ class _BoardViewState extends State<BoardView> {
     _sub = game.events.listen((e) {
       final b = switch (e) {
         MergedEvent() => _Burst(e.cell, _burstKey++, e.level),
-        LuckySpawnEvent(:final jump) => _Burst(
+        LuckySpawnEvent(:final jump, :final byBoost) => _Burst(
           e.cell,
           _burstKey++,
           0,
-          // 대박은 늘 글자 (보통 행운 글자는 1.5초에 한 번)
-          label: jump >= 2 || _luckyLabelOk(),
+          // 대박 · 부스트 덕은 늘 글자 (보통 행운 글자는 1.5초에 한 번)
+          label: jump >= 2 || byBoost || _luckyLabelOk(),
           jump: jump,
         ),
         SpecialFoundEvent() => _Burst(e.cell, _burstKey++, 0, special: e.kind),
@@ -878,7 +878,10 @@ class ItemTile extends StatelessWidget {
             size: size,
             child: Opacity(
               opacity: bubble ? 0.92 : 1,
-              child: item.special != 0 && !bubble
+              child: item.boost != null
+                  // 부스트 방울 (D-246): 아이템 대신 부스트 그림
+                  ? ArtImage(Art.icon(boostIcon(item.boost!)), size: size * 0.6)
+                  : item.special != 0 && !bubble
                   ? SpecialArt(
                       kind: item.special,
                       art: Art.item(item.chain, item.level),

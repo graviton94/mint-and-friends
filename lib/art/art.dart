@@ -486,3 +486,10 @@ class _GemPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GemPainter oldDelegate) => false;
 }
+
+/// 부스트 아이콘 이름 (상점 · 부스트 창 · 부스트 방울 · 상점 버튼 줄).
+String boostIcon(BoostKind k) => switch (k) {
+  BoostKind.coins => 'coinbag',
+  BoostKind.energy => 'energy_jar',
+  BoostKind.lucky => 'sparkle',
+};

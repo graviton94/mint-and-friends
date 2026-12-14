@@ -1853,5 +1853,20 @@
   "notice.gpTag": "Pass Taman",
   "notice.gpPrice": "{price}/bulan · batal kapan saja",
   "notice.gpSub": "Bulanan · batal kapan saja",
-  "notice.gpNoAds": "Hadiah tanpa iklan"
+  "notice.gpNoAds": "Hadiah tanpa iklan",
+  "boost.freePop": "Gratis!",
+  "boost.trialLine": "{name} {n} mnt",
+  "bubble.boostNote": "Langsung aktif",
+  "boost.trialOn": "{name} aktif {n} mnt!",
+  "boost.trialTitle": "Coba boost",
+  "boost.trialBig": "Ketiganya {n} mnt!",
+  "boost.trialNote": "Coba koin x2, hemat energi, dan keranjang hoki",
+  "boost.trialGo": "Tonton iklan & aktifkan",
+  "boost.trialAll": "Ketiga boost aktif {n} mnt!",
+  "boost.end": "{name} selesai!",
+  "boost.endCoins": "Dapat [[coin]]{n} ekstra",
+  "boost.endEnergy": "Hemat [[energy]]{n}",
+  "boost.endLucky": "{n} item tingkat tinggi ekstra",
+  "boost.endAgain": "Aktifkan lagi?",
+  "boost.endMore": "+{n} mnt"
 }

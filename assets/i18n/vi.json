@@ -1853,5 +1853,20 @@
   "notice.gpTag": "Vé khu vườn",
   "notice.gpPrice": "{price}/tháng · hủy bất cứ lúc nào",
   "notice.gpSub": "Hằng tháng · hủy bất cứ lúc nào",
-  "notice.gpNoAds": "Nhận quà không cần quảng cáo"
+  "notice.gpNoAds": "Nhận quà không cần quảng cáo",
+  "boost.freePop": "Miễn phí!",
+  "boost.trialLine": "{name} {n} phút",
+  "bubble.boostNote": "Bật ngay khi lấy ra",
+  "boost.trialOn": "{name} bật {n} phút!",
+  "boost.trialTitle": "Thử tăng tốc",
+  "boost.trialBig": "Cả ba {n} phút!",
+  "boost.trialNote": "Thử xu x2, tiết kiệm năng lượng và giỏ may mắn",
+  "boost.trialGo": "Xem QC để bật",
+  "boost.trialAll": "Cả ba tăng tốc bật {n} phút!",
+  "boost.end": "{name} đã hết!",
+  "boost.endCoins": "Kiếm thêm [[coin]]{n}",
+  "boost.endEnergy": "Tiết kiệm [[energy]]{n}",
+  "boost.endLucky": "Thêm {n} món bậc cao",
+  "boost.endAgain": "Bật lại nhé?",
+  "boost.endMore": "+{n} phút"
 }

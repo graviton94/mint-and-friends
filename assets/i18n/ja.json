@@ -1853,5 +1853,20 @@
   "notice.gpTag": "ガーデンパス",
   "notice.gpPrice": "月{price}・いつでも解約OK",
   "notice.gpSub": "月額・いつでも解約OK",
-  "notice.gpNoAds": "広告なしで報酬"
+  "notice.gpNoAds": "広告なしで報酬",
+  "boost.freePop": "無料！",
+  "boost.trialLine": "{name} {n}分",
+  "bubble.boostNote": "取り出すとすぐ発動",
+  "boost.trialOn": "{name} {n}分ON！",
+  "boost.trialTitle": "ブーストお試し",
+  "boost.trialBig": "3つとも{n}分！",
+  "boost.trialNote": "コイン2倍・エネルギー節約・ラッキーかごを試そう",
+  "boost.trialGo": "広告を見てON",
+  "boost.trialAll": "ブースト3つが{n}分ON！",
+  "boost.end": "{name} 終了！",
+  "boost.endCoins": "[[coin]]{n} 多くかせいだよ",
+  "boost.endEnergy": "[[energy]]{n} 節約したよ",
+  "boost.endLucky": "上の段階が{n}回多く出たよ",
+  "boost.endAgain": "もう一度ONにする？",
+  "boost.endMore": "+{n}分"
 }

@@ -84,6 +84,14 @@ abstract interface class HomeDebug {
 class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   StreamSubscription<GameEvent>? _sub;
   final List<_Toast> _toasts = [];
+
+  // 부스트 (D-246): 에너지 절약 '무료!' 글자 · 끝 알림 카드
+  final List<int> _freePops = [];
+  int _freePopId = 0;
+  DateTime _lastFreePop = DateTime(2000);
+  ({BoostKind kind, double gain, int id})? _boostEnd;
+  int _boostEndId = 0;
+
   int _toastId = 0;
   late int _viewArea;
   int? _selected;
@@ -618,6 +626,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case BubbleEvent():
         sfx(Sfx.bubble);
         _toast(tr('toast.bubble'));
+      case EnergySavedEvent():
+        _energySaved();
+      case BoostEndEvent(:final kind, :final gain):
+        _showBoostEnd(kind, gain);
       case SoldEvent(:final price):
         sfx(Sfx.sell);
         _toast(tr('toast.sold', {'coins': fmt(price)}));
@@ -770,6 +782,103 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     });
   }
 
+  /// 에너지 절약이 터졌다: 바구니 위로 '무료!' (0.8초에 한 번).
+  void _energySaved() {
+    final t = DateTime.now();
+    if (!mounted || t.difference(_lastFreePop).inMilliseconds < 800) return;
+    _lastFreePop = t;
+    final id = _freePopId++;
+    setState(() => _freePops.add(id));
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _freePops.remove(id));
+    });
+  }
+
+  /// 부스트가 끝났다: 아래쪽 카드 10초 (밀거나 다른 곳을 누르면 닫힘).
+  void _showBoostEnd(BoostKind k, double gain) {
+    if (!mounted) return;
+    final id = _boostEndId++;
+    setState(() => _boostEnd = (kind: k, gain: gain, id: id));
+    Future.delayed(Boosts.endToast, () {
+      if (mounted && _boostEnd?.id == id) setState(() => _boostEnd = null);
+    });
+  }
+
+  void _closeBoostEnd() {
+    if (_boostEnd != null) setState(() => _boostEnd = null);
+  }
+
+  Future<void> _boostEndAd(BoostKind k) async {
+    _closeBoostEnd();
+    if (await _rewardedCapped(AdKind.boost)) {
+      game.grantBoostAd(k);
+      Analytics.instance.log('boost_reup', {'kind': k.name});
+      sfx(Sfx.coin);
+    }
+  }
+
+  String _boostGainLine(BoostKind k, double g) {
+    final n = g.round();
+    if (n <= 0) return tr('boost.endAgain');
+    return switch (k) {
+      BoostKind.coins => tr('boost.endCoins', {'n': fmt(g)}),
+      BoostKind.energy => tr('boost.endEnergy', {'n': n}),
+      BoostKind.lucky => tr('boost.endLucky', {'n': n}),
+    };
+  }
+
+  /// 부스트가 열린 뒤 한 번: 광고 보고 세 가지 모두 맛보기 (D-246).
+  Future<void> _boostTrialOffer() async {
+    if (!game.boostTrialDue || !mounted) return;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => GameDialog(
+        banner: 'gold',
+        title: IconText(tr('boost.trialTitle'), textAlign: TextAlign.center),
+        onClose: () => Navigator.pop(ctx, false),
+        content: PopupHero(
+          art: GlowHalo(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final k in BoostKind.values)
+                  ArtImage(Art.icon(boostIcon(k)), size: 60),
+              ],
+            ),
+          ),
+          big: tr('boost.trialBig', {'n': Boosts.firstTrial.inMinutes}),
+          note: tr('boost.trialNote'),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          DialogAdButton(
+            label: tr('boost.trialGo'),
+            adFree: adFree,
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    );
+    if (go != true) {
+      game.skipBoostTrial();
+      return;
+    }
+    if (await _rewarded()) {
+      game.claimBoostTrial();
+      sfx(Sfx.unlock);
+      if (mounted) {
+        RewardPopup.show(
+          context,
+          const Reward(),
+          title: tr('reward.ad'),
+          art: Art.icon('boost'),
+          sub: tr('boost.trialAll', {'n': Boosts.firstTrial.inMinutes}),
+        );
+      }
+    }
+    // 광고가 없으면 다음에 다시 (보였다고 치지 않는다)
+  }
+
   /// 구역 완성 → 자랑 → 새 구역 창이 진행 중 (바구니 알림은 새 구역 창이 맡는다).
   bool _areaFlow = false;
 
@@ -854,6 +963,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (Prompts.reviewLevel(e.level)) _askReview();
     _startOnboarding(e.unlocked);
     _showLevelUps();
+    if (game.boostTrialDue) {
+      _whenIdle(_boostTrialOffer, delay: const Duration(seconds: 2));
+    }
   }
 
   /// 기능 하나의 '잠금 해제!' 창: 실제 화면의 그 버튼 모양 + 이름 + 설명.
@@ -1831,6 +1943,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   final _kHudRow = GlobalKey();
   double _hudScale = 1;
 
+  /// 좁은 폰 (D-246): 재화 줄이 절반 크기로 줄어 읽기 어려웠다 → 레벨 · 버튼을 줄이고
+  /// 코인 아랫줄(시간당) · 다이아 + 를 빼서 숫자를 크게. 시간당은 코인을 누르면 계산서로 본다.
+  bool get _narrowHud => MediaQuery.sizeOf(context).width < 380;
+
   /// 위쪽 재화 줄 (코인 · 별 · 다이아). 폭이 모자라면 통째로 줄어든다.
   Widget _hudPills() => FittedBox(
     fit: BoxFit.scaleDown,
@@ -1843,20 +1959,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           onTap: _incomeInfo,
           icon: Art.coin,
           text: fmt(max(0, game.coins - _held.coins)),
-          sub: game.autoIdle
+          compact: _narrowHud,
+          sub: _narrowHud
+              ? null
+              : game.autoIdle
               ? tr('hud.perHourAuto', {
                   'v': fmt(game.incomePerHour * game.idleMult),
                   'p': (game.autoIdleBonus * 100).round(),
                 })
               : tr('hud.perHour', {'v': fmt(game.incomePerHour)}),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: _narrowHud ? 4 : 6),
         _Pill(
           key: _kStarPill,
           icon: Art.star,
           text: fmt(max(0, game.stars - _held.stars).toDouble()),
+          compact: _narrowHud,
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: _narrowHud ? 4 : 6),
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -1864,7 +1984,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               key: _kGems,
               icon: Art.icon('diamond'),
               text: fmt(max(0, game.gems - _held.gems).toDouble()),
-              plus: true,
+              plus: !_narrowHud,
+              compact: _narrowHud,
               onTap: _openShop,
             ),
             // 다이아 칸에는 점을 두지 않는다 (D-201: 숫자를 가렸고, 상점 버튼 점과 같은 뜻)
@@ -2294,6 +2415,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   Future<void> _bubbleFlow(int cell, int cost, void Function() release) async {
+    final bk = game.board[cell]?.boost;
     final pick = await showDialog<String>(
       context: context,
       builder: (ctx) => GameDialog(
@@ -2302,6 +2424,22 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           // 비눗방울 안의 아이템이 보이게: 아이템 위에 반투명 방울 (D-132)
           art: game.board[cell] == null
               ? ArtImage(Art.bubble, size: 84)
+              : bk != null
+              // 부스트 방울 (D-246): 안에 든 부스트 그림
+              ? SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ArtImage(Art.icon(boostIcon(bk)), size: 62),
+                      Opacity(
+                        opacity: 0.55,
+                        child: ArtImage(Art.bubble, size: 96),
+                      ),
+                    ],
+                  ),
+                )
               : SizedBox(
                   width: 96,
                   height: 96,
@@ -2324,10 +2462,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 ),
           big: game.board[cell] == null
               ? ''
+              : bk != null
+              ? tr('boost.trialLine', {
+                  'name': tr('boost.${bk.name}'),
+                  'n': Boosts.trial.inMinutes,
+                })
               : itemName(
                   Chains.item(game.board[cell]!.chain, game.board[cell]!.level),
                 ),
-          note: tr('bubble.note'),
+          note: bk != null ? tr('bubble.boostNote') : tr('bubble.note'),
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx),
@@ -2337,17 +2480,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             adFree: adFree,
             onTap: () => Navigator.pop(ctx, 'ad'),
           ),
-          FilledButton(
-            style: framedButton(
-              FilledButton.styleFrom(minimumSize: const Size(110, 48)),
-              'button_green',
+          // 부스트 방울은 광고로만 (D-246)
+          if (bk == null)
+            FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(minimumSize: const Size(110, 48)),
+                'button_green',
+              ),
+              onPressed: () => Navigator.pop(ctx, 'gems'),
+              child: IconText(
+                '[[diamond]] $cost',
+                style: const TextStyle(fontSize: 17),
+              ),
             ),
-            onPressed: () => Navigator.pop(ctx, 'gems'),
-            child: IconText(
-              '[[diamond]] $cost',
-              style: const TextStyle(fontSize: 17),
-            ),
-          ),
         ],
       ),
     );
@@ -2355,7 +2500,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       // 붙잡은 채로 꺼낸다 (원래 시간이 지났어도 받는다)
       if (await _rewarded() && game.popBubble(cell)) {
         sfx(Sfx.unlock);
-        _showFreed(cell, tr('reward.ad'));
+        if (bk != null) {
+          _showBoostTrial(bk, Boosts.trial);
+        } else {
+          _showFreed(cell, tr('reward.ad'));
+        }
       }
     } else if (pick == 'gems') {
       release(); // 비용은 원래 남은 시간으로 (판에서는 아직 안 터졌다)
@@ -2382,6 +2531,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _openShop();
       }
     }
+  }
+
+  /// 체험 부스트가 켜졌다고 알려 준다 (D-246).
+  void _showBoostTrial(BoostKind k, Duration d) {
+    if (!mounted) return;
+    RewardPopup.show(
+      context,
+      const Reward(),
+      title: tr('reward.ad'),
+      art: Art.icon(boostIcon(k)),
+      sub: tr('boost.trialOn', {
+        'name': tr('boost.${k.name}'),
+        'n': d.inMinutes,
+      }),
+    );
   }
 
   /// 비눗방울에서 꺼낸 아이템을 그림 · 이름으로 알려 준다.
@@ -2436,8 +2600,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             label: tr('reward.times', {
               'n': GameConfig.visitorAdMultiplier.toInt(),
             }),
+            // 광고 선물에는 부스트 체험도 (D-246)
             sub:
-                '[[coin]]${fmt(game.visitorCoins(withAd: true))}  [[star]]${GameConfig.visitorAdStars}',
+                '[[coin]]${fmt(game.visitorCoins(withAd: true))}  [[star]]${GameConfig.visitorAdStars}${game.isUnlocked(Feature.boost) ? '  [[boost]]' : ''}',
             adFree: adFree,
             onTap: () => Navigator.pop(ctx, true),
           ),
@@ -2463,6 +2628,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         context,
         Reward(coins: r.coins.round(), stars: r.stars),
         title: tr('reward.visitor'),
+        sub: r.boost == null
+            ? null
+            : tr('boost.trialOn', {
+                'name': tr('boost.${r.boost!.name}'),
+                'n': Boosts.trial.inMinutes,
+              }),
       );
     }
   }
@@ -2537,6 +2708,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         !(game.level >= 2 && game.checkInReady) &&
         game.passNoticeDue == null) {
       _whenIdle(_otherBigNotice, delay: const Duration(milliseconds: 1800));
+    }
+    // 부스트 맛보기 (D-246): 이미 Lv3 을 넘긴 기존 유저도 한 번
+    if (step == _tutDone && game.boostTrialDue) {
+      _whenIdle(_boostTrialOffer, delay: const Duration(milliseconds: 2600));
     }
     // 레이아웃이 끝난 뒤 위치를 다시 잰다
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2871,7 +3046,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final box = k.currentContext?.findRenderObject() as RenderBox?;
     final stack = _kStack.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || stack == null || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero, ancestor: stack) & box.size;
+    // 줄여 그린 것(HUD 의 FittedBox)도 실제로 그려진 크기로 (D-246)
+    return MatrixUtils.transformRect(
+      box.getTransformTo(stack),
+      Offset.zero & box.size,
+    );
   }
 
   Widget? get _tutorial {
@@ -3166,6 +3345,74 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                               },
                               child: ArtImage(f.art, size: f.size),
                             ),
+                          // 코인 2배 중 (D-246): 코인 칸 x2 딱지 (HUD 는 FittedBox 로 줄어서 밖에 그린다)
+                          if (game.boostActive)
+                            if (_rectOf(_kCoinPill) case final r?)
+                              // 코인 그림 왼쪽 위에 (숫자를 가리지 않게, 320dp 에서도)
+                              Positioned(
+                                left: max(0.0, r.left - 6),
+                                top: max(0.0, r.top - 8),
+                                child: const IgnorePointer(child: _X2Tag()),
+                              ),
+                          // 에너지 절약 '무료!' (D-246): 바구니 위로 떠오른다
+                          if (_rectOf(_kSpawner) case final r?)
+                            for (final id in _freePops)
+                              Positioned(
+                                key: ValueKey('free$id'),
+                                left: r.center.dx - 60,
+                                width: 120,
+                                top: r.top - 34,
+                                child: IgnorePointer(
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween(begin: 0, end: 1),
+                                    duration: const Duration(milliseconds: 850),
+                                    builder: (_, v, child) =>
+                                        Transform.translate(
+                                          offset: Offset(0, -22 * v),
+                                          child: Opacity(
+                                            opacity: v < 0.6
+                                                ? 1
+                                                : (1 - v) / 0.4,
+                                            child: child,
+                                          ),
+                                        ),
+                                    child: const _FreePop(),
+                                  ),
+                                ),
+                              ),
+                          // 카드 밖을 누르면 닫는다. 누름은 그대로 아래로 지나간다 (translucent · 자식 없음)
+                          if (_boostEnd != null)
+                            Positioned.fill(
+                              child: Listener(
+                                behavior: HitTestBehavior.translucent,
+                                onPointerDown: (_) => _closeBoostEnd(),
+                              ),
+                            ),
+                          // 부스트 끝 카드 (D-246): 아래 버튼 바로 위, 10초. 옆으로 밀면 닫힘
+                          if (_boostEnd case final b?)
+                            Positioned(
+                              left: 12,
+                              right: 12,
+                              bottom: _controlsH + gap + 8,
+                              child: Dismissible(
+                                key: ValueKey('bend${b.id}'),
+                                onDismissed: (_) =>
+                                    setState(() => _boostEnd = null),
+                                child: _BoostEndCard(
+                                  kind: b.kind,
+                                  line: _boostGainLine(b.kind, b.gain),
+                                  adLabel: tr('boost.endMore', {
+                                    'n': Boosts.perAd[b.kind]!.inMinutes,
+                                  }),
+                                  adFree: adFree,
+                                  onAd:
+                                      game.canWatchAd(AdKind.boost) &&
+                                          game.canAddBoostOf(b.kind)
+                                      ? () => _boostEndAd(b.kind)
+                                      : null,
+                                ),
+                              ),
+                            ),
                           ?_tutorial,
                           ?_featureTip,
                         ],
@@ -3184,7 +3431,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 상단 HUD: 레벨 · 코인 · 별 · 에너지 (각각 캡슐) + 광고 제거 · 설정.
   Widget _topBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+      padding: EdgeInsets.fromLTRB(
+        _narrowHud ? 8 : 10,
+        6,
+        _narrowHud ? 8 : 10,
+        4,
+      ),
       child: Row(
         children: [
           GestureDetector(
@@ -3192,9 +3444,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             child: _LevelBadge(
               level: game.level,
               progress: game.xp / game.xpToNext,
+              dim: _narrowHud ? 40 : _LevelBadge.size,
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: _narrowHud ? 4 : 6),
           Expanded(
             child: LayoutBuilder(
               builder: (_, box) {
@@ -3211,17 +3464,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               },
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: _narrowHud ? 4 : 6),
           // 선물함 (쪽지 · 출석 · 업적: 받을 것 수) · 메뉴 (강화 · 도감 · 친구 · 상점 · 설정)
           _IconButton(
             key: _kGifts,
             icon: 'gift',
             badge: _giftCount,
             onTap: _openGifts,
+            dim: _narrowHud ? 38 : 42,
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: _narrowHud ? 4 : 6),
           _IconButton(
             key: _kMenu,
+            dim: _narrowHud ? 38 : 42,
             icon: 'menu',
             fallback: Icons.menu_rounded,
             badge: game.upgradeDot || game.bookDot || widget.socialBadge()
@@ -3956,11 +4211,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final k = activeBoosts.reduce(
         (a, b) => game.boostLeft(a) >= game.boostLeft(b) ? a : b,
       );
-      final more = activeBoosts.length > 1
-          ? ' +${activeBoosts.length - 1}'
-          : '';
-      // 이름 대신 시계 그림 + 남은 시간 (좁은 칸에서 글자가 너무 작아지지 않게, D-139)
-      return '[[timer]] ${_shortLeft(game.boostLeft(k))}$more';
+      // 켜진 부스트 그림들 + 가장 긴 남은 시간 (D-246, 전에는 시계 + '+1' 이라 무엇이 켜졌는지 몰랐다)
+      final icons = [for (final b in activeBoosts) '[[${boostIcon(b)}]]']
+          .join();
+      return '$icons ${_shortLeft(game.boostLeft(k))}';
     }
 
     return Padding(
@@ -4058,9 +4312,14 @@ class _XpReward extends StatelessWidget {
 }
 
 class _LevelBadge extends StatelessWidget {
-  const _LevelBadge({required this.level, required this.progress});
+  const _LevelBadge({
+    required this.level,
+    required this.progress,
+    this.dim = size,
+  });
   final int level;
   final double progress;
+  final double dim;
 
   static const double size = 46;
 
@@ -4068,13 +4327,13 @@ class _LevelBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     // 정사각형 고정 (HUD 높이에 눌려 타원이 되지 않게)
     return SizedBox.square(
-      dimension: size,
+      dimension: dim,
       child: CustomPaint(
         painter: _XpRingPainter(progress.clamp(0.0, 1.0)),
         child: Center(
           child: Container(
-            width: size - 14,
-            height: size - 14,
+            width: dim - dim * 0.3,
+            height: dim - dim * 0.3,
             decoration: const BoxDecoration(
               color: Palette.primary,
               shape: BoxShape.circle,
@@ -4970,6 +5229,7 @@ class _Pill extends StatelessWidget {
     this.sub,
     this.plus = false,
     this.onTap,
+    this.compact = false,
   });
   final ArtRef icon;
   final String text;
@@ -4977,13 +5237,18 @@ class _Pill extends StatelessWidget {
   final bool plus;
   final VoidCallback? onTap;
 
+  /// 좁은 폰: 안쪽 여백 · 그림을 줄인다 (D-246).
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         height: 40,
-        padding: const EdgeInsets.fromLTRB(5, 3, 12, 3),
+        padding: compact
+            ? const EdgeInsets.fromLTRB(3, 3, 8, 3)
+            : const EdgeInsets.fromLTRB(5, 3, 12, 3),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.95),
           borderRadius: BorderRadius.circular(20),
@@ -4992,8 +5257,8 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArtImage(icon, size: 28),
-            const SizedBox(width: 3),
+            ArtImage(icon, size: compact ? 24 : 28),
+            SizedBox(width: compact ? 2 : 3),
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -5051,10 +5316,12 @@ class _IconButton extends StatelessWidget {
     required this.onTap,
     this.badge = 0,
     this.fallback,
+    this.dim = 42,
   });
   final String icon;
   final IconData? fallback;
   final VoidCallback onTap;
+  final double dim;
 
   /// 0 = 없음, -1 = 점만, 양수 = 숫자.
   final int badge;
@@ -5066,8 +5333,8 @@ class _IconButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: dim,
+          height: dim,
           alignment: Alignment.center,
           decoration: FrameBox.decorationFor(
             'tile',
@@ -5079,8 +5346,12 @@ class _IconButton extends StatelessWidget {
             corner: 14,
           ),
           child: Art.icon(icon).available || fallback == null
-              ? ArtImage(Art.icon(icon), size: 26)
-              : Icon(fallback, size: 26, color: const Color(0xFF7A5230)),
+              ? ArtImage(Art.icon(icon), size: dim * 0.62)
+              : Icon(
+                  fallback,
+                  size: dim * 0.62,
+                  color: const Color(0xFF7A5230),
+                ),
         ),
         if (badge != 0)
           Positioned(
@@ -5471,4 +5742,136 @@ class _Flight {
   final ArtRef art;
   final Offset from, to;
   final double size;
+}
+
+/// 에너지 절약 부스트가 터질 때 바구니 위에 뜨는 '무료!' (D-246). 행운 글자와 같은 말씨.
+class _FreePop extends StatelessWidget {
+  const _FreePop();
+
+  @override
+  Widget build(BuildContext context) {
+    const edge = Color(0xFF3D8B2F);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          tr('boost.freePop'),
+          softWrap: false,
+          style: const TextStyle(
+            fontSize: 20,
+            color: Colors.white,
+            shadows: [
+              Shadow(color: edge, offset: Offset(1.5, 0)),
+              Shadow(color: edge, offset: Offset(-1.5, 0)),
+              Shadow(color: edge, offset: Offset(0, 1.5)),
+              Shadow(color: edge, offset: Offset(0, -1.5)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 2),
+        ArtImage(Art.icon('energy'), size: 24),
+      ],
+    );
+  }
+}
+
+/// 부스트 끝 카드 (D-246): 그림 · '○○ 끝!' · 얻은 몫 · [광고 n분 더].
+class _BoostEndCard extends StatelessWidget {
+  const _BoostEndCard({
+    required this.kind,
+    required this.line,
+    required this.adLabel,
+    required this.adFree,
+    required this.onAd,
+  });
+  final BoostKind kind;
+  final String line;
+  final String adLabel;
+  final bool adFree;
+  final VoidCallback? onAd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFAF0),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2D3B5), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          ArtImage(Art.icon(boostIcon(kind)), size: 40),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FitLine(
+                  tr('boost.end', {'name': tr('boost.${kind.name}')}),
+                  style: const TextStyle(fontSize: 16, color: Palette.text),
+                ),
+                FitLine(
+                  line,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF7A6A4A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (onAd != null) ...[
+            const SizedBox(width: 6),
+            FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                'button_purple',
+              ),
+              onPressed: onAd,
+              child: IconText(
+                adFree ? adLabel : '[[ad]] $adLabel',
+                style: const TextStyle(fontSize: 15),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 코인 2배 딱지 (D-246).
+class _X2Tag extends StatelessWidget {
+  const _X2Tag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFF8A3D),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.white, width: 1.5),
+    ),
+    child: const Text(
+      'x2',
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.2,
+        color: Colors.white,
+        fontFamily: 'Jua',
+      ),
+    ),
+  );
 }
