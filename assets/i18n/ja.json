@@ -1868,5 +1868,13 @@
   "boost.endEnergy": "[[energy]]{n} 節約したよ",
   "boost.endLucky": "上の段階が{n}回多く出たよ",
   "boost.endAgain": "もう一度ONにする？",
-  "boost.endMore": "+{n}分"
+  "boost.endMore": "+{n}分",
+  "set.each": "1つごとに +{v} · 8つそろえるとさらに +{b}",
+  "set.trackDone": "[[check]] セット完成! +{b} 追加中",
+  "set.scoreShort": "飾りスコア {score}・収入 +{pct}%",
+  "season.pill": "コイン報酬 +{v}%",
+  "season.track": "{season}デザイン",
+  "season.each": "1つごとに +{p}% · 8種そろえるとさらに +{v}%、季節の景色も",
+  "mail.passNote": "ガーデンパスの期間中、毎日1回メールで届くよ",
+  "toast.mailPass": "[[garden_pass]] ガーデンパスの今日のダイヤが届いたよ"
 }

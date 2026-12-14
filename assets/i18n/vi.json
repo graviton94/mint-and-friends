@@ -1868,5 +1868,13 @@
   "boost.endEnergy": "Tiết kiệm [[energy]]{n}",
   "boost.endLucky": "Thêm {n} món bậc cao",
   "boost.endAgain": "Bật lại nhé?",
-  "boost.endMore": "+{n} phút"
+  "boost.endMore": "+{n} phút",
+  "set.each": "Mỗi món +{v} · đủ 8 món thêm +{b}",
+  "set.trackDone": "[[check]] Hoàn thành bộ! Đang nhận thêm +{b}",
+  "set.scoreShort": "Điểm trang trí {score} · thu nhập +{pct}%",
+  "season.pill": "Thưởng xu +{v}%",
+  "season.track": "Mẫu {season}",
+  "season.each": "Mỗi món +{p}% · đủ 8 món thêm +{v}% và khung cảnh theo mùa",
+  "mail.passNote": "Gửi qua thư mỗi ngày một lần khi Vé khu vườn còn hạn",
+  "toast.mailPass": "[[garden_pass]] Kim cương hôm nay từ Vé khu vườn đã đến"
 }

@@ -1869,5 +1869,13 @@
   "boost.endEnergy": "[[energy]]{n} 아꼈어요",
   "boost.endLucky": "높은 단계 {n}번 더 나왔어요",
   "boost.endAgain": "다시 켜 볼까요?",
-  "boost.endMore": "{n}분 더"
+  "boost.endMore": "{n}분 더",
+  "set.each": "하나마다 +{v} · 8개 다 모으면 +{b} 더",
+  "set.trackDone": "[[check]] 세트 완성! +{b} 더 받는 중",
+  "set.scoreShort": "꾸밈 점수 {score} · 수입 +{pct}%",
+  "season.pill": "코인 보상 +{v}%",
+  "season.track": "{season} 디자인",
+  "season.each": "하나마다 +{p}% · 8종 다 모으면 +{v}% 더, 계절 풍경까지",
+  "mail.passNote": "정원 패스 기간 동안 매일 한 번 쪽지로 와요",
+  "toast.mailPass": "[[garden_pass]] 정원 패스 오늘의 다이아가 왔어요"
 }

@@ -229,7 +229,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             showMailSheet(context, game);
           }
         },
-        m.id.startsWith('update-')
+        isPassMail(m)
+            ? tr('toast.mailPass')
+            : m.id.startsWith('update-')
             ? tr('toast.mailUpdate')
             : m.kind == MailKind.notice && m.from == 'team'
             ? tr('toast.mailNotice')
@@ -4251,7 +4253,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                           : game.currentArea;
                       setState(() => _viewArea = view);
                       game.markDesignSeen();
-                      showDecorSheet(context, game, view: view);
+                      showDecorSheet(
+                        context,
+                        game,
+                        view: view,
+                        onView: (v) {
+                          if (mounted) setState(() => _viewArea = v);
+                        },
+                      );
                     },
                   ),
           ),

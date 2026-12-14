@@ -1868,5 +1868,13 @@
   "boost.endEnergy": "Hemat [[energy]]{n}",
   "boost.endLucky": "{n} item tingkat tinggi ekstra",
   "boost.endAgain": "Aktifkan lagi?",
-  "boost.endMore": "+{n} mnt"
+  "boost.endMore": "+{n} mnt",
+  "set.each": "+{v} per hiasan · lengkap 8 dapat +{b} lagi",
+  "set.trackDone": "[[check]] Set lengkap! Tambahan +{b} aktif",
+  "set.scoreShort": "Skor hiasan {score} · penghasilan +{pct}%",
+  "season.pill": "Hadiah koin +{v}%",
+  "season.track": "Desain {season}",
+  "season.each": "+{p}% per hiasan · lengkap 8 dapat +{v}% lagi dan pemandangan musiman",
+  "mail.passNote": "Dikirim lewat surat sekali sehari selama Pass Taman aktif",
+  "toast.mailPass": "[[garden_pass]] Berlian hari ini dari Pass Taman sudah tiba"
 }

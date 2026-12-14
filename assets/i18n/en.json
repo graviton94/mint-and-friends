@@ -1868,5 +1868,13 @@
   "boost.endEnergy": "Saved [[energy]]{n}",
   "boost.endLucky": "{n} extra higher-tier items",
   "boost.endAgain": "Turn it on again?",
-  "boost.endMore": "+{n} min"
+  "boost.endMore": "+{n} min",
+  "set.each": "+{v} each · all 8 for +{b} more",
+  "set.trackDone": "[[check]] Set complete! +{b} more active",
+  "set.scoreShort": "Decor score {score} · income +{pct}%",
+  "season.pill": "Coin rewards +{v}%",
+  "season.track": "{season} designs",
+  "season.each": "+{p}% each · all 8 for +{v}% more and a seasonal scene",
+  "mail.passNote": "Arrives by mail once a day while your Garden Pass lasts",
+  "toast.mailPass": "[[garden_pass]] Today's Garden Pass diamonds are here"
 }

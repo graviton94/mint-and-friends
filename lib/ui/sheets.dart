@@ -1673,56 +1673,161 @@ Future<void> showDecorSheet(
   BuildContext context,
   GameState game, {
   int? view,
-}) => showGameSheet(context, game, () {
-  final at = view ?? game.currentArea;
-  final area = Garden.areaAt(at);
-  final event = EventGardens.isView(at);
-  final done = [
-    for (var i = 0; i < area.decor.length; i++)
-      if (game.isPlaced(at, i)) i,
-  ].length;
-  return SheetFrame(
-    title: tr('decor.title', {'name': areaName(area)}),
-    wallet: [
-      '[[decorate]]$done/${area.decor.length}',
-      '[[star]]${fmt(game.stars.toDouble())}',
-    ],
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (at == game.currentArea && game.areaLocked)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: IconText(
-              tr('decor.areaLocked', {'n': game.areaRequiredLevel}),
+  ValueChanged<int>? onView,
+}) {
+  // 창 안에서 다른 정원으로 바꿔 보기 (D-249): 지난 구역 · 지금 구역 · 꾸밀 수 있는 이벤트 정원
+  final sel = ValueNotifier<int>(view ?? game.currentArea);
+  List<int> order() => [
+    for (var a = 0; a <= game.currentArea; a++) a,
+    for (final g in game.eventGardensVisible)
+      if (game.editable(g.view)) g.view,
+  ];
+  return showGameSheet(context, Listenable.merge([game, sel]), () {
+    final list = order();
+    if (!list.contains(sel.value)) sel.value = game.currentArea;
+    final at = sel.value;
+    final area = Garden.areaAt(at);
+    final event = EventGardens.isView(at);
+    final done = [
+      for (var i = 0; i < area.decor.length; i++)
+        if (game.isPlaced(at, i)) i,
+    ].length;
+    void step(int d) {
+      final j = list.indexOf(at) + d;
+      if (j < 0 || j >= list.length) return;
+      sfx(Sfx.tap);
+      sel.value = list[j];
+      onView?.call(list[j]);
+    }
+
+    // 바꾸기 줄이 있으면 이름은 그 줄에 (제목과 겹치지 않게)
+    return SheetFrame(
+      title: list.length > 1
+          ? '[[decorate]] ${tr('menu.decorate')}'
+          : tr('decor.title', {'name': areaName(area)}),
+      wallet: [
+        '[[decorate]]$done/${area.decor.length}',
+        '[[star]]${fmt(game.stars.toDouble())}',
+      ],
+      pinned: list.length > 1
+          ? _GardenSwitch(
+              game: game,
+              at: at,
+              index: list.indexOf(at),
+              count: list.length,
+              onStep: step,
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (at == game.currentArea && game.areaLocked)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: IconText(
+                tr('decor.areaLocked', {'n': game.areaRequiredLevel}),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: Color(0xFFB0640A)),
+              ),
+            ),
+          LinearProgressIndicator(
+            value: done / area.decor.length,
+            minHeight: 10,
+            borderRadius: BorderRadius.circular(5),
+          ),
+          const SizedBox(height: 6),
+          if (!event)
+            IconText(
+              tr('decor.progress', {
+                'done': done,
+                'total': Garden.slotsPerArea,
+                'stars': game.stars,
+                'mult': game.gardenMultiplier.toStringAsFixed(1),
+              }),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Color(0xFFB0640A)),
+              style: const TextStyle(fontSize: 15),
+            ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < area.decor.length; i++)
+            _DecorRow(game: game, area: area, at: at, slot: i),
+        ],
+      ),
+    );
+  }).whenComplete(sel.dispose);
+}
+
+/// 꾸미기 창 위 정원 바꾸기 (D-249): < 그림 · 이름 · n/8 >
+class _GardenSwitch extends StatelessWidget {
+  const _GardenSwitch({
+    required this.game,
+    required this.at,
+    required this.index,
+    required this.count,
+    required this.onStep,
+  });
+  final GameState game;
+  final int at;
+  final int index;
+  final int count;
+  final ValueChanged<int> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = Garden.areaAt(at);
+    Widget arrow(bool left) {
+      final on = left ? index > 0 : index < count - 1;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: on ? () => onStep(left ? -1 : 1) : null,
+        child: SizedBox(
+          width: 48,
+          height: 44,
+          child: Center(
+            child: Opacity(
+              opacity: on ? 1 : 0.25,
+              child: ArtImage(
+                Art.icon(left ? 'arrow_left' : 'arrow_right'),
+                size: 28,
+              ),
             ),
           ),
-        LinearProgressIndicator(
-          value: done / area.decor.length,
-          minHeight: 10,
-          borderRadius: BorderRadius.circular(5),
         ),
-        const SizedBox(height: 6),
-        if (!event)
-          IconText(
-            tr('decor.progress', {
-              'done': done,
-              'total': Garden.slotsPerArea,
-              'stars': game.stars,
-              'mult': game.gardenMultiplier.toStringAsFixed(1),
-            }),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15),
-          ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < area.decor.length; i++)
-          _DecorRow(game: game, area: area, at: at, slot: i),
-      ],
-    ),
-  );
-});
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8E8),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD9C29A), width: 1.5),
+        ),
+        child: Row(
+          children: [
+            arrow(true),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ArtImage(Art.areaIcon(a), size: 26),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FitLine.oneLine(
+                      areaName(a),
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            arrow(false),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _DecorRow extends StatelessWidget {
   const _DecorRow({
@@ -1887,6 +1992,11 @@ Future<void> _styleSheet(
           ),
           const SizedBox(height: 8),
         ],
+        if (game.setEffectAt(area) != null)
+          _SetEffectBox(game: game, area: area),
+        // 계절 컬렉션: 지금 시즌 (그림이 있는 구역만)
+        if (setSlots.length >= 2)
+          _SeasonBox(game: game, area: area, style: season),
         if (setSlots.length >= 2 && !game.ownsSeasonSet(area, setSlots))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -1920,11 +2030,6 @@ Future<void> _styleSheet(
               ),
             ),
           ),
-        // 계절 컬렉션: 지금 시즌 (그림이 있는 구역만)
-        if (setSlots.length >= 2)
-          _SeasonBox(game: game, area: area, style: season),
-        if (game.setEffectAt(area) != null)
-          _SetEffectBox(game: game, area: area),
         IconText(
           tr('style.note'),
           textAlign: TextAlign.center,
@@ -1947,7 +2052,158 @@ String setEffectText(SetEffect e, double v) {
   return tr('set.effect.${e.name}', {'v': n});
 }
 
-/// 구역 세트 효과 (D-046): 특별 세트 · 고급 세트(40%) 진행과 꾸밈 점수.
+/// 효과 카드 공통 (D-249): 제목 + 오른쪽 큰 값 캡슐, 아래로 진행 줄들, 맨 아래 작은 설명.
+class _EffectCard extends StatelessWidget {
+  const _EffectCard({
+    required this.title,
+    required this.value,
+    required this.tint,
+    required this.ink,
+    required this.children,
+    this.footer,
+  });
+  final String title;
+  final String value;
+  final Color tint;
+  final Color ink;
+  final List<Widget> children;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: tint, width: 2),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 좁으면(320 폭) 값 캡슐을 제목 아래로 (글자가 줄어들지 않게)
+        LayoutBuilder(
+          builder: (context, c) {
+            final head = FitLine(
+              title,
+              maxLines: 2,
+              style: const TextStyle(fontSize: 16, color: Color(0xFF4A3A28)),
+            );
+            final pill = Container(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 5),
+              decoration: BoxDecoration(
+                color: ink,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: FitLine.oneLine(
+                value,
+                style: const TextStyle(fontSize: 16, color: Colors.white),
+              ),
+            );
+            if (c.maxWidth < 300) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [head, const SizedBox(height: 6), pill],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: head),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: c.maxWidth * 0.55),
+                  child: pill,
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        ...children,
+        if (footer != null) ...[
+          const SizedBox(height: 4),
+          IconText(
+            footer!,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF8A7458)),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// 진행 줄: 이름 · n/8, 칸 8개 막대, 한 줄 설명 (D-249).
+class _EffectTrack extends StatelessWidget {
+  const _EffectTrack({
+    required this.label,
+    required this.have,
+    required this.color,
+    required this.note,
+    this.done = false,
+  });
+  final String label;
+  final int have;
+  final Color color;
+  final String note;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    const n = Garden.slotsPerArea;
+    const ink = Color(0xFF4A3A28);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: FitLine.oneLine(
+                  label,
+                  style: const TextStyle(fontSize: 15, color: ink),
+                ),
+              ),
+              Text(
+                '${min(have, n)}/$n',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: done ? Palette.primary : ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              for (var i = 0; i < n; i++)
+                Expanded(
+                  child: Container(
+                    height: 10,
+                    margin: EdgeInsets.only(left: i == 0 ? 0 : 3),
+                    decoration: BoxDecoration(
+                      color: i < have ? color : const Color(0xFFECE3D2),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          IconText(
+            note,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: done ? Palette.primary : const Color(0xFF6B5A44),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 구역 세트 효과 (D-046, 모양 D-249): 지금 받는 효과를 크게, 고급 · 특별 세트 진행을 칸 막대로.
 class _SetEffectBox extends StatelessWidget {
   const _SetEffectBox({required this.game, required this.area});
   final GameState game;
@@ -1958,115 +2214,41 @@ class _SetEffectBox extends StatelessWidget {
     final e = game.setEffectAt(area)!;
     final p = game.setProgress(area);
     final tier = game.setTier(area);
-    const n = Garden.slotsPerArea;
-    const ink = Color(0xFF6B5A44);
-    // 장식 하나하나로 지금 받는 효과 (세트 보너스 빼고)
-    final pieces =
-        p.special * DecorSets.piece(e) +
-        (p.premium - p.special) * DecorSets.piece(e, special: false);
-    Widget dots(int have, Color on) => Row(
-      mainAxisSize: MainAxisSize.min,
+    String v(double x) => setEffectText(e, x).split('+').last;
+    _EffectTrack track(String label, bool special, int have, bool done) =>
+        _EffectTrack(
+          label: label,
+          have: have,
+          done: done,
+          color: special ? const Color(0xFFB07CE0) : const Color(0xFF8BC34A),
+          note: done
+              ? tr('set.trackDone', {
+                  'b': v(DecorSets.setPart(e, special: special)),
+                })
+              : tr('set.each', {
+                  'v': v(DecorSets.piece(e, special: special)),
+                  'b': v(DecorSets.setPart(e, special: special)),
+                }),
+        );
+    return _EffectCard(
+      title: tr('set.title', {'area': areaName(Garden.areaAt(area))}),
+      value: setEffectText(e, game.setBonus(e)),
+      tint: const Color(0xFFCFE3B8),
+      ink: Palette.primary,
+      footer: tr('set.scoreShort', {
+        'score': game.decorScore.toStringAsFixed(1),
+        'pct': (game.decorScore * DecorSets.incomePerPoint * 100)
+            .toStringAsFixed(1),
+      }),
       children: [
-        for (var i = 0; i < n; i++)
-          Container(
-            width: 11,
-            height: 11,
-            margin: const EdgeInsets.only(left: 3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: i < have ? on : const Color(0xFFE8DCC4),
-            ),
-          ),
+        track(tr('set.premium'), false, p.premium, tier >= 1),
+        track(tr('set.special'), true, p.special, tier == 2),
       ],
-    );
-    Widget setRow(
-      String label,
-      double v,
-      int have,
-      bool done,
-      Color c,
-    ) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: FitLine(
-              '${done ? '[[check]] ' : ''}$label  +${setEffectText(e, v).split('+').last}',
-              style: TextStyle(
-                fontSize: 14.5,
-                color: done ? Palette.primary : ink,
-              ),
-            ),
-          ),
-          dots(have, c),
-        ],
-      ),
-    );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF6E0),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2C48E), width: 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IconText(
-            tr('set.title', {'area': areaName(Garden.areaAt(area))}),
-            style: const TextStyle(fontSize: 16),
-          ),
-          // 지금 받는 효과 합 (장식 조각 + 켜진 세트 보너스)
-          IconText(
-            tr('set.now', {'v': setEffectText(e, game.setBonus(e))}),
-            style: const TextStyle(fontSize: 17, color: Palette.primary),
-          ),
-          IconText(
-            tr('set.pieces', {
-              'sp': setEffectText(e, DecorSets.piece(e)).split('+').last,
-              'pr': setEffectText(
-                e,
-                DecorSets.piece(e, special: false),
-              ).split('+').last,
-              'now': setEffectText(e, pieces).split('+').last,
-            }),
-            style: const TextStyle(fontSize: 13, color: ink),
-          ),
-          const SizedBox(height: 4),
-          IconText(
-            tr('set.bonusTitle'),
-            style: const TextStyle(fontSize: 14, color: ink),
-          ),
-          setRow(
-            tr('set.premium'),
-            DecorSets.setPart(e, special: false),
-            p.premium,
-            tier >= 1,
-            const Color(0xFF8BC34A),
-          ),
-          setRow(
-            tr('set.special'),
-            DecorSets.setPart(e),
-            p.special,
-            tier == 2,
-            const Color(0xFFB07CE0),
-          ),
-          IconText(
-            tr('set.score', {
-              'score': game.decorScore.toStringAsFixed(1),
-              'pct': (game.decorScore * DecorSets.incomePerPoint * 100)
-                  .toStringAsFixed(1),
-            }),
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-          ),
-        ],
-      ),
     );
   }
 }
 
-/// 계절 컬렉션 (D-063): 이 구역의 시즌 장식 n/8, 하나마다 매력 +0.1%, 다 모으면 +1.2% + 계절 풍경.
+/// 계절 컬렉션 (D-063, 모양 D-249): 이 구역의 시즌 장식 n/8, 하나마다 코인 보상 +0.1%, 다 모으면 더 + 계절 풍경.
 class _SeasonBox extends StatelessWidget {
   const _SeasonBox({
     required this.game,
@@ -2083,63 +2265,28 @@ class _SeasonBox extends StatelessWidget {
     final done = game.seasonSetComplete(area, style);
     final on = game.landscapeOf(area) == style;
     String pct(double v) => (v * 100).toStringAsFixed(1);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4ECFB),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFCDB2E6), width: 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: IconText(
-                  tr('season.box', {'season': tr('style.$style')}),
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-              IconText(
-                '$have/${Garden.slotsPerArea}',
-                style: const TextStyle(fontSize: 16, color: Color(0xFF6B4A8A)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(5),
-            child: LinearProgressIndicator(
-              value: have / Garden.slotsPerArea,
-              minHeight: 8,
-              backgroundColor: const Color(0xFFE6DAF2),
-              color: const Color(0xFFB07CE0),
-            ),
-          ),
-          const SizedBox(height: 4),
-          IconText(
-            tr('season.boxNow', {
-              'v': pct(
-                have * Garden.seasonPieceBonus +
-                    (done ? Garden.seasonCompleteBonus : 0),
-              ),
-              'p': pct(Garden.seasonPieceBonus),
-            }),
-            style: const TextStyle(fontSize: 13.5, color: Color(0xFF5A4470)),
-          ),
-          IconText(
-            done
-                ? tr(on ? 'season.boxOn' : 'season.boxPlace')
-                : tr('season.boxGoal', {'v': pct(Garden.seasonCompleteBonus)}),
-            style: TextStyle(
-              fontSize: 13.5,
-              color: done ? Palette.primary : const Color(0xFF5A4470),
-            ),
-          ),
-        ],
-      ),
+    final now =
+        have * Garden.seasonPieceBonus +
+        (done ? Garden.seasonCompleteBonus : 0);
+    return _EffectCard(
+      title: tr('season.box', {'season': tr('style.$style')}),
+      value: tr('season.pill', {'v': pct(now)}),
+      tint: const Color(0xFFDCC8EE),
+      ink: const Color(0xFF8A5CC0),
+      children: [
+        _EffectTrack(
+          label: tr('season.track', {'season': tr('style.$style')}),
+          have: have,
+          done: done,
+          color: const Color(0xFFB07CE0),
+          note: done
+              ? tr(on ? 'season.boxOn' : 'season.boxPlace')
+              : tr('season.each', {
+                  'p': pct(Garden.seasonPieceBonus),
+                  'v': pct(Garden.seasonCompleteBonus),
+                }),
+        ),
+      ],
     );
   }
 }

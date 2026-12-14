@@ -240,7 +240,11 @@ String? mailBody(Mail m) {
   return L10n.instance.has(k) ? tr(k, m.args) : tr('mail.updateBody');
 }
 
+/// 정원 패스 하루 다이아 쪽지 (D-249): 공지가 아니라 패스 혜택 모양으로.
+bool isPassMail(Mail m) => m.id.startsWith('pass-');
+
 ArtRef _mailIcon(Mail m) {
+  if (isPassMail(m)) return Art.icon('garden_pass');
   if (Friends.all.any((f) => f.id == m.from)) {
     return Art.friend(Friends.byId(m.from));
   }
@@ -408,6 +412,7 @@ class _MailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUpdate = mail.id.startsWith('update-');
+    final isPass = isPassMail(mail);
     final isNotice =
         mail.kind == MailKind.notice &&
         mail.from == 'team' &&
@@ -449,14 +454,20 @@ class _MailRow extends StatelessWidget {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: isUpdate
+                              color: isPass
+                                  ? const Color(0xFF8A5CC0)
+                                  : isUpdate
                                   ? const Color(0xFF5BAE6A)
                                   : const Color(0xFFE5793B),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               tr(
-                                isUpdate ? 'mail.tagUpdate' : 'mail.tagNotice',
+                                isPass
+                                    ? 'notice.gpTag'
+                                    : isUpdate
+                                    ? 'mail.tagUpdate'
+                                    : 'mail.tagNotice',
                               ),
                               style: const TextStyle(
                                 fontSize: 11,
@@ -542,6 +553,7 @@ class _PickBox extends StatelessWidget {
 Future<void> showMailDetail(BuildContext context, GameState game, Mail m) {
   final body = mailBody(m);
   final isUpdate = m.id.startsWith('update-');
+  if (isPassMail(m)) return _passMailDetail(context, game, m);
   final isNotice =
       m.kind == MailKind.notice && m.from == 'team' && m.id != 'welcome';
   final d = m.at;
@@ -645,6 +657,113 @@ Future<void> showMailDetail(BuildContext context, GameState game, Mail m) {
           },
           child: IconText(
             tr(m.hasReward && !m.claimed ? 'mail.claim' : 'common.ok'),
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 정원 패스 하루 다이아 (D-249): 꽃가루 · 알림판 대신 패스 그림 위로 다이아가 반짝이는 혜택 카드.
+Future<void> _passMailDetail(BuildContext context, GameState game, Mail m) {
+  final claimable = m.hasReward && !m.claimed;
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => GameDialog(
+      title: IconText(
+        '[[garden_pass]] ${tr('notice.gpTag')}',
+        textAlign: TextAlign.center,
+      ),
+      onClose: () {
+        game.readMail(m.id);
+        Navigator.pop(ctx);
+      },
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: SizedBox(
+              width: 150,
+              height: 132,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 128,
+                    height: 128,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [Color(0xFFF1E4FF), Color(0x00F1E4FF)],
+                      ),
+                    ),
+                  ),
+                  ArtImage(Art.icon('garden_pass'), size: 96),
+                  Positioned(
+                    right: 6,
+                    bottom: 4,
+                    child: ArtImage(Art.icon('diamond'), size: 48),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          IconText(
+            tr('mail.passDaily'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF4ECFB),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFCDB2E6), width: 1.5),
+              ),
+              child: IconText(
+                '[[diamond]] ${m.reward.gems}',
+                style: const TextStyle(fontSize: 24, color: Color(0xFF5A3D86)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          IconText(
+            tr('mail.passNote'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13.5, color: Colors.black54),
+          ),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          style: framedButton(
+            FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 52),
+              backgroundColor: Palette.primary,
+              foregroundColor: Colors.white,
+            ),
+            'button_green',
+          ),
+          onPressed: () {
+            Navigator.pop(ctx);
+            if (claimable) {
+              sfx(Sfx.coin);
+              final r = game.claimMail(m.id);
+              if (r != null && rewardText(r).isNotEmpty) {
+                RewardPopup.show(context, r, title: tr('notice.gpTag'));
+              }
+            } else {
+              sfx(Sfx.tap);
+              game.readMail(m.id);
+            }
+          },
+          child: IconText(
+            tr(claimable ? 'mail.claim' : 'common.ok'),
             style: const TextStyle(fontSize: 18),
           ),
         ),

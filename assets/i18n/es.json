@@ -1868,5 +1868,13 @@
   "boost.endEnergy": "Ahorraste [[energy]]{n}",
   "boost.endLucky": "{n} objetos de nivel alto extra",
   "boost.endAgain": "¿Activarlo otra vez?",
-  "boost.endMore": "+{n} min"
+  "boost.endMore": "+{n} min",
+  "set.each": "+{v} cada una · las 8 dan +{b} más",
+  "set.trackDone": "[[check]] ¡Set completo! +{b} más activo",
+  "set.scoreShort": "Puntos de decoración {score} · ingresos +{pct}%",
+  "season.pill": "Monedas de premio +{v}%",
+  "season.track": "Diseños {season}",
+  "season.each": "+{p}% cada uno · los 8 dan +{v}% más y un paisaje de temporada",
+  "mail.passNote": "Llega por correo una vez al día mientras dure tu Pase del jardín",
+  "toast.mailPass": "[[garden_pass]] Llegaron los diamantes de hoy del Pase del jardín"
 }
