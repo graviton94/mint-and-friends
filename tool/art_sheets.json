@@ -139,7 +139,7 @@
  "ui_icons": {
   "cols": 3,
   "rows": 2,
-  "size": 256,
+  "size": 512,
   "files": [
    "assets/art/ui/coin.webp",
    "assets/art/ui/star.webp",
@@ -260,7 +260,7 @@
  "ui_onboard": {
   "cols": 2,
   "rows": 2,
-  "size": 256,
+  "size": 512,
   "files": [
    "assets/art/icons/hand_point.webp",
    "assets/art/icons/hand_press.webp",
@@ -1476,7 +1476,7 @@
  "event_badges_q1": {
   "cols": 2,
   "rows": 2,
-  "size": 256,
+  "size": 512,
   "files": [
    "assets/art/badges/onsen.webp",
    "assets/art/badges/cocoa.webp",
@@ -1612,6 +1612,69 @@
   "size": 512,
   "files": [
    "assets/art/icons/garden_album.webp"
+  ]
+ },
+ "banner_garden_pass": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/garden_pass_banner.webp"
+  ]
+ },
+ "banner_starter": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/starter_banner.webp"
+  ]
+ },
+ "banner_milestone": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/milestone_banner.webp"
+  ]
+ },
+ "event_garden_cocoa_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "files": [
+   "assets/art/decor/ev_cocoa_stand.webp",
+   "assets/art/decor/ev_cocoa_table.webp",
+   "assets/art/decor/ev_cocoa_marsh.webp",
+   "assets/art/decor/ev_cocoa_heart.webp",
+   "assets/art/decor/ev_cocoa_cookies.webp",
+   "assets/art/decor/ev_cocoa_lamp.webp",
+   "assets/art/decor/ev_cocoa_snowman.webp",
+   "assets/art/decor/ev_cocoa_bench.webp"
+  ]
+ },
+ "event_token_cocoa": {
+  "cols": 1,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/icons/area_ev_cocoa.webp"
+  ]
+ },
+ "event_garden_cocoa_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_cocoa_bg.webp"
   ]
  }
 }
