@@ -3639,16 +3639,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final cap = game.starOrdersCapToday;
     final used = min(game.starOrdersUsedToday, cap);
     final left = game.starOrdersLeftToday > 0;
-    final c = left
+    // 광고 더 받기도 오늘 다 봤으면 '광고 +2' 대신 '오늘 n/n' (D-246, 끝났는데 광고 표시가 남아 있었다)
+    final adMore = !left && game.adsLeft(AdKind.quota) > 0;
+    final c = !adMore
         ? tr('quota.slot', {'n': used, 'max': cap})
         : '${adFree ? '' : '[[ad]]'}[[star]]+${OrderQuota.perAd}';
     return (
       _OfferSlot(
         track: 'quota',
-        beat: left ? 0 : beat,
+        beat: adMore ? beat : 0,
         art: Art.icon('star_jar'),
         caption: c,
-        ad: !left && !adFree,
+        ad: adMore && !adFree,
         onTap: _allDoneDialog,
       ),
       'q$c',
