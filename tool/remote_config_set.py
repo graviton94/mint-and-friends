@@ -19,8 +19,10 @@ ALLOWED = {
 
 token, project = os.environ['ACCESS_TOKEN'], os.environ['PROJECT']
 url = f'https://firebaseremoteconfig.googleapis.com/v1/projects/{project}/remoteConfig'
+# show: 읽기만 한다 (앱이 아는 키의 서버 값 · 조건부 값). 아무것도 게시하지 않는다.
+SHOW = sys.argv[1:] == ['show']
 pairs = {}
-for a in sys.argv[1:]:
+for a in ([] if SHOW else sys.argv[1:]):
     k, _, v = a.partition('=')
     if k not in ALLOWED:
         sys.exit(f'unknown key: {k}')
@@ -32,6 +34,16 @@ with urllib.request.urlopen(req) as r:
     etag = r.headers.get('ETag') or '*'  # 아직 게시한 적 없으면 ETag 가 없다
     tpl = json.load(r)
 params = tpl.setdefault('parameters', {})
+if SHOW:
+    print('template version', tpl.get('version', {}).get('versionNumber'))
+    for k in sorted(ALLOWED):
+        p = params.get(k)
+        if p is None:
+            print(f'{k}: (서버 값 없음 → 앱 기본값)')
+            continue
+        cond = {c: v.get('value') for c, v in p.get('conditionalValues', {}).items()}
+        print(f"{k}: {p.get('defaultValue', {}).get('value')}" + (f' 조건부 {cond}' if cond else ''))
+    sys.exit(0)
 for k, v in pairs.items():
     old = params.get(k, {}).get('defaultValue', {}).get('value')
     p = params.setdefault(k, {})

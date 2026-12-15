@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       values:
-        description: 'key=value (공백으로 여러 개). stats 면 접속 현황만 본다'
+        description: 'key=value (공백으로 여러 개). stats 면 접속 현황, show 면 지금 값만 본다'
         required: true
 
 permissions:
@@ -50,8 +50,13 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/op_grant.py "${VALUES#op:}"
+      - name: Show values (읽기만)
+        if: inputs.values == 'show'
+        run: |
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          python3 tool/remote_config_set.py show
       - name: Set values
-        if: inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && !startsWith(inputs.values, 'op:')
+        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && !startsWith(inputs.values, 'op:')
         env:
           VALUES: ${{ inputs.values }}
         run: |
