@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 게임 모드에서 OS 가 해상도를 낮추지 못하게 한다 (D-256).
+     해상도 낮추기가 켜진 기기(게임 대시보드 · 삼성 게임 부스터 등)에서 Flutter 화면이
+     확대된 채로 오른쪽 · 아래가 잘려 보였다. -->
+<game-mode-config xmlns:android="http://schemas.android.com/apk/res/android"
+    android:allowGameDownscaling="false"
+    android:allowGameFpsOverride="false"
+    android:supportsBatteryGameMode="true"
+    android:supportsPerformanceGameMode="true" />

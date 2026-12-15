@@ -10,6 +10,10 @@
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- 게임 모드 해상도 낮추기 끄기 (D-256): 켜진 기기에서 화면이 확대돼 잘렸다 -->
+        <meta-data
+            android:name="android.game_mode_config"
+            android:resource="@xml/game_mode_config" />
         <!-- 예약 알림 (에너지 가득 · 출석 선물 · 친구가 기다려요). 08~21시에만 울린다 -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
