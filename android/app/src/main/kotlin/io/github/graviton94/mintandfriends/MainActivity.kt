@@ -11,6 +11,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import io.flutter.plugin.common.EventChannel
 import com.android.installreferrer.api.InstallReferrerStateListener
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -27,6 +28,11 @@ class MainActivity : FlutterActivity() {
             ),
         )
     }
+
+    // 화면 그리기를 창 안(TextureView)에서 (D-258): 기본 SurfaceView 는 창과 따로 놓이는 층이라,
+    // 삼성 게임 최적화 등이 해상도를 바꿔 끼우면 창과 크기가 어긋나 확대 · 잘림(1087)이나
+    // 왼쪽 위 75% 구석 그리기(1089)가 났다. 창 안에서 그리면 창과 같은 비율로 함께 늘고 준다.
+    override fun getRenderMode(): RenderMode = RenderMode.texture
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:firebase_core/firebase_core.dart';
 
@@ -117,6 +118,9 @@ Future<Widget> _boot(void Function(double) report) async {
     );
   }
   unawaited(CrashService.flushPending());
+  // 화면 크기 어긋남 기록 (D-258): 시작 직후와 조금 뒤 (해상도가 늦게 바뀌는 기기)
+  _checkScreen(version);
+  Future.delayed(const Duration(seconds: 4), () => _checkScreen(version));
 
   unawaited(billing.init());
   unawaited(ads.init());
@@ -1019,4 +1023,33 @@ class _JaTextScale extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// 그리는 화면 폭이 실제 화면 폭과 다르면 한 번 남긴다 (기종은 Crashlytics 가 함께 남긴다).
+/// 분할 화면 · 접는 폰 바깥 화면은 정상인데도 다를 수 있어 기록만 하고 아무것도 바꾸지 않는다.
+bool _screenReported = false;
+void _checkScreen(String version) {
+  if (_screenReported) return;
+  final v = PlatformDispatcher.instance.implicitView;
+  if (v == null) return;
+  final p = v.physicalSize;
+  final Size d;
+  try {
+    d = v.display.size;
+  } catch (_) {
+    return;
+  }
+  if (p.width <= 0 || d.width <= 0) return;
+  final r = p.width / d.width;
+  if ((r - 1).abs() < 0.05) return;
+  _screenReported = true;
+  unawaited(
+    CrashService.issue('screen_mismatch', {
+      'ratio': r.toStringAsFixed(2),
+      'view': '${p.width.round()}x${p.height.round()}',
+      'display': '${d.width.round()}x${d.height.round()}',
+      'dpr': v.devicePixelRatio.toStringAsFixed(2),
+      'version': version,
+    }),
+  );
 }
