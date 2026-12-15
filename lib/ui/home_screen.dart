@@ -12,6 +12,7 @@ import '../game/event_garden.dart';
 import '../game/event_pass.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
+import '../game/photo_cards.dart';
 import '../game/reward_hold.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -163,6 +164,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'mergeBasket': () => showNewBasketDialog(context, [4]),
       'renewConfirm': () => showRenewConfirm(context, game, adFree: false),
       'renewDone': () => showRenewDone(context, game, 3),
+      'renewParty': () => showRenewParty(
+        context,
+        game,
+        RenewGift(
+          round: 1,
+          seeds: 4,
+          gems: Renewal.giftGems + Renewal.firstGiftGems,
+          energy: Renewal.giftEnergy,
+          boost: BoostKind.lucky,
+          card: () {
+            final c = PhotoCards.roll(
+              Random(5),
+              PhotoCards.looks(),
+              PhotoCards.backgrounds(),
+            );
+            return PhotoCard(c.friend, c.look, c.bg, CardGrade.shiny, c.effect);
+          }(),
+          cardCount: 1,
+          newBadge: 1,
+        ),
+      ),
       'seed': () => showSeedSheet(context, game),
       'gardenAlbum': () => showGardenAlbum(context, game),
       'share': () => showShareDialog(context, game, ShareKind.garden),
@@ -477,6 +499,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 : tr('stamp.sub', {'n': CheckIn.stampOrders}),
           ),
         );
+      // 재단장 카드는 졸업 파티가 직접 보여 준다 (D-252)
+      case CardEvent(source: 'card.src.renew'):
+        break;
       case CardEvent(:final card, :final count, :final source):
         // 사진 카드 (D-239): 도장 알림이 지나간 뒤, 다른 창이 다 닫히면 카드가 뒤집히며 나온다
         _afterDeliver(
@@ -1675,7 +1700,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _selected = null;
       _viewArea = game.currentArea;
     });
-    await showRenewDone(context, game, got);
+    final gift = game.lastRenewGift;
+    if (gift == null) return showRenewDone(context, game, got);
+    await showRenewParty(context, game, gift);
   }
 
   /// 최고 단계 아이템 선물: 친구를 고른다 (하트가 덜 찬 친구가 앞).

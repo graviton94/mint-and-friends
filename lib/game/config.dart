@@ -1105,10 +1105,10 @@ class SeedPerkDef {
 /// 씨앗 나무 세 갈래: 출발 · 벽 넘기 · 정원과 자동.
 enum SeedBranch { start, wall, garden }
 
-/// 정원 재단장: 바구니 등급 Lv.10 이상이면 판 · 코인 · 바구니 등급 · 생산력/수익 강화를 처음부터 다시 하고
+/// 정원 재단장: 바구니 등급 Lv.11 이상이면 (D-252: 10 → 11, 코인 조건과 비슷한 날 차도록) 판 · 코인 · 바구니 등급 · 생산력/수익 강화를 처음부터 다시 하고
 /// 황금 씨앗을 받는다. 씨앗은 모은 만큼 영구 수입 +10%, 쓰면 영구 강화(씨앗을 써도 수입 배율은 그대로).
 class Renewal {
-  static const int needBasketTier = 10;
+  static const int needBasketTier = 11;
   static const int endless = 1 << 30;
 
   /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).
@@ -1116,6 +1116,18 @@ class Renewal {
   static double get seedIncome => Tuning.seedIncome;
   static double get coinsPerSeedBase => Tuning.seedCoinBase;
   static const double adBonus = 1.5;
+
+  /// 졸업 선물 (D-252): 매 재단장 다이아 · 에너지 · 무작위 부스트, 첫 재단장만 다이아 더.
+  static const int giftGems = 10;
+  static const int firstGiftGems = 30;
+  static const int giftEnergy = 100;
+  static const Duration giftBoost = Duration(minutes: 30);
+
+  /// 졸업 배지 단계: 재단장 횟수가 이 숫자에 닿으면 새 배지 (새싹 · 잎 · 꽃 · 열매 · 나무 · 숲 · 무지개 · 황금).
+  static const List<int> badgeSteps = [1, 2, 3, 5, 10, 20, 30, 50];
+
+  /// 재단장을 [done]번 했을 때 배지 단계 (0 = 아직 없음, 1..8).
+  static int badgeTier(int done) => badgeSteps.where((s) => done >= s).length;
 
   /// 지금까지 번 모든 코인으로 정해지는 씨앗 몫: ⌊(누적 코인 ÷ 기준)^(1/3)⌋ (D-038).
   /// 재단장 때는 이 몫에서 이미 받은 만큼을 뺀 것만 받는다 → 씨앗이 씨앗을 부르는 눈덩이가 없다.

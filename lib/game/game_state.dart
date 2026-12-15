@@ -423,6 +423,32 @@ class OrdersDoneEvent extends GameEvent {
   OrdersDoneEvent(this.ordersToday);
 }
 
+/// 재단장 졸업 선물 (D-252): 파티 화면이 보여 준다.
+class RenewGift {
+  const RenewGift({
+    required this.round,
+    required this.seeds,
+    required this.gems,
+    required this.energy,
+    required this.boost,
+    required this.card,
+    required this.cardCount,
+    required this.newBadge,
+  });
+
+  /// 끝낸 재단장 횟수 (1 = 첫 졸업).
+  final int round;
+  final int seeds;
+  final int gems;
+  final int energy;
+  final BoostKind boost;
+  final PhotoCard card;
+  final int cardCount;
+
+  /// 이번에 새로 받은 배지 단계 (0 = 없음).
+  final int newBadge;
+}
+
 class RenewEvent extends GameEvent {
   final int round;
   final int seeds;
@@ -776,6 +802,9 @@ class GameState extends ChangeNotifier {
 
   /// 정원 재단장: 판 · 코인 · 바구니 등급 · 생산력/수익 강화를 처음부터, 씨앗을 받는다.
   /// 정원 · 구역 · 친구 · 하트 · 레벨 · 도감 · 업적 · 다이아 · 의상 · 에너지/오프라인/품질 강화는 그대로.
+  /// 마지막 재단장의 졸업 선물 (저장하지 않는다: 파티 화면용).
+  RenewGift? lastRenewGift;
+
   int renew({bool withAd = false}) {
     if (!canRenew) return 0;
     final base = renewSeedsPreview;
@@ -831,8 +860,28 @@ class GameState extends ChangeNotifier {
     _fillOrders();
     _trace('renew', '$renewCount,$got,${lastRun.round()}');
     _events.add(RenewEvent(renewCount, got));
-    // 재단장 선물: 무작위 사진 카드 한 장 (D-239, 반복 플레이 이유)
-    rollCard('card.src.renew');
+    // 졸업 선물 (D-239 · D-252): 무작위 사진 카드 (첫 졸업은 반짝 이상) · 다이아 · 에너지 · 부스트 30분
+    final done = renewCount - 1;
+    final card = rollCard(
+      'card.src.renew',
+      atLeast: done == 1 ? CardGrade.shiny : null,
+    );
+    final gems = Renewal.giftGems + (done == 1 ? Renewal.firstGiftGems : 0);
+    this.gems += gems;
+    energy += Renewal.giftEnergy;
+    final boost = BoostKind.values[_rng.nextInt(BoostKind.values.length)];
+    grantBoostTrial(boost, Renewal.giftBoost, 'renew');
+    final tier = Renewal.badgeTier(done);
+    lastRenewGift = RenewGift(
+      round: done,
+      seeds: got,
+      gems: gems,
+      energy: Renewal.giftEnergy,
+      boost: boost,
+      card: card,
+      cardCount: cards[card.key] ?? 1,
+      newBadge: tier > Renewal.badgeTier(done - 1) ? tier : 0,
+    );
     notifyListeners();
     return got;
   }
@@ -4595,13 +4644,16 @@ class GameState extends ChangeNotifier {
   }
 
   /// 무료 카드 (출석 · 재단장): 친구 · 옷 · 배경 · 등급 · 효과 모두 무작위.
-  PhotoCard rollCard(String source) {
-    final c = PhotoCards.roll(
+  PhotoCard rollCard(String source, {CardGrade? atLeast}) {
+    var c = PhotoCards.roll(
       _rng,
       PhotoCards.looks(),
       PhotoCards.backgrounds(),
       normalStreak: cardStreak,
     );
+    if (atLeast != null && c.grade.index < atLeast.index) {
+      c = PhotoCard(c.friend, c.look, c.bg, atLeast, c.effect);
+    }
     cardStreak = c.grade == CardGrade.normal ? cardStreak + 1 : 0;
     return addCard(c, source);
   }

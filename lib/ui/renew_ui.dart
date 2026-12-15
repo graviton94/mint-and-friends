@@ -8,6 +8,7 @@ import '../game/format.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
+import 'cards_ui.dart';
 import 'garden/garden_scene.dart';
 import 'share_card.dart';
 import 'share_flow.dart';
@@ -323,7 +324,47 @@ Future<bool?> showRenewConfirm(
               'b': after.toStringAsFixed(1),
             }),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
+          // 졸업 선물 미리 보기 (D-252): 줄이 어색하게 꺾이지 않게 낱개 칩으로
+          IconText(
+            tr('renew.giftTitle'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF8A4A08)),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in [
+                tr('party.card'),
+                '[[diamond]] ${Renewal.giftGems + (game.renewCount == 1 ? Renewal.firstGiftGems : 0)}',
+                '[[energy]] ${Renewal.giftEnergy}',
+                tr('party.boostShort', {'n': Renewal.giftBoost.inMinutes}),
+              ])
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3C9),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFF2C14E)),
+                  ),
+                  child: IconText(
+                    t,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF5A3A08),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -692,6 +733,390 @@ class _GardenCardState extends State<_GardenCard> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- 졸업 파티 (D-252)
+
+/// 졸업 배지 색 (새싹 · 잎 · 꽃 · 열매 · 나무 · 숲 · 무지개 · 황금).
+const _badgeColors = [
+  Color(0xFF8BD36A),
+  Color(0xFF5FA046),
+  Color(0xFFE8739A),
+  Color(0xFFE0703A),
+  Color(0xFF8A5A2B),
+  Color(0xFF2F7A4A),
+  Color(0xFF7A6CE0),
+  Color(0xFFE0A21E),
+];
+
+/// 졸업 배지: 원 + 단계 숫자 (배지 그림이 오기 전 임시 모양).
+class RenewBadge extends StatelessWidget {
+  const RenewBadge({super.key, required this.tier, this.size = 56});
+  final int tier;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _badgeColors[(tier - 1).clamp(0, _badgeColors.length - 1)];
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: c,
+        border: Border.all(color: Colors.white, width: size * 0.07),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        '${Renewal.badgeSteps[(tier - 1).clamp(0, Renewal.badgeSteps.length - 1)]}',
+        style: TextStyle(fontSize: size * 0.4, color: Colors.white, height: 1),
+      ),
+    );
+  }
+}
+
+/// 위쪽 삼각 깃발 줄.
+class _BuntingPainter extends CustomPainter {
+  const _BuntingPainter();
+  static const _colors = [
+    Color(0xFFE8739A),
+    Color(0xFFF2C14E),
+    Color(0xFF8BD36A),
+    Color(0xFF6FB7E8),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0xFF8A5A2B)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final sag = size.height * 0.25;
+    final path = Path()
+      ..moveTo(0, 4)
+      ..quadraticBezierTo(size.width / 2, 4 + sag * 2, size.width, 4);
+    canvas.drawPath(path, line);
+    const n = 11;
+    final w = size.width / n;
+    for (var i = 0; i < n; i++) {
+      final x = w * i + w / 2;
+      final t = x / size.width;
+      final y = 4 + sag * 4 * t * (1 - t);
+      final p = Path()
+        ..moveTo(x - w * 0.38, y)
+        ..lineTo(x + w * 0.38, y)
+        ..lineTo(x, y + size.height * 0.62)
+        ..close();
+      canvas.drawPath(p, Paint()..color = _colors[i % _colors.length]);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// 내려오는 색종이.
+class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter(this.t) : super(repaint: t);
+  final Animation<double> t;
+  static final _bits = List.generate(46, (i) {
+    final r = Random(i * 7919);
+    return (r.nextDouble(), r.nextDouble(), r.nextDouble(), r.nextInt(4));
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (x, phase, spin, ci) in _bits) {
+      final v = (t.value + phase) % 1.0;
+      final dx = size.width * x + sin((v + phase) * pi * 4) * 14;
+      final dy = size.height * v - 20;
+      canvas.save();
+      canvas.translate(dx, dy);
+      canvas.rotate((v * 6 + spin) * pi);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-4, -2.5, 8, 5),
+          const Radius.circular(1.5),
+        ),
+        Paint()..color = _BuntingPainter._colors[ci].withValues(alpha: 0.85),
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) => false;
+}
+
+/// 졸업 파티 창: 색종이 · 깃발 · 선물 상자가 하나씩 열린다. 닫으면 카드 공개 → 새 회차 창.
+Future<void> showRenewParty(
+  BuildContext context,
+  GameState game,
+  RenewGift gift,
+) async {
+  await showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: const Color(0xCC2A1A08),
+    pageBuilder: (ctx, _, _) => _RenewParty(gift: gift),
+  );
+  if (!context.mounted) return;
+  // 카드 공개 (D-239 그대로)
+  sfx(gift.card.grade.index >= 2 ? Sfx.levelup : Sfx.unlock);
+  await showCardReveal(
+    context,
+    gift.card,
+    count: gift.cardCount,
+    owned: game.cards,
+    source: tr('card.src.renew'),
+  );
+  if (!context.mounted) return;
+  await showRenewDone(context, game, gift.seeds);
+}
+
+class _RenewParty extends StatefulWidget {
+  const _RenewParty({required this.gift});
+  final RenewGift gift;
+
+  @override
+  State<_RenewParty> createState() => _RenewPartyState();
+}
+
+class _RenewPartyState extends State<_RenewParty>
+    with TickerProviderStateMixin {
+  late final AnimationController _fall = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..repeat();
+  late final AnimationController _open = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..forward();
+
+  @override
+  void dispose() {
+    _fall.dispose();
+    _open.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.gift;
+    final short = MediaQuery.sizeOf(context).height < 720;
+    final tiles = <(Widget, String, String)>[
+      (
+        ArtImage(Art.icon('golden_seed'), size: 44),
+        tr('renew.seeds'),
+        '+${g.seeds}',
+      ),
+      (
+        PhotoCardView(card: g.card, width: 40),
+        tr('party.card'),
+        tr('card.grade.${g.card.grade.name}'),
+      ),
+      (ArtImage(Art.icon('diamond'), size: 44), tr('party.gems'), '+${g.gems}'),
+      (
+        ArtImage(Art.icon('energy'), size: 44),
+        tr('party.energy'),
+        '+${g.energy}',
+      ),
+      (
+        ArtImage(Art.icon(boostIcon(g.boost)), size: 44),
+        tr('boost.${g.boost.name}'),
+        tr('party.minutes', {'n': Renewal.giftBoost.inMinutes}),
+      ),
+      if (g.newBadge > 0)
+        (
+          RenewBadge(tier: g.newBadge, size: 44),
+          tr('party.badge'),
+          tr('party.badge${g.newBadge}'),
+        ),
+    ];
+    return Material(
+      type: MaterialType.transparency,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Container(
+              margin: const EdgeInsets.all(12),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFFF6D8), Color(0xFFFFE3EC)],
+                ),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: const Color(0xFFC98B1C), width: 3),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(painter: _ConfettiPainter(_fall)),
+                    ),
+                  ),
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 44,
+                    child: CustomPaint(painter: _BuntingPainter()),
+                  ),
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 44, 16, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        IconText(
+                          tr(
+                            g.round == 1 ? 'party.titleFirst' : 'party.title',
+                            {'n': g.round},
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            color: Color(0xFF8A4A08),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        IconText(
+                          tr('party.sub'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF6B5A44),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: GlowHalo(
+                            size: short ? 110 : 150,
+                            child: ArtImage(
+                              Art.frame('renew_done'),
+                              size: short ? 96 : 132,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        LayoutBuilder(
+                          builder: (context, c) {
+                            final cols = c.maxWidth < 300 ? 2 : 3;
+                            final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+                            return Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (var i = 0; i < tiles.length; i++)
+                                  _GiftTile(
+                                    width: w,
+                                    open: CurvedAnimation(
+                                      parent: _open,
+                                      curve: Interval(
+                                        i / (tiles.length + 1),
+                                        (i + 2) / (tiles.length + 1),
+                                        curve: Curves.elasticOut,
+                                      ),
+                                    ),
+                                    art: tiles[i].$1,
+                                    label: tiles[i].$2,
+                                    value: tiles[i].$3,
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton(
+                          style: framedButton(
+                            FilledButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 56),
+                              backgroundColor: const Color(0xFFF2C14E),
+                              foregroundColor: const Color(0xFF5A3A08),
+                            ),
+                            'button_gold',
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                          child: IconText(
+                            tr('party.openCard'),
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 선물 상자 한 칸: 차례로 통통 튀며 열린다.
+class _GiftTile extends StatelessWidget {
+  const _GiftTile({
+    required this.width,
+    required this.open,
+    required this.art,
+    required this.label,
+    required this.value,
+  });
+  final double width;
+  final Animation<double> open;
+  final Widget art;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: open,
+      builder: (context, child) => Opacity(
+        opacity: open.value.clamp(0.0, 1.0).toDouble(),
+        child: Transform.scale(scale: 0.4 + 0.6 * open.value, child: child),
+      ),
+      child: Container(
+        width: width,
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF2C14E), width: 2),
+        ),
+        child: Column(
+          children: [
+            SizedBox(height: 56, child: Center(child: art)),
+            const SizedBox(height: 4),
+            FitLine(
+              label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B5A44)),
+            ),
+            FitLine.oneLine(
+              value,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Color(0xFFB0640A)),
+            ),
+          ],
+        ),
       ),
     );
   }

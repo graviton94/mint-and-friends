@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/services/notify_service.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/tuning.dart';
 
 void main() {
@@ -943,7 +944,7 @@ void main() {
     g.placed = {0, 1};
     g.gems = 77;
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier - 1;
-    g.lifetimeCoins = 8e12;
+    g.lifetimeCoins = 8000 * Tuning.seedCoinBase;
     expect(g.canRenew, isFalse); // 바구니 등급 부족
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
     g.upgrades[UpgradeType.flowerPower] = 40;
@@ -951,7 +952,7 @@ void main() {
     g.board[8] = Item(1, Chain.flower, 12);
     g.coins = 5e9;
     expect(g.canRenew, isTrue);
-    expect(g.renewSeedsPreview, 20); // (8e12 / 1e9)^(1/3) = 20
+    expect(g.renewSeedsPreview, 20); // (8000 기준)^(1/3) = 20
     final got = g.renew();
     expect(got, 20);
     expect(g.renewCount, 2);
@@ -970,7 +971,14 @@ void main() {
     expect(g.currentArea, 0);
     expect(g.gardens.single.placed, [0, 1]);
     expect(g.friends, contains('dubu'));
-    expect(g.gems, 77);
+    // 졸업 선물 (D-252): 다이아 10 + 첫 졸업 30 · 카드는 반짝 이상 · 첫 배지
+    expect(g.gems, 77 + Renewal.giftGems + Renewal.firstGiftGems);
+    final gift = g.lastRenewGift!;
+    expect(gift.round, 1);
+    expect(gift.seeds, 20);
+    expect(gift.card.grade.index, greaterThanOrEqualTo(CardGrade.shiny.index));
+    expect(gift.newBadge, 1);
+    expect(g.boostLeft(gift.boost), greaterThan(Duration.zero));
     // 씨앗 강화: 출발 바구니
     expect(g.buyPerk(SeedPerk.startBasket), isTrue);
     expect(g.seeds, 15);
@@ -1102,5 +1110,14 @@ void main() {
     for (final o in g3.offers) {
       expect(o.level, lessThanOrEqualTo(Chains.maxLevel(o.chain)));
     }
+  });
+
+  test('졸업 배지 단계 (D-252)', () {
+    expect(Renewal.badgeTier(0), 0);
+    expect(Renewal.badgeTier(1), 1);
+    expect(Renewal.badgeTier(4), 3);
+    expect(Renewal.badgeTier(5), 4);
+    expect(Renewal.badgeTier(49), 7);
+    expect(Renewal.badgeTier(80), 8);
   });
 }

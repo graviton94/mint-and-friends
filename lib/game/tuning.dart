@@ -29,7 +29,9 @@ class Tuning {
 
   /// 정원 재단장: 씨앗 1개당 영구 수입 · 씨앗 공식 기준 코인 (D-031).
   static double seedIncome = 0.10;
-  static double seedCoinBase = 1e9;
+
+  /// D-252: 10억 → 6억. 씨앗 3개 = 누적 162억, 바구니 11등급과 비슷한 날 찬다.
+  static double seedCoinBase = 6e8;
 
   /// 코인 수입 · 가격 전체 배율 (인플레이션 조정용, 둘 다 같은 배율이라 비율은 그대로).
   static double coinScale = 1.0;
@@ -111,7 +113,7 @@ class Tuning {
     'run_cap_step': 1,
     'coin_scale': 1.0,
     'seed_income': 0.10,
-    'seed_coin_base': 1e9,
+    'seed_coin_base': 6e8,
     'min_version_code': 0,
     'latest_version_code': 0,
     'order_quota_per_friend': 4,
