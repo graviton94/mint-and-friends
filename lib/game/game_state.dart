@@ -829,16 +829,14 @@ class GameState extends ChangeNotifier {
     stars = 0;
     // 지금 수입(5분 평균)도 새로: 지난 회차 수입으로 코인 주머니 · 반짝 선물 · 랜드마크 값이 매겨졌다
     earnRate = 0;
-    for (final t in [
-      UpgradeType.flowerPower,
-      UpgradeType.snackPower,
-      UpgradeType.teaPower,
-      UpgradeType.stardustPower,
-      UpgradeType.fruitPower,
-      UpgradeType.income,
-    ]) {
+    // 코인 강화 (D-259, 사용자 결정): 아이템 강화(사슬마다 생산력 · 반짝) · 수익 · 바구니는 처음부터.
+    // 편의 줄(에너지 충전 · 자동 놓기 · 자동 합치기 · 오프라인 시간) · 랜드마크 · 친구 레벨은 남는다.
+    for (final t in UpgradeType.values) {
+      if (Renewal.keepUpgrades.contains(t)) continue;
       upgrades.remove(t);
     }
+    // 코인으로 연 판 칸도 처음 칸으로 (다이아로 연 보관 칸은 남는다)
+    unlockedCells = {...GameConfig.startCells};
     upgrades[UpgradeType.basketTier] = min(
       perkLv(SeedPerk.startBasket),
       max(0, basketTierCap - Renewal.startBasketGap),
@@ -3201,7 +3199,7 @@ class GameState extends ChangeNotifier {
       } else {
         // 별은 올라갈 때만 다시 매긴다 (재단장으로 등급이 내려간 경우). 등급을 올렸다고 이미 받은
         // 부탁의 별이 바로 깎이면 강화한 게 손해처럼 느껴진다 (D-152). 새 부탁부터 새 기준.
-        final st = Garden.orderStars(relLevel(o.chain, o.level));
+        final st = orderStarsFor(o.chain, o.level);
         if (st > o.stars) {
           orders[i] = o.withStars(st);
         }
@@ -3235,6 +3233,16 @@ class GameState extends ChangeNotifier {
     return best;
   }
 
+  /// 부탁 별 (D-259): 단계가 오를수록 2배씩 커지므로, 보통 부탁 범위의 꼭대기(중심 +2)까지만 센다.
+  /// 재단장 직후 바구니가 낮을 때 높은 아이템을 전달하면 한 번에 별 수만 개가 나왔다 (실제 저장: 부탁 524번에 별 6.5만).
+  int orderStarsFor(Chain chain, int lvl) {
+    final top = max(
+      1,
+      (Leveling.orderLevelCenter(level) + Tuning.orderLevelShift).round() + 2,
+    );
+    return Garden.orderStars(min(relLevel(chain, lvl), top));
+  }
+
   /// 부탁 단계의 중심: 바구니 기본 단계 + 레벨에 따른 폭 (Lv1 ≈ +1.5, Lv20 이상 +6.5).
   double get orderCenter =>
       spawnLevel -
@@ -3259,7 +3267,7 @@ class GameState extends ChangeNotifier {
         _pickFriend(pool),
         stuck.chain,
         stuck.level,
-        Garden.orderStars(relLevel(stuck.chain, stuck.level)),
+        orderStarsFor(stuck.chain, stuck.level),
       );
     }
     // 정리 부탁: 바구니보다 낮아 쓸 데가 없어진 아이템 (별은 적지만 코인은 그 가치만큼).
@@ -3280,7 +3288,7 @@ class GameState extends ChangeNotifier {
           _pickFriend(pool),
           it.chain,
           it.level,
-          Garden.orderStars(relLevel(it.chain, it.level)),
+          orderStarsFor(it.chain, it.level),
           cleanup: true,
         );
       }
@@ -3320,7 +3328,7 @@ class GameState extends ChangeNotifier {
           friendId,
           chain,
           lvl,
-          Garden.orderStars(relLevel(chain, lvl)),
+          orderStarsFor(chain, lvl),
         );
       }
     }
@@ -5437,11 +5445,33 @@ class GameState extends ChangeNotifier {
     return true;
   }
 
-  /// '최대' 강화를 쓸 수 있는 강화 (바구니 등급은 한 단계씩: 부탁 단계가 함께 오른다).
-  bool bulkUpgradable(UpgradeType t) => t != UpgradeType.basketTier;
+  /// '최대' 강화를 쓸 수 있는 강화. 바구니도 (D-259: 재단장 뒤 계단을 하나씩 누르기 번거롭다).
+  bool bulkUpgradable(UpgradeType t) => true;
 
-  /// 지금 코인으로 한 번에 살 수 있는 단계 수 (최대 [cap]).
+  /// 바구니: 지금 코인 · 레벨로 오를 수 있는 계단 수 (등급을 넘어가며). 상태는 그대로 돌려 둔다.
+  int _affordableBasket(int cap) {
+    const t = UpgradeType.basketTier;
+    final c0 = coins, l0 = lv(t), s0 = basketStep;
+    var n = 0;
+    while (n < cap && canBuyUpgrade(t)) {
+      coins -= upgradeCost(t);
+      if (basketStep < Upgrades.tierSteps - 1) {
+        basketStep++;
+      } else {
+        basketStep = 0;
+        upgrades[t] = lv(t) + 1;
+      }
+      n++;
+    }
+    coins = c0;
+    upgrades[t] = l0;
+    basketStep = s0;
+    return n;
+  }
+
+  /// 지금 코인으로 한 번에 살 수 있는 단계 수 (최대 [cap]). 바구니는 계단 수.
   int affordableUpgrades(UpgradeType t, {int cap = 999}) {
+    if (t == UpgradeType.basketTier) return _affordableBasket(cap);
     if (!bulkUpgradable(t) || !canBuyUpgrade(t))
       return canBuyUpgrade(t) ? 1 : 0;
     final d = Upgrades.of(t);
@@ -6413,8 +6443,7 @@ class GameState extends ChangeNotifier {
     ];
     if (econ < 2) {
       orders = [
-        for (final o in orders)
-          o.withStars(Garden.orderStars(relLevel(o.chain, o.level))),
+        for (final o in orders) o.withStars(orderStarsFor(o.chain, o.level)),
       ];
     }
     boosts.clear();

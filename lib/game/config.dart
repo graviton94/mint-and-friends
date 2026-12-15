@@ -1109,6 +1109,16 @@ enum SeedBranch { start, wall, garden }
 /// 황금 씨앗을 받는다. 씨앗은 모은 만큼 영구 수입 +10%, 쓰면 영구 강화(씨앗을 써도 수입 배율은 그대로).
 class Renewal {
   static const int needBasketTier = 11;
+
+  /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 강화 창 '편의' 카드(수익 배율 · 에너지 충전 · 오프라인 ·
+  /// 자동 합치기 · 자동 놓기). 아이템 강화(사슬마다 생산력 · 반짝)와 바구니는 처음부터.
+  static const Set<UpgradeType> keepUpgrades = {
+    UpgradeType.income,
+    UpgradeType.energyRegen,
+    UpgradeType.autoSpawn,
+    UpgradeType.autoMerge,
+    UpgradeType.offlineCap,
+  };
   static const int endless = 1 << 30;
 
   /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).

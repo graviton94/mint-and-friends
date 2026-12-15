@@ -1764,6 +1764,7 @@
   "upgrade.sparkShort": "Lấp lánh",
   "upgrade.utility": "Trợ giúp",
   "upgrade.tierNext": "Tiếp theo: giỏ cho vật phẩm cấp {n}",
+  "upgrade.basketAll": "Nâng hết · {n} bậc",
   "upgrade.stepCount": "Bậc tiếp {n}/{m}",
   "upgrade.stepLuck": "Cơ hội tăng một cấp +{p}%",
   "upgrade.chainClosed": "{name} · tăng thu nhập",
@@ -1896,6 +1897,6 @@
   "party.openCard": "Mở thẻ",
   "renew.giftTitle": "Quà tốt nghiệp",
   "party.boostShort": "Tăng tốc {n} phút",
-  "renew.resetChips": "Vật phẩm (cả kho bảo vật · kho)\nNgôi sao\nXu\nBậc giỏ\nSản lượng · thu nhập\nĐồ trang trí · khu",
-  "renew.keepChips": "Công trình\nMẫu đã mua\nBạn thú · tim\nCấp độ\nSổ tay · thành tựu\nKim cương · trang phục\nKho bảo vật\nNâng cấp năng lượng"
+  "renew.resetChips": "Vật phẩm (cả kho bảo vật · kho)\nNgôi sao\nXu\nBậc giỏ\nNâng cấp vật phẩm (sản lượng · lấp lánh)\nÔ mở bằng xu\nĐồ trang trí · khu",
+  "renew.keepChips": "Công trình\nMẫu đã mua\nBạn thú · tim\nCấp độ\nSổ tay · thành tựu\nKim cương · trang phục\nKho bảo vật\nTrợ giúp (thu nhập · năng lượng · tự động)"
 }

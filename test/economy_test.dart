@@ -51,7 +51,11 @@ void main() {
     final g2 = make();
     expect(g2.loadJson(j), isTrue);
     expect(g2.stars, 40);
-    expect(g2.orders.first.stars, Garden.orderStars(6));
+    // 새 규칙으로 다시 매기되 내리지는 않는다 (D-259 상한이 붙어 원래 값이 더 클 수 있다)
+    expect(
+      g2.orders.first.stars,
+      greaterThanOrEqualTo(g2.orderStarsFor(Chain.flower, 6)),
+    );
     // 새 저장은 다시 곱하지 않는다
     final g3 = make();
     expect(g3.loadJson(g2.toJson()), isTrue);
@@ -687,7 +691,7 @@ void main() {
     expect(g.lv(t), n);
     expect(g.coins, lessThan(before));
     expect(g.canBuyUpgrade(t), isFalse);
-    expect(g.bulkUpgradable(UpgradeType.basketTier), isFalse);
+    expect(g.bulkUpgradable(UpgradeType.basketTier), isTrue); // D-259 한 번에 올리기
     return Future.delayed(Duration.zero, () {
       sub.cancel();
       expect(events.whereType<UpgradeMilestoneEvent>().length, n ~/ 10);
@@ -1112,31 +1116,64 @@ void main() {
     }
   });
 
-  test('재단장 점검 (D-259): 판 · 보관 칸 · 보관함 · 별 · 지금 수입을 비우고, 보관 칸은 합치기 · 부탁에 안 쓴다', () {
+  test(
+    '재단장 점검 (D-259): 판 · 보관 칸 · 보관함 · 별 · 지금 수입을 비우고, 보관 칸은 합치기 · 부탁에 안 쓴다',
+    () {
+      final g = make();
+      final v = GameConfig.coinCells; // 보관 칸 첫 칸
+      g.vaultOwned.addAll({v, v + 1});
+      g.board[v] = Item(901, Chain.flower, 6);
+      g.board[v + 1] = Item(902, Chain.flower, 6);
+      // 보관 칸끼리는 합치지 않는다
+      expect(g.move(v, v + 1), MoveResult.none);
+      expect(g.board[v]?.level, 6);
+      // 보관 칸 아이템은 부탁에 쓰지 않는다
+      g.orders
+        ..clear()
+        ..add(Order(1, g.friends.first, Chain.flower, 6, 3));
+      expect(g.canDeliver(0), isFalse);
+      g.storage[0] = Item(903, Chain.snack, 5);
+      g.stars = 60000;
+      g.earnRate = 1e9;
+      g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+      g.lifetimeCoins = Renewal.coinsForSeeds(8);
+      expect(g.renew(), greaterThan(0));
+      expect(g.board.every((it) => it == null), isTrue);
+      expect(g.storage.every((it) => it == null), isTrue);
+      expect(g.stars, 0);
+      expect(g.earnRate, 0);
+      expect(g.vaultOwned, containsAll({v, v + 1})); // 연 보관 칸은 남는다
+      // 코인 강화: 편의 카드만 남고 아이템 강화 · 바구니 · 코인으로 연 칸은 처음부터
+      expect(g.unlockedCells, GameConfig.startCells);
+      for (final t in UpgradeType.values) {
+        if (!Renewal.keepUpgrades.contains(t) && t != UpgradeType.basketTier) {
+          expect(g.lv(t), 0, reason: t.name);
+        }
+      }
+    },
+  );
+
+  test('바구니 한 번에 올리기 (D-259): 계단을 넘어 등급까지, 상태를 건드리지 않고 센다', () {
     final g = make();
-    final v = GameConfig.coinCells; // 보관 칸 첫 칸
-    g.vaultOwned.addAll({v, v + 1});
-    g.board[v] = Item(901, Chain.flower, 6);
-    g.board[v + 1] = Item(902, Chain.flower, 6);
-    // 보관 칸끼리는 합치지 않는다
-    expect(g.move(v, v + 1), MoveResult.none);
-    expect(g.board[v]?.level, 6);
-    // 보관 칸 아이템은 부탁에 쓰지 않는다
-    g.orders
-      ..clear()
-      ..add(Order(1, g.friends.first, Chain.flower, 6, 3));
-    expect(g.canDeliver(0), isFalse);
-    g.storage[0] = Item(903, Chain.snack, 5);
-    g.stars = 60000;
-    g.earnRate = 1e9;
-    g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
-    g.lifetimeCoins = Renewal.coinsForSeeds(8);
-    expect(g.renew(), greaterThan(0));
-    expect(g.board.every((it) => it == null), isTrue);
-    expect(g.storage.every((it) => it == null), isTrue);
-    expect(g.stars, 0);
-    expect(g.earnRate, 0);
-    expect(g.vaultOwned, containsAll({v, v + 1})); // 연 보관 칸은 남는다
+    g.level = 60;
+    g.coins = 1e12;
+    final n = g.affordableUpgrades(UpgradeType.basketTier);
+    expect(n, greaterThan(Upgrades.tierSteps));
+    expect(g.coins, 1e12);
+    expect(g.basketStep, 0);
+    final from = g.lv(UpgradeType.basketTier);
+    expect(g.buyUpgradeMax(UpgradeType.basketTier), n);
+    expect(g.lv(UpgradeType.basketTier), greaterThan(from));
+  });
+
+  test('부탁 별 상한 (D-259): 바구니보다 훨씬 높은 아이템도 보통 부탁 꼭대기까지만', () {
+    final g = make();
+    g.level = 24;
+    expect(g.orderStarsFor(Chain.flower, 25), lessThan(200));
+    expect(
+      g.orderStarsFor(Chain.flower, 25),
+      g.orderStarsFor(Chain.flower, 40),
+    );
   });
 
   test('졸업 배지 단계 (D-252)', () {

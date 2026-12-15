@@ -1289,6 +1289,38 @@ class _BasketTierCard extends StatelessWidget {
                   ),
                 ],
               ),
+              // 한 번에 올리기 (D-259): 지금 코인 · 레벨로 오를 수 있는 계단을 모두 (등급을 넘어가며)
+              if (game.affordableUpgrades(t) >= 2) ...[
+                const SizedBox(height: 6),
+                CostButton(
+                  width: double.infinity,
+                  height: 40,
+                  frame: 'button_gold',
+                  label: tr('upgrade.basketAll', {
+                    'n': game.affordableUpgrades(t),
+                  }),
+                  onPressed: () {
+                    final from = game.lv(t);
+                    final n = game.buyUpgradeMax(t);
+                    if (n <= 0) return;
+                    sfx(Sfx.unlock);
+                    TopToast.celebrate(
+                      context,
+                      art: ArtImage(IconText.resolve(def.icon), size: 52),
+                      title: tr('upgrade.maxDone', {
+                        'name': upgradeTitle(t),
+                        'from': from,
+                        'to': game.lv(t),
+                      }),
+                      sub: tr('upgrade.stepCount', {
+                        'n': game.basketStep,
+                        'm': Upgrades.tierSteps,
+                      }),
+                      group: 'upgrade',
+                    );
+                  },
+                ),
+              ],
             ],
           ],
         ),

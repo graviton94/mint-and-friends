@@ -1764,6 +1764,7 @@
   "upgrade.sparkShort": "Brillo",
   "upgrade.utility": "Ayudas",
   "upgrade.tierNext": "Siguiente: la cesta da Nv.{n}",
+  "upgrade.basketAll": "Subir todo · {n} pasos",
   "upgrade.stepCount": "Siguiente nivel {n}/{m}",
   "upgrade.stepLuck": "Nivel extra +{p}%",
   "upgrade.chainClosed": "{name} · +ingresos",
@@ -1896,6 +1897,6 @@
   "party.openCard": "Abrir la carta",
   "renew.giftTitle": "Regalos de graduación",
   "party.boostShort": "Impulso {n} min",
-  "renew.resetChips": "Objetos (baúl · almacén incl.)\nEstrellas\nMonedas\nNivel de cesta\nPoder · ingresos\nDecoración · zonas",
-  "renew.keepChips": "Monumentos\nDiseños\nAmigos · corazones\nNivel\nCódice · logros\nGemas · trajes\nCofre\nMejoras de energía"
+  "renew.resetChips": "Objetos (baúl · almacén incl.)\nEstrellas\nMonedas\nNivel de cesta\nMejoras de objetos (poder · brillo)\nCasillas compradas con monedas\nDecoración · zonas",
+  "renew.keepChips": "Monumentos\nDiseños\nAmigos · corazones\nNivel\nCódice · logros\nGemas · trajes\nBaúl\nAyudas (ingresos · energía · auto)"
 }
