@@ -43,6 +43,11 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/player_stats.py
+      - name: Renew audit (재단장한 저장 숫자만, 읽기)
+        if: inputs.values == 'renewaudit'
+        run: |
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          python3 tool/renew_audit.py
       - name: Operator account (op:CODE 부여 · op:-CODE 해제, D-238)
         if: startsWith(inputs.values, 'op:')
         env:
@@ -56,7 +61,7 @@ jobs:
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/remote_config_set.py show
       - name: Set values
-        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && !startsWith(inputs.values, 'op:')
+        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'op:')
         env:
           VALUES: ${{ inputs.values }}
         run: |
