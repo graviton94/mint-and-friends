@@ -163,7 +163,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'newBasket': () => showNewBasketDialog(context, [1]),
       'mergeBasket': () => showNewBasketDialog(context, [4]),
       'renewConfirm': () => showRenewConfirm(context, game, adFree: false),
-      'renewDone': () => showRenewDone(context, game, 3),
       'renewParty': () => showRenewParty(
         context,
         game,
@@ -1701,8 +1700,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _viewArea = game.currentArea;
     });
     final gift = game.lastRenewGift;
-    if (gift == null) return showRenewDone(context, game, got);
-    await showRenewParty(context, game, gift);
+    if (gift != null) await showRenewParty(context, game, gift);
   }
 
   /// 최고 단계 아이템 선물: 친구를 고른다 (하트가 덜 찬 친구가 앞).

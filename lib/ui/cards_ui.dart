@@ -267,6 +267,7 @@ Future<void> showCardReveal(
   required Map<String, int> owned,
   String? source,
   VoidCallback? onAlbum,
+  List<Widget> Function(BuildContext ctx)? extraActions,
 }) {
   final g = card.grade.index;
   final total = PhotoCards.totals(owned)[card.effect] ?? 0;
@@ -345,6 +346,7 @@ Future<void> showCardReveal(
             },
             child: Text(tr('card.open')),
           ),
+        ...?extraActions?.call(ctx),
       ],
     ),
   );
