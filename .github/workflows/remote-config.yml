@@ -48,7 +48,7 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/renew_audit.py
-      - name: Renew restore (재단장 되돌리기: restore:probe 읽기만 · restore:apply:<UTC> 되돌림)
+      - name: Renew restore (재단장 되돌리기, probe 읽기만 · apply 되돌림)
         if: startsWith(inputs.values, 'restore:')
         env:
           VALUES: ${{ inputs.values }}
