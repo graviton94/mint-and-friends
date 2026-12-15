@@ -48,6 +48,13 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/renew_audit.py
+      - name: Renew restore (재단장 되돌리기: restore:probe 읽기만 · restore:apply:<UTC> 되돌림)
+        if: startsWith(inputs.values, 'restore:')
+        env:
+          VALUES: ${{ inputs.values }}
+        run: |
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          python3 tool/renew_restore.py "${VALUES#restore:}"
       - name: Operator account (op:CODE 부여 · op:-CODE 해제, D-238)
         if: startsWith(inputs.values, 'op:')
         env:
@@ -61,7 +68,7 @@ jobs:
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/remote_config_set.py show
       - name: Set values
-        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'op:')
+        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'restore:') && !startsWith(inputs.values, 'op:')
         env:
           VALUES: ${{ inputs.values }}
         run: |
