@@ -5281,8 +5281,9 @@ class GameState extends ChangeNotifier {
   }
 
   /// 도감에 새로 발견한 게 있는지 (빨간 점).
-  bool get hasNewDiscovery =>
-      Chain.values.any((c) => (highest[c] ?? 1) > (seenHighest[c] ?? 1));
+  bool get hasNewDiscovery => Chain.values
+      .where(Chains.ready)
+      .any((c) => (highest[c] ?? 1) > (seenHighest[c] ?? 1));
 
   /// 도감 빨간 점: 새로 발견 · 받을 수 있는 줄 (D-158)
   bool get bookDot => hasNewDiscovery || claimableBookRows > 0;

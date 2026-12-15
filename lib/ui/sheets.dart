@@ -857,7 +857,7 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
               if (game.friends.contains(f.id) && Art.outfitsFor(f).isNotEmpty)
                 GestureDetector(
                   onTap: () => showOutfitSheet(context, game, f),
-                  child: _dotted(
+                  child: dotted(
                     // 산 뒤 아직 안 입힌 옷 (D-231)
                     game.friendOutfitDot(f.id),
                     Container(
@@ -892,7 +892,7 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
     );
 
 /// 오른쪽 위 빨간 점 (크기를 바꾸지 않는다).
-Widget _dotted(bool on, Widget child) => !on
+Widget dotted(bool on, Widget child) => !on
     ? child
     : Stack(
         clipBehavior: Clip.none,
@@ -2616,7 +2616,7 @@ class _OutfitCard extends StatelessWidget {
       ),
     );
     // 산 뒤 아직 안 입힌 옷 (D-231)
-    if (!onSale) return _dotted(id != null && game.outfitNew(def.id, id), card);
+    if (!onSale) return dotted(id != null && game.outfitNew(def.id, id), card);
     return Stack(
       clipBehavior: Clip.none,
       fit: StackFit.passthrough,
@@ -2753,6 +2753,20 @@ Future<void> showCollectionSheet(
             count: '${_found(game, chain)}/${Chains.maxLevel(chain)}',
             height: 54,
             onAll: () => _showBookChain(context, game, chain, isNew),
+            // 새로 찾은 단계 · 받을 줄 보상이 있으면 '전체 보기'에 점, 새 단계가 보이게 밀어 둔다 (D-257)
+            dot:
+                fresh.any((e) => e.$1 == chain) ||
+                [
+                  for (var r = 0; r < BookRows.rows; r++)
+                    game.bookRowClaimable(chain, r),
+                ].any((b) => b),
+            startAt:
+                [
+                  for (final (c, lv) in fresh)
+                    if (c == chain) lv - 1,
+                ].firstOrNull ??
+                0,
+            itemExtent: 54,
             children: [
               for (var lv = 1; lv <= Chains.maxLevel(chain); lv++)
                 _ItemChip(
@@ -2979,6 +2993,7 @@ class _CardStrip extends StatelessWidget {
           : '${cardFxLong(CardEffect.coins, coins)} · ${tr('card.more')}',
       height: list.isEmpty ? 0 : 128,
       onAll: list.isEmpty ? null : () => showCardAlbum(context, game),
+      dot: game.newCards.isNotEmpty,
       children: [
         for (final (c, n) in list.take(12))
           PhotoCardView(
@@ -3337,7 +3352,7 @@ class _ItemChip extends StatelessWidget {
               ),
               child: const Text(
                 'NEW',
-                style: TextStyle(fontSize: 8.5, height: 1, color: Colors.white),
+                style: TextStyle(fontSize: 10, height: 1, color: Colors.white),
               ),
             ),
           ),

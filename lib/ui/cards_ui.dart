@@ -415,7 +415,7 @@ class _Flip extends StatelessWidget {
 
 /// 도감 공통 줄 (D-239 배치 규칙): 머리 줄(제목 · 모은 수 · 전체 보기) + 가로로 미는 한 줄.
 /// 친구 · 사진 카드 · 계절 · 기념품 … 모든 칸이 이 모양을 따른다 (도감이 끝없이 길어지지 않게).
-class BookStrip extends StatelessWidget {
+class BookStrip extends StatefulWidget {
   const BookStrip({
     super.key,
     required this.title,
@@ -424,6 +424,9 @@ class BookStrip extends StatelessWidget {
     this.onAll,
     this.note,
     this.height = 132,
+    this.dot = false,
+    this.startAt = 0,
+    this.itemExtent = 0,
   });
   final String title;
   final String? count;
@@ -432,8 +435,35 @@ class BookStrip extends StatelessWidget {
   final VoidCallback? onAll;
   final double height;
 
+  /// '전체 보기'에 빨간 점: 이 칸에 새로 찾은 것 · 받을 보상이 있다 (D-257)
+  final bool dot;
+
+  /// 처음 열 때 이 칸(번호)이 보이게 밀어 둔다. [itemExtent] = 칸 폭 + 간격.
+  final int startAt;
+  final double itemExtent;
+
+  @override
+  State<BookStrip> createState() => _BookStripState();
+}
+
+class _BookStripState extends State<BookStrip> {
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: max(0, widget.startAt - 1) * widget.itemExtent,
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final title = widget.title,
+        count = widget.count,
+        note = widget.note,
+        onAll = widget.onAll,
+        children = widget.children;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -452,7 +482,7 @@ class BookStrip extends StatelessWidget {
                   if (count != null) ...[
                     const SizedBox(width: 6),
                     Text(
-                      count!,
+                      count,
                       style: const TextStyle(
                         fontSize: 14,
                         color: Colors.black54,
@@ -464,34 +494,37 @@ class BookStrip extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             if (onAll != null)
-              GestureDetector(
-                onTap: onAll,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2D3B5)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        tr('book.all'),
-                        style: const TextStyle(
-                          fontSize: 13,
+              dotted(
+                widget.dot,
+                GestureDetector(
+                  onTap: onAll,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2D3B5)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          tr('book.all'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B4E2E),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
                           color: Color(0xFF6B4E2E),
                         ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: Color(0xFF6B4E2E),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -499,13 +532,14 @@ class BookStrip extends StatelessWidget {
         ),
         if (note != null)
           IconText(
-            note!,
+            note,
             style: const TextStyle(fontSize: 13, color: Colors.black54),
           ),
         const SizedBox(height: 6),
         SizedBox(
-          height: height,
+          height: widget.height,
           child: ListView.separated(
+            controller: _scroll,
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
             padding: const EdgeInsets.only(top: 6, right: 6),
