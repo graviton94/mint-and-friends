@@ -816,11 +816,19 @@ class GameState extends ChangeNotifier {
     renewCount += 1;
     // 새 회차는 '오래 못 삼' 을 처음부터 잰다 (D-181: 재단장 직전 값이 남아 곧바로 또 추천했다)
     _noBuySecs = 0;
+    // 판은 보관 칸까지 모두 비운다 (D-259: 보관 칸의 높은 아이템이 남아 새 회차를 건너뛰었다).
+    // 다이아로 연 보관 칸 자체는 남는다.
     for (var i = 0; i < board.length; i++) {
-      // 다이아로 산 보관 칸의 아이템은 남긴다
-      if (GameConfig.isVault(i)) continue;
       board[i] = null;
     }
+    // 보관함 아이템 · 남은 별도 이번 회차 것이라 비운다 (D-259 재단장 점검: 6만 별이 남아
+    // 재단장 직후 장식 · 랜드마크를 바로 사고, 보관함의 높은 아이템을 꺼내 새 회차를 건너뛰었다)
+    for (var i = 0; i < storage.length; i++) {
+      storage[i] = null;
+    }
+    stars = 0;
+    // 지금 수입(5분 평균)도 새로: 지난 회차 수입으로 코인 주머니 · 반짝 선물 · 랜드마크 값이 매겨졌다
+    earnRate = 0;
     for (final t in [
       UpgradeType.flowerPower,
       UpgradeType.snackPower,
@@ -2666,6 +2674,10 @@ class GameState extends ChangeNotifier {
       board[from] = null;
       r = MoveResult.moved;
     } else if (a.chain == b.chain && a.level == b.level) {
+      // 보관 칸에서는 합치지 않는다 (D-259): 같은 아이템끼리면 아무 일도 없다
+      if (GameConfig.isVault(from) || GameConfig.isVault(to)) {
+        return MoveResult.none;
+      }
       r = _merge(from, to);
     } else {
       board[to] = a;
@@ -3208,8 +3220,11 @@ class GameState extends ChangeNotifier {
     final top = orderCenter + 2;
     final chains = availableChains;
     Item? best;
-    for (final it in board) {
+    for (var i = 0; i < board.length; i++) {
+      final it = board[i];
       if (it == null || it.isBubble || !chains.contains(it.chain)) continue;
+      // 보관 칸 아이템은 구조 부탁으로 원하지 않는다 (D-259)
+      if (GameConfig.isVault(i)) continue;
       final r = rankOf(it.chain, it.level);
       if (r <= top || it.level >= Chains.maxLevel(it.chain)) continue;
       if (orders.any((o) => o.chain == it.chain && o.level == it.level)) {
@@ -3296,6 +3311,7 @@ class GameState extends ChangeNotifier {
           _recentOrders.last == '${chain.index}-$lvl';
       // 30번 안에 못 찾으면 '방금 전달한 것'만 피하고, 60번 넘으면 아무거나
       // 낮은 단계 부탁은 판에 있는 것도 원한다 (별 1개짜리라 공짜 별 걱정이 작고, 칸을 비워 준다)
+      if (_isTopOwned(chain, lvl) && attempt <= 90) continue;
       if ((!dup && !recent && (!onBoard || easy)) ||
           (attempt > 30 && !justGiven && !onBoard) ||
           attempt > 60) {
@@ -3311,12 +3327,38 @@ class GameState extends ChangeNotifier {
   }
 
   /// 부탁이 가져갈 판 칸. 반짝 아이템(선물 · 무지개)은 보통 아이템이 없을 때만 (D-207).
+  /// 보관 칸은 부탁에 쓰지 않는다 (D-259: 보관 칸은 맡겨 두는 곳).
   int _findItem(Chain chain, int lvl) {
-    bool match(Item? it) =>
-        it != null && !it.isBubble && it.chain == chain && it.level == lvl;
-    final plain = board.indexWhere((it) => match(it) && it!.special == 0);
-    return plain >= 0 ? plain : board.indexWhere(match);
+    int find(bool plainOnly) {
+      for (var i = 0; i < board.length; i++) {
+        final it = board[i];
+        if (it == null || it.isBubble || GameConfig.isVault(i)) continue;
+        if (it.chain != chain || it.level != lvl) continue;
+        if (plainOnly && it.special != 0) continue;
+        return i;
+      }
+      return -1;
+    }
+
+    final plain = find(true);
+    return plain >= 0 ? plain : find(false);
   }
+
+  /// 이 사슬에서 판(보관 칸 제외)에 가진 가장 높은 단계 (없으면 0).
+  int topOwned(Chain chain) {
+    var top = 0;
+    for (var i = 0; i < board.length; i++) {
+      final it = board[i];
+      if (it == null || it.isBubble || GameConfig.isVault(i)) continue;
+      if (it.chain == chain && it.level > top) top = it.level;
+    }
+    return top;
+  }
+
+  /// 새 부탁이 원하면 안 되는 단계: 지금 가진 그 사슬의 최고 단계 아이템 (D-259, 사용자 결정).
+  /// 바구니 +2 단계까지(쉬운 부탁)는 예외. 이미 받은 부탁은 그대로 (합쳐서 만들면 최고가 되는 게 당연하다).
+  bool _isTopOwned(Chain chain, int lvl) =>
+      lvl > spawnLevelOf(chain) + 2 && lvl == topOwned(chain);
 
   /// 이 부탁을 전달하면 나갈 판 칸 (없으면 -1). 비눗방울은 빼고 (D-152).
   int deliverCellOf(int orderIndex) {

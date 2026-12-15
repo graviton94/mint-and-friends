@@ -1896,6 +1896,6 @@
   "party.openCard": "Open your card",
   "renew.giftTitle": "Graduation gifts",
   "party.boostShort": "{n}-min boost",
-  "renew.resetChips": "Items\nCoins\nBasket grade\nPower · income\nDecor · areas",
+  "renew.resetChips": "Items (vault · storage too)\nStars\nCoins\nBasket grade\nPower · income\nDecor · areas",
   "renew.keepChips": "Landmarks\nDesigns\nFriends · hearts\nLevel\nCodex · achievements\nGems · outfits\nVault\nEnergy upgrades"
 }

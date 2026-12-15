@@ -1112,6 +1112,33 @@ void main() {
     }
   });
 
+  test('재단장 점검 (D-259): 판 · 보관 칸 · 보관함 · 별 · 지금 수입을 비우고, 보관 칸은 합치기 · 부탁에 안 쓴다', () {
+    final g = make();
+    final v = GameConfig.coinCells; // 보관 칸 첫 칸
+    g.vaultOwned.addAll({v, v + 1});
+    g.board[v] = Item(901, Chain.flower, 6);
+    g.board[v + 1] = Item(902, Chain.flower, 6);
+    // 보관 칸끼리는 합치지 않는다
+    expect(g.move(v, v + 1), MoveResult.none);
+    expect(g.board[v]?.level, 6);
+    // 보관 칸 아이템은 부탁에 쓰지 않는다
+    g.orders
+      ..clear()
+      ..add(Order(1, g.friends.first, Chain.flower, 6, 3));
+    expect(g.canDeliver(0), isFalse);
+    g.storage[0] = Item(903, Chain.snack, 5);
+    g.stars = 60000;
+    g.earnRate = 1e9;
+    g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.lifetimeCoins = Renewal.coinsForSeeds(8);
+    expect(g.renew(), greaterThan(0));
+    expect(g.board.every((it) => it == null), isTrue);
+    expect(g.storage.every((it) => it == null), isTrue);
+    expect(g.stars, 0);
+    expect(g.earnRate, 0);
+    expect(g.vaultOwned, containsAll({v, v + 1})); // 연 보관 칸은 남는다
+  });
+
   test('졸업 배지 단계 (D-252)', () {
     expect(Renewal.badgeTier(0), 0);
     expect(Renewal.badgeTier(1), 1);
