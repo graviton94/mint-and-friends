@@ -852,9 +852,7 @@
   "renew.open": "Làm mới",
   "renew.multChange": "Thu nhập vĩnh viễn ×{a} → ×{b} (được giữ)",
   "renew.resetTitle": "Đặt lại",
-  "renew.resetBody": "Vật phẩm trên bàn\nXu\nBậc giỏ\nNâng cấp sản lượng và thu nhập\nĐồ đã đặt và các khu vực (về khu 1)\nTự động ghép (nếu chưa có Ghi nhớ)",
   "renew.keepTitle": "Giữ lại",
-  "renew.keepBody": "Công trình và mẫu đã mua\nBạn thú, tim và cấp độ\nTruyện, sổ tay và thành tựu\nKim cương và trang phục\nVật phẩm trong kho bảo vật\nNâng cấp năng lượng và thời gian vắng mặt",
   "renew.do": "Làm mới",
   "renew.doneTitle": "Bắt đầu vòng {n}!",
   "renew.doneNote": "Cùng vun lại khu vườn với những hạt giống mới",
@@ -1897,5 +1895,7 @@
   "party.badge8": "Vương miện",
   "party.openCard": "Mở thẻ",
   "renew.giftTitle": "Quà tốt nghiệp",
-  "party.boostShort": "Tăng tốc {n} phút"
+  "party.boostShort": "Tăng tốc {n} phút",
+  "renew.resetChips": "Vật phẩm\nXu\nBậc giỏ\nSản lượng · thu nhập\nĐồ trang trí · khu",
+  "renew.keepChips": "Công trình\nMẫu đã mua\nBạn thú · tim\nCấp độ\nSổ tay · thành tựu\nKim cương · trang phục\nKho bảo vật\nNâng cấp năng lượng"
 }

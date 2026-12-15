@@ -852,9 +852,7 @@
   "renew.open": "Mulai ulang",
   "renew.multChange": "Penghasilan permanen ×{a} → ×{b} (tetap)",
   "renew.resetTitle": "Mulai dari awal",
-  "renew.resetBody": "Benda di papan\nKoin\nKelas keranjang\nPeningkatan hasil dan penghasilan\nHiasan yang dipasang dan area (kembali ke area 1)\nGabung otomatis (tanpa Memori)",
   "renew.keepTitle": "Tetap tersimpan",
-  "renew.keepBody": "Ikon kebun dan desain yang sudah dibeli\nTeman, hati, dan level\nCerita, koleksi, dan pencapaian\nBerlian dan pakaian\nBenda di gudang\nPeningkatan energi dan waktu offline",
   "renew.do": "Mulai ulang",
   "renew.doneTitle": "Putaran {n} dimulai!",
   "renew.doneNote": "Tanam kembali kebunmu dengan benih baru",
@@ -1897,5 +1895,7 @@
   "party.badge8": "Mahkota",
   "party.openCard": "Buka kartu",
   "renew.giftTitle": "Hadiah kelulusan",
-  "party.boostShort": "Boost {n} menit"
+  "party.boostShort": "Boost {n} menit",
+  "renew.resetChips": "Item\nKoin\nTingkat keranjang\nDaya · pendapatan\nHiasan · area",
+  "renew.keepChips": "Landmark\nDesain\nTeman · hati\nLevel\nKatalog · prestasi\nPermata · pakaian\nBrankas\nUpgrade energi"
 }

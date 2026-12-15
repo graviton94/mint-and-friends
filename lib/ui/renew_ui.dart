@@ -287,14 +287,31 @@ Future<bool?> showRenewConfirm(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: TextStyle(fontSize: 15, color: ink)),
-          const SizedBox(height: 4),
-          IconText(
-            body,
-            style: const TextStyle(
-              fontSize: 12.5,
-              height: 1.45,
-              color: Color(0xFF4A3A2A),
-            ),
+          const SizedBox(height: 6),
+          // 줄줄이 목록 대신 짧은 칩 (D-254)
+          Wrap(
+            spacing: 5,
+            runSpacing: 5,
+            children: [
+              for (final t in body.split('\n'))
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: IconText(
+                    t,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF4A3A2A),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -312,22 +329,11 @@ Future<bool?> showRenewConfirm(
           PopupHero(
             // 버려지는 것 · 남는 것 목록이 한 화면에 보이게 조금 작게 (D-178)
             // 낮은 화면(640)에서는 더 작게: 되돌릴 수 없는 동작이라 목록이 먼저 보여야 한다 (D-202)
-            // 졸업장 (D-252): 두루마리 위에 받을 황금 씨앗
             art: MediaQuery.sizeOf(ctx).height < 720
                 ? const SizedBox.shrink()
-                : SizedBox(
-                    width: 130,
-                    height: 124,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        ArtImage(Art.frame('renew_diploma'), size: 124),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: ArtImage(Art.icon('golden_seed'), size: 50),
-                        ),
-                      ],
-                    ),
+                : GlowHalo(
+                    size: 130,
+                    child: ArtImage(Art.frame('renew_hero'), size: 112),
                   ),
             big: '[[golden_seed]] +$n',
             note: tr('renew.multChange', {
@@ -381,14 +387,14 @@ Future<bool?> showRenewConfirm(
             children: [
               column(
                 tr('renew.resetTitle'),
-                tr('renew.resetBody'),
+                tr('renew.resetChips'),
                 const Color(0xFFFBE9E4),
                 const Color(0xFFA2462E),
               ),
               const SizedBox(height: 8),
               column(
                 tr('renew.keepTitle'),
-                tr('renew.keepBody'),
+                tr('renew.keepChips'),
                 const Color(0xFFE6F2DC),
                 const Color(0xFF3E7A38),
               ),
@@ -815,19 +821,32 @@ class _RenewPartyState extends State<_RenewParty>
               margin: const EdgeInsets.all(12),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                // 파티 배경 그림 (가로 그림이라 가운데 위쪽: 깃발 · 등불이 보이게)
-                image: const DecorationImage(
-                  image: AssetImage('assets/art/frames/renew_party_bg.webp'),
-                  fit: BoxFit.fitWidth,
-                  alignment: Alignment.topCenter,
-                ),
-                // 그림 아래는 잔디 색으로 이어진다
+                // 파티 배경 그림 아래는 잔디 색으로 이어진다
                 color: const Color(0xFFBEC94D),
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(color: const Color(0xFFC98B1C), width: 3),
               ),
               child: Stack(
                 children: [
+                  // 파티 배경 그림: 폭에 맞춰 위쪽, 아래 가장자리는 잔디 색으로 스르르 사라진다 (D-254)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (r) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                        stops: [0, 0.62, 1],
+                      ).createShader(r),
+                      child: Image.asset(
+                        'assets/art/frames/renew_party_bg.webp',
+                        fit: BoxFit.fitWidth,
+                      ),
+                    ),
+                  ),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(painter: _ConfettiPainter(_fall)),

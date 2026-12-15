@@ -852,9 +852,7 @@
   "renew.open": "Renovar",
   "renew.multChange": "Ingreso permanente ×{a} → ×{b} (se queda)",
   "renew.resetTitle": "Se reinicia",
-  "renew.resetBody": "Objetos del tablero\nMonedas\nNivel de cesta\nMejoras de producción · ingresos\nDecoración y zonas (desde la zona 1)\nFusión automática (sin Memoria)",
   "renew.keepTitle": "Conservas",
-  "renew.keepBody": "Monumentos · diseños comprados\nAmigos · corazones · nivel\nHistoria · códice · logros\nDiamantes · trajes\nObjetos del cofre\nMejoras de energía · offline",
   "renew.do": "Renovar",
   "renew.doneTitle": "¡Empieza la ronda {n}!",
   "renew.doneNote": "Haz crecer tu jardín otra vez con semillas nuevas",
@@ -1897,5 +1895,7 @@
   "party.badge8": "Corona",
   "party.openCard": "Abrir la carta",
   "renew.giftTitle": "Regalos de graduación",
-  "party.boostShort": "Impulso {n} min"
+  "party.boostShort": "Impulso {n} min",
+  "renew.resetChips": "Objetos\nMonedas\nNivel de cesta\nPoder · ingresos\nDecoración · zonas",
+  "renew.keepChips": "Monumentos\nDiseños\nAmigos · corazones\nNivel\nCódice · logros\nGemas · trajes\nCofre\nMejoras de energía"
 }

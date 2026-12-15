@@ -852,9 +852,7 @@
   "renew.open": "リニューアル",
   "renew.multChange": "永久収入 ×{a} → ×{b} (ずっと続く)",
   "renew.resetTitle": "最初から",
-  "renew.resetBody": "盤のアイテム\nコイン\nかごの等級\n生産力・収入の強化\n置いたかざり・エリア (1エリアから)\n自動合成 (記憶の強化がなければ)",
   "renew.keepTitle": "そのまま",
-  "renew.keepBody": "ランドマーク・買ったデザイン\n友だち・ハート・レベル\nお話・図鑑・実績\nダイヤ・衣装\n保管マスのアイテム\nエネルギー・オフライン強化",
   "renew.do": "リニューアル",
   "renew.doneTitle": "{n}周目スタート!",
   "renew.doneNote": "新しい種で庭をもう一度育てよう",
@@ -1897,5 +1895,7 @@
   "party.badge8": "王冠",
   "party.openCard": "カードを開く",
   "renew.giftTitle": "卒業プレゼント",
-  "party.boostShort": "ブースト{n}分"
+  "party.boostShort": "ブースト{n}分",
+  "renew.resetChips": "アイテム\nコイン\nかごランク\n生産 · 収益強化\n飾り · エリア",
+  "renew.keepChips": "ランドマーク\n買ったデザイン\n仲間 · ハート\nレベル\n図鑑 · 実績\nダイヤ · 衣装\n保管マス\nエネルギー強化"
 }

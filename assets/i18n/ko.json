@@ -853,9 +853,7 @@
   "renew.open": "재단장",
   "renew.multChange": "영구 수입 ×{a} → ×{b} (계속 유지)",
   "renew.resetTitle": "처음부터 다시",
-  "renew.resetBody": "판 위 아이템\n코인\n바구니 등급\n생산력 · 수익 강화\n놓은 장식 · 구역 (1구역부터)\n자동 합치기 (기억 강화가 없으면)",
   "renew.keepTitle": "그대로 남아요",
-  "renew.keepBody": "랜드마크 · 산 디자인\n친구 · 하트 · 레벨\n이야기 · 도감 · 업적\n다이아 · 의상\n보관 칸 아이템\n에너지 · 오프라인 강화",
   "renew.do": "재단장하기",
   "renew.doneTitle": "{n}회차 시작!",
   "renew.doneNote": "새 씨앗으로 정원을 다시 가꿔요",
@@ -1898,5 +1896,7 @@
   "party.badge8": "왕관",
   "party.openCard": "카드 열어 보기",
   "renew.giftTitle": "졸업 선물",
-  "party.boostShort": "부스트 {n}분"
+  "party.boostShort": "부스트 {n}분",
+  "renew.resetChips": "아이템\n코인\n바구니 등급\n생산 · 수익 강화\n장식 · 구역",
+  "renew.keepChips": "랜드마크\n산 디자인\n친구 · 하트\n레벨\n도감 · 업적\n다이아 · 의상\n보관 칸\n에너지 강화"
 }

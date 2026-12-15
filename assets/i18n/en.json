@@ -852,9 +852,7 @@
   "renew.open": "Renew",
   "renew.multChange": "Permanent income ×{a} → ×{b} (kept)",
   "renew.resetTitle": "Starts over",
-  "renew.resetBody": "Board items\nCoins\nBasket grade\nPower · income upgrades\nPlaced decor · areas (back to area 1)\nAuto merge (without Memory)",
   "renew.keepTitle": "You keep",
-  "renew.keepBody": "Landmarks · bought designs\nFriends · hearts · level\nStory · codex · achievements\nGems · outfits\nVault items\nEnergy · offline upgrades",
   "renew.do": "Renew",
   "renew.doneTitle": "Round {n} begins!",
   "renew.doneNote": "Grow your garden again with new seeds",
@@ -1897,5 +1895,7 @@
   "party.badge8": "Crown",
   "party.openCard": "Open your card",
   "renew.giftTitle": "Graduation gifts",
-  "party.boostShort": "{n}-min boost"
+  "party.boostShort": "{n}-min boost",
+  "renew.resetChips": "Items\nCoins\nBasket grade\nPower · income\nDecor · areas",
+  "renew.keepChips": "Landmarks\nDesigns\nFriends · hearts\nLevel\nCodex · achievements\nGems · outfits\nVault\nEnergy upgrades"
 }
