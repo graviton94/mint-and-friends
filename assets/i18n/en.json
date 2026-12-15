@@ -1764,7 +1764,8 @@
   "upgrade.sparkShort": "Sparkle",
   "upgrade.utility": "Helpers",
   "upgrade.tierNext": "Next: basket gives Lv.{n}",
-  "upgrade.basketAll": "Raise all · {n} steps",
+  "upgrade.basketAllTier": "Raise to Lv.{to} at once",
+  "upgrade.basketAllBar": "Fill to {k}/{m} at once",
   "upgrade.stepCount": "Next tier {n}/{m}",
   "upgrade.stepLuck": "One level up +{p}%",
   "upgrade.chainClosed": "{name} · adds income",
@@ -1897,6 +1898,6 @@
   "party.openCard": "Open your card",
   "renew.giftTitle": "Graduation gifts",
   "party.boostShort": "{n}-min boost",
-  "renew.resetChips": "Items (vault · storage too)\nStars\nCoins\nBasket grade\nItem upgrades (power · sparkle)\nBoard cells bought with coins\nDecor · areas",
-  "renew.keepChips": "Landmarks\nDesigns\nFriends · hearts\nLevel\nCodex · achievements\nGems · outfits\nVault\nHelpers (income · energy · auto)"
+  "renew.resetChips": "Items (vault too)\nStars\nCoins\nBasket grade\nAll coin upgrades (helpers too)\nBoard cells bought with coins\nDecor · areas",
+  "renew.keepChips": "Landmarks\nDesigns\nFriends · hearts\nLevel\nCodex · achievements\nGems · outfits\nVault"
 }

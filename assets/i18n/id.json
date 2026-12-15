@@ -1764,7 +1764,8 @@
   "upgrade.sparkShort": "Kilau",
   "upgrade.utility": "Bantuan",
   "upgrade.tierNext": "Berikutnya: keranjang Lv.{n}",
-  "upgrade.basketAll": "Naikkan semua · {n} langkah",
+  "upgrade.basketAllTier": "Naikkan ke Lv.{to} sekaligus",
+  "upgrade.basketAllBar": "Isi sampai {k}/{m} sekaligus",
   "upgrade.stepCount": "Kelas berikut {n}/{m}",
   "upgrade.stepLuck": "Naik satu tingkat +{p}%",
   "upgrade.chainClosed": "{name} · +koin",
@@ -1897,6 +1898,6 @@
   "party.openCard": "Buka kartu",
   "renew.giftTitle": "Hadiah kelulusan",
   "party.boostShort": "Boost {n} menit",
-  "renew.resetChips": "Item (gudang · penyimpanan juga)\nBintang\nKoin\nTingkat keranjang\nUpgrade item (daya · kilau)\nPetak papan dari koin\nHiasan · area",
-  "renew.keepChips": "Landmark\nDesain\nTeman · hati\nLevel\nKatalog · prestasi\nPermata · pakaian\nGudang\nBantuan (pendapatan · energi · otomatis)"
+  "renew.resetChips": "Item (gudang juga)\nBintang\nKoin\nTingkat keranjang\nSemua upgrade koin (bantuan juga)\nPetak papan dari koin\nHiasan · area",
+  "renew.keepChips": "Landmark\nDesain\nTeman · hati\nLevel\nKatalog · prestasi\nPermata · pakaian\nGudang"
 }

@@ -829,8 +829,7 @@ class GameState extends ChangeNotifier {
     stars = 0;
     // 지금 수입(5분 평균)도 새로: 지난 회차 수입으로 코인 주머니 · 반짝 선물 · 랜드마크 값이 매겨졌다
     earnRate = 0;
-    // 코인 강화 (D-259, 사용자 결정): 아이템 강화(사슬마다 생산력 · 반짝) · 수익 · 바구니는 처음부터.
-    // 편의 줄(에너지 충전 · 자동 놓기 · 자동 합치기 · 오프라인 시간) · 랜드마크 · 친구 레벨은 남는다.
+    // 코인 강화는 모두 처음 단계로 (D-259, 사용자 결정: 편의 줄까지). 랜드마크 · 친구 레벨은 남는다.
     for (final t in UpgradeType.values) {
       if (Renewal.keepUpgrades.contains(t)) continue;
       upgrades.remove(t);
@@ -3233,12 +3232,13 @@ class GameState extends ChangeNotifier {
     return best;
   }
 
-  /// 부탁 별 (D-259): 단계가 오를수록 2배씩 커지므로, 보통 부탁 범위의 꼭대기(중심 +2)까지만 센다.
-  /// 재단장 직후 바구니가 낮을 때 높은 아이템을 전달하면 한 번에 별 수만 개가 나왔다 (실제 저장: 부탁 524번에 별 6.5만).
+  /// 부탁 별 (D-259): 단계가 오를수록 2배씩 커지므로 상한을 둔다 — 구조 부탁(막힌 고단계) 대박 수준인
+  /// 보통 부탁 중심 +5 단계까지. 재단장 직후 바구니가 낮을 때 높은 아이템을 전달하면 한 번에 별 수만 개가
+  /// 나왔다 (실제 저장: 부탁 524번에 별 6.5만). 대박은 남기고 오류만 막는다.
   int orderStarsFor(Chain chain, int lvl) {
     final top = max(
       1,
-      (Leveling.orderLevelCenter(level) + Tuning.orderLevelShift).round() + 2,
+      (Leveling.orderLevelCenter(level) + Tuning.orderLevelShift).round() + 5,
     );
     return Garden.orderStars(min(relLevel(chain, lvl), top));
   }
@@ -5448,9 +5448,31 @@ class GameState extends ChangeNotifier {
   /// '최대' 강화를 쓸 수 있는 강화. 바구니도 (D-259: 재단장 뒤 계단을 하나씩 누르기 번거롭다).
   bool bulkUpgradable(UpgradeType t) => true;
 
-  /// 바구니: 지금 코인 · 레벨로 오를 수 있는 계단 수 (등급을 넘어가며). 상태는 그대로 돌려 둔다.
-  int _affordableBasket(int cap) {
+  /// 바구니 한 번에 올리기의 도착점: (등급, 막대 칸, 산 횟수). 상태는 그대로 돌려 둔다.
+  ({int tier, int step, int n}) basketAllTarget() {
     const t = UpgradeType.basketTier;
+    final n = _affordableBasket(999, keep: true);
+    final r = (tier: lv(t), step: basketStep, n: n);
+    _affordableBasket(0, restore: true);
+    return r;
+  }
+
+  ({double coins, int tier, int step})? _basketSaved;
+
+  /// 바구니: 지금 코인 · 레벨로 오를 수 있는 칸 수 (등급을 넘어가며). [keep] 이면 도착 상태로 두고
+  /// [restore] 로 되돌린다 (도착점 보기용). 기본은 바로 되돌린다.
+  int _affordableBasket(int cap, {bool keep = false, bool restore = false}) {
+    const t = UpgradeType.basketTier;
+    if (restore) {
+      final b = _basketSaved;
+      if (b != null) {
+        coins = b.coins;
+        upgrades[t] = b.tier;
+        basketStep = b.step;
+      }
+      _basketSaved = null;
+      return 0;
+    }
     final c0 = coins, l0 = lv(t), s0 = basketStep;
     var n = 0;
     while (n < cap && canBuyUpgrade(t)) {
@@ -5462,6 +5484,10 @@ class GameState extends ChangeNotifier {
         upgrades[t] = lv(t) + 1;
       }
       n++;
+    }
+    if (keep) {
+      _basketSaved = (coins: c0, tier: l0, step: s0);
+      return n;
     }
     coins = c0;
     upgrades[t] = l0;

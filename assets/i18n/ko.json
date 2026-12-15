@@ -1765,7 +1765,8 @@
   "upgrade.sparkShort": "반짝",
   "upgrade.utility": "편의",
   "upgrade.tierNext": "다음: 바구니에서 Lv.{n}",
-  "upgrade.basketAll": "한 번에 올리기 · {n}계단",
+  "upgrade.basketAllTier": "한 번에 Lv.{to}까지 올리기",
+  "upgrade.basketAllBar": "한 번에 {k}/{m}까지 채우기",
   "upgrade.stepCount": "다음 등급 {n}/{m}",
   "upgrade.stepLuck": "한 단계 높게 +{p}%",
   "upgrade.chainClosed": "{name} · 열면 수입 +",
@@ -1898,6 +1899,6 @@
   "party.openCard": "카드 열어 보기",
   "renew.giftTitle": "졸업 선물",
   "party.boostShort": "부스트 {n}분",
-  "renew.resetChips": "아이템 (보관 칸 · 보관함 포함)\n별\n코인\n바구니 등급\n아이템 강화 (생산력 · 반짝)\n코인으로 연 판 칸\n장식 · 구역",
-  "renew.keepChips": "랜드마크\n산 디자인\n친구 · 하트\n레벨\n도감 · 업적\n다이아 · 의상\n보관 칸\n편의 강화 (수익 · 에너지 · 자동)"
+  "renew.resetChips": "아이템 (보관 칸 포함)\n별\n코인\n바구니 등급\n코인 강화 전부 (편의 포함)\n코인으로 연 판 칸\n장식 · 구역",
+  "renew.keepChips": "랜드마크\n산 디자인\n친구 · 하트\n레벨\n도감 · 업적\n다이아 · 의상\n보관 칸"
 }

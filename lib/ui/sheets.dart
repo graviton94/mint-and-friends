@@ -1296,9 +1296,16 @@ class _BasketTierCard extends StatelessWidget {
                   width: double.infinity,
                   height: 40,
                   frame: 'button_gold',
-                  label: tr('upgrade.basketAll', {
-                    'n': game.affordableUpgrades(t),
-                  }),
+                  label: () {
+                    // 도착점으로 보여 준다 (D-259: '계단' 대신 등급 · 막대)
+                    final to = game.basketAllTarget();
+                    return to.tier > lv
+                        ? tr('upgrade.basketAllTier', {'to': to.tier})
+                        : tr('upgrade.basketAllBar', {
+                            'k': to.step,
+                            'm': Upgrades.tierSteps,
+                          });
+                  }(),
                   onPressed: () {
                     final from = game.lv(t);
                     final n = game.buyUpgradeMax(t);

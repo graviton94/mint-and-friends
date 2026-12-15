@@ -968,8 +968,7 @@ void main() {
     expect(g.lv(UpgradeType.basketTier), 0);
     expect(g.lv(UpgradeType.flowerPower), 0);
     expect(g.runCoins, 0);
-    // 유지
-    expect(g.lv(UpgradeType.energyRegen), 5);
+    expect(g.lv(UpgradeType.energyRegen), 0); // 편의 줄도 처음부터 (D-259)
     // 정원도 처음부터 (D-178): 놓은 장식은 앨범에 남고, 친구는 남는다
     expect(g.placed, isEmpty);
     expect(g.currentArea, 0);
@@ -1143,7 +1142,7 @@ void main() {
       expect(g.stars, 0);
       expect(g.earnRate, 0);
       expect(g.vaultOwned, containsAll({v, v + 1})); // 연 보관 칸은 남는다
-      // 코인 강화: 편의 카드만 남고 아이템 강화 · 바구니 · 코인으로 연 칸은 처음부터
+      // 코인 강화는 편의 줄까지 전부 처음부터, 코인으로 연 칸도 처음부터
       expect(g.unlockedCells, GameConfig.startCells);
       for (final t in UpgradeType.values) {
         if (!Renewal.keepUpgrades.contains(t) && t != UpgradeType.basketTier) {
@@ -1162,14 +1161,19 @@ void main() {
     expect(g.coins, 1e12);
     expect(g.basketStep, 0);
     final from = g.lv(UpgradeType.basketTier);
+    final to = g.basketAllTarget(); // 버튼에 보이는 도착점 — 상태는 그대로
+    expect(to.n, n);
+    expect(g.coins, 1e12);
+    expect(g.lv(UpgradeType.basketTier), from);
     expect(g.buyUpgradeMax(UpgradeType.basketTier), n);
-    expect(g.lv(UpgradeType.basketTier), greaterThan(from));
+    expect(g.lv(UpgradeType.basketTier), to.tier);
+    expect(g.basketStep, to.step);
   });
 
-  test('부탁 별 상한 (D-259): 바구니보다 훨씬 높은 아이템도 보통 부탁 꼭대기까지만', () {
+  test('부탁 별 상한 (D-259): 바구니보다 훨씬 높은 아이템도 구조 부탁 대박 수준까지만', () {
     final g = make();
     g.level = 24;
-    expect(g.orderStarsFor(Chain.flower, 25), lessThan(200));
+    expect(g.orderStarsFor(Chain.flower, 25), lessThan(2000));
     expect(
       g.orderStarsFor(Chain.flower, 25),
       g.orderStarsFor(Chain.flower, 40),
