@@ -1876,5 +1876,7 @@
   "season.track": "{season} designs",
   "season.each": "+{p}% each · all 8 for +{v}% more and a seasonal scene",
   "mail.passNote": "Arrives by mail once a day while your Garden Pass lasts",
-  "toast.mailPass": "[[garden_pass]] Today's Garden Pass diamonds are here"
+  "toast.mailPass": "[[garden_pass]] Today's Garden Pass diamonds are here",
+  "renew.condTier": "Basket tier Lv.{now}/{n}",
+  "renew.condSeeds": "Golden seeds {have}/{n} · coins earned {c}/{t}"
 }

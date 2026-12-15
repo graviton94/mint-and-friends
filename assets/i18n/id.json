@@ -1876,5 +1876,7 @@
   "season.track": "Desain {season}",
   "season.each": "+{p}% per hiasan · lengkap 8 dapat +{v}% lagi dan pemandangan musiman",
   "mail.passNote": "Dikirim lewat surat sekali sehari selama Pass Taman aktif",
-  "toast.mailPass": "[[garden_pass]] Berlian hari ini dari Pass Taman sudah tiba"
+  "toast.mailPass": "[[garden_pass]] Berlian hari ini dari Pass Taman sudah tiba",
+  "renew.condTier": "Kelas keranjang Lv.{now}/{n}",
+  "renew.condSeeds": "Benih Emas {have}/{n} · koin didapat {c}/{t}"
 }

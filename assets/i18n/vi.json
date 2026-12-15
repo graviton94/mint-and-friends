@@ -1876,5 +1876,7 @@
   "season.track": "Mẫu {season}",
   "season.each": "Mỗi món +{p}% · đủ 8 món thêm +{v}% và khung cảnh theo mùa",
   "mail.passNote": "Gửi qua thư mỗi ngày một lần khi Vé khu vườn còn hạn",
-  "toast.mailPass": "[[garden_pass]] Kim cương hôm nay từ Vé khu vườn đã đến"
+  "toast.mailPass": "[[garden_pass]] Kim cương hôm nay từ Vé khu vườn đã đến",
+  "renew.condTier": "Bậc giỏ Lv.{now}/{n}",
+  "renew.condSeeds": "Hạt giống vàng {have}/{n} · xu đã kiếm {c}/{t}"
 }

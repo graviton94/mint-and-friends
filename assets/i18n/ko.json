@@ -1877,5 +1877,7 @@
   "season.track": "{season} 디자인",
   "season.each": "하나마다 +{p}% · 8종 다 모으면 +{v}% 더, 계절 풍경까지",
   "mail.passNote": "정원 패스 기간 동안 매일 한 번 쪽지로 와요",
-  "toast.mailPass": "[[garden_pass]] 정원 패스 오늘의 다이아가 왔어요"
+  "toast.mailPass": "[[garden_pass]] 정원 패스 오늘의 다이아가 왔어요",
+  "renew.condTier": "바구니 등급 Lv.{now}/{n}",
+  "renew.condSeeds": "황금 씨앗 {have}/{n} · 번 코인 {c}/{t}"
 }

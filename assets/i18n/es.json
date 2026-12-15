@@ -1876,5 +1876,7 @@
   "season.track": "Diseños {season}",
   "season.each": "+{p}% cada uno · los 8 dan +{v}% más y un paisaje de temporada",
   "mail.passNote": "Llega por correo una vez al día mientras dure tu Pase del jardín",
-  "toast.mailPass": "[[garden_pass]] Llegaron los diamantes de hoy del Pase del jardín"
+  "toast.mailPass": "[[garden_pass]] Llegaron los diamantes de hoy del Pase del jardín",
+  "renew.condTier": "Nivel de cesta Lv.{now}/{n}",
+  "renew.condSeeds": "Semillas doradas {have}/{n} · monedas ganadas {c}/{t}"
 }

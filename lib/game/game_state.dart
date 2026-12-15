@@ -642,6 +642,10 @@ class GameState extends ChangeNotifier {
   );
   int get renewSeedsPreview => max(0, seedsEntitled - seedsClaimed);
 
+  /// 재단장에 필요한 누적 코인 (씨앗 [Renewal.minSeeds]개가 나오는 지점, D-251).
+  double get renewCoinsTarget =>
+      Renewal.coinsForSeeds(seedsClaimed + Renewal.minSeeds);
+
   /// 다음 씨앗 1개까지 더 벌어야 하는 코인.
   double get coinsToNextSeed => max(
     0,

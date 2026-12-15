@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
@@ -14,6 +16,43 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+
+/// 재단장 조건 한 줄: 글 + 얇은 막대, 다 되면 체크 (D-251).
+class _CondRow extends StatelessWidget {
+  const _CondRow({required this.text, required this.value});
+  final String text;
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = value >= 1;
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IconText(
+            '${done ? '[[check]] ' : ''}$text',
+            style: TextStyle(
+              fontSize: 14,
+              color: done ? Palette.primary : const Color(0xFF5A3E12),
+            ),
+          ),
+          const SizedBox(height: 3),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: value.clamp(0.0, 1.0).toDouble(),
+              minHeight: 7,
+              backgroundColor: const Color(0x33C98B1C),
+              color: done ? Palette.primary : const Color(0xFFE0A21E),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// 정원 재단장 (D-031): 강화 화면 맨 위 칸 · 확인 창 · 완료 창 · 황금 씨앗 강화 시트.
 
@@ -87,28 +126,43 @@ class RenewCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      IconText(
-                        tr('renew.runCoins', {'v': fmt(game.lifetimeCoins)}),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF7A5A22),
+                      // 조건 줄에 번 코인이 있으니, 재단장할 수 있을 때만 따로 보인다
+                      if (ready)
+                        IconText(
+                          tr('renew.runCoins', {'v': fmt(game.lifetimeCoins)}),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF7A5A22),
+                          ),
                         ),
-                      ),
-                      IconText(
-                        ready
-                            ? tr('renew.preview', {'n': game.renewSeedsPreview})
-                            : tier < Renewal.needBasketTier
-                            ? tr('renew.need', {
-                                'n': Renewal.needBasketTier,
-                                'now': tier,
-                              })
-                            // 등급은 됐지만 다음 씨앗까지 코인이 모자라다
-                            : tr('renew.needCoins2', {
-                                'n': fmt(game.coinsToRenew),
-                                'm': Renewal.minSeeds,
-                              }),
-                        style: const TextStyle(fontSize: 15),
-                      ),
+                      if (ready)
+                        IconText(
+                          tr('renew.preview', {'n': game.renewSeedsPreview}),
+                          style: const TextStyle(fontSize: 15),
+                        )
+                      else ...[
+                        // 두 조건을 처음부터 함께 (D-251): 등급만 보고 왔다가 코인 조건에 놀라지 않게
+                        const SizedBox(height: 4),
+                        _CondRow(
+                          text: tr('renew.condTier', {
+                            'now': min(tier, Renewal.needBasketTier),
+                            'n': Renewal.needBasketTier,
+                          }),
+                          value: tier / Renewal.needBasketTier,
+                        ),
+                        _CondRow(
+                          text: tr('renew.condSeeds', {
+                            'have': min(
+                              game.renewSeedsPreview,
+                              Renewal.minSeeds,
+                            ),
+                            'n': Renewal.minSeeds,
+                            'c': fmt(game.lifetimeCoins),
+                            't': fmt(game.renewCoinsTarget),
+                          }),
+                          value: game.lifetimeCoins / game.renewCoinsTarget,
+                        ),
+                      ],
                       if (ready)
                         IconText(
                           tr('renew.multChangeShort', {

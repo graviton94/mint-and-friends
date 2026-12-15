@@ -1876,5 +1876,7 @@
   "season.track": "{season}デザイン",
   "season.each": "1つごとに +{p}% · 8種そろえるとさらに +{v}%、季節の景色も",
   "mail.passNote": "ガーデンパスの期間中、毎日1回メールで届くよ",
-  "toast.mailPass": "[[garden_pass]] ガーデンパスの今日のダイヤが届いたよ"
+  "toast.mailPass": "[[garden_pass]] ガーデンパスの今日のダイヤが届いたよ",
+  "renew.condTier": "かごランク Lv.{now}/{n}",
+  "renew.condSeeds": "黄金の種 {have}/{n} · かせいだコイン {c}/{t}"
 }
