@@ -27,6 +27,18 @@ service cloud.firestore {
       // 삭제는 Cloud Function(deleteAccount)이 관리자 권한으로만 한다
       allow delete: if false;
 
+      // 재단장 직전 저장 사본 (D-260): 본인이 회차마다 한 번 만들고 바꾸지 못한다. 되돌리기는 관리자 도구로.
+      match /backups/{bid} {
+        allow read: if isMe(uid);
+        allow create: if isMe(uid)
+          && bid.matches('^renew[0-9]{1,4}$')
+          && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 500000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       // 내가 추가한 친구 (팔로우 방식, 상대 동의 불필요). lastGiftSentDay 는 sendGift 가 쓴다.
       match /friends/{friendUid} {
         allow read, delete: if isMe(uid);

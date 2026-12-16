@@ -805,8 +805,14 @@ class GameState extends ChangeNotifier {
   /// 마지막 재단장의 졸업 선물 (저장하지 않는다: 파티 화면용).
   RenewGift? lastRenewGift;
 
+  /// 재단장 직전 저장 사본을 남기는 곳 (D-260: 기기 + 클라우드 users/{uid}/backups). 앱이 연결한다.
+  static void Function(GameState g)? beforeRenew;
+
   int renew({bool withAd = false}) {
     if (!canRenew) return 0;
+    try {
+      beforeRenew?.call(this);
+    } catch (_) {}
     final base = renewSeedsPreview;
     final got = withAd ? (base * Renewal.adBonus).round() : base;
     final lastRun = runCoins;

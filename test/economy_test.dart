@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -1151,6 +1152,22 @@ void main() {
       }
     },
   );
+
+  test('재단장 직전 사본 (D-260): 재단장 전에 한 번, 2회차 저장으로', () {
+    final g = make();
+    g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.lifetimeCoins = 1e13;
+    String? copy;
+    GameState.beforeRenew = (x) => copy = jsonEncode(x.toJson());
+    try {
+      expect(g.renew(), greaterThan(0));
+    } finally {
+      GameState.beforeRenew = null;
+    }
+    final j = jsonDecode(copy!) as Map<String, dynamic>;
+    expect(j['renew'], 1);
+    expect((j['up'] as Map)['basketTier'], Renewal.needBasketTier);
+  });
 
   test('바구니 한 번에 올리기 (D-259): 계단을 넘어 등급까지, 상태를 건드리지 않고 센다', () {
     final g = make();

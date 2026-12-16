@@ -184,6 +184,26 @@ class SaveService extends ChangeNotifier {
   bool _paused = false;
   GameState? _game;
 
+  /// 재단장 직전 사본 (D-260): 기기에 마지막 1개, 계정이 붙어 있으면 클라우드
+  /// users/{uid}/backups/renew{회차} 에도 (한 번 만들면 바꿀 수 없다). 실패해도 재단장은 그대로.
+  static const backupKey = 'renew_backup';
+  void backupBeforeRenew(GameState g) {
+    final data = jsonEncode(g.toJson());
+    _prefs.setString(backupKey, data);
+    final id = uid;
+    if (id == null || _store != null || _writeOverride != null) return;
+    FirebaseFirestore.instance
+        .collection('users')
+        .doc(id)
+        .collection('backups')
+        .doc('renew${g.renewCount}')
+        .set({'data': data, 'createdAt': FieldValue.serverTimestamp()})
+        .timeout(const Duration(seconds: 20))
+        .catchError((Object e) {
+          CrashService.issue('renew_backup', {'error': '$e'});
+        });
+  }
+
   static String _fingerprint(GameState g) =>
       jsonEncode(g.toJson()..remove('savedAt'));
 

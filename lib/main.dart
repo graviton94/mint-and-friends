@@ -84,6 +84,7 @@ Future<Widget> _boot(void Function(double) report) async {
   ]);
 
   final save = SaveService(prefs);
+  GameState.beforeRenew = save.backupBeforeRenew;
   final game = GameState();
   save.loadLocal(game);
   report(0.9);
