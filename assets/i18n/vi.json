@@ -861,6 +861,12 @@
   "renew.kept": "Vườn · bạn bè · sổ tay",
   "renew.keptValue": "Đã giữ",
   "renew.toSeeds": "Xem nâng cấp hạt giống",
+  "renew.startTitle": "Khu vườn lần {n} bắt đầu!",
+  "renew.startStory": "Khu vườn cũ đã được cất trong album. Hãy gieo hạt giống vàng trước để nở hoa nhanh hơn nhé!",
+  "renew.startSeeds": "[[golden_seed]] {n} hạt giống vàng\n{k} nâng cấp sẵn sàng",
+  "renew.startGo": "Đi gieo hạt giống vàng",
+  "renew.startLater": "Để sau",
+  "seeds.guide": "Nâng cấp viền vàng có thể gieo ngay",
   "seeds.title": "[[golden_seed]] Hạt giống vàng",
   "seeds.summary": "Hạt {n} · thu nhập ×{v} · vòng {r}",
   "seeds.note": "Nâng cấp này được giữ khi làm mới vườn (dùng hạt không làm mất thưởng thu nhập)",
@@ -1898,6 +1904,6 @@
   "party.openCard": "Mở thẻ",
   "renew.giftTitle": "Quà tốt nghiệp",
   "party.boostShort": "Tăng tốc {n} phút",
-  "renew.resetChips": "Vật phẩm (cả kho bảo vật)\nNgôi sao\nXu\nBậc giỏ\nMọi nâng cấp bằng xu (cả trợ giúp)\nÔ mở bằng xu\nĐồ trang trí · khu",
+  "renew.resetChips": "Vật phẩm (cả kho bảo vật)\nNgôi sao\nXu\nBậc giỏ\nMọi nâng cấp bằng xu (trợ giúp về Lv.1)\nÔ mở bằng xu\nĐồ trang trí · khu",
   "renew.keepChips": "Công trình\nMẫu đã mua\nBạn thú · tim\nCấp độ\nSổ tay · thành tựu\nKim cương · trang phục\nKho bảo vật"
 }

@@ -861,6 +861,12 @@
   "renew.kept": "Garden · friends · book",
   "renew.keptValue": "Kept",
   "renew.toSeeds": "See seed upgrades",
+  "renew.startTitle": "Garden run {n} begins!",
+  "renew.startStory": "Your last garden is safe in the album. Plant your golden seeds first and bloom faster this time!",
+  "renew.startSeeds": "[[golden_seed]] {n} golden seeds\n{k} upgrades ready",
+  "renew.startGo": "Plant golden seeds",
+  "renew.startLater": "Later",
+  "seeds.guide": "Gold-framed upgrades are ready to plant now",
   "seeds.title": "[[golden_seed]] Golden seeds",
   "seeds.summary": "Seeds {n} · income ×{v} · round {r}",
   "seeds.note": "These upgrades stay through renewals (spending seeds keeps your income bonus)",
@@ -1898,6 +1904,6 @@
   "party.openCard": "Open your card",
   "renew.giftTitle": "Graduation gifts",
   "party.boostShort": "{n}-min boost",
-  "renew.resetChips": "Items (vault too)\nStars\nCoins\nBasket grade\nAll coin upgrades (helpers too)\nBoard cells bought with coins\nDecor · areas",
+  "renew.resetChips": "Items (vault too)\nStars\nCoins\nBasket grade\nAll coin upgrades (helpers to Lv.1)\nBoard cells bought with coins\nDecor · areas",
   "renew.keepChips": "Landmarks\nDesigns\nFriends · hearts\nLevel\nCodex · achievements\nGems · outfits\nVault"
 }

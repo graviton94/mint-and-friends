@@ -862,6 +862,12 @@
   "renew.kept": "정원 · 친구 · 도감",
   "renew.keptValue": "그대로",
   "renew.toSeeds": "씨앗 강화 보러 가기",
+  "renew.startTitle": "{n}회차 정원이 열렸어요",
+  "renew.startStory": "지난 정원은 앨범에 고이 담아 뒀어요. 이번엔 황금 씨앗을 먼저 심고 더 빨리 피워 봐요!",
+  "renew.startSeeds": "[[golden_seed]] 황금 씨앗 {n}개\n심을 수 있는 강화 {k}개",
+  "renew.startGo": "황금 씨앗 심으러 가기",
+  "renew.startLater": "나중에 심을게요",
+  "seeds.guide": "금빛 테두리 강화는 지금 바로 심을 수 있어요",
   "seeds.title": "[[golden_seed]] 황금 씨앗 강화",
   "seeds.summary": "가진 씨앗 {n} · 영구 수입 ×{v} · {r}회차",
   "seeds.note": "재단장해도 사라지지 않는 강화예요 (씨앗을 써도 수입 배율은 그대로)",
@@ -1899,6 +1905,6 @@
   "party.openCard": "카드 열어 보기",
   "renew.giftTitle": "졸업 선물",
   "party.boostShort": "부스트 {n}분",
-  "renew.resetChips": "아이템 (보관 칸 포함)\n별\n코인\n바구니 등급\n코인 강화 전부 (편의 포함)\n코인으로 연 판 칸\n장식 · 구역",
+  "renew.resetChips": "아이템 (보관 칸 포함)\n별\n코인\n바구니 등급\n코인 강화 전부 (편의는 Lv.1)\n코인으로 연 판 칸\n장식 · 구역",
   "renew.keepChips": "랜드마크\n산 디자인\n친구 · 하트\n레벨\n도감 · 업적\n다이아 · 의상\n보관 칸"
 }

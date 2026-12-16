@@ -969,7 +969,7 @@ void main() {
     expect(g.lv(UpgradeType.basketTier), 0);
     expect(g.lv(UpgradeType.flowerPower), 0);
     expect(g.runCoins, 0);
-    expect(g.lv(UpgradeType.energyRegen), 0); // 편의 줄도 처음부터 (D-259)
+    expect(g.lv(UpgradeType.energyRegen), 1); // 편의 줄은 Lv.1 부터 (D-261)
     // 정원도 처음부터 (D-178): 놓은 장식은 앨범에 남고, 친구는 남는다
     expect(g.placed, isEmpty);
     expect(g.currentArea, 0);
@@ -1124,14 +1124,20 @@ void main() {
       g.vaultOwned.addAll({v, v + 1});
       g.board[v] = Item(901, Chain.flower, 6);
       g.board[v + 1] = Item(902, Chain.flower, 6);
-      // 보관 칸끼리는 합치지 않는다
-      expect(g.move(v, v + 1), MoveResult.none);
-      expect(g.board[v]?.level, 6);
+      // 자동 합치기는 보관 칸을 건드리지 않는다
+      final pair = g.nextAutoMergePair;
+      expect(pair == null || (pair.$1 != v && pair.$2 != v), isTrue);
       // 보관 칸 아이템은 부탁에 쓰지 않는다
       g.orders
         ..clear()
         ..add(Order(1, g.friends.first, Chain.flower, 6, 3));
       expect(g.canDeliver(0), isFalse);
+      // 손으로 끌면 보관 칸에서도 합쳐진다 (D-261)
+      g.board[v + 2] = null;
+      g.vaultOwned.add(v + 2);
+      g.board[v + 2] = Item(904, Chain.flower, 6);
+      expect(g.move(v + 2, v + 1), MoveResult.merged);
+      expect(g.board[v + 1]?.level, 7);
       g.storage[0] = Item(903, Chain.snack, 5);
       g.stars = 60000;
       g.earnRate = 1e9;
@@ -1147,7 +1153,11 @@ void main() {
       expect(g.unlockedCells, GameConfig.startCells);
       for (final t in UpgradeType.values) {
         if (!Renewal.keepUpgrades.contains(t) && t != UpgradeType.basketTier) {
-          expect(g.lv(t), 0, reason: t.name);
+          expect(
+            g.lv(t),
+            Renewal.startAtOne.contains(t) ? 1 : 0,
+            reason: t.name,
+          );
         }
       }
     },

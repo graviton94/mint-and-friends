@@ -234,9 +234,12 @@ class RenewCard extends StatelessWidget {
                       'button_white',
                     ),
                     onPressed: () => showSeedSheet(context, game),
-                    child: IconText(
-                      '[[golden_seed]] ${game.seeds}',
-                      style: const TextStyle(fontSize: 17),
+                    child: dotted(
+                      game.seedDot,
+                      IconText(
+                        '[[golden_seed]] ${game.seeds}',
+                        style: const TextStyle(fontSize: 17),
+                      ),
                     ),
                   ),
                 ),
@@ -435,48 +438,63 @@ Future<bool?> showRenewConfirm(
 }
 
 /// 황금 씨앗 영구 강화 시트.
-Future<void> showSeedSheet(BuildContext context, GameState game) =>
-    showGameSheet(
-      context,
-      game,
-      () => SheetFrame(
-        title: tr('seeds.title'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            IconText(
-              tr('seeds.summary', {
-                'n': game.seeds,
-                'v': game.seedMultiplier.toStringAsFixed(1),
-                'r': game.renewCount,
-              }),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, color: Color(0xFF6B5638)),
-            ),
-            IconText(
-              tr('seeds.note'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: Colors.black45),
-            ),
-            // 씨앗 나무 세 갈래 (D-181)
-            for (final b in SeedBranch.values) ...[
-              const SizedBox(height: 10),
-              IconText(
-                tr('seeds.branch.${b.name}'),
-                style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
-              ),
-              for (final d in Renewal.perks)
-                if (d.branch == b) _PerkRow(game: game, def: d),
-            ],
-          ],
+/// [guide]: 재단장 직후 안내 (D-261) — 지금 심을 수 있는 강화에 금빛 테두리 · 맨 위 안내 한 줄.
+Future<void> showSeedSheet(
+  BuildContext context,
+  GameState game, {
+  bool guide = false,
+}) => showGameSheet(
+  context,
+  game,
+  () => SheetFrame(
+    title: tr('seeds.title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IconText(
+          tr('seeds.summary', {
+            'n': game.seeds,
+            'v': game.seedMultiplier.toStringAsFixed(1),
+            'r': game.renewCount,
+          }),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, color: Color(0xFF6B5638)),
         ),
-      ),
-    );
+        IconText(
+          tr('seeds.note'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12.5, color: Colors.black45),
+        ),
+        if (guide && SeedPerk.values.any(game.canBuyPerk)) ...[
+          const SizedBox(height: 6),
+          IconText(
+            tr('seeds.guide'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: Color(0xFFB07A10)),
+          ),
+        ],
+        // 씨앗 나무 세 갈래 (D-181)
+        for (final b in SeedBranch.values) ...[
+          const SizedBox(height: 10),
+          IconText(
+            tr('seeds.branch.${b.name}'),
+            style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
+          ),
+          for (final d in Renewal.perks)
+            if (d.branch == b) _PerkRow(game: game, def: d, glow: guide),
+        ],
+      ],
+    ),
+  ),
+);
 
 class _PerkRow extends StatelessWidget {
-  const _PerkRow({required this.game, required this.def});
+  const _PerkRow({required this.game, required this.def, this.glow = false});
   final GameState game;
   final SeedPerkDef def;
+
+  /// 재단장 직후 안내: 지금 살 수 있으면 금빛 테두리 (D-261)
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
@@ -488,6 +506,12 @@ class _PerkRow extends StatelessWidget {
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: glow && game.canBuyPerk(def.perk)
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: Color(0xFFF2B53A), width: 2.5),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         // 이름 줄 위, 설명은 카드 너비 전체로 한 줄 (D-181: 줄이지 않고 한 줄에)
@@ -720,26 +744,8 @@ Future<void> showRenewParty(
     count: gift.cardCount,
     owned: game.cards,
     source: tr('card.src.renew'),
-    // 3단계로 끝 (D-252): 예전 완료 창의 자랑하기 · 씨앗 강화는 카드 창 아래로
+    // 자랑하기는 카드 창 아래로 (D-252). 씨앗 강화는 다음 '새 정원' 창에서 바로 (D-261)
     extraActions: (ctx) => [
-      FilledButton(
-        style: framedButton(
-          FilledButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-            backgroundColor: const Color(0xFFF2C14E),
-            foregroundColor: const Color(0xFF5A3A08),
-          ),
-          'button_gold',
-        ),
-        onPressed: () {
-          Navigator.pop(ctx);
-          showSeedSheet(context, game);
-        },
-        child: IconText(
-          tr('renew.toSeeds'),
-          style: const TextStyle(fontSize: 16),
-        ),
-      ),
       TextButton(
         onPressed: () {
           Navigator.pop(ctx);
@@ -749,6 +755,79 @@ Future<void> showRenewParty(
       ),
     ],
   );
+  if (!context.mounted) return;
+  await showRenewStart(context, game);
+}
+
+/// 새 회차 시작 창 (D-261): 첫 구역이 다시 열렸다는 알림 + 황금 씨앗 심으러 바로 가기.
+/// 재단장 뒤 씨앗을 모른 채 지나가면 새 회차가 느리기만 하다 (사용자 피드백).
+Future<void> showRenewStart(BuildContext context, GameState game) async {
+  final ready = SeedPerk.values.where(game.canBuyPerk).length;
+  final art = Art.frame('renew_start').available
+      ? Art.frame('renew_start')
+      : Art.frame('renew_done');
+  final go = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => GameDialog(
+      banner: 'gold',
+      title: IconText(
+        tr('renew.startTitle', {'n': game.renewCount}),
+        textAlign: TextAlign.center,
+      ),
+      stackActions: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ArtImage(art, size: 150),
+          const SizedBox(height: 6),
+          IconText(
+            tr('renew.startStory'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, color: Color(0xFF6B5A44)),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3D0),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE9C46A)),
+            ),
+            child: IconText(
+              tr('renew.startSeeds', {'n': game.seeds, 'k': ready}),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF7A4E08)),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        FilledButton(
+          style: framedButton(
+            FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+              backgroundColor: const Color(0xFFF2C14E),
+              foregroundColor: const Color(0xFF5A3A08),
+            ),
+            'button_gold',
+          ),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: IconText(
+            '[[golden_seed]] ${tr('renew.startGo')}',
+            style: const TextStyle(fontSize: 17),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: IconText(tr('renew.startLater')),
+        ),
+      ],
+    ),
+  );
+  if (go == true && context.mounted) {
+    await showSeedSheet(context, game, guide: true);
+  }
 }
 
 class _RenewParty extends StatefulWidget {

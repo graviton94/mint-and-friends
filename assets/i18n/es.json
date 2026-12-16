@@ -861,6 +861,12 @@
   "renew.kept": "Jardín · amigos · álbum",
   "renew.keptValue": "Intacto",
   "renew.toSeeds": "Ver mejoras de semillas",
+  "renew.startTitle": "¡Empieza el jardín {n}!",
+  "renew.startStory": "Tu jardín anterior quedó guardado en el álbum. ¡Planta primero las semillas doradas y florece más rápido!",
+  "renew.startSeeds": "[[golden_seed]] {n} semillas doradas\n{k} mejoras listas",
+  "renew.startGo": "Plantar semillas doradas",
+  "renew.startLater": "Más tarde",
+  "seeds.guide": "Las mejoras con borde dorado ya se pueden plantar",
   "seeds.title": "[[golden_seed]] Semillas doradas",
   "seeds.summary": "Semillas {n} · ingresos ×{v} · ronda {r}",
   "seeds.note": "Estas mejoras se conservan al renovar (gastar semillas no reduce tu bonus de ingresos)",
@@ -1898,6 +1904,6 @@
   "party.openCard": "Abrir la carta",
   "renew.giftTitle": "Regalos de graduación",
   "party.boostShort": "Impulso {n} min",
-  "renew.resetChips": "Objetos (baúl incl.)\nEstrellas\nMonedas\nNivel de cesta\nMejoras con monedas (ayudas incl.)\nCasillas compradas con monedas\nDecoración · zonas",
+  "renew.resetChips": "Objetos (baúl incl.)\nEstrellas\nMonedas\nNivel de cesta\nMejoras con monedas (ayudas a Nv.1)\nCasillas compradas con monedas\nDecoración · zonas",
   "renew.keepChips": "Monumentos\nDiseños\nAmigos · corazones\nNivel\nCódice · logros\nGemas · trajes\nBaúl"
 }

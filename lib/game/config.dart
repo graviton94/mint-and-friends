@@ -1113,6 +1113,15 @@ class Renewal {
   /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 없음 — 편의 줄까지 모두 처음 단계로.
   /// (랜드마크 · 친구 레벨 · 다이아로 연 보관 칸은 강화가 아니라 남는다)
   static const Set<UpgradeType> keepUpgrades = {};
+
+  /// 재단장 뒤 Lv.1 로 주는 편의 강화 (D-261, 사용자 결정): 자동 줄이 꺼진 채 시작하지 않게.
+  static const Set<UpgradeType> startAtOne = {
+    UpgradeType.income,
+    UpgradeType.energyRegen,
+    UpgradeType.offlineCap,
+    UpgradeType.autoMerge,
+    UpgradeType.autoSpawn,
+  };
   static const int endless = 1 << 30;
 
   /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).

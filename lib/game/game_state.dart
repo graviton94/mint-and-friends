@@ -760,6 +760,9 @@ class GameState extends ChangeNotifier {
   /// 이 회차가 되어야 열리는 씨앗 강화 (D-181, [renewCount] = 지금 회차).
   bool perkLocked(SeedPerk p) => renewCount < Renewal.of(p).needRun;
 
+  /// 심을 수 있는 황금 씨앗 강화가 있다 (D-261: 재단장 뒤 씨앗을 잊지 않게 강화 버튼 · 씨앗 버튼에 빨간 점)
+  bool get seedDot => SeedPerk.values.any(canBuyPerk);
+
   bool canBuyPerk(SeedPerk p) {
     final d = Renewal.of(p);
     return !perkLocked(p) && !perkMaxed(p) && seeds >= d.costAt(perkLv(p));
@@ -839,6 +842,9 @@ class GameState extends ChangeNotifier {
     for (final t in UpgradeType.values) {
       if (Renewal.keepUpgrades.contains(t)) continue;
       upgrades.remove(t);
+    }
+    for (final t in Renewal.startAtOne) {
+      upgrades[t] = 1;
     }
     // 코인으로 연 판 칸도 처음 칸으로 (다이아로 연 보관 칸은 남는다)
     unlockedCells = {...GameConfig.startCells};
@@ -1821,6 +1827,7 @@ class GameState extends ChangeNotifier {
   /// 강화 창을 열어 본 뒤에는 그때 살 수 있던 단계는 끄고, 새 강화 · 다음 단계를 살 수 있게 되면 다시 켠다.
   bool get upgradeDot =>
       renewRecommended ||
+      seedDot ||
       Upgrades.all.any(
         (u) => canBuyUpgrade(u.type) && _upgradeSeenLv[u.type] != lv(u.type),
       );
@@ -2677,10 +2684,7 @@ class GameState extends ChangeNotifier {
       board[from] = null;
       r = MoveResult.moved;
     } else if (a.chain == b.chain && a.level == b.level) {
-      // 보관 칸에서는 합치지 않는다 (D-259): 같은 아이템끼리면 아무 일도 없다
-      if (GameConfig.isVault(from) || GameConfig.isVault(to)) {
-        return MoveResult.none;
-      }
+      // 손으로 끌어 합치기는 보관 칸에서도 된다 (D-261, 사용자 결정). 자동 합치기 · 부탁만 보관 칸을 쓰지 않는다
       r = _merge(from, to);
     } else {
       board[to] = a;
