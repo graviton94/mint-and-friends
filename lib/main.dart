@@ -40,6 +40,7 @@ import 'services/analytics_service.dart';
 import 'services/crash_service.dart';
 import 'services/remote_tuning.dart';
 import 'services/dev_log.dart';
+import 'services/time_guard.dart';
 import 'services/update_service.dart';
 import 'ui/share_flow.dart';
 import 'ui/update_ui.dart';
@@ -72,8 +73,12 @@ Future<Widget> _boot(void Function(double) report) async {
   // 서로 기다릴 필요 없는 준비는 한꺼번에 (D-108: 예전엔 하나씩 차례로 기다렸다).
   // 경제 변수 원격 조정은 오래 걸리면 기본값으로 시작
   var done = 0;
-  void step() => report(0.35 + 0.4 * (++done) / 5);
+  void step() => report(0.35 + 0.4 * (++done) / 6);
   await Future.wait([
+    // 서버 시각 (D-262: 시계 조작 막기). 인터넷이 없으면 기기 시계로 시작
+    TimeGuard.sync()
+        .timeout(const Duration(seconds: 3), onTimeout: () => false)
+        .whenComplete(step),
     RemoteTuning.load()
         .timeout(const Duration(seconds: 3), onTimeout: () {})
         .whenComplete(step),
@@ -85,7 +90,8 @@ Future<Widget> _boot(void Function(double) report) async {
 
   final save = SaveService(prefs);
   GameState.beforeRenew = save.backupBeforeRenew;
-  final game = GameState();
+  GameState.clockTrusted = () => TimeGuard.trusted;
+  final game = GameState(clock: TimeGuard.now, monotonic: true);
   save.loadLocal(game);
   report(0.9);
 
@@ -96,6 +102,7 @@ Future<Widget> _boot(void Function(double) report) async {
     prefs: prefs,
     uid: () => auth.uid,
     accountName: () => auth.isGuest ? null : auth.user?.displayName,
+    clock: TimeGuard.now,
   );
   // 광고 없이 보상: 구독(adFree) 또는 기간제 정원 패스 (새싹 정원 패키지)
   final ads = AdsService(
@@ -201,6 +208,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     ShareInfo.code = () => social?.canUse == true ? social?.me?.code : null;
     ShareInfo.name = () => social?.canUse == true ? social?.me?.name : null;
     WidgetsBinding.instance.addObserver(this);
+    // 구독 상태를 바로 넣는다 (D-262: 결제 서비스가 먼저 알려 리스너가 놓치면 패스 에너지 한도 150 대신 100)
+    game.adFree = widget.billing.adFree;
     widget.billing.addListener(() => game.adFree = widget.billing.adFree);
     // 다이아 결제 → 지금 게임에 넣고 바로 저장 (계정 전환 뒤에도 현재 game 을 쓴다)
     widget.billing.onStarter = () {
@@ -574,7 +583,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   void _resetGame() {
     _gameSub?.cancel();
     setState(() {
-      game = GameState()..adFree = widget.billing.adFree;
+      game = GameState(clock: TimeGuard.now, monotonic: true)
+        ..adFree = widget.billing.adFree;
       GameState.active = game;
       _bindGame();
     });
@@ -623,6 +633,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _stop();
+      // 앱이 쉬는 동안은 흐른 시간을 셀 수 없다: 돌아오면 서버 시각을 다시 받는다
+      TimeGuard.forget();
       AudioService.instance.pauseMusic();
       DevLog.instance.record(game, 'pause');
       // 로그인 화면(게스트 대기 포함)에서는 게임 알림을 걸지 않는다
@@ -640,14 +652,26 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       NotifyService.instance.cancel();
       unawaited(GiftWatch.foreground());
-      _start();
+      // 서버 시각을 먼저 받고 (최대 3초) 게임 시계 · 방치 보상을 시작한다 (D-262)
+      unawaited(
+        TimeGuard.sync()
+            .timeout(const Duration(seconds: 3), onTimeout: () => false)
+            .whenComplete(() {
+              if (!mounted ||
+                  WidgetsBinding.instance.lifecycleState !=
+                      AppLifecycleState.resumed) {
+                return;
+              }
+              _start();
+              _offerOffline();
+            }),
+      );
       // 알림 설정에서 돌아왔으면 (안내를 본 뒤 켰으면) 고마움 선물 (D-171)
       checkNotifyThanks(game).then((g) {
         if (g) save.saveLocal(game);
       });
       AudioService.instance.resumeMusic();
       DevLog.instance.record(game, 'start');
-      _offerOffline();
       _refreshSocial();
       unawaited(auth.upgradeLocalGuest());
       // 오래 켜 둔 앱도 새 버전을 알 수 있게 (30분에 한 번)

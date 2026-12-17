@@ -526,9 +526,13 @@ class OfflineReward {
 class GameState extends ChangeNotifier {
   /// 0.1초 틱이 알리는 중인지 (D-157). 창은 틱 알림을 1초에 한 번만, 스크롤 중엔 끝난 뒤에 다시 그린다.
   bool tickNotifying = false;
-  GameState({Random? random, DateTime Function()? clock})
-    : _rng = random ?? Random(),
-      _clock = clock ?? DateTime.now {
+  GameState({
+    Random? random,
+    DateTime Function()? clock,
+    bool monotonic = false,
+  }) : _rng = random ?? Random(),
+       _clock = clock ?? DateTime.now,
+       _mono = monotonic ? (Stopwatch()..start()) : null {
     lastSeen = _clock();
     nextVisitorAt = _clock().add(GameConfig.visitorMinGap);
     // 새 게임만 (D-211): 저장을 불러오면 fromJson 이 저장 값(없으면 false)으로 덮는다
@@ -556,6 +560,17 @@ class GameState extends ChangeNotifier {
 
   final Random _rng;
   final DateTime Function() _clock;
+
+  /// 앱이 켜진 동안 실제로 흐른 시간 (기기 시계를 뒤로 돌려도 게임 시각이 멈추지 않게, D-262).
+  final Stopwatch? _mono;
+  int _maxSeenMono = 0;
+
+  /// 지금 시각이 서버 시각으로 확인됐는지 (앱이 연결한다). 없거나 false 면 하루 초기화를
+  /// 마지막으로 확인된 날의 다음 날까지만 (인터넷을 끄고 날짜를 하루씩 넘기며 하루 보상을 받지 못하게).
+  static bool Function()? clockTrusted;
+
+  /// 서버 시각으로 확인된 가장 늦은 날 (yyyymmdd).
+  int _trustDay = 0;
   final _events = StreamController<GameEvent>.broadcast();
   Stream<GameEvent> get events => _events.stream;
 
@@ -846,6 +861,10 @@ class GameState extends ChangeNotifier {
     for (final t in Renewal.startAtOne) {
       upgrades[t] = 1;
     }
+    // 자동 장치 기억 (씨앗 강화): 자동 줄은 더 높은 단계에서 시작
+    for (final t in Upgrades.autoLines) {
+      upgrades[t] = 1 + Upgrades.autoMemoryStep * perkLv(SeedPerk.autoMemory);
+    }
     // 코인으로 연 판 칸도 처음 칸으로 (다이아로 연 보관 칸은 남는다)
     unlockedCells = {...GameConfig.startCells};
     upgrades[UpgradeType.basketTier] = min(
@@ -1127,6 +1146,35 @@ class GameState extends ChangeNotifier {
   /// 아직 켜지 않은 부스트 (패키지로 받은 것, 분 단위).
   final Map<BoostKind, int> boostTokens = {};
 
+  /// 부스트 창을 열었을 때 가진 양 (D-262): 이보다 늘었을 때만 빨간 점.
+  final Map<BoostKind, int> boostTokensSeen = {};
+
+  /// 부스트 빨간 점 (D-262): 새로 받은 부스트가 있거나, 지금 광고로 켤 수 있는 무료 부스트가 있을 때만.
+  /// 사 둔 부스트를 안 쓰고 있다는 이유로는 켜지 않는다.
+  bool get boostDot =>
+      isUnlocked(Feature.boost) &&
+      (BoostKind.values.any(
+            (k) => (boostTokens[k] ?? 0) > (boostTokensSeen[k] ?? 0),
+          ) ||
+          (canWatchAd(AdKind.boost) &&
+              BoostKind.values.any((k) => !boosted(k))));
+  void markBoostSeen() {
+    boostTokensSeen
+      ..clear()
+      ..addAll(boostTokens);
+    notifyListeners();
+  }
+
+  /// 가진 양이 줄면 본 양도 같이 (나중에 받은 만큼만 새로 센다).
+  void _clampBoostSeen() {
+    for (final k in BoostKind.values) {
+      final s = boostTokensSeen[k];
+      if (s != null && s > (boostTokens[k] ?? 0)) {
+        boostTokensSeen[k] = boostTokens[k] ?? 0;
+      }
+    }
+  }
+
   /// 가진 정원 효과 · 켜 둔 효과.
   Set<String> effects = {};
   String? effectOn;
@@ -1169,6 +1217,23 @@ class GameState extends ChangeNotifier {
   final Map<String, int> achClaimed = {};
   List<Mail> mail = [];
   DateTime? nextFriendGiftAt;
+
+  /// 다음 깜짝 선물을 보낼 친구 (D-262: 알림의 이름과 실제로 두고 간 친구가 달랐다). 미리 정해 저장한다.
+  String? nextFriendGiftFrom;
+
+  /// 다음 깜짝 선물이 실제로 온다 (안 받은 선물이 가득이면 오지 않는다: 알림도 보내지 않는다).
+  bool get friendGiftWillArrive =>
+      friends.length >= 2 &&
+      mail.where((m) => m.kind == MailKind.friendGift && !m.claimed).length <
+          MailConfig.friendGiftMaxUnread;
+
+  /// 알림에 쓸 다음 선물 친구 (없으면 지금 정한다).
+  String get nextGiftFriend {
+    final f = nextFriendGiftFrom;
+    if (f != null && friends.contains(f)) return f;
+    final pool = friends.toList()..sort();
+    return nextFriendGiftFrom = pool[_rng.nextInt(pool.length)];
+  }
 
   /// 7일 출석: 이번 주기에서 받은 날 수(0~6) · 마지막으로 받은 날.
   int checkInCount = 0;
@@ -1247,18 +1312,43 @@ class GameState extends ChangeNotifier {
   DateTime get now {
     final t = _clock();
     final m = _maxSeen;
+    final mono = _mono?.elapsedMilliseconds ?? 0;
     if (m == null || !t.isBefore(m)) {
       _maxSeen = t;
+      _maxSeenMono = mono;
       return t;
     }
     if (m.difference(t) > clockRollbackLimit) {
+      final back = m.difference(t);
       _maxSeen = t;
+      _maxSeenMono = mono;
       lastSeen = t;
       // 시계를 다시 앞으로 돌려도 이미 지난 시간만큼 방치 보상을 또 받지 못하게
       if (_clockFloor == null || m.isAfter(_clockFloor!)) _clockFloor = m;
+      // 끝나는 시각도 같이 당긴다 (D-262: 크게 되돌리면 부스트 · 패스 · 기간 상품이 그만큼 늘었다)
+      _shiftTimers(-back);
       return t;
     }
+    // 조금 뒤로 돌렸으면 마지막 시각에서 실제로 흐른 만큼 (D-262: 예전엔 그 자리에 멈춰
+    // 부스트 · 패스 남은 시간이 줄지 않았다)
+    if (_mono != null) {
+      final est = m.add(Duration(milliseconds: mono - _maxSeenMono));
+      _maxSeen = est;
+      _maxSeenMono = mono;
+      return est;
+    }
     return m;
+  }
+
+  void _shiftTimers(Duration d) {
+    for (final k in boosts.keys.toList()) {
+      boosts[k] = boosts[k]!.add(d);
+    }
+    if (passUntil != null) passUntil = passUntil!.add(d);
+    if (milestoneUntil != null) milestoneUntil = milestoneUntil!.add(d);
+    if (starterOfferUntil != null) {
+      starterOfferUntil = starterOfferUntil!.add(d);
+    }
   }
 
   static const Duration clockRollbackLimit = Duration(days: 3);
@@ -1897,6 +1987,10 @@ class GameState extends ChangeNotifier {
 
   bool get coinBagReady =>
       coinBagReadyAt == null || !coinBagReadyAt!.isAfter(now);
+
+  /// 코인 주머니를 지금 열 수 있다: 쉬는 시간이 끝났고 오늘 광고 횟수가 남았다
+  /// (D-262: 하루치를 다 써도 칸에 계속 돌며 눌러야 '오늘 다 봤어요'가 떴다).
+  bool get coinBagAvailable => coinBagReady && canWatchAd(AdKind.coinBag);
   Duration get coinBagCooldownLeft =>
       coinBagReady ? Duration.zero : coinBagReadyAt!.difference(now);
 
@@ -2200,9 +2294,18 @@ class GameState extends ChangeNotifier {
   /// (첫 구역에서 별을 쓰지 않고 머물며 한도 없이 별을 모으던 구멍을 막는다. 튜토리얼 흐름은 그대로)
   /// 하루 별 부탁 한도. 설치한 날(플레이 1일째)은 없다 (D-187): 첫 구역에서 오늘 한도를 다 써
   /// 둘째 구역에 닿자마자 부탁이 하나도 없던 문제. 첫날은 에너지만이 벽.
-  bool get quotaActive =>
-      (stats[Stat.daysPlayed] ?? 0) != 1 &&
-      (areaTop >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders);
+  bool get quotaActive => !firstPlayDay && quotaReached;
+
+  /// 설치한 날 (플레이 1일째): 하루 부탁 한도 대신 첫날 별 상한 [OrderQuota.firstDayStars] (D-208).
+  bool get firstPlayDay => (stats[Stat.daysPlayed] ?? 0) == 1;
+
+  /// 한도를 세기 시작하는 진행 (첫 구역을 끝냈거나 부탁 [OrderQuota.freeOrders]번).
+  bool get quotaReached =>
+      areaTop >= 1 || (stats[Stat.orders] ?? 0) >= OrderQuota.freeOrders;
+
+  /// 첫날 부탁으로 받은 별 (상한까지).
+  int get firstDayStarsGot =>
+      min(stats[Stat.orderStars] ?? 0, OrderQuota.firstDayStars);
   int starOrderLimit(String friendId) {
     _rollQuotaDay();
     if (quotaTotal) return starOrdersCapToday;
@@ -2451,6 +2554,21 @@ class GameState extends ChangeNotifier {
 
   String _dayKey(DateTime t) {
     var d = t.year * 10000 + t.month * 100 + t.day;
+    final trusted = clockTrusted;
+    if (trusted != null) {
+      if (trusted()) {
+        if (d > _trustDay) _trustDay = d;
+      } else if (_trustDay > 0) {
+        // 서버 시각을 못 받았으면 마지막으로 확인된 날의 다음 날까지만 (D-262)
+        final n = DateTime(
+          _trustDay ~/ 10000,
+          _trustDay ~/ 100 % 100,
+          _trustDay % 100 + 1,
+        );
+        final next = n.year * 10000 + n.month * 100 + n.day;
+        if (d > next) d = next;
+      }
+    }
     if (d < _maxDay) {
       d = _maxDay;
     } else {
@@ -2562,16 +2680,14 @@ class GameState extends ChangeNotifier {
       debugNextSpecial = null;
       return forced;
     }
-    // 하루 상한 (D-150): 많이 합칠수록 끝없이 늘지 않게, '가끔 반가운 보너스'로
+    // 하루 상한은 없앴다 (D-262, 사용자 결정): 무지개 · 금빛 선물은 늘 나오고,
+    // 선물의 다이아만 하루 1번 (_giftGemDay). 오늘 나온 수는 통계로만 센다.
     final today = _dayKey(now);
     if (_specialDay != today) {
       _specialDay = today;
       specialsToday = 0;
     }
-    if (level < GameConfig.specialMinLevel ||
-        specialsToday >= specialDailyMax) {
-      return 0;
-    }
+    if (level < GameConfig.specialMinLevel) return 0;
     final r = _rng.nextDouble();
     var special = 0;
     if (r < giftChance(chain) * scale) {
@@ -2598,11 +2714,6 @@ class GameState extends ChangeNotifier {
   double giftSize(Chain c) => Upgrades.sparkSize(lv(Upgrades.sparkOf(c)));
 
   /// 하루 상한: 기본 + 반짝 강화 계단 (체인 중 가장 높은 것).
-  int get specialDailyMax =>
-      GameConfig.specialDailyMax +
-      [for (final c in Chain.values) Upgrades.sparkCap(lv(Upgrades.sparkOf(c)))]
-          .reduce(max);
-
   /// 선물 반짝 보상 하나: 코인 55% · 에너지 30% · 별 12% · 다이아 3% (다이아는 하루 1개).
   /// 미리보기 · 테스트: 다음 반짝 선물 보상.
   Reward? debugNextGift;
@@ -3411,7 +3522,10 @@ class GameState extends ChangeNotifier {
     final cell = _findItem(o.chain, o.level);
     final special = board[cell]!.special;
     board[cell] = null;
-    final withStars = o.cleanup || orderGivesStars(o);
+    // 정리 부탁(판에 남은 낮은 아이템)도 오늘 별 부탁을 다 쓴 뒤에는 코인만 (D-262: 한도 뒤에도 별이 샜다)
+    final withStars =
+        (o.cleanup && !(quotaActive && starOrdersLeftToday <= 0)) ||
+        orderGivesStars(o);
     var gained = withStars ? o.stars : 0;
     // 새 계정 첫 부탁 (D-211): 별 3 보장, 한 번만 (전달하면 꺼지고 저장된다)
     if (firstOrderBonus) {
@@ -5052,6 +5166,7 @@ class GameState extends ChangeNotifier {
           boostTokens.remove(e.key);
         }
       }
+      _clampBoostSeen();
       gems -= gemsGiven > 0 ? gemsGiven : Starter.gems;
     } else if (product == Offers.eventPass && gemsGiven == 0) {
       // 이달 패스 회수 (D-140): 받은 프리미엄 다이아 · 부스트 · 의상도
@@ -5106,6 +5221,7 @@ class GameState extends ChangeNotifier {
     } else {
       boostTokens.remove(k);
     }
+    _clampBoostSeen();
   }
 
   int grantGemPack(GemPack p) {
@@ -5299,8 +5415,8 @@ class GameState extends ChangeNotifier {
         );
     nextFriendGiftAt = t.add(Duration(minutes: gap));
     if (unread >= MailConfig.friendGiftMaxUnread) return;
-    final pool = friends.toList()..sort();
-    final from = pool[_rng.nextInt(pool.length)];
+    final from = nextGiftFriend;
+    nextFriendGiftFrom = null; // 다음 선물 친구는 다음에 (알림을 걸 때) 정한다
     // 에너지 · 코인 · 드물게 별
     final roll = _rng.nextDouble();
     final reward = roll < 0.5
@@ -5383,8 +5499,19 @@ class GameState extends ChangeNotifier {
   bool upgradeHidden(UpgradeType t) =>
       Upgrades.fruitLines.contains(t) && !basketOpen(3);
 
+  /// 그 사슬의 바구니가 아직 안 열렸다 (D-262: 재단장 뒤 구역은 처음인데 레벨은 높아,
+  /// 별가루 바구니가 없는데 별가루 강화를 살 수 있었다. 자동 강화 도우미도 코인을 썼다).
+  bool upgradeBasketLocked(UpgradeType t) {
+    for (final c in Chain.values) {
+      if (Upgrades.powerOf(c) == t || Upgrades.sparkOf(c) == t) {
+        return !availableChains.contains(c);
+      }
+    }
+    return false;
+  }
+
   bool upgradeFeatureLocked(UpgradeType t) {
-    if (upgradeHidden(t)) return true;
+    if (upgradeHidden(t) || upgradeBasketLocked(t)) return true;
     final f = Upgrades.of(t).feature;
     return !isUnlocked(Feature.upgrades) || (f != null && !isUnlocked(f));
   }
@@ -5393,15 +5520,12 @@ class GameState extends ChangeNotifier {
   bool upgradeCapped(UpgradeType t) =>
       level < upgradeLevelNeeded(t) || upgradeRunCapped(t);
 
-  /// 자동 줄은 한 판에 [Upgrades.autoCap] 단계까지 (재단장할수록 열린다).
-  // 회차(renewCount)는 1부터 → 재단장한 횟수는 renewCount - 1
-  int get autoCap =>
-      Upgrades.autoCap(renewCount - 1, perkLv(SeedPerk.autoMemory));
+  /// 회차 상한은 바구니 등급만 (D-262: 자동 줄의 회차 상한은 재단장으로 Lv.1 부터 시작하며 의미가 없어져
+  /// 레벨이 되는데도 '재단장' 으로 막혔다).
   bool upgradeRunCapped(UpgradeType t) =>
-      (Upgrades.autoLines.contains(t) && lv(t) >= autoCap) ||
       (t == UpgradeType.basketTier &&
-          basketTierCap < Upgrades.basketTierMax &&
-          lv(t) >= basketTierCap);
+      basketTierCap < Upgrades.basketTierMax &&
+      lv(t) >= basketTierCap);
 
   /// 이번 회차의 바구니 등급 상한 (D-178): 회차가 오를수록 높아져, n회차 전에는 30단계에 닿지 않는다.
   int get basketTierCap => Upgrades.basketTierCap(renewCount);
@@ -5513,12 +5637,10 @@ class GameState extends ChangeNotifier {
     final d = Upgrades.of(t);
     // 실제 값(upgradeCost)과 같은 물가로 센다 (D-160 뒤 옛 물가로 세어 '최대' 버튼이 안 뜨던 것, D-163)
     final endless = d.maxLevel == Upgrades.endless;
-    final auto = Upgrades.autoLines.contains(t);
     var c = coins, l = lv(t), n = 0;
     while (n < cap &&
         l < d.maxLevel &&
         level >= d.levelFor(l) &&
-        !(auto && l >= autoCap) &&
         !(t == UpgradeType.basketTier && l >= basketTierCap)) {
       final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
       if (c < cost) break;
@@ -5647,6 +5769,7 @@ class GameState extends ChangeNotifier {
     } else {
       boostTokens.remove(k);
     }
+    _clampBoostSeen();
     _trace('boost', '${k.name},token,$use');
     return true;
   }
@@ -6120,6 +6243,10 @@ class GameState extends ChangeNotifier {
       if (passPromoEvent.isNotEmpty)
         'ppPromo': [passPromoEvent, passPromoCount, passPromoLastStep],
       'boostTokens': {for (final e in boostTokens.entries) e.key.name: e.value},
+      if (boostTokensSeen.isNotEmpty)
+        'boostSeen': {
+          for (final e in boostTokensSeen.entries) e.key.name: e.value,
+        },
       'effects': effects.toList(),
       'effectOn': effectOn,
       'bag': coinBagReadyAt?.millisecondsSinceEpoch,
@@ -6127,6 +6254,7 @@ class GameState extends ChangeNotifier {
       if (_clockFloor != null)
         'clockFloor': _clockFloor!.millisecondsSinceEpoch,
       'maxDay': _maxDay,
+      if (_trustDay > 0) 'trustDay': _trustDay,
       'visitorNext': nextVisitorAt.millisecondsSinceEpoch,
       'merges': totalMerges,
       'stats': {for (final e in stats.entries) e.key.name: e.value},
@@ -6138,6 +6266,7 @@ class GameState extends ChangeNotifier {
       'mail': [for (final m in mail) m.toJson()],
       if (_updateSeen > 0) 'updateSeen': _updateSeen,
       'fgNext': nextFriendGiftAt?.millisecondsSinceEpoch,
+      if (nextFriendGiftFrom != null) 'fgFrom': nextFriendGiftFrom,
       'playDay': _playDay,
       'welcome': _welcomeSent,
       if (notifyThanked) 'nThx': true,
@@ -6657,11 +6786,23 @@ class GameState extends ChangeNotifier {
       final k = BoostKind.values.where((b) => b.name == e.key).firstOrNull;
       if (k != null) boostTokens[k] = (e.value as num).toInt();
     }
+    // 예전 저장은 지금 가진 것을 본 것으로 (업데이트하자마자 점이 뜨지 않게)
+    boostTokensSeen.clear();
+    final seen = j['boostSeen'] as Map?;
+    if (seen == null) {
+      boostTokensSeen.addAll(boostTokens);
+    } else {
+      for (final e in seen.entries) {
+        final k = BoostKind.values.where((b) => b.name == e.key).firstOrNull;
+        if (k != null) boostTokensSeen[k] = (e.value as num).toInt();
+      }
+    }
     effects = {for (final x in (j['effects'] as List? ?? [])) '$x'};
     effectOn = j['effectOn'] as String?;
     _migrateStorage();
     coinBagReadyAt = ts('bag');
     _maxDay = (j['maxDay'] as num?)?.toInt() ?? 0;
+    _trustDay = (j['trustDay'] as num?)?.toInt() ?? 0;
     lastSeen = ts('seen') ?? now;
     _clockFloor = ts('clockFloor');
     _lastSale = null;
@@ -6696,6 +6837,7 @@ class GameState extends ChangeNotifier {
         Mail.fromJson((m as Map).cast<String, dynamic>()),
     ];
     nextFriendGiftAt = ts('fgNext');
+    nextFriendGiftFrom = j['fgFrom'] as String?;
     _playDay = j['playDay'] as String? ?? '';
     _welcomeSent = j['welcome'] as bool? ?? mail.isNotEmpty;
     notifyThanked = j['nThx'] as bool? ?? false;

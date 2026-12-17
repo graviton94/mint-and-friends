@@ -220,20 +220,15 @@ void main() {
     expect(g.upgradeLevelNeeded(UpgradeType.energyRegen), 7);
   });
 
-  test('자동 줄: 한 판 상한은 재단장마다 열리고, 재단장해도 남는다', () {
+  test('자동 줄: 회차 상한 없이 레벨만큼 (D-262)', () {
     final g = make();
     g.level = 99;
     g.coins = 1e30;
     for (final t in Upgrades.autoLines) {
       while (g.buyUpgrade(t)) {}
-      expect(g.lv(t), 15, reason: t.name);
-      expect(g.upgradeRunCapped(t), isTrue);
+      expect(g.lv(t), Upgrades.of(t).maxLevel, reason: t.name);
+      expect(g.upgradeRunCapped(t), isFalse);
     }
-    g.renewCount = 2; // 재단장 1번
-    expect(g.upgradeRunCapped(UpgradeType.autoMerge), isFalse);
-    expect(g.autoCap, 22);
-    g.renewCount = 8;
-    expect(g.autoCap, Upgrades.autoMax);
     // 간격: 놓기가 합치기보다 조금 느리고, 둘 다 단계마다 줄어든다
     for (var n = 1; n <= Upgrades.autoMax; n++) {
       final m = Upgrades.autoMergeInterval(n)!,

@@ -37,14 +37,13 @@ void main() {
     return out?.special ?? 0;
   }
 
-  test('직접 합치면 가끔 반짝이 나오고, 하루 상한을 넘지 않는다', () {
+  test('직접 합치면 가끔 반짝이 나오고, 오늘 나온 수를 센다 (하루 상한 없음, D-262)', () {
     final g = ready();
     var found = 0;
     for (var i = 0; i < 3000; i++) {
       if (mergeOnce(g) != 0) found++;
     }
     expect(found, greaterThan(0));
-    expect(found, lessThanOrEqualTo(g.specialDailyMax));
     expect(g.specialsToday, found);
   });
 

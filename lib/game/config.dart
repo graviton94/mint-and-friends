@@ -109,7 +109,6 @@ class GameConfig {
 
   /// 직접 합칠 때 반짝 확률 = 바구니 확률 × 이 값 (D-159, 하루 상한은 같이 쓴다)
   static const double specialMergeScale = 1.0;
-  static const int specialDailyMax = 8;
   static const int bubbleMinFree = 4;
   static const Duration bubbleGap = Duration(minutes: 5);
   static const Duration bubbleLife = Duration(seconds: 60);
@@ -941,10 +940,9 @@ class Upgrades {
   static double sparkGift(int lv) => 0.0004 * lv;
   static double sparkRainbow(int lv) => 0.0002 * lv;
   static double sparkSize(int lv) => 1 + 0.03 * lv;
-  static int sparkCap(int lv) => lv ~/ 10;
 
-  /// 자동 줄 (에너지 충전 · 자동 놓기 · 자동 합치기, D-059): 재단장해도 남고,
-  /// 한 판에 올릴 수 있는 단계는 [autoCap] 까지 (재단장할수록 열린다).
+  /// 자동 줄 (에너지 충전 · 자동 놓기 · 자동 합치기, D-059). 재단장하면 Lv.1 부터 (D-261),
+  /// 회차 상한은 없앴다 (D-262): 플레이어 레벨 조건 · 값만으로 막는다.
   static const int autoMax = 60;
   static const List<UpgradeType> autoLines = [
     UpgradeType.energyRegen,
@@ -965,8 +963,8 @@ class Upgrades {
     Tuning.runCapBase + Tuning.runCapStep * max(0, run - 1),
   );
 
-  static int autoCap(int renews, int memoryPerk) =>
-      min(autoMax, 15 + 7 * renews + 7 * memoryPerk);
+  /// 자동 장치 기억 (씨앗 강화): 재단장 뒤 자동 줄을 Lv.1 + 단계 × 이만큼에서 시작 (D-262).
+  static const int autoMemoryStep = 7;
 
   static UpgradeDef of(UpgradeType t) => all.firstWhere((u) => u.type == t);
 

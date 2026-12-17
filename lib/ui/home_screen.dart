@@ -155,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'seasonSet': () => _seasonSetDialog(2, 0),
       'quota': () => _quotaDialog(game.friends.first),
       'allDone': _allDoneDialog,
+      'quotaTotal': _quotaTotalDialog,
       'vault': () => _vaultDialog(GameConfig.coinCells),
       'bubble': () => _bubbleFlow(itemCell, 50, () {}),
       'visitor': _visitorFlow,
@@ -1332,7 +1333,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 코인 주머니는 오른쪽 아래 칸에 다른 게(패키지 · 저금통) 없을 때만 보인다 (D-164)
     // 코인 주머니는 오른쪽 아래 칸에서 다른 것과 번갈아 보이니, 혼자일 때만 안내 (D-164)
     'coinBag'
-        when game.coinBagReady &&
+        when game.coinBagAvailable &&
             !game.milestoneActive &&
             !game.starterOfferActive &&
             !game.piggyOpen =>
@@ -1665,6 +1666,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Future<void> _watchBoost() async {
     if (!_gate(Feature.boost)) return;
     sfx(Sfx.open);
+    game.markBoostSeen();
     await showBoostSheet(
       context,
       game,
@@ -2049,7 +2051,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (game.autoIdle) (tr('income.auto'), game.idleMult),
     ].where((e) => e.$2 > 1.0005).toList();
     final mult = mults.fold<double>(1, (a, e) => a * e.$2);
-    String pct(double m) => '${(m * 100).toStringAsFixed(m < 1.1 ? 1 : 0)}%';
+    String times(double m) => m < 10
+        ? m.toStringAsFixed(2)
+        : m < 1000
+        ? m.toStringAsFixed(1)
+        : fmt(m);
     const ink = Color(0xFF5E4B36);
     Widget line(String a, String b, {bool sub = false, bool total = false}) =>
         Padding(
@@ -2099,13 +2105,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             line(tr('income.items'), '[[coin]]${fmt(items)}', sub: true),
             if (mults.isNotEmpty) ...[
               const SizedBox(height: 6),
-              for (final (a, m) in mults)
-                line(
-                  a,
-                  '+${((m - 1) * 100).toStringAsFixed(m < 1.1 ? 1 : 0)}%',
-                ),
+              // 배율끼리는 곱한다 (D-262: '+%' 로 보여 더하는 줄 알았다). 줄마다 ×, 합계도 ×
+              for (final (a, m) in mults) line(a, '×${times(m)}'),
               rule,
-              line(tr('income.multTotal'), '×${pct(mult)}', sub: true),
+              line(tr('income.multTotal'), '×${times(mult)}', sub: true),
             ],
             const Divider(height: 14, thickness: 2, color: Color(0xFFB89A6E)),
             line(
@@ -2220,12 +2223,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final reward =
         '[[star]]+${OrderQuota.perAd}'
         '${energy > 0 ? '  [[energy]]+$energy' : ''}';
-    final canAd = game.adsLeft(AdKind.quota) > 0;
+    // 아직 남았으면 '끝' 대신 남은 수 (D-262: 남았는데 '오늘 별 부탁 끝!' 이 떴다)
+    final left = game.starOrdersLeftToday;
+    final canAd = left <= 0 && game.adsLeft(AdKind.quota) > 0;
     final watch = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         banner: 'gold',
-        title: IconText(tr('quota.totalTitle'), textAlign: TextAlign.center),
+        title: IconText(
+          tr(left > 0 ? 'quota.todayTitle' : 'quota.totalTitle'),
+          textAlign: TextAlign.center,
+        ),
         content: PopupHero(
           art: Art.frame('quota_done_hero').available
               ? ArtImage(Art.frame('quota_done_hero'), size: 150)
@@ -2243,7 +2251,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   ),
                 ),
           big: '[[star]]${game.starOrdersUsedToday} / $cap',
-          note: tr('quota.tomorrow'),
+          note: left > 0
+              ? tr('quota.leftNote', {'n': left})
+              : tr('quota.tomorrow'),
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx, false),
@@ -3576,7 +3586,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 광고 코인 주머니가 안 보여 광고 수익이 거의 안 나던 것 (D-241)
     final kinds = [
       if (game.milestoneActive || game.starterOfferActive) 'offer',
-      if (bagOpen && game.coinBagReady) 'bag',
+      if (bagOpen && game.coinBagAvailable) 'bag',
       if (game.piggyOpen) 'piggy',
     ];
     if (kinds.isEmpty) return (null, '');
@@ -3654,11 +3664,35 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 정원 왼쪽 아래 칸: 이달 이벤트 칸과 오늘 별 부탁 총량을 16초씩 번갈아 (서로 가리던 것, D-241).
   (Widget?, String) _leftSlot(int beat) {
     final ev = _eventSlot(beat);
+    // 설치한 날도 첫날 별 상한을 보여 준다 (D-262: 첫날엔 칸이 없어 7레벨엔 안 보이고 둘째 날 9레벨에 보였다)
+    final firstDay = game.quotaTotal && game.firstPlayDay && game.quotaReached;
     final showQuota =
-        game.quotaTotal && game.quotaActive || game.ordersDoneToday;
+        game.quotaTotal && game.quotaActive || game.ordersDoneToday || firstDay;
     if (!showQuota) return ev;
-    if (ev.$1 == null || (beat ~/ 2).isOdd) return _quotaSlot(beat);
+    if (ev.$1 == null || (beat ~/ 2).isOdd) {
+      return firstDay ? _firstDaySlot() : _quotaSlot(beat);
+    }
     return ev;
+  }
+
+  /// 설치한 날의 별 칸: '오늘 별 n/40'. 누르면 첫날 상한 안내.
+  (Widget?, String) _firstDaySlot() {
+    final got = game.firstDayStarsGot;
+    final c = tr('quota.slot', {'n': got, 'max': OrderQuota.firstDayStars});
+    return (
+      _OfferSlot(
+        track: 'quota',
+        beat: 0,
+        art: Art.icon('star_jar'),
+        caption: c,
+        onTap: () => _toast(
+          tr(game.firstDayStarsDone ? 'quota.firstDayDone' : 'quota.firstDay', {
+            'max': OrderQuota.firstDayStars,
+          }),
+        ),
+      ),
+      'f$c',
+    );
   }
 
   /// 오늘 별 부탁 총량 칸 (D-230): '오늘 x/총량', 다 쓰면 광고로 더 받기.
@@ -4203,12 +4237,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           game.isUnlocked(Feature.boost) ? 'boost' : 'lock',
           tr('ctrl.boost'),
           _watchBoost,
-          badge:
-              game.isUnlocked(Feature.boost) &&
-                  BoostKind.values.any((k) => game.boostTokenCount(k) > 0) &&
-                  BoostKind.values.every((k) => !game.boosted(k))
-              ? -1
-              : 0,
+          badge: game.boostDot ? -1 : 0,
         ),
         MenuEntry(
           'settings',

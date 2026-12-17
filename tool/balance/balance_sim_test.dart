@@ -578,7 +578,7 @@ class Sim {
         m = g.lv(UpgradeType.autoMerge);
     final r1 = off > 0 ? (onC + onV) / off : 0;
     final r0 = off > 0 ? (noC + noV) / off : 0;
-    return 'idle D$day R${g.renewCount} cap${g.autoCap} E$e S$sp M$m energy${g.energy} '
+    return 'idle D$day R${g.renewCount} E$e S$sp M$m energy${g.energy} '
         'on=${f(onC)}+${f(onV)} spawns$onS | noAuto=${f(noC)}+${f(noV)} | offline=${f(off)} '
         '| on/off=${r1.toStringAsFixed(2)} noAuto/off=${r0.toStringAsFixed(2)}';
   }

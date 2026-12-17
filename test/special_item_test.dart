@@ -99,7 +99,7 @@ void main() {
       g.spawnForTest();
       found += g.board.where((it) => it != null && it.special != 0).length;
     }
-    // 하루 상한 8개
-    expect(found, inInclusiveRange(4, GameConfig.specialDailyMax));
+    // 하루 상한 없음 (D-262): 예전 상한 8개를 넘어 계속 나온다
+    expect(found, greaterThan(8));
   });
 }

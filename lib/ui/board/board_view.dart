@@ -11,6 +11,7 @@ import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
 import '../../services/audio_service.dart';
 import '../theme.dart';
+import '../widgets/top_toast.dart';
 import '../widgets/frame_box.dart';
 
 /// 머지 보드.
@@ -793,6 +794,13 @@ class _BoardViewState extends State<BoardView> {
       );
     }
     if (r == MoveResult.maxMerged) haptic(Haptic.big);
+    // 보관 칸에 처음 놓으면 잠금 효과 한 번 안내 (D-262: 아무 데서도 설명하지 않았다)
+    if ((r == MoveResult.moved || r == MoveResult.swapped) &&
+        GameConfig.isVault(target) &&
+        !game.tipsSeen.contains('vaultLock')) {
+      game.markTip('vaultLock');
+      TopToast.show(context, tr('vault.lockTip'));
+    }
     if (r == MoveResult.merged ||
         r == MoveResult.moved ||
         r == MoveResult.swapped) {

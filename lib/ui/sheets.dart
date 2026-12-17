@@ -914,6 +914,9 @@ const _kSub = TextStyle(fontSize: 12, color: Color(0xFFB0640A));
 /// 강화 버튼 글자: 못 사는 이유는 버튼 안에서 (레벨 · 재단장 · 최대 · 코인).
 String _upgradeButtonLabel(GameState game, UpgradeType t, UnitFmt unit) {
   final def = Upgrades.of(t);
+  if (game.upgradeBasketLocked(t) && !game.upgradeHidden(t)) {
+    return tr('upgrade.needBasket');
+  }
   if (game.upgradeFeatureLocked(t)) {
     final f = Leveling.unlockLevel[def.feature ?? Feature.upgrades]!;
     return tr('common.lockedLevel', {'n': f});
@@ -1509,9 +1512,7 @@ class _UtilityCard extends StatelessWidget {
     final lv = game.lv(t);
     final maxed = game.upgradeMaxed(t);
     final every = Upgrades.milestoneEvery(t);
-    final title = Upgrades.autoLines.contains(t)
-        ? '${upgradeTitle(t)}  Lv.$lv/${game.autoCap}'
-        : '${upgradeTitle(t)}  Lv.$lv';
+    final title = '${upgradeTitle(t)}  Lv.$lv';
     return _LevelPulse(
       key: t == focus ? focusKey : null,
       type: t,

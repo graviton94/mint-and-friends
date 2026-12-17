@@ -360,11 +360,12 @@ class NotifyService extends ChangeNotifier {
     }
     // 3) 친구 선물
     final gift = g.nextFriendGiftAt;
-    if (gift != null && g.friends.length >= 2 && gift.isAfter(now)) {
+    if (gift != null && g.friendGiftWillArrive && gift.isAfter(now)) {
       events.add((
         gift,
         trPlain('notify.gift.title'),
-        trPlain('notify.gift.body', {'name': friend()}),
+        // 실제로 두고 갈 친구 이름 (D-262)
+        trPlain('notify.gift.body', {'name': friendName(g.nextGiftFriend)}),
       ));
     }
     // 4) 안 읽은 편지 (3시간 뒤): 친구 편지면 그 친구 이름으로, 여럿이면 개수로
