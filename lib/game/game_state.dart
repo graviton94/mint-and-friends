@@ -5791,6 +5791,10 @@ class GameState extends ChangeNotifier {
         : 1.0;
     return d.costAt(lv(t)) *
         step *
+        // 숙련 (D-269): 바구니 등급 값 단계마다 −10% — 시뮬 플레이어는 늘 코인에 막혀 레벨 조건만으론 효과 0
+        (t == UpgradeType.basketTier
+            ? pow(Renewal.masteryCostCut, min(perkLv(SeedPerk.mastery), 10))
+            : 1) *
         (d.maxLevel == Upgrades.endless ? endlessInflation(t) : 1);
   }
 

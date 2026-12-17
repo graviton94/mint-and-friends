@@ -1166,6 +1166,9 @@ class Renewal {
 
   /// 씨앗 단위 (D-268): 예전 씨앗 1개 = 지금 5개. 값을 잘게 나눠 싼 강화도 값을 매길 수 있게.
   static const int seedScale = 5;
+
+  /// 숙련 1단계마다 바구니 등급 값 × 이만큼 (D-269, 최대 10단계 → 약 35%).
+  static const double masteryCostCut = 0.9;
   static double get seedIncome => Tuning.seedIncome;
   static double get coinsPerSeedBase => Tuning.seedCoinBase;
   static const double adBonus = 1.5;
@@ -1234,7 +1237,7 @@ class Renewal {
     SeedPerkDef(
       SeedPerk.mastery,
       'book',
-      endless,
+      10,
       25,
       growth: 1.6,
       needRun: 2,

@@ -1763,7 +1763,7 @@
   "basket.mergedNote": "{a} and {b} are now one.\n{chain} items come out half and half.",
   "toast.friendBack": "{emoji} {name}: I'm back!",
   "seeds.mastery": "Mastery",
-  "seeds.mastery.desc": "Later basket tier level need −4%",
+  "seeds.mastery.desc": "Basket tier cost −10%, later level need −4%",
   "seeds.learning": "Learning",
   "seeds.learning.desc": "XP +2%",
   "seeds.gardenMemory": "Garden memory",

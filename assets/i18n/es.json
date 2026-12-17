@@ -1763,7 +1763,7 @@
   "basket.mergedNote": "{a} y {b} ahora son una.\nSalen objetos de {chain} a partes iguales.",
   "toast.friendBack": "{emoji} {name}: ¡Volví!",
   "seeds.mastery": "Maestría",
-  "seeds.mastery.desc": "Nivel exigido de cestas altas −4%",
+  "seeds.mastery.desc": "Coste de cestas −10%, nivel de cestas altas −4%",
   "seeds.learning": "Aprendizaje",
   "seeds.learning.desc": "Experiencia +2%",
   "seeds.gardenMemory": "Memoria del jardín",

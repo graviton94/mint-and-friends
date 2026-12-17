@@ -64,6 +64,15 @@ void main() {
     final early = g.upgradeLevelNeeded(UpgradeType.basketTier);
     g.seedPerks[SeedPerk.mastery] = 10;
     expect(g.upgradeLevelNeeded(UpgradeType.basketTier), early);
+    // D-269: 바구니 등급 값도 단계마다 −10%, 최대 10단계
+    g.seedPerks[SeedPerk.mastery] = 0;
+    final cost0 = g.upgradeCost(UpgradeType.basketTier);
+    g.seedPerks[SeedPerk.mastery] = 3;
+    expect(
+      g.upgradeCost(UpgradeType.basketTier),
+      closeTo(cost0 * pow(0.9, 3), cost0 * 1e-9),
+    );
+    expect(Renewal.of(SeedPerk.mastery).maxLevel, 10);
     expect(g.xpMult, 1);
     g.seedPerks[SeedPerk.learning] = 5;
     expect(g.xpMult, closeTo(1.10, 1e-9));

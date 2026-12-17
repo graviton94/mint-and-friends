@@ -1764,7 +1764,7 @@
   "basket.mergedNote": "{a}와 {b}이 하나가 됐어요.\n이제 {chain} 아이템이 반반 나와요.",
   "toast.friendBack": "{emoji} {name}: 다시 왔어!",
   "seeds.mastery": "숙련",
-  "seeds.mastery.desc": "늦은 바구니 등급 레벨 조건 −4%",
+  "seeds.mastery.desc": "바구니 등급 값 −10% · 늦은 등급 레벨 조건 −4%",
   "seeds.learning": "배움",
   "seeds.learning.desc": "경험치 +2%",
   "seeds.gardenMemory": "정원 기억",

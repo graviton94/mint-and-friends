@@ -1763,7 +1763,7 @@
   "basket.mergedNote": "{a}と{b}が\nひとつになりました。\n{chain}が\n半分ずつ出ます。",
   "toast.friendBack": "{emoji} {name}: また来たよ!",
   "seeds.mastery": "熟練",
-  "seeds.mastery.desc": "後半のかごランクのレベル条件 −4%",
+  "seeds.mastery.desc": "かごランクの費用 −10%・後半のレベル条件 −4%",
   "seeds.learning": "まなび",
   "seeds.learning.desc": "経験値 +2%",
   "seeds.gardenMemory": "庭の記憶",

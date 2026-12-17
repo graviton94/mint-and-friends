@@ -1763,7 +1763,7 @@
   "basket.mergedNote": "{a} và {b} đã nhập làm một.\nVật phẩm nhóm {chain} xuất hiện với tỷ lệ ngang nhau.",
   "toast.friendBack": "{emoji} {name}: Mình về rồi!",
   "seeds.mastery": "Thuần thục",
-  "seeds.mastery.desc": "Giảm 4% cấp cần đạt cho các bậc giỏ sau",
+  "seeds.mastery.desc": "Giảm 10% giá bậc giỏ, giảm 4% cấp cần cho bậc sau",
   "seeds.learning": "Học hỏi",
   "seeds.learning.desc": "Kinh nghiệm +2%",
   "seeds.gardenMemory": "Ký ức khu vườn",
