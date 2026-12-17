@@ -3551,7 +3551,7 @@ class GameState extends ChangeNotifier {
             buff(FriendBuff.starBonus) + 0.05 * perkLv(SeedPerk.starWish)) {
       gained += max(1, o.stars ~/ 2);
     }
-    // 2회차부터 회차 별 보너스
+    // 2회차부터 회차 별 보너스 (D-263: 재단장마다 +20%)
     if (withStars && renewCount > 1) {
       gained = (gained * (1 + GameConfig.roundStarBonus(renewCount))).round();
     }

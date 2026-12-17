@@ -869,6 +869,7 @@
   "renew.startTitle": "Kebun ke-{n} dimulai!",
   "renew.startStory": "Kebun sebelumnya tersimpan di album. Tanam Benih Emas dulu agar lebih cepat mekar!",
   "renew.startSeeds": "[[golden_seed]] {n} Benih Emas\n{k} upgrade siap",
+  "renew.startStars": "[[star]] Bintang pesanan +{p}% (naik tiap renovasi)",
   "renew.startGo": "Tanam Benih Emas",
   "renew.startLater": "Nanti",
   "seeds.guide": "Upgrade berbingkai emas bisa ditanam sekarang",

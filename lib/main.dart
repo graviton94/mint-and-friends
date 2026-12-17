@@ -96,6 +96,9 @@ Future<Widget> _boot(void Function(double) report) async {
   report(0.9);
 
   final billing = BillingService();
+  // 구독 상태를 먼저 알아야 오프라인 동안 찬 에너지가 패스 상한(+50)까지 찬다 (D-262)
+  billing.adFree = BillingService.cachedAdFree(prefs);
+  game.adFree = billing.adFree;
   // 친구 · 선물 · 공지 (Firebase 가 없으면 꺼진다: 메뉴에서 친구가 숨는다)
   final social = SocialService(
     backend: FirestoreSocialBackend(),

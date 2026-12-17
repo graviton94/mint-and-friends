@@ -869,6 +869,7 @@
   "renew.startTitle": "Khu vườn lần {n} bắt đầu!",
   "renew.startStory": "Khu vườn cũ đã được cất trong album. Hãy gieo hạt giống vàng trước để nở hoa nhanh hơn nhé!",
   "renew.startSeeds": "[[golden_seed]] {n} hạt giống vàng\n{k} nâng cấp sẵn sàng",
+  "renew.startStars": "[[star]] Sao yêu cầu +{p}% (tăng mỗi lần làm mới)",
   "renew.startGo": "Đi gieo hạt giống vàng",
   "renew.startLater": "Để sau",
   "seeds.guide": "Nâng cấp viền vàng có thể gieo ngay",

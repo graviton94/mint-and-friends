@@ -869,6 +869,7 @@
   "renew.startTitle": "{n}回目の庭がはじまったよ",
   "renew.startStory": "前の庭はアルバムに大切にしまったよ。まずは黄金の種を植えて、もっと早く咲かせよう！",
   "renew.startSeeds": "[[golden_seed]] 黄金の種 {n}こ\n植えられる強化 {k}つ",
+  "renew.startStars": "[[star]] おねがいの星 +{p}%（模様替えのたびに増える）",
   "renew.startGo": "黄金の種を植えに行く",
   "renew.startLater": "あとで",
   "seeds.guide": "金色のふちの強化は今すぐ植えられるよ",

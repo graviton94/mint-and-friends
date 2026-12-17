@@ -869,6 +869,7 @@
   "renew.startTitle": "Garden run {n} begins!",
   "renew.startStory": "Your last garden is safe in the album. Plant your golden seeds first and bloom faster this time!",
   "renew.startSeeds": "[[golden_seed]] {n} golden seeds\n{k} upgrades ready",
+  "renew.startStars": "[[star]] Order stars +{p}% (grows each renewal)",
   "renew.startGo": "Plant golden seeds",
   "renew.startLater": "Later",
   "seeds.guide": "Gold-framed upgrades are ready to plant now",

@@ -869,6 +869,7 @@
   "renew.startTitle": "¡Empieza el jardín {n}!",
   "renew.startStory": "Tu jardín anterior quedó guardado en el álbum. ¡Planta primero las semillas doradas y florece más rápido!",
   "renew.startSeeds": "[[golden_seed]] {n} semillas doradas\n{k} mejoras listas",
+  "renew.startStars": "[[star]] Estrellas de pedidos +{p}% (crece en cada renovación)",
   "renew.startGo": "Plantar semillas doradas",
   "renew.startLater": "Más tarde",
   "seeds.guide": "Las mejoras con borde dorado ya se pueden plantar",

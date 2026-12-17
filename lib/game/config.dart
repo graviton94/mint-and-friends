@@ -188,8 +188,12 @@ class GameConfig {
   static const List<int> orderMilestones = [10, 20, 30];
   static const List<int> orderMilestoneGems = [2, 3, 5];
 
-  /// 2회차부터 부탁 별 보너스: 회차당 +5%, 최대 +50%.
-  static double roundStarBonus(int round) => min(0.5, 0.05 * (round - 1));
+  /// 회차(round = renewCount, 첫 판 1)마다 부탁 별 보너스 (D-263): 재단장 1번마다 +20%, 최대 +150%.
+  /// 예전(+5%, 3회차부터)은 체감이 없어 회차마다 별이 모자라 구역 4 근처에서 멈췄다.
+  static const double roundStarStep = 0.2;
+  static const double roundStarMax = 1.5;
+  static double roundStarBonus(int round) =>
+      min(roundStarMax, roundStarStep * max(0, round - 1));
 
   /// 장식 1개 / 구역 완성 시 정원 매력도 (코인 배율) 증가.
   static const double decorIncomeBonus = 0.02;

@@ -795,7 +795,8 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
               border: Border.all(color: const Color(0xFFE9C46A)),
             ),
             child: IconText(
-              tr('renew.startSeeds', {'n': game.seeds, 'k': ready}),
+              '${tr('renew.startSeeds', {'n': game.seeds, 'k': ready})}\n'
+              '${tr('renew.startStars', {'p': (GameConfig.roundStarBonus(game.renewCount) * 100).round()})}',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, color: Color(0xFF7A4E08)),
             ),

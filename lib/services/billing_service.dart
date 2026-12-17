@@ -124,6 +124,10 @@ class BillingService extends ChangeNotifier {
   /// 광고 제거를 새로 샀을 때 (복원은 제외).
   void Function()? onAdFree;
 
+  /// 지난번 확인한 광고 제거 상태 (D-262: 앱 시작 직후 오프라인 에너지 상한에 바로 쓰려고).
+  static bool cachedAdFree(SharedPreferences prefs) =>
+      prefs.getBool(_cacheKey) ?? false;
+
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     adFree = prefs.getBool(_cacheKey) ?? false; // 오프라인 대비 캐시

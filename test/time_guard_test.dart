@@ -64,4 +64,22 @@ void main() {
       lessThan(2),
     );
   });
+
+  test('오프라인 동안 찬 에너지도 패스 · 구독 상한까지 찬다', () {
+    for (final sub in [false, true]) {
+      final g = make();
+      if (sub) {
+        g.adFree = true;
+      } else {
+        g.passUntil = now.add(const Duration(days: 30));
+      }
+      g.energy = 0;
+      g.lastSeen = now;
+      now = now.add(const Duration(days: 2));
+      g.computeOffline();
+      expect(g.energyCap, GameConfig.energyCap + OrderQuota.passEnergyCap);
+      expect(g.energy, g.energyCap);
+      now = DateTime(2026, 1, 1, 12);
+    }
+  });
 }

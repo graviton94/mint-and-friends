@@ -1032,10 +1032,11 @@ void main() {
     expect(g.gems - g0, 9);
   });
 
-  test('회차 별 보너스: 2회차부터 회차당 +5%, 최대 +50%', () {
+  test('회차 별 보너스: 재단장 1번마다 +20%, 최대 +150%', () {
     expect(GameConfig.roundStarBonus(1), 0);
-    expect(GameConfig.roundStarBonus(3), closeTo(0.10, 1e-9));
-    expect(GameConfig.roundStarBonus(30), 0.5);
+    expect(GameConfig.roundStarBonus(2), closeTo(0.2, 1e-9));
+    expect(GameConfig.roundStarBonus(4), closeTo(0.6, 1e-9));
+    expect(GameConfig.roundStarBonus(30), 1.5);
   });
 
   test('알림: 09~21시만, 밤 소식은 버리고 아침 알림은 09시 하루 하나', () {
