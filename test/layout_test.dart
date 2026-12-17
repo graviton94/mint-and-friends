@@ -62,6 +62,13 @@ void main() {
         'achievements': (c, g, b) => showAchievementsSheet(c, g),
         'mail': (c, g, b) => showMailSheet(c, g),
         'checkIn': (c, g, b) => showCheckInSheet(c, g),
+        // 다섯 번째 도장을 방금 받아 판이 열린 모습 (D-267)
+        'checkInStamp': (c, g, b) {
+          g.stampDays
+            ..clear()
+            ..addAll(['1', '2', '3', '4', '5']);
+          showCheckInSheet(c, g, stampAt: 4);
+        },
         'boost': (c, g, b) =>
             showBoostSheet(c, g, watchAd: (_) async => true, adFree: false),
         'style': (c, g, b) => showStyleSheet(c, g, 2, 0),

@@ -213,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _catchUpEventStory();
       _catchUpReunion();
+      _catchUpFieldIntro();
     });
   }
 
@@ -488,20 +489,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 }),
         );
       case StampEvent(:final n):
-        sfx(Sfx.unlock);
-        haptic(Haptic.tap);
+        // 출석 도장 (D-267): 알림 대신 출석판을 열고 그 칸에 도장을 찍는다
         _afterDeliver(
-          () => TopToast.celebrate(
-            context,
-            art: ArtImage(Art.icon('stamp'), size: 52),
-            title: tr('stamp.toast', {'n': n, 'max': CheckIn.days}),
-            sub: n == CheckIn.stampBonusAt
-                ? tr('stamp.bonus', {
-                    'n': CheckIn.stampBonusSpecials,
-                    'gems': CheckIn.stampBonusGems,
-                  })
-                : tr('stamp.sub', {'n': CheckIn.stampOrders}),
-          ),
+          () => _whenIdle(() {
+            sfx(Sfx.open);
+            showCheckInSheet(context, game, stampAt: n - 1);
+          }, delay: const Duration(milliseconds: 500)),
         );
       // 재단장 카드는 졸업 파티가 직접 보여 준다 (D-252)
       case CardEvent(source: 'card.src.renew'):
@@ -1707,6 +1700,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     });
     final gift = game.lastRenewGift;
     if (gift != null) await showRenewParty(context, game, gift);
+    // 첫 재단장: 파티 · 새 회차 창이 다 닫히면 졸업 정원 이야기 (D-267)
+    _catchUpFieldIntro();
+  }
+
+  /// 졸업 정원이 열렸는데 소개를 아직 안 봤으면 (첫 재단장 직후 · 이미 재단장한 유저는 앱을 켰을 때).
+  /// 다른 창이 다 닫힌 뒤에. '가 보기' 를 누르면 정원 창을 졸업 정원으로 넘긴다.
+  void _catchUpFieldIntro() {
+    if (!game.needsFieldIntro) return;
+    _whenIdle(() async {
+      if (!game.needsFieldIntro) return;
+      final go = await showFieldIntro(context, game);
+      if (go && mounted) setState(() => _viewArea = FieldGarden.view);
+    }, delay: const Duration(milliseconds: 800));
   }
 
   /// 최고 단계 아이템 선물: 친구를 고른다 (하트가 덜 찬 친구가 앞).
@@ -3802,7 +3808,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               IconText(
                 tr('order.reward', {
                   'coins': fmt(game.orderCoins(o)),
-                  'stars': game.orderGivesStars(o) ? o.stars : 0,
+                  'stars': game.orderGivesStars(o)
+                      ? game.orderShownStars(o)
+                      : 0,
                   'xp': Leveling.xpForOrder(game.relLevel(o.chain, o.level)),
                 }),
                 style: const TextStyle(fontSize: 16, color: Color(0xFF7A5230)),

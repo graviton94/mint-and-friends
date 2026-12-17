@@ -137,4 +137,44 @@ void main() {
     h.setShowcase(0);
     expect(h.homeArea, 0);
   });
+
+  test('졸업 정원 소개 이야기: 첫 재단장 뒤 한 번만', () {
+    final g = make();
+    expect(g.needsFieldIntro, isFalse);
+    readyToRenew(g);
+    expect(g.renew(), greaterThan(0));
+    expect(g.needsFieldIntro, isTrue);
+    g.markFieldIntroSeen();
+    expect(g.needsFieldIntro, isFalse);
+    final h = make()..loadJson(g.toJson());
+    expect(h.needsFieldIntro, isFalse);
+  });
+
+  test('부탁에 보이는 별과 실제로 받는 별이 같다 (회차 보너스 포함)', () {
+    final g = make();
+    readyToRenew(g);
+    g.renew();
+    expect(g.renewCount, greaterThan(1));
+    var checked = 0;
+    for (var k = 0; k < 6 && g.orders.isNotEmpty; k++) {
+      final o = g.orders[0];
+      if (!g.orderGivesStars(o)) break;
+      final cell = g.board.indexWhere((it) => it == null);
+      if (cell < 0) break;
+      g.board[cell] = Item(7000 + k, o.chain, o.level);
+      final shown = g.orderShownStars(o);
+      expect(shown, greaterThan(o.stars));
+      final before = g.stars;
+      expect(g.deliver(0), isTrue);
+      final got = g.stars - before;
+      // 단풍 보너스(운)만 더해질 수 있다
+      expect(
+        got == shown || got == shown + max(1, shown ~/ 2),
+        isTrue,
+        reason: 'shown $shown got $got',
+      );
+      checked++;
+    }
+    expect(checked, greaterThan(0));
+  });
 }

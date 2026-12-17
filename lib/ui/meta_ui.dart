@@ -956,75 +956,76 @@ Future<void> showMenuSheet(
 // ---------------------------------------------------------------- 출석
 
 /// 7일 출석판: 받은 날 · 오늘 · 남은 날. 빠진 날이 있어도 이어서 받는다.
-Future<void> showCheckInSheet(BuildContext context, GameState game) =>
-    showGameSheet(
-      context,
-      game,
-      () => SheetFrame(
-        title: tr('checkIn.title'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            IconText(
-              tr('checkIn.note'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Colors.black54),
-            ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, c) {
-                final w = (c.maxWidth - 3 * 8) / 4;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    for (var d = 0; d < CheckIn.days; d++)
-                      SizedBox(
-                        width: d == CheckIn.days - 1 ? w * 2 + 8 : w,
-                        child: _CheckInTile(game: game, day: d),
-                      ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            _StampCard(game: game),
-            const SizedBox(height: 14),
-            FilledButton(
-              style: framedButton(
-                FilledButton.styleFrom(minimumSize: const Size(160, 52)),
-                'button_green',
-              ),
-              onPressed: game.checkInReady
-                  ? () {
-                      sfx(Sfx.coin);
-                      {
-                        final r = game.claimCheckIn();
-                        if (r != null && rewardText(r).isNotEmpty) {
-                          RewardPopup.show(
-                            context,
-                            r,
-                            title: tr('reward.checkIn'),
-                          );
-                        }
-                      }
-                    }
-                  : null,
-              child: IconText(
-                game.checkInReady ? tr('checkIn.claim') : tr('checkIn.done'),
-                style: const TextStyle(fontSize: 18),
-              ),
-            ),
-          ],
+/// [stampAt]: 방금 받은 도장 칸 (D-267) — 판을 연 뒤 그 칸에 도장이 쾅 찍힌다.
+Future<void> showCheckInSheet(
+  BuildContext context,
+  GameState game, {
+  int? stampAt,
+}) => showGameSheet(
+  context,
+  game,
+  () => SheetFrame(
+    title: tr('checkIn.title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IconText(
+          tr('checkIn.note'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Colors.black54),
         ),
-      ),
-    );
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, c) {
+            final w = (c.maxWidth - 3 * 8) / 4;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                for (var d = 0; d < CheckIn.days; d++)
+                  SizedBox(
+                    width: d == CheckIn.days - 1 ? w * 2 + 8 : w,
+                    child: _CheckInTile(game: game, day: d),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        _StampCard(game: game, stampAt: stampAt),
+        const SizedBox(height: 14),
+        FilledButton(
+          style: framedButton(
+            FilledButton.styleFrom(minimumSize: const Size(160, 52)),
+            'button_green',
+          ),
+          onPressed: game.checkInReady
+              ? () {
+                  sfx(Sfx.coin);
+                  {
+                    final r = game.claimCheckIn();
+                    if (r != null && rewardText(r).isNotEmpty) {
+                      RewardPopup.show(context, r, title: tr('reward.checkIn'));
+                    }
+                  }
+                }
+              : null,
+          child: IconText(
+            game.checkInReady ? tr('checkIn.claim') : tr('checkIn.done'),
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
 
 /// 출석 도장 (D-158): 하루 별 부탁 5번 = 도장, 5개 · 7개 보상.
 class _StampCard extends StatelessWidget {
-  const _StampCard({required this.game});
+  const _StampCard({required this.game, this.stampAt});
   final GameState game;
+  final int? stampAt;
 
   @override
   Widget build(BuildContext context) {
@@ -1053,6 +1054,7 @@ class _StampCard extends StatelessWidget {
                   child: Center(
                     child: _StampDot(
                       on: i < n,
+                      press: i == stampAt,
                       mark: i == CheckIn.stampBonusAt - 1
                           ? 'free_gift'
                           : i == CheckIn.stampAlbumAt - 1
@@ -1064,6 +1066,18 @@ class _StampCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          // 방금 5번째 도장: 받은 보상을 한 줄로
+          if (stampAt != null && stampAt! + 1 == CheckIn.stampBonusAt) ...[
+            IconText(
+              tr('stamp.bonus', {
+                'n': CheckIn.stampBonusSpecials,
+                'gems': CheckIn.stampBonusGems,
+              }),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, color: Color(0xFFB2452F)),
+            ),
+            const SizedBox(height: 4),
+          ],
           IconText(
             left > 0 ? tr('stamp.left', {'n': left}) : tr('stamp.got'),
             textAlign: TextAlign.center,
@@ -1086,13 +1100,50 @@ class _StampCard extends StatelessWidget {
   }
 }
 
-class _StampDot extends StatelessWidget {
-  const _StampDot({required this.on, this.mark});
+class _StampDot extends StatefulWidget {
+  const _StampDot({required this.on, this.mark, this.press = false});
   final bool on;
   final String? mark;
 
+  /// 방금 받은 도장: 판이 열린 뒤 위에서 쾅 찍힌다 (D-267).
+  final bool press;
+
+  @override
+  State<_StampDot> createState() => _StampDotState();
+}
+
+class _StampDotState extends State<_StampDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: widget.press ? 0 : 1,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.press) {
+      Future.delayed(const Duration(milliseconds: 650), () async {
+        if (!mounted) return;
+        await _c.forward();
+        if (!mounted) return;
+        sfx(Sfx.place);
+        haptic(Haptic.big);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final on = widget.on;
+    final mark = widget.mark;
     const ink = Color(0xFFD8584A);
     final dot = Container(
       width: 34,
@@ -1107,14 +1158,31 @@ class _StampDot extends StatelessWidget {
         ),
       ),
       child: on
-          ? ArtImage(
-              Art.icon('stamp').available
-                  ? Art.icon('stamp')
-                  : Art.icon('check'),
-              size: Art.icon('stamp').available ? 30 : 20,
+          ? AnimatedBuilder(
+              animation: _c,
+              // 크게 떠 있다가 기울며 내려와 찍힌다
+              builder: (_, child) {
+                final t = Curves.easeIn.transform(_c.value);
+                return Opacity(
+                  opacity: t.clamp(0.0, 1.0),
+                  child: Transform.rotate(
+                    angle: -0.35 * (1 - t),
+                    child: Transform.scale(
+                      scale: 1 + 1.8 * (1 - t),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: ArtImage(
+                Art.icon('stamp').available
+                    ? Art.icon('stamp')
+                    : Art.icon('check'),
+                size: Art.icon('stamp').available ? 30 : 20,
+              ),
             )
           : mark != null
-          ? Opacity(opacity: 0.55, child: ArtImage(Art.icon(mark!), size: 20))
+          ? Opacity(opacity: 0.55, child: ArtImage(Art.icon(mark), size: 20))
           : null,
     );
     if (mark == null || !on) return dot;
@@ -1125,7 +1193,7 @@ class _StampDot extends StatelessWidget {
         Positioned(
           right: -6,
           top: -6,
-          child: ArtImage(Art.icon(mark!), size: 18),
+          child: ArtImage(Art.icon(mark), size: 18),
         ),
       ],
     );

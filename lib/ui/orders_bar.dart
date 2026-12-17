@@ -157,7 +157,7 @@ class _OrderCard extends StatelessWidget {
                     ready
                         ? tr('order.deliver')
                         : stars
-                        ? '[[star]]${o.stars}'
+                        ? '[[star]]${game.orderShownStars(o)}'
                         : '[[coin]]${fmt(game.orderCoins(o))}',
                     style: TextStyle(
                       fontSize: 13,

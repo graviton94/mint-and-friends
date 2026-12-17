@@ -1143,7 +1143,7 @@ class _GardenSceneState extends State<GardenScene>
               label: ready
                   ? tr('order.deliverShort')
                   : stars
-                  ? '[[star]]${o.stars}'
+                  ? '[[star]]${game.orderShownStars(o)}'
                   : '[[coin]]${fmt(game.orderCoins(o))}',
               ready: ready,
               dim: !stars && !ready,

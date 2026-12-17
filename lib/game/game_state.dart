@@ -3561,6 +3561,16 @@ class GameState extends ChangeNotifier {
       _coinMult *
       (1 + buff(FriendBuff.orderCoins));
 
+  /// 부탁에 보이는 별 = 실제로 받는 별 (D-267). 회차 보너스와 온실 세트는 고정 배율이라 미리 곱해 보여 준다.
+  /// 단풍 · 무지개 · 첫 부탁 보장 같은 운 · 특수 보너스만 그 위에 더해진다.
+  int orderShownStars(Order o) {
+    var s = o.stars.toDouble();
+    if (renewCount > 1) s *= 1 + GameConfig.roundStarBonus(renewCount);
+    final sb = fx(SetEffect.orderStars);
+    if (sb > 0) s *= 1 + sb;
+    return s.round();
+  }
+
   bool deliver(int orderIndex) {
     if (!canDeliver(orderIndex)) return false;
     final o = orders[orderIndex];
@@ -3571,7 +3581,8 @@ class GameState extends ChangeNotifier {
     final withStars =
         (o.cleanup && !(quotaActive && starOrdersLeftToday <= 0)) ||
         orderGivesStars(o);
-    var gained = withStars ? o.stars : 0;
+    final shown = orderShownStars(o);
+    var gained = withStars ? shown : 0;
     // 새 계정 첫 부탁 (D-211): 별 3 보장, 한 번만 (전달하면 꺼지고 저장된다)
     if (firstOrderBonus) {
       firstOrderBonus = false;
@@ -3594,17 +3605,7 @@ class GameState extends ChangeNotifier {
     if (withStars &&
         _rng.nextDouble() <
             buff(FriendBuff.starBonus) + 0.05 * perkLv(SeedPerk.starWish)) {
-      gained += max(1, o.stars ~/ 2);
-    }
-    // 2회차부터 회차 별 보너스 (D-264: 재단장마다 +35%)
-    if (withStars && renewCount > 1) {
-      gained = (gained * (1 + GameConfig.roundStarBonus(renewCount))).round();
-    }
-    // 온실 세트: 부탁 별 +% (소수 부분은 확률로 한 개 더)
-    final sb = fx(SetEffect.orderStars);
-    if (withStars && sb > 0) {
-      final x = gained * (1 + sb);
-      gained = x.floor() + (_rng.nextDouble() < x - x.floor() ? 1 : 0);
+      gained += max(1, shown ~/ 2);
     }
     // 하루 부탁 단계 보상: 하루 한도가 걸리는 별 부탁만 센다 (첫 구역의 한도 없는 부탁으로 쉽게 채우지 않게)
     _rollOrdersDay();
@@ -4148,6 +4149,17 @@ class GameState extends ChangeNotifier {
     gardenPassPromos++;
     gardenPassPromoAt = now;
     markBigNotice('');
+  }
+
+  /// 졸업 정원이 열렸고 소개 이야기를 아직 안 봤는가 (D-267: 첫 재단장 뒤 · 이미 재단장한 유저는 다음 실행).
+  bool get needsFieldIntro =>
+      fieldOpen && !eventStorySeen.contains('field:intro');
+
+  void markFieldIntroSeen() {
+    if (eventStorySeen.add('field:intro')) {
+      _trace('field', 'intro');
+      notifyListeners();
+    }
   }
 
   void markReunionSeen() {

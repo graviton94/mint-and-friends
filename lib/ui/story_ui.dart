@@ -363,6 +363,40 @@ Future<void> showReunionScene(BuildContext context, GameState game) async {
   if (context.mounted) game.markReunionSeen();
 }
 
+/// 졸업 정원 소개 (D-267): 민트와 세이지가 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.
+bool _fieldIntroOpen = false;
+
+Future<bool> showFieldIntro(BuildContext context, GameState game) async {
+  if (_fieldIntroOpen) return false;
+  _fieldIntroOpen = true;
+  sfx(Sfx.unlock);
+  final scene = Art.story('field_open');
+  var go = false;
+  for (var i = 0; i < 4; i++) {
+    if (!context.mounted) {
+      _fieldIntroOpen = false;
+      return false;
+    }
+    final speaker = i.isEven ? 'bori' : 'dubu';
+    final last = i == 3;
+    var pressed = false;
+    await showStoryScene(
+      context,
+      title: i == 0 ? tr('story.field.t') : friendName(speaker),
+      art: Art.friend(Friends.byId(speaker), happy: true),
+      text: tr('story.field.$i'),
+      button: tr(last ? 'story.field.go' : 'story.next'),
+      onButton: () => pressed = true,
+      picture: i == 0 && scene.available ? scene : null,
+    );
+    if (last) go = pressed;
+  }
+  // 끝까지 본 뒤에 표시 (중간에 꺼지면 다음에 처음부터)
+  _fieldIntroOpen = false;
+  if (context.mounted) game.markFieldIntroSeen();
+  return go;
+}
+
 /// 이야기 한 장면 창: 친구 그림 + 말풍선처럼 한두 줄 + 버튼 (첫 만남 · 에피소드 · 이벤트 이야기 공용).
 Future<void> showStoryScene(
   BuildContext context, {
@@ -373,6 +407,7 @@ Future<void> showStoryScene(
   String? reward,
   Widget? extra,
   ArtRef? picture,
+  VoidCallback? onButton,
 }) => showDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
@@ -424,7 +459,10 @@ Future<void> showStoryScene(
             FilledButton.styleFrom(minimumSize: const Size(160, 48)),
             'button_green',
           ),
-          onPressed: () => Navigator.pop(ctx),
+          onPressed: () {
+            onButton?.call();
+            Navigator.pop(ctx);
+          },
           child: IconText(button, style: const TextStyle(fontSize: 17)),
         ),
     ],
