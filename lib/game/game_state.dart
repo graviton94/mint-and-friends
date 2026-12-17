@@ -5856,7 +5856,7 @@ class GameState extends ChangeNotifier {
     final m = perkLv(SeedPerk.mastery);
     final base = d.levelFor(Upgrades.of(t).gateLateFrom);
     if (m == 0 || step <= base) return step;
-    return base + ((step - base) * pow(0.96, m)).ceil();
+    return base + ((step - base) * pow(0.96, min(m, 10))).ceil();
   }
 
   bool canBuyUpgrade(UpgradeType t) =>
@@ -6794,8 +6794,20 @@ class GameState extends ChangeNotifier {
     _stampOrdersToday = (j['stOrdToday'] as num?)?.toInt() ?? _ordersToday;
     seedsTotal = (j['seedsT'] as num?)?.toInt() ?? 0;
     // 예전 저장(회차 코인 공식)은 '이번 회차 시작 때까지 번 코인'의 몫을 받은 것으로 본다 (광고 덤 · 옛 공식의 차이로 재단장이 오래 막히지 않게)
+    final seedsC = (j['seedsC'] as num?)?.toInt();
+    // D-270: seedV 없으면 옛 앱 저장. 옛 앱이 새 저장(이미 5배)을 다시 쓴 경우도 있어
+    // 받은 씨앗×5 가 지금 몫을 넘지 않을 때만 옛 단위로 본다 (두 번 5배 방지)
+    final oldUnits =
+        (j['seedV'] as num? ?? 1) < 2 &&
+        (seedsC == null ||
+            seedsC * Renewal.seedScale <= Renewal.seedsFor(lifetimeCoins));
+    if (oldUnits) seedsTotal *= Renewal.seedScale;
     seedsClaimed =
-        (j['seedsC'] as num?)?.toInt() ??
+        (seedsC == null
+            ? null
+            : oldUnits
+            ? seedsC * Renewal.seedScale
+            : seedsC) ??
         min(
           seedsTotal,
           Renewal.seedsFor((j['runStart'] as num?)?.toDouble() ?? 0),
@@ -6810,13 +6822,8 @@ class GameState extends ChangeNotifier {
       _featured = null;
     }
     seeds = (j['seeds'] as num?)?.toInt() ?? 0;
-    // D-268: 씨앗 단위가 5배로 잘게 바뀌기 전 저장은 가진 씨앗 · 받은 씨앗을 5배로 (수입 배율은 그대로)
-    if ((j['seedV'] as num? ?? 1) < 2) {
-      seedsTotal *= Renewal.seedScale;
-      // seedsC 가 없는 더 옛 저장은 위에서 새 공식으로 이미 셌다
-      if (j['seedsC'] != null) seedsClaimed *= Renewal.seedScale;
-      seeds *= Renewal.seedScale;
-    }
+    // D-268: 옛 단위 저장은 가진 씨앗도 5배로 (수입 배율은 그대로)
+    if (oldUnits) seeds *= Renewal.seedScale;
     // 예전 저장(재단장 전)은 지금까지 번 코인을 이번 회차로 치지 않는다 (씨앗 과지급 방지)
     runStartCoins = (j['runStart'] as num?)?.toDouble() ?? lifetimeCoins;
     seedPerks.clear();

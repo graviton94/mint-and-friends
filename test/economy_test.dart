@@ -340,13 +340,25 @@ void main() {
     final old = make()
       ..seedsTotal = 3
       ..seedsClaimed = 3
-      ..seeds = 1;
+      ..seeds = 1
+      ..lifetimeCoins = Renewal.coinsForSeeds(16);
     final oj = old.toJson()..remove('seedV');
     final s4 = make()..loadJson(oj);
     expect([s4.seedsTotal, s4.seedsClaimed, s4.seeds], [15, 15, 5]);
     expect(s4.seedMultiplier, closeTo(1.3, 1e-9));
     final s5 = make()..loadJson(s4.toJson());
     expect([s5.seedsTotal, s5.seeds], [15, 5]);
+    // D-270: 옛 앱이 새 저장을 다시 써서 seedV 가 빠져도 두 번 5배 하지 않는다
+    final s6 = make()..loadJson(s4.toJson()..remove('seedV'));
+    expect([s6.seedsTotal, s6.seedsClaimed, s6.seeds], [15, 15, 5]);
+    // seedsC 도 없는 아주 옛 저장: 가진 씨앗만 5배, 받은 몫은 새 공식으로
+    final s7 = make()
+      ..loadJson(
+        oj
+          ..remove('seedsC')
+          ..['runStart'] = Renewal.coinsForSeeds(10),
+      );
+    expect([s7.seedsTotal, s7.seedsClaimed, s7.seeds], [15, 10, 5]);
     // 추천 아이템은 바구니 +8 까지, 재단장하면 새로
     final g3 = make();
     g3.board[g3.board.indexWhere((x) => x == null)] = Item(
