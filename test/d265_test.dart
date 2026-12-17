@@ -16,7 +16,7 @@ void main() {
 
   void readyToRenew(GameState g) {
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
-    g.lifetimeCoins = Renewal.coinsForSeeds(g.seedsClaimed + 10);
+    g.lifetimeCoins = Renewal.coinsForSeeds(g.seedsClaimed + 50);
     g.currentArea = g.renewNeedArea;
   }
 

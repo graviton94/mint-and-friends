@@ -1162,7 +1162,10 @@ class Renewal {
   static const int endless = 1 << 30;
 
   /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).
-  static const int minSeeds = 3;
+  static const int minSeeds = 15;
+
+  /// 씨앗 단위 (D-268): 예전 씨앗 1개 = 지금 5개. 값을 잘게 나눠 싼 강화도 값을 매길 수 있게.
+  static const int seedScale = 5;
   static double get seedIncome => Tuning.seedIncome;
   static double get coinsPerSeedBase => Tuning.seedCoinBase;
   static const double adBonus = 1.5;
@@ -1209,28 +1212,31 @@ class Renewal {
 
   /// 지금까지 번 모든 코인으로 정해지는 씨앗 몫: ⌊(누적 코인 ÷ 기준)^(1/3)⌋ (D-038).
   /// 재단장 때는 이 몫에서 이미 받은 만큼을 뺀 것만 받는다 → 씨앗이 씨앗을 부르는 눈덩이가 없다.
-  static int seedsFor(double coins) =>
-      coins <= 0 ? 0 : (pow(coins / coinsPerSeedBase, 1 / 3) + 1e-9).floor();
+  static int seedsFor(double coins) => coins <= 0
+      ? 0
+      : (seedScale * pow(coins / coinsPerSeedBase, Tuning.seedPower) + 1e-9)
+            .floor();
 
   /// 씨앗 몫이 n 이 되는 누적 코인.
-  static double coinsForSeeds(int n) => coinsPerSeedBase * pow(n, 3);
+  static double coinsForSeeds(int n) =>
+      coinsPerSeedBase * pow(n / seedScale, 1 / Tuning.seedPower);
 
   /// 출발 바구니는 다음 회차 상한보다 이만큼 낮게까지 (D-181).
   static const int startBasketGap = 3;
 
   static const List<SeedPerkDef> perks = [
     // 출발: 다음 회차를 빠르게
-    SeedPerkDef(SeedPerk.startBasket, 'seed_basket', endless, 5, growth: 1.7),
-    SeedPerkDef(SeedPerk.startCoins, 'seed_coin', 10, 3, growth: 1.6),
-    SeedPerkDef(SeedPerk.basketPreopen, 'basket', 1, 60, needRun: 4),
+    SeedPerkDef(SeedPerk.startBasket, 'seed_basket', endless, 10, growth: 1.7),
+    SeedPerkDef(SeedPerk.startCoins, 'seed_coin', 10, 6, growth: 1.6),
+    SeedPerkDef(SeedPerk.basketPreopen, 'basket', 1, 120, needRun: 4),
     SeedPerkDef(SeedPerk.appleMemory, 'apple_crate', 1, 600, needRun: 8),
     // 벽 넘기: 영구 성장
     SeedPerkDef(
       SeedPerk.mastery,
       'book',
       endless,
-      20,
-      growth: 1.8,
+      25,
+      growth: 1.6,
       needRun: 2,
       branch: SeedBranch.wall,
     ),
@@ -1238,7 +1244,7 @@ class Renewal {
       SeedPerk.learning,
       'seed_map',
       endless,
-      10,
+      20,
       growth: 1.6,
       needRun: 2,
       branch: SeedBranch.wall,
@@ -1247,7 +1253,7 @@ class Renewal {
       SeedPerk.starWish,
       'star',
       endless,
-      6,
+      10,
       growth: 1.5,
       branch: SeedBranch.wall,
     ),
@@ -1255,8 +1261,8 @@ class Renewal {
       SeedPerk.orderBook,
       'order_book',
       endless,
-      8,
-      growth: 1.6,
+      12,
+      growth: 1.5,
       needRun: 2,
       branch: SeedBranch.wall,
     ),
@@ -1264,7 +1270,7 @@ class Renewal {
       SeedPerk.energyJar,
       'energy_jar',
       20,
-      4,
+      8,
       growth: 1.5,
       branch: SeedBranch.wall,
     ),
@@ -1273,8 +1279,8 @@ class Renewal {
       SeedPerk.gardenMemory,
       'garden_album',
       6,
-      30,
-      costs: [30, 80, 200, 500, 1200, 3000],
+      40,
+      costs: [40, 100, 240, 560, 1200, 2400],
       needRun: 3,
       branch: SeedBranch.garden,
     ),
@@ -1282,7 +1288,7 @@ class Renewal {
       SeedPerk.decorDiscount,
       'decorate',
       8,
-      4,
+      6,
       branch: SeedBranch.garden,
     ),
     SeedPerkDef(
@@ -1297,10 +1303,10 @@ class Renewal {
       SeedPerk.autoMemory,
       'seed_memory',
       1,
-      8,
+      12,
       branch: SeedBranch.garden,
     ),
-    SeedPerkDef(SeedPerk.moonRest, 'moon', 5, 2, branch: SeedBranch.garden),
+    SeedPerkDef(SeedPerk.moonRest, 'moon', 5, 4, branch: SeedBranch.garden),
   ];
   static SeedPerkDef of(SeedPerk p) => perks.firstWhere((d) => d.perk == p);
 }

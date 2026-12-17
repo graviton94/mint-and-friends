@@ -595,10 +595,10 @@ class Sim {
     } else if (Platform.environment['SIM_RENEW'] == 'smart') {
       // 똑똑한 플레이어 (D-181): 추천이거나, 세 번 연속 살 게 없고 씨앗이 10% 이상 늘면
       if (!g.renewRecommended &&
-          !(dryStreak >= 3 && n >= max(3, g.seedsTotal ~/ 10))) {
+          !(dryStreak >= 3 && n >= max(Renewal.minSeeds, g.seedsTotal ~/ 10))) {
         return;
       }
-    } else if (n < max(3, g.seedsTotal ~/ 2) &&
+    } else if (n < max(Renewal.minSeeds, g.seedsTotal ~/ 2) &&
         !g.upgradeRunCapped(UpgradeType.basketTier)) {
       return;
     }

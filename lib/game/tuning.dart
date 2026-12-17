@@ -28,10 +28,15 @@ class Tuning {
   static int marketPriceBase = 10;
 
   /// 정원 재단장: 씨앗 1개당 영구 수입 · 씨앗 공식 기준 코인 (D-031).
-  static double seedIncome = 0.10;
+  /// D-268: 씨앗을 5배로 잘게 나눠서 1개당 0.10 → 0.02 (씨앗 15개 = 예전 3개와 같은 배율).
+  static double seedIncome = 0.02;
 
-  /// D-252: 10억 → 6억. 씨앗 3개 = 누적 162억, 바구니 11등급과 비슷한 날 찬다.
+  /// D-252: 씨앗 3개(지금 15개) = 누적 162억, 바구니 11등급과 비슷한 날 찬다.
   static double seedCoinBase = 6e8;
+
+  /// 씨앗 몫 = 5 × (누적 코인 ÷ 기준)^[seedPower]. D-268: 0.4 로 올려 봤더니 오래 하는 유저 씨앗이
+  /// 45일에 30만 개로 폭주하고 코인이 남아돌았다 (balance_sim) → 세제곱근 유지, 원격으로만 조정.
+  static double seedPower = 1 / 3;
 
   /// 코인 수입 · 가격 전체 배율 (인플레이션 조정용, 둘 다 같은 배율이라 비율은 그대로).
   static double coinScale = 1.0;
@@ -86,6 +91,7 @@ class Tuning {
     'coin_scale': (0.1, 10, (v) => coinScale = v.toDouble()),
     'seed_income': (0.01, 1, (v) => seedIncome = v.toDouble()),
     'seed_coin_base': (1e6, 1e15, (v) => seedCoinBase = v.toDouble()),
+    'seed_power': (0.2, 1, (v) => seedPower = v.toDouble()),
     'min_version_code': (0, 1e9, (v) => minVersionCode = v.toInt()),
     'latest_version_code': (0, 1e9, (v) => latestVersionCode = v.toInt()),
     'order_quota_per_friend': (2, 12, (v) => orderQuotaPerFriend = v.toInt()),
@@ -112,8 +118,9 @@ class Tuning {
     'run_cap_base': 13,
     'run_cap_step': 1,
     'coin_scale': 1.0,
-    'seed_income': 0.10,
+    'seed_income': 0.02,
     'seed_coin_base': 6e8,
+    'seed_power': 1 / 3,
     'min_version_code': 0,
     'latest_version_code': 0,
     'order_quota_per_friend': 4,

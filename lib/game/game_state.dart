@@ -735,7 +735,7 @@ class GameState extends ChangeNotifier {
   double _noBuySecs = 0;
   bool get renewRecommended =>
       canRenew &&
-      (renewSeedsPreview >= max(3, seedsTotal ~/ 2) ||
+      (renewSeedsPreview >= max(Renewal.minSeeds, seedsTotal ~/ 2) ||
           // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
           _noBuySecs >= 4 * 3600 ||
           // 이번 회차 바구니 등급 상한에 닿았다 (D-178)
@@ -6456,6 +6456,7 @@ class GameState extends ChangeNotifier {
       if (_featured != null)
         'featured': [_featured!.$1.index, _featured!.$2, _featuredDay],
       'seeds': seeds,
+      'seedV': 2,
       'runStart': runStartCoins,
       'perks': {for (final e in seedPerks.entries) e.key.name: e.value},
       'level': level,
@@ -6805,6 +6806,13 @@ class GameState extends ChangeNotifier {
       _featured = null;
     }
     seeds = (j['seeds'] as num?)?.toInt() ?? 0;
+    // D-268: 씨앗 단위가 5배로 잘게 바뀌기 전 저장은 가진 씨앗 · 받은 씨앗을 5배로 (수입 배율은 그대로)
+    if ((j['seedV'] as num? ?? 1) < 2) {
+      seedsTotal *= Renewal.seedScale;
+      // seedsC 가 없는 더 옛 저장은 위에서 새 공식으로 이미 셌다
+      if (j['seedsC'] != null) seedsClaimed *= Renewal.seedScale;
+      seeds *= Renewal.seedScale;
+    }
     // 예전 저장(재단장 전)은 지금까지 번 코인을 이번 회차로 치지 않는다 (씨앗 과지급 방지)
     runStartCoins = (j['runStart'] as num?)?.toDouble() ?? lifetimeCoins;
     seedPerks.clear();

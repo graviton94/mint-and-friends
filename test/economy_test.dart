@@ -264,27 +264,27 @@ void main() {
     final g = make();
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
     g.currentArea = g.renewNeedArea;
-    g.lifetimeCoins = Renewal.coinsForSeeds(8);
-    expect(g.renewSeedsPreview, 8);
-    expect(g.renew(), 8);
+    g.lifetimeCoins = Renewal.coinsForSeeds(40);
+    expect(g.renewSeedsPreview, 40);
+    expect(g.renew(), 40);
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
     g.currentArea = g.renewNeedArea;
     expect(g.renewSeedsPreview, 0);
     expect(g.canRenew, isFalse);
     // 씨앗이 [Renewal.minSeeds]개 안 되면 아직 못 한다 (D-160)
-    g.lifetimeCoins = Renewal.coinsForSeeds(10);
-    expect(g.renewSeedsPreview, 2);
+    g.lifetimeCoins = Renewal.coinsForSeeds(50);
+    expect(g.renewSeedsPreview, 10);
     expect(g.canRenew, isFalse);
     expect(
       g.coinsToRenew,
-      closeTo(Renewal.coinsForSeeds(11) - g.lifetimeCoins, 1),
+      closeTo(Renewal.coinsForSeeds(55) - g.lifetimeCoins, 1),
     );
-    g.lifetimeCoins = Renewal.coinsForSeeds(12);
-    expect(g.renewSeedsPreview, 4);
+    g.lifetimeCoins = Renewal.coinsForSeeds(60);
+    expect(g.renewSeedsPreview, 20);
     // 광고 1.5배로 더 받은 씨앗은 다음 몫을 깎지 않는다
-    expect(g.renew(withAd: true), 6);
-    expect(g.seedsTotal, 14);
-    expect(g.seedsClaimed, 12);
+    expect(g.renew(withAd: true), 30);
+    expect(g.seedsTotal, 70);
+    expect(g.seedsClaimed, 60);
   });
 
   test('바구니 등급을 올리면 만들 수 없는 낮은 부탁은 새 부탁으로 바뀐다', () {
@@ -336,6 +336,17 @@ void main() {
     expect(g2.loadJson(j), isTrue);
     expect(g2.seedsClaimed, 3);
     expect(g2.renewSeedsPreview, 1);
+    // D-268: 씨앗 단위가 바뀌기 전 저장(seedV 없음)은 5배로, 수입 배율은 그대로
+    final old = make()
+      ..seedsTotal = 3
+      ..seedsClaimed = 3
+      ..seeds = 1;
+    final oj = old.toJson()..remove('seedV');
+    final s4 = make()..loadJson(oj);
+    expect([s4.seedsTotal, s4.seedsClaimed, s4.seeds], [15, 15, 5]);
+    expect(s4.seedMultiplier, closeTo(1.3, 1e-9));
+    final s5 = make()..loadJson(s4.toJson());
+    expect([s5.seedsTotal, s5.seeds], [15, 5]);
     // 추천 아이템은 바구니 +8 까지, 재단장하면 새로
     final g3 = make();
     g3.board[g3.board.indexWhere((x) => x == null)] = Item(
@@ -951,7 +962,7 @@ void main() {
     g.placed = {0, 1};
     g.gems = 77;
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier - 1;
-    g.lifetimeCoins = 8000 * Tuning.seedCoinBase;
+    g.lifetimeCoins = Renewal.coinsForSeeds(100);
     expect(g.canRenew, isFalse); // 바구니 등급 부족
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
     g.currentArea = g.renewNeedArea;
@@ -960,11 +971,11 @@ void main() {
     g.board[8] = Item(1, Chain.flower, 12);
     g.coins = 5e9;
     expect(g.canRenew, isTrue);
-    expect(g.renewSeedsPreview, 20); // (8000 기준)^(1/3) = 20
+    expect(g.renewSeedsPreview, 100);
     final got = g.renew();
-    expect(got, 20);
+    expect(got, 100);
     expect(g.renewCount, 2);
-    expect(g.seeds, 20);
+    expect(g.seeds, 100);
     expect(g.seedMultiplier, closeTo(3.0, 1e-9));
     // 초기화
     expect(g.board.whereType<Item>(), isEmpty);
@@ -982,17 +993,17 @@ void main() {
     expect(g.gems, 77 + Renewal.giftGems + Renewal.firstGiftGems);
     final gift = g.lastRenewGift!;
     expect(gift.round, 1);
-    expect(gift.seeds, 20);
+    expect(gift.seeds, 100);
     expect(gift.card.grade.index, greaterThanOrEqualTo(CardGrade.shiny.index));
     expect(gift.newBadge, 1);
     expect(g.boostLeft(gift.boost), greaterThan(Duration.zero));
     // 씨앗 강화: 출발 바구니
     expect(g.buyPerk(SeedPerk.startBasket), isTrue);
-    expect(g.seeds, 15);
+    expect(g.seeds, 90);
     expect(g.seedMultiplier, closeTo(3.0, 1e-9)); // 써도 배율은 그대로
     final g2 = make()..loadJson(g.toJson());
     expect(g2.renewCount, 2);
-    expect(g2.seedsTotal, 20);
+    expect(g2.seedsTotal, 100);
     expect(g2.perkLv(SeedPerk.startBasket), 1);
     expect(g2.energyCap, GameConfig.energyCap);
   });
@@ -1147,7 +1158,7 @@ void main() {
       g.earnRate = 1e9;
       g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
       g.currentArea = g.renewNeedArea;
-      g.lifetimeCoins = Renewal.coinsForSeeds(8);
+      g.lifetimeCoins = Renewal.coinsForSeeds(40);
       expect(g.renew(), greaterThan(0));
       expect(g.board.every((it) => it == null), isTrue);
       expect(g.storage.every((it) => it == null), isTrue);

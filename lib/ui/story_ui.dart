@@ -363,7 +363,7 @@ Future<void> showReunionScene(BuildContext context, GameState game) async {
   if (context.mounted) game.markReunionSeen();
 }
 
-/// 졸업 정원 소개 (D-267): 민트와 세이지가 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.
+/// 졸업 정원 소개 (D-267): 민트와 넛멕이 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.
 bool _fieldIntroOpen = false;
 
 Future<bool> showFieldIntro(BuildContext context, GameState game) async {
@@ -377,7 +377,7 @@ Future<bool> showFieldIntro(BuildContext context, GameState game) async {
       _fieldIntroOpen = false;
       return false;
     }
-    final speaker = i.isEven ? 'bori' : 'dubu';
+    final speaker = i.isEven ? 'bori' : 'dotori';
     final last = i == 3;
     var pressed = false;
     await showStoryScene(

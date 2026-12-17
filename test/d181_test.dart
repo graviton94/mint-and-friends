@@ -20,16 +20,16 @@ void main() {
 
   test('비용: 끝없는 줄은 단계마다 배수, 표가 있으면 표', () {
     final b = Renewal.of(SeedPerk.startBasket);
-    expect(b.costAt(0), 5);
-    expect(b.costAt(2), (5 * pow(1.7, 2)).round());
+    expect(b.costAt(0), 10);
+    expect(b.costAt(2), (10 * pow(1.7, 2)).round());
     expect(b.maxLevel, Renewal.endless);
     final m = Renewal.of(SeedPerk.gardenMemory);
     expect(
       [for (var i = 0; i < 6; i++) m.costAt(i)],
-      [30, 80, 200, 500, 1200, 3000],
+      [40, 100, 240, 560, 1200, 2400],
     );
     // 예전 줄은 그대로
-    expect(Renewal.of(SeedPerk.decorDiscount).costAt(1), 8);
+    expect(Renewal.of(SeedPerk.decorDiscount).costAt(1), 12);
   });
 
   test('회차가 차야 열리고, 출발 바구니는 다음 회차 상한 − 3 까지', () {

@@ -115,8 +115,8 @@ void main() {
         for (var i = 0; i < 4; i++)
           'fieldStory$i': (c, g, b) => showStoryScene(
             c,
-            title: tr(i == 0 ? 'story.field.t' : 'friend.dubu.name'),
-            art: Art.friend(Friends.byId(i.isEven ? 'bori' : 'dubu')),
+            title: tr(i == 0 ? 'story.field.t' : 'friend.dotori.name'),
+            art: Art.friend(Friends.byId(i.isEven ? 'bori' : 'dotori')),
             text: tr('story.field.$i'),
             button: tr(i == 3 ? 'story.field.go' : 'story.next'),
           ),

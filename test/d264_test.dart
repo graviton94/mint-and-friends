@@ -20,7 +20,7 @@ void main() {
     expect(Renewal.needArea(50), Renewal.needAreaMax);
     final g = make();
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
-    g.lifetimeCoins = Renewal.coinsForSeeds(10);
+    g.lifetimeCoins = Renewal.coinsForSeeds(50);
     g.currentArea = 2;
     expect(g.canRenew, isFalse);
     g.currentArea = 3;
