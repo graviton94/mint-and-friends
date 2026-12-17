@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 홍보 영상용: 에뮬레이터에서 실제 릴리스 APK 를 adb 입력만으로 조작한다 (앱 코드 · 테스트 하네스 없음).
-# PLAN (한 줄에 하나): w 초 | t x y | k 키코드 | d x1 y1 x2 y2 ms | s 이름 | rec | stop
+# PLAN (한 줄에 하나): w 초 | t x y | k 키코드 | u 글자 | clear | d x1 y1 x2 y2 ms | s 이름 | rec | stop
 # 사용: tool/promo/drive.sh <apk> <패키지>
 set -u
 APK="$1"; PKG="$2"; OUT="$PWD/promo-out"
@@ -40,6 +40,23 @@ anr() {
     fi
   fi
 }
+# 화면 글자(접근성 트리)로 버튼 찾기: 찾으면 가운데를 탭하고 0, 없으면 1
+tapText() {
+  command adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 </dev/null
+  local xml; xml=$(command adb shell cat /sdcard/ui.xml </dev/null 2>/dev/null | sed 's/<node/\n<node/g')
+  local want b
+  for want in "$@"; do
+    b=$(echo "$xml" | grep -E "(text|content-desc)=\"$want\"" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | grep -o '[0-9]*')
+    if [ -n "$b" ]; then
+      set -- $b
+      command adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) </dev/null
+      echo "tapped $want"
+      return 0
+    fi
+  done
+  echo "$xml" | grep -oE '(text|content-desc)="[^"]+"' | head -20 | tr '\n' ' '; echo
+  return 1
+}
 anr
 adb install -r "$APK" || exit 1
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
@@ -67,6 +84,9 @@ while IFS= read -r line; do
     t) adb shell input tap "$2" "$3" ;;
     d) adb shell input swipe "$2" "$3" "$4" "$5" "$6" ;;
     k) adb shell input keyevent "$2" ;;
+    u) shift; tapText "$*" || echo "not found: $*" ;;
+    # 안내 창을 더 없을 때까지 닫는다 (최대 8개)
+    clear) for _ in 1 2 3 4 5 6 7 8; do tapText "Got it" "Let's go!" "Let's find them!" "OK" || break; sleep 1.5; done ;;
     s) adb exec-out screencap -p > "$OUT/shots/$2.png" ;;
     a) anr ;;
     rec)
