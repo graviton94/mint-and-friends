@@ -37,6 +37,8 @@ T0=$(date +%s.%N)
 log() { printf '%6.1f %s\n' "$(echo "$(date +%s.%N) - $T0" | bc)" "$*" | tee -a "$OUT/steps.txt"; }
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 log launch
+# adb 가 표준 입력을 먹어 PLAN 나머지가 사라지지 않게 adb 는 모두 </dev/null
+adb() { command adb "$@" </dev/null; }
 while IFS= read -r line; do
   set -- $line
   [ $# -eq 0 ] && continue
@@ -47,7 +49,7 @@ while IFS= read -r line; do
     s) adb exec-out screencap -p > "$OUT/shots/$2.png" ;;
     rec)
       adb shell touch /sdcard/rec.on
-      adb shell 'i=0; while [ -f /sdcard/rec.on ]; do screenrecord --size 1080x1920 --bit-rate 12000000 --time-limit 170 /sdcard/rec$i.mp4; i=$((i+1)); done' &
+      command adb shell 'i=0; while [ -f /sdcard/rec.on ]; do screenrecord --size 1080x1920 --bit-rate 12000000 --time-limit 170 /sdcard/rec$i.mp4; i=$((i+1)); done' </dev/null &
       REC=$! ;;
     stop)
       adb shell rm -f /sdcard/rec.on
@@ -61,6 +63,20 @@ touch "$OUT/.done"; wait "$SHOOTER" 2>/dev/null
 adb shell rm -f /sdcard/rec.on; adb shell pkill -INT screenrecord 2>/dev/null || true; sleep 2
 for f in $(adb shell ls /sdcard/ | tr -d '\r' | grep '^rec[0-9]*\.mp4$'); do adb pull "/sdcard/$f" "$OUT/$f"; done
 # 찾기용 화면은 작게 (아티팩트 크기)
-for f in "$OUT"/frames/*.png; do [ -s "$f" ] && ffmpeg -nostdin -v error -y -i "$f" -vf scale=360:-1 "${f%.png}.jpg" && rm "$f"; done
+for f in "$OUT"/frames/*.png; do [ -s "$f" ] && ffmpeg -nostdin -v error -y -i "$f" -vf scale=360:-1 -q:v 6 "${f%.png}.jpg" && rm "$f"; done
+# 아티팩트를 못 받는 곳에서도 보게 실행 기록에 base64 로 남긴다
+for f in "$OUT"/frames/*.jpg "$OUT"/shots/*.png; do
+  [ -s "$f" ] || continue
+  echo "B64FILE $(basename "$f") $(base64 -w 0 "$f")"
+done
+if ls "$OUT"/rec*.mp4 >/dev/null 2>&1; then
+  ls "$OUT"/rec*.mp4 | sort -V | sed "s/^/file '/; s/$/'/" > "$OUT/list.txt"
+  ffmpeg -nostdin -v error -y -f concat -safe 0 -i "$OUT/list.txt" -c copy "$OUT/raw.mp4"
+  ffprobe -v error -show_entries stream=width,height,codec_name -show_entries format=duration -of compact "$OUT/raw.mp4"
+  # 로그로 옮길 사본: 같은 해상도, 용량만 줄임
+  ffmpeg -nostdin -v error -y -i "$OUT/raw.mp4" -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -an -movflags +faststart "$OUT/log.mp4"
+  ls -la "$OUT/log.mp4"
+  base64 -w 76 "$OUT/log.mp4" | sed 's/^/B64VID /'
+fi
 adb logcat -d | grep -E "flutter|AndroidRuntime" | tail -300 > "$OUT/logcat.txt" || true
 ls -la "$OUT"
