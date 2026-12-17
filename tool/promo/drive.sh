@@ -21,6 +21,24 @@ adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0930 >/dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
+# 에뮬레이터 시스템 오류 창(런처 응답 없음 등)이 화면을 가리지 않게
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global anr_show_background 0 || true
+sleep 15
+anr() {
+  command adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 </dev/null
+  local xml; xml=$(command adb shell cat /sdcard/ui.xml </dev/null 2>/dev/null)
+  if echo "$xml" | grep -q "isn't responding"; then
+    local b; b=$(echo "$xml" | grep -o 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+    if [ -n "$b" ]; then
+      local n; n=$(echo "$b" | grep -o '[0-9]*')
+      set -- $n
+      command adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) </dev/null
+      echo "anr dismissed"
+    fi
+  fi
+}
+anr
 adb install -r "$APK" || exit 1
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
@@ -47,6 +65,7 @@ while IFS= read -r line; do
     t) adb shell input tap "$2" "$3" ;;
     d) adb shell input swipe "$2" "$3" "$4" "$5" "$6" ;;
     s) adb exec-out screencap -p > "$OUT/shots/$2.png" ;;
+    a) anr ;;
     rec)
       adb shell touch /sdcard/rec.on
       command adb shell 'i=0; while [ -f /sdcard/rec.on ]; do screenrecord --size 1080x1920 --bit-rate 12000000 --time-limit 170 /sdcard/rec$i.mp4; i=$((i+1)); done' </dev/null &
