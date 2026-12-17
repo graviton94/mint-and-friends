@@ -14,6 +14,12 @@ on:
       plan:
         description: "steps, ';' separated (w s | t x y | d x1 y1 x2 y2 ms | s name | rec | stop)"
         default: "w 20"
+      size:
+        description: "screen size"
+        default: "1080x1920"
+      density:
+        description: "screen density"
+        default: "440"
 
 permissions:
   contents: read
@@ -79,11 +85,15 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PLAN_RAW: ${{ inputs.plan }}
+          SIZE: ${{ inputs.size }}
+          DENS: ${{ inputs.density }}
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: PLAN="$(printf %s "$PLAN_RAW" | tr ';' '\n')" bash driver/tool/promo/drive.sh "$RUNNER_TEMP/apk/app.apk" io.github.graviton94.mintandfriends

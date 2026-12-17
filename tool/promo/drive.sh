@@ -6,8 +6,10 @@ set -u
 APK="$1"; PKG="$2"; OUT="$PWD/promo-out"
 mkdir -p "$OUT/frames" "$OUT/shots"
 # 녹화 화면: 세로 1080x1920, 회전 고정, 밝은 테마
-adb shell wm size 1080x1920
-adb shell wm density 440
+# 화면 크기는 SIZE/DENS 로 바꿀 수 있다 (720x1280 · 293 이면 dp 배치는 1080x1920 · 440 과 같다)
+SIZE="${SIZE:-1080x1920}"; DENS="${DENS:-440}"
+adb shell wm size "$SIZE"
+adb shell wm density "$DENS"
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
 adb shell cmd uimode night no || true
@@ -46,7 +48,7 @@ adb logcat -c
 (
   n=0
   while [ ! -f "$OUT/.done" ]; do
-    adb exec-out screencap -p > "$OUT/frames/f$(printf %03d $n).png" 2>/dev/null
+    timeout 10 adb exec-out screencap -p > "$OUT/frames/f$(printf %03d $n).png" 2>/dev/null </dev/null
     n=$((n + 1)); sleep 1.2
   done
 ) &
@@ -68,19 +70,22 @@ while IFS= read -r line; do
     a) anr ;;
     rec)
       adb shell touch /sdcard/rec.on
-      command adb shell 'i=0; while [ -f /sdcard/rec.on ]; do screenrecord --size 1080x1920 --bit-rate 12000000 --time-limit 170 /sdcard/rec$i.mp4; i=$((i+1)); done' </dev/null &
+      command adb shell 'i=0; while [ -f /sdcard/rec.on ]; do screenrecord --size '"$SIZE"' --bit-rate 8000000 --time-limit 170 /sdcard/rec$i.mp4; i=$((i+1)); done' </dev/null &
       REC=$! ;;
     stop)
       adb shell rm -f /sdcard/rec.on
       adb shell pkill -INT screenrecord || true
-      wait "${REC:-}" 2>/dev/null || true ;;
+      # 녹화 셸이 안 끝나도 멈추지 않게: 최대 10초 기다리고 끊는다
+      for _ in $(seq 1 20); do kill -0 "${REC:-0}" 2>/dev/null || break; sleep 0.5; done
+      kill "${REC:-0}" 2>/dev/null || true ;;
     *) ;;
   esac
   log "$line"
 done <<< "$PLAN"
-touch "$OUT/.done"; wait "$SHOOTER" 2>/dev/null
+log plan-done
+touch "$OUT/.done"; sleep 3; kill "$SHOOTER" 2>/dev/null || true
 adb shell rm -f /sdcard/rec.on; adb shell pkill -INT screenrecord 2>/dev/null || true; sleep 2
-for f in $(adb shell ls /sdcard/ | tr -d '\r' | grep '^rec[0-9]*\.mp4$'); do adb pull "/sdcard/$f" "$OUT/$f"; done
+for f in $(timeout 20 adb shell ls /sdcard/ </dev/null | tr -d '\r' | grep '^rec[0-9]*\.mp4$'); do adb pull "/sdcard/$f" "$OUT/$f"; done
 # 찾기용 화면은 작게 (아티팩트 크기)
 for f in "$OUT"/frames/*.png; do [ -s "$f" ] && ffmpeg -nostdin -v error -y -i "$f" -vf scale=360:-1 -q:v 6 "${f%.png}.jpg" && rm "$f"; done
 # 아티팩트를 못 받는 곳에서도 보게 실행 기록에 base64 로 남긴다
@@ -93,7 +98,7 @@ if ls "$OUT"/rec*.mp4 >/dev/null 2>&1; then
   ffmpeg -nostdin -v error -y -f concat -safe 0 -i "$OUT/list.txt" -c copy "$OUT/raw.mp4"
   ffprobe -v error -show_entries stream=width,height,codec_name -show_entries format=duration -of compact "$OUT/raw.mp4"
   # 로그로 옮길 사본: 같은 해상도, 용량만 줄임
-  ffmpeg -nostdin -v error -y -i "$OUT/raw.mp4" -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -an -movflags +faststart "$OUT/log.mp4"
+  ffmpeg -nostdin -v error -y -i "$OUT/raw.mp4" -c:v libx264 -preset fast -crf 24 -pix_fmt yuv420p -an -movflags +faststart "$OUT/log.mp4"
   ls -la "$OUT/log.mp4"
   base64 -w 76 "$OUT/log.mp4" | sed 's/^/B64VID /'
 fi
