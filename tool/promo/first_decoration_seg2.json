@@ -1,0 +1,1 @@
+{"url": "http://localhost:8766/?s=pgarden&l=en", "boot": 40, "steps": [{"rec": false}, {"wait": 2000}, {"tap": [302, 170]}, {"wait": 1000}, {"rec": true}, {"wait": 1500}, {"tap": [318, 84]}, {"wait": 2500}, {"drag": [150, 230, 240, 230, 2500]}, {"wait": 4500}]}
