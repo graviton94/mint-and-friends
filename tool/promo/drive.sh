@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 홍보 영상용: 에뮬레이터에서 실제 릴리스 APK 를 adb 입력만으로 조작한다 (앱 코드 · 테스트 하네스 없음).
-# PLAN (한 줄에 하나): w 초 | t x y | d x1 y1 x2 y2 ms | s 이름 | rec | stop
+# PLAN (한 줄에 하나): w 초 | t x y | k 키코드 | d x1 y1 x2 y2 ms | s 이름 | rec | stop
 # 사용: tool/promo/drive.sh <apk> <패키지>
 set -u
 APK="$1"; PKG="$2"; OUT="$PWD/promo-out"
@@ -66,6 +66,7 @@ while IFS= read -r line; do
     w) sleep "$2" ;;
     t) adb shell input tap "$2" "$3" ;;
     d) adb shell input swipe "$2" "$3" "$4" "$5" "$6" ;;
+    k) adb shell input keyevent "$2" ;;
     s) adb exec-out screencap -p > "$OUT/shots/$2.png" ;;
     a) anr ;;
     rec)
