@@ -11,6 +11,8 @@ import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
+import 'package:mint_and_friends/ui/field_ui.dart';
+import 'package:mint_and_friends/ui/renew_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,6 +68,42 @@ void main() {
         'outfit': (c, g, b) => showOutfitSheet(c, g, Friends.byId('dubu')),
         'starter': (c, g, b) => showStarterSheet(c, b, g),
         'storage': (c, g, b) => showStorageSheet(c, g, onMessage: (_) {}),
+        // 재단장 안내 · 기념품 · 졸업 정원 (D-265)
+        'renewGuide': (c, g, b) {
+          g.renewCount = 3;
+          g.keepsakes.addAll(['k1', 'k2']);
+          g.areaBest = 4;
+          showRenewGuide(c, g, onRenew: () {});
+        },
+        'renewStart': (c, g, b) => showRenewStart(c, g),
+        for (final k in Renewal.keepsakes)
+          'keep${k.done}': (c, g, b) => showKeepsakeScene(c, g, k),
+        'field': (c, g, b) {
+          g.renewCount = 3;
+          g.landmarks[0] = 12;
+          for (final o in g.fieldCatalog.take(6)) {
+            g.fieldAdd(o);
+          }
+          g.setFieldLandmark(0);
+          showFieldEditor(c, g);
+        },
+        'keepMail': (c, g, b) => showMailDetail(
+          c,
+          g,
+          Mail(
+            id: 'keepsakes-1-2-3',
+            kind: MailKind.notice,
+            from: 'bori',
+            titleKey: 'keep.mailTitle',
+            bodyKey: 'keep.mailBody',
+            args: const {
+              'n': '3',
+              'keeps': 'keep.sprout,keep.bee,keep.renew_fountain',
+            },
+            at: DateTime(2026, 1, 1),
+          ),
+        ),
+        'outfitBori': (c, g, b) => showOutfitSheet(c, g, Friends.byId('bori')),
       };
 
   for (final lang in L10n.supported.keys) {

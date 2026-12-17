@@ -171,6 +171,10 @@ class Art {
 
   /// 장식 그림. style 1 = 고급(_b), 2 = 특별(_c). 그 그림이 아직 없으면 기본 그림.
   static ArtRef decor(DecorDef d, {int style = 0}) {
+    // 졸업 정원의 기념품 조각 (D-265)
+    if (d.id.startsWith('souv:')) {
+      return ArtRef('assets/art/souvenirs/${d.id.substring(5)}.webp', '');
+    }
     final base = ArtRef('assets/art/decor/${d.id}.webp', d.emoji);
     if (style == 0) return base;
     final v = decorStyle(d, style);
@@ -336,6 +340,13 @@ class Art {
   }
 
   /// 정원 랜드마크 그림 (D-048): 구역 · 레벨 → 그 레벨의 그림 단계. 레벨 0 이면 1단계(미리보기용).
+  /// 졸업 정원 랜드마크 (D-265): 음수면 회차 기념품 랜드마크 (`landmarks/<id>.webp`).
+  static ArtRef fieldLandmark(int code, int lv) {
+    final k = Renewal.keepsakeLandmark(code);
+    if (k != null) return ArtRef('assets/art/landmarks/${k.id}.webp', '');
+    return landmark(code, lv);
+  }
+
   static ArtRef landmark(int area, int lv) => ArtRef(
     'assets/art/landmarks/${Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length]}_${Landmarks.stageOf(max(1, lv))}.webp',
     '',

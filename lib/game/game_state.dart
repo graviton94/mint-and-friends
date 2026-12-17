@@ -434,6 +434,7 @@ class RenewGift {
     required this.card,
     required this.cardCount,
     required this.newBadge,
+    this.keepsake,
   });
 
   /// 끝낸 재단장 횟수 (1 = 첫 졸업).
@@ -447,6 +448,38 @@ class RenewGift {
 
   /// 이번에 새로 받은 배지 단계 (0 = 없음).
   final int newBadge;
+
+  /// 이번 회차에 받은 기념품 (D-265, 없으면 null).
+  final Keepsake? keepsake;
+}
+
+/// 졸업 정원에 놓은 조각 하나 (D-265). [key]: 'd:구역:자리' · 'e:이벤트:자리' · 'souv:그림'.
+class FieldPiece {
+  FieldPiece(this.key, this.style, this.x, this.y);
+  final String key;
+  final int style;
+  double x, y;
+
+  List<Object> toJson() => [key, style, x, y];
+  static FieldPiece? fromJson(Object? j) {
+    if (j is! List || j.length < 4) return null;
+    return FieldPiece(
+      '${j[0]}',
+      (j[1] as num).toInt(),
+      (j[2] as num).toDouble(),
+      (j[3] as num).toDouble(),
+    );
+  }
+}
+
+/// 졸업 정원에 놓을 수 있는 것 하나 (한 번이라도 연 장식 · 기념품).
+class FieldOption {
+  const FieldOption(this.key, this.def, this.style);
+  final String key;
+
+  /// 그림 · 이름 (기념품은 id 가 'souv:그림').
+  final DecorDef def;
+  final int style;
 }
 
 class RenewEvent extends GameEvent {
@@ -913,6 +946,7 @@ class GameState extends ChangeNotifier {
     final boost = BoostKind.values[_rng.nextInt(BoostKind.values.length)];
     grantBoostTrial(boost, Renewal.giftBoost, 'renew');
     final tier = Renewal.badgeTier(done);
+    final keep = _grantKeepsakes().where((k) => k.done == done).firstOrNull;
     lastRenewGift = RenewGift(
       round: done,
       seeds: got,
@@ -922,6 +956,7 @@ class GameState extends ChangeNotifier {
       card: card,
       cardCount: cards[card.key] ?? 1,
       newBadge: tier > Renewal.badgeTier(done - 1) ? tier : 0,
+      keepsake: keep,
     );
     notifyListeners();
     return got;
@@ -1071,6 +1106,9 @@ class GameState extends ChangeNotifier {
 
   /// 모은 기념품 · 배지 (이벤트 id).
   final Set<String> souvenirs = {};
+
+  /// 받은 회차 기념품 (D-265, Keepsake.key).
+  final Set<String> keepsakes = {};
   final Set<String> badges = {};
 
   /// 친구 초대 (D-045): 나를 초대한 사람 · 그때, 보상을 받은 초대 친구, 마지막으로 공유 보상을 받은 날.
@@ -1618,6 +1656,7 @@ class GameState extends ChangeNotifier {
       Duration(minutes: fx(SetEffect.offline).round());
 
   bool isPlaced(int area, int slot) {
+    if (area == FieldGarden.view) return slot >= 0 && slot < field.length;
     if (EventGardens.isView(area)) {
       final g = EventGardens.byView(area);
       return g != null && eventPlaced(g.event).contains(slot);
@@ -3742,7 +3781,9 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 장식 디자인
 
-  int styleOf(int area, int slot) => decorStyle['$area:$slot'] ?? 0;
+  int styleOf(int area, int slot) => area == FieldGarden.view
+      ? (slot < field.length ? field[slot].style : 0)
+      : decorStyle['$area:$slot'] ?? 0;
 
   bool ownsStyle(int area, int slot, int style) => style == 0
       ? isPlaced(area, slot)
@@ -4491,6 +4532,12 @@ class GameState extends ChangeNotifier {
       ownedOutfits.contains('$friendId:$outfit');
 
   /// 의상 입히기 (null = 기본 옷). 안 산 의상은 다이아로 사서 바로 입힌다.
+  /// 이미 가진 옷만 입힌다 (다이아를 쓰지 않는다: 회차 기념품 '지금 입히기').
+  void wearOwnedOutfit(String friendId, String outfit) {
+    if (!ownsOutfit(friendId, outfit)) return;
+    wearOutfit(friendId, outfit);
+  }
+
   StyleResult wearOutfit(String friendId, String? outfit) {
     if (!friends.contains(friendId)) return StyleResult.notPlaced;
     if (outfit != null) {
@@ -4846,6 +4893,233 @@ class GameState extends ChangeNotifier {
   void seenCards() {
     if (newCards.isEmpty) return;
     newCards.clear();
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- 회차 기념품 · 졸업 정원 (D-265)
+
+  /// 지금까지 한 재단장 횟수에 맞는 기념품 중 아직 안 받은 것을 준다. 새로 받은 것.
+  List<Keepsake> _grantKeepsakes() {
+    final done = renewCount - 1;
+    final got = <Keepsake>[];
+    for (final k in Renewal.keepsakes) {
+      if (k.done > done || keepsakes.contains(k.key)) continue;
+      keepsakes.add(k.key);
+      switch (k.kind) {
+        case KeepsakeKind.outfit:
+          ownedOutfits.add('${k.friend}:${k.id}');
+        case KeepsakeKind.souvenir:
+        case KeepsakeKind.landmark:
+        case KeepsakeKind.background:
+          break;
+      }
+      got.add(k);
+      _trace('keepsake', k.key);
+    }
+    return got;
+  }
+
+  /// 업데이트 전에 이미 그 회차를 지난 유저: 한 번에 주고 쪽지로 알린다.
+  void _catchUpKeepsakes() {
+    final got = _grantKeepsakes();
+    if (got.isEmpty) return;
+    addMail(
+      Mail(
+        id: 'keepsakes-${got.map((k) => k.done).join('-')}',
+        kind: MailKind.notice,
+        from: 'bori',
+        titleKey: 'keep.mailTitle',
+        bodyKey: 'keep.mailBody',
+        args: {
+          'n': '${renewCount - 1}',
+          'keeps': got.map((k) => k.nameKey).join(','),
+        },
+        at: now,
+      ),
+      notify: false,
+    );
+  }
+
+  bool hasKeepsake(Keepsake k) => keepsakes.contains(k.key);
+
+  /// 다음에 받을 기념품 (없으면 null).
+  Keepsake? get nextKeepsake =>
+      Renewal.keepsakes.where((k) => !hasKeepsake(k)).firstOrNull;
+
+  /// 졸업 정원: 놓은 조각 · 랜드마크 · 배경.
+  final List<FieldPiece> field = [];
+  int? fieldLandmark;
+  double fieldLandmarkX = FieldGarden.landmarkX;
+  double fieldLandmarkY = FieldGarden.landmarkY;
+  String? fieldBg;
+
+  /// 첫 재단장 뒤 열린다.
+  bool get fieldOpen => renewCount > 1;
+
+  /// 조각 키 → 그림 · 이름. 모르는 키면 null.
+  DecorDef? fieldDef(String key) {
+    final p = key.split(':');
+    if (p.first == 'souv' && p.length == 2) {
+      return DecorDef(key, '', 0.5, 0.5);
+    }
+    if (p.length != 3) return null;
+    final slot = int.tryParse(p[2]);
+    if (slot == null) return null;
+    if (p.first == 'd') {
+      final a = int.tryParse(p[1]);
+      if (a == null || a < 0) return null;
+      final d = Garden.areaAt(a).decor;
+      return slot < d.length ? d[slot] : null;
+    }
+    if (p.first == 'e') {
+      final d = EventGardens.of(p[1])?.area.decor;
+      return d != null && slot < d.length ? d[slot] : null;
+    }
+    return null;
+  }
+
+  /// 놓을 수 있는 것: 한 번이라도 놓은 구역 장식 · 이벤트 정원 장식 · 기념품. 같은 그림은 하나만.
+  List<FieldOption> get fieldCatalog {
+    final out = <FieldOption>[];
+    final seen = <String>{};
+    void add(String key, DecorDef? d, int style) {
+      if (d == null || !seen.add(d.id)) return;
+      out.add(FieldOption(key, d, style));
+    }
+
+    int bestStyle(int a, int slot) {
+      var best = decorStyle['$a:$slot'] ?? 0;
+      for (var st = 1; st < Garden.styles; st++) {
+        if (best == 0 && ownedStyles.contains('$a:$slot:$st')) best = st;
+      }
+      return best;
+    }
+
+    for (final k in Renewal.keepsakes) {
+      if (k.kind == KeepsakeKind.souvenir && hasKeepsake(k)) {
+        add(k.piece, fieldDef(k.piece), 0);
+      }
+    }
+    for (final sv in souvenirs) {
+      add('souv:$sv', fieldDef('souv:$sv'), 0);
+    }
+    for (var a = 0; a <= areaTop; a++) {
+      final n = Garden.areaAt(a).decor.length;
+      for (var i = 0; i < n; i++) {
+        final ever = a < areaTop || isPlaced(a, i);
+        if (ever) add('d:$a:$i', fieldDef('d:$a:$i'), bestStyle(a, i));
+      }
+    }
+    for (final g in EventGardens.all) {
+      for (final i in eventPlaced(g.event)) {
+        add('e:${g.event}:$i', fieldDef('e:${g.event}:$i'), 0);
+      }
+    }
+    return out;
+  }
+
+  /// 세울 수 있는 랜드마크: 기념품 랜드마크 (음수 번호) · 지은 구역 (같은 랜드마크는 하나만).
+  List<int> get fieldLandmarks {
+    final seen = <String>{};
+    return [
+      for (final k in Renewal.keepsakes)
+        if (k.kind == KeepsakeKind.landmark && hasKeepsake(k)) k.landmarkCode,
+      ...<int>[
+        for (final e in landmarks.entries)
+          if (e.value >= 1 &&
+              Landmarks.idOf(e.key) != null &&
+              seen.add(Landmarks.idOf(e.key)!))
+            e.key,
+      ]..sort(),
+    ];
+  }
+
+  /// 고를 수 있는 배경: 지나온 구역 · 꾸민 이벤트 정원 · 5회차 기념품 사진관.
+  List<String> get fieldBgs {
+    final out = <String>[];
+    for (final k in Renewal.keepsakes) {
+      if (k.kind == KeepsakeKind.background && hasKeepsake(k)) out.add(k.id);
+    }
+    for (var a = 0; a <= areaTop; a++) {
+      final id = Garden.areaAt(a).id;
+      if (!out.contains(id)) out.add(id);
+    }
+    for (final g in EventGardens.all) {
+      if (eventPlaced(g.event).isNotEmpty) out.add(g.id);
+    }
+    return out;
+  }
+
+  String get fieldBgNow {
+    final bgs = fieldBgs;
+    final b = fieldBg;
+    if (b != null && bgs.contains(b)) return b;
+    return bgs.contains('renew_studio') ? 'renew_studio' : Garden.areaAt(0).id;
+  }
+
+  /// 정원 씬이 그리는 졸업 정원 모양.
+  AreaDef get fieldArea => AreaDef(
+    fieldBgNow,
+    '',
+    0xFFE9F2DA,
+    0xFFF4F8EA,
+    [
+      for (final p in field)
+        DecorDef(fieldDef(p.key)?.id ?? p.key, '', p.x, p.y),
+    ],
+    landmarkX: fieldLandmarkX,
+    landmarkY: fieldLandmarkY,
+  );
+
+  bool fieldHas(String key) => field.any((p) => p.key == key);
+
+  /// 조각 놓기: 비어 있는 첫 자리에. 꽉 찼거나 이미 놓았으면 false.
+  bool fieldAdd(FieldOption o) {
+    if (!fieldOpen || field.length >= FieldGarden.maxPieces) return false;
+    if (fieldHas(o.key)) return false;
+    final spot = FieldGarden.spots.firstWhere(
+      (s) => !field.any(
+        (p) => (p.x - s.$1).abs() < 0.05 && (p.y - s.$2).abs() < 0.05,
+      ),
+      orElse: () => FieldGarden.spots.first,
+    );
+    field.add(FieldPiece(o.key, o.style, spot.$1, spot.$2));
+    _trace('field', 'add ${o.key}');
+    notifyListeners();
+    return true;
+  }
+
+  void fieldMove(int i, double x, double y) {
+    if (i < 0 || i >= field.length) return;
+    field[i]
+      ..x = x.clamp(FieldGarden.minX, FieldGarden.maxX).toDouble()
+      ..y = y.clamp(FieldGarden.minY, FieldGarden.maxY).toDouble();
+    notifyListeners();
+  }
+
+  void fieldRemove(int i) {
+    if (i < 0 || i >= field.length) return;
+    field.removeAt(i);
+    notifyListeners();
+  }
+
+  void setFieldLandmark(int? area) {
+    if (area != null && !fieldLandmarks.contains(area)) return;
+    fieldLandmark = area;
+    notifyListeners();
+  }
+
+  void fieldMoveLandmark(double x, double y) {
+    fieldLandmarkX = x.clamp(0.15, 0.85).toDouble();
+    fieldLandmarkY = y
+        .clamp(FieldGarden.minY + 0.1, FieldGarden.maxY)
+        .toDouble();
+    notifyListeners();
+  }
+
+  void setFieldBg(String id) {
+    if (!fieldBgs.contains(id)) return;
+    fieldBg = id;
     notifyListeners();
   }
 
@@ -6227,6 +6501,15 @@ class GameState extends ChangeNotifier {
       if (eventClaimedPrem.isNotEmpty) 'evPrem': eventClaimedPrem.toList(),
       if (eventPasses.isNotEmpty) 'evPass': eventPasses.toList(),
       if (souvenirs.isNotEmpty) 'souvenirs': souvenirs.toList(),
+      if (keepsakes.isNotEmpty) 'keeps': keepsakes.toList(),
+      if (field.isNotEmpty || fieldLandmark != null || fieldBg != null)
+        'field': {
+          if (fieldBg != null) 'bg': fieldBg,
+          if (field.isNotEmpty) 'p': [for (final p in field) p.toJson()],
+          if (fieldLandmark != null) 'lm': fieldLandmark,
+          'lx': fieldLandmarkX,
+          'ly': fieldLandmarkY,
+        },
       if (badges.isNotEmpty) 'badges': badges.toList(),
       if (diaryFound.isNotEmpty) 'diary': diaryFound.toList()..sort(),
       if (storyIntroSeen) 'storyIntro': true,
@@ -6723,6 +7006,19 @@ class GameState extends ChangeNotifier {
     souvenirs
       ..clear()
       ..addAll(strs('souvenirs'));
+    keepsakes
+      ..clear()
+      ..addAll(strs('keeps'));
+    final fj = (j['field'] as Map?) ?? const {};
+    fieldBg = fj['bg'] as String?;
+    field
+      ..clear()
+      ..addAll([
+        for (final e in (fj['p'] as List? ?? const [])) ?FieldPiece.fromJson(e),
+      ]);
+    fieldLandmark = (fj['lm'] as num?)?.toInt();
+    fieldLandmarkX = (fj['lx'] as num?)?.toDouble() ?? FieldGarden.landmarkX;
+    fieldLandmarkY = (fj['ly'] as num?)?.toDouble() ?? FieldGarden.landmarkY;
     badges
       ..clear()
       ..addAll(strs('badges'));
@@ -6855,6 +7151,7 @@ class GameState extends ChangeNotifier {
     _sendWelcome();
     _updateSeen = (j['updateSeen'] as num?)?.toInt() ?? 0;
     _expireMail();
+    _catchUpKeepsakes();
     final sh = (j['seenHi'] as Map?)?.cast<String, dynamic>() ?? {};
     for (final c in Chain.values) {
       seenHighest[c] = (sh[c.name] as num?)?.toInt() ?? (highest[c] ?? 1);

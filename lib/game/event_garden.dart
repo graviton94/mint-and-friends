@@ -52,7 +52,7 @@ class EventGardens {
 
   /// 정원 창 구역 번호의 시작 (E-01 = 1001).
   static const int viewBase = 1000;
-  static bool isView(int area) => area > viewBase;
+  static bool isView(int area) => area > viewBase && area < viewBase + 1000;
   static EventGardenDef? byView(int area) {
     final i = area - viewBase - 1;
     return i >= 0 && i < all.length ? all[i] : null;

@@ -2560,7 +2560,12 @@ class _OutfitCard extends StatelessWidget {
     final label = owned
         ? (current ? tr('outfit.using') : tr('outfit.wear'))
         : outfit!.limited
-        ? tr('outfit.limited')
+        // 회차 기념품 옷 (D-265): 몇 번째 재단장에 받는지
+        ? (Renewal.keepsakeOutfit(def.id, outfit!.id) != null
+              ? tr('outfit.keepsake', {
+                  'n': Renewal.keepsakeOutfit(def.id, outfit!.id)!.done,
+                })
+              : tr('outfit.limited'))
         : !outfit!.onSaleIn(Season.month)
         ? tr('outfit.offSeason', {
             'from': outfit!.months!.first,

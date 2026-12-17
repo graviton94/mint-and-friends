@@ -237,7 +237,15 @@ String? mailBody(Mail m) {
   if (m.body != null && m.body!.trim().isNotEmpty) return m.body;
   final k = m.bodyKey;
   if (k == null) return null;
-  return L10n.instance.has(k) ? tr(k, m.args) : tr('mail.updateBody');
+  // 회차 기념품 쪽지 (D-265): 받은 것 이름을 지금 언어로 한 줄씩
+  final keeps = m.args['keeps'];
+  final args = keeps == null
+      ? m.args
+      : {
+          ...m.args,
+          'list': [for (final x in keeps.split(',')) '• ${tr(x)}'].join('\n'),
+        };
+  return L10n.instance.has(k) ? tr(k, args) : tr('mail.updateBody');
 }
 
 /// 정원 패스 하루 다이아 쪽지 (D-249): 공지가 아니라 패스 혜택 모양으로.

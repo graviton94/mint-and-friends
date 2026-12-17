@@ -1109,6 +1109,32 @@ enum SeedBranch { start, wall, garden }
 
 /// 정원 재단장: 바구니 등급 Lv.11 이상이면 (D-252: 10 → 11, 코인 조건과 비슷한 날 차도록) 판 · 코인 · 바구니 등급 · 생산력/수익 강화를 처음부터 다시 하고
 /// 황금 씨앗을 받는다. 씨앗은 모은 만큼 영구 수입 +10%, 쓰면 영구 강화(씨앗을 써도 수입 배율은 그대로).
+enum KeepsakeKind { outfit, souvenir, landmark, background }
+
+/// 회차 기념품 하나 (D-265).
+class Keepsake {
+  const Keepsake(this.done, this.kind, this.id, {this.friend = ''});
+
+  /// 재단장 횟수 (1 = 첫 졸업).
+  final int done;
+  final KeepsakeKind kind;
+
+  /// 옷 id · 기념품 그림 이름 (`souvenirs/<id>`) · 배경 이름 (`areas/<id>_bg`).
+  final String id;
+
+  /// 옷이면 그 옷을 입는 친구.
+  final String friend;
+
+  String get key => 'k$done';
+  String get nameKey => 'keep.$id';
+
+  /// 졸업 정원 조각 키 (기념품 소품).
+  String get piece => 'souv:$id';
+
+  /// 졸업 정원 랜드마크 자리 번호 (기념품 랜드마크는 음수, 구역 랜드마크와 겹치지 않게).
+  int get landmarkCode => -done;
+}
+
 class Renewal {
   static const int needBasketTier = 11;
 
@@ -1152,6 +1178,34 @@ class Renewal {
 
   /// 재단장을 [done]번 했을 때 배지 단계 (0 = 아직 없음, 1..8).
   static int badgeTier(int done) => badgeSteps.where((s) => done >= s).length;
+
+  /// 회차 기념품 (D-265, 사용자 결정): 재단장을 [Keepsake.done]번 하면 받는다. 상점에서 팔지 않는다.
+  /// 이미 그 회차를 지난 기존 유저는 다음 실행 때 한 번에 받고 쪽지로 알린다.
+  static const List<Keepsake> keepsakes = [
+    Keepsake(1, KeepsakeKind.outfit, 'sprout', friend: 'bori'),
+    Keepsake(2, KeepsakeKind.outfit, 'bee', friend: 'dubu'),
+    Keepsake(3, KeepsakeKind.landmark, 'renew_fountain'),
+    Keepsake(5, KeepsakeKind.background, 'renew_studio'),
+    Keepsake(7, KeepsakeKind.souvenir, 'renew_statue'),
+    Keepsake(10, KeepsakeKind.outfit, 'golden', friend: 'bori'),
+  ];
+
+  /// 졸업 정원 랜드마크 번호 → 기념품 랜드마크 (구역 랜드마크면 null).
+  static Keepsake? keepsakeLandmark(int code) => keepsakes
+      .where((k) => k.kind == KeepsakeKind.landmark && k.landmarkCode == code)
+      .firstOrNull;
+  static Keepsake? keepsakeAt(int done) =>
+      keepsakes.where((k) => k.done == done).firstOrNull;
+
+  /// 이 옷이 회차 기념품이면 그 기념품.
+  static Keepsake? keepsakeOutfit(String friend, String outfit) => keepsakes
+      .where(
+        (k) =>
+            k.kind == KeepsakeKind.outfit &&
+            k.friend == friend &&
+            k.id == outfit,
+      )
+      .firstOrNull;
 
   /// 지금까지 번 모든 코인으로 정해지는 씨앗 몫: ⌊(누적 코인 ÷ 기준)^(1/3)⌋ (D-038).
   /// 재단장 때는 이 몫에서 이미 받은 만큼을 뺀 것만 받는다 → 씨앗이 씨앗을 부르는 눈덩이가 없다.
@@ -1589,6 +1643,8 @@ class Garden {
 
   /// [index] 번째 구역. 두 번째로 오는 구역부터는 순환 회차(새 친구 없음).
   static AreaDef areaAt(int index) {
+    // 졸업 정원 (D-265): 게임 상태가 놓은 조각으로 만든 모양
+    if (index == FieldGarden.view) return FieldGarden.area();
     // 이벤트 정원 (D-240): 1000 + n
     if (EventGardens.isView(index)) {
       return EventGardens.byView(index)?.area ?? areas.first;
@@ -1981,6 +2037,10 @@ class Outfits {
     OutfitDef('onsen', -1),
     OutfitDef('cocoa', -1),
     OutfitDef('bloom', -1),
+    // 재단장 기념품 (D-265, 팔지 않음): 민트 새싹 · 황금 정원사, 세이지 꿀벌
+    OutfitDef('sprout', -1),
+    OutfitDef('bee', -1),
+    OutfitDef('golden', -1),
   ];
   static OutfitDef? byId(String id) => all.where((o) => o.id == id).firstOrNull;
 }
@@ -2080,4 +2140,38 @@ class Season {
     'winter' => 1,
     _ => 10,
   };
+}
+
+// ------------------------------------------------------------------ 졸업 정원 (D-265)
+
+/// 졸업 정원: 첫 재단장 뒤 열리는 꾸미기 전용 정원. 한 번이라도 연 장식 · 랜드마크 · 기념품을
+/// 마음대로 놓는다 (사용자 결정: 랜드마크 1개 + 장식 10개). 수입에는 영향 없음.
+class FieldGarden {
+  /// 정원 창 · 정원 씬이 쓰는 번호. 일반 구역 · 이벤트 정원(1000+n)과 겹치지 않는다.
+  static const int view = 2000;
+  static const int maxPieces = 10;
+
+  /// 처음 놓는 자리들 (씬 0~1): 새 조각이 서로 겹치지 않게 차례로.
+  static const List<(double, double)> spots = [
+    (0.30, 0.70),
+    (0.70, 0.70),
+    (0.50, 0.86),
+    (0.20, 0.86),
+    (0.80, 0.86),
+    (0.38, 0.56),
+    (0.62, 0.56),
+    (0.12, 0.66),
+    (0.88, 0.66),
+    (0.50, 0.70),
+  ];
+
+  /// 조각을 놓을 수 있는 땅 (씬 0~1).
+  static const double minX = 0.08, maxX = 0.92, minY = 0.45, maxY = 0.93;
+
+  /// 랜드마크 기본 자리.
+  static const double landmarkX = 0.5, landmarkY = 0.62;
+
+  /// 정원 씬이 그리는 모양 (게임 상태가 바꿔 낀다: 놓은 조각 · 배경).
+  static AreaDef Function() area = () =>
+      const AreaDef('yard', '', 0xFFE9F2DA, 0xFFF4F8EA, []);
 }

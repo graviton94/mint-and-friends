@@ -135,7 +135,7 @@ class _GardenSceneState extends State<GardenScene>
   final _vRng = Random();
 
   Offset _visitorSpot() {
-    final w = Garden.areaAt(widget.area).walk.first;
+    final w = _def.walk.first;
     return Offset(
       w.x0 + (w.x1 - w.x0) * (0.1 + 0.8 * _vRng.nextDouble()),
       w.y0 + (w.y1 - w.y0) * (0.35 + 0.6 * _vRng.nextDouble()),
@@ -147,7 +147,7 @@ class _GardenSceneState extends State<GardenScene>
       _vPos = null;
       return;
     }
-    final w = Garden.areaAt(widget.area).walk.first;
+    final w = _def.walk.first;
     _vAge += dt;
     if (_vPos == null) {
       _vAge = 0;
@@ -200,7 +200,7 @@ class _GardenSceneState extends State<GardenScene>
 
   /// 지금 보고 있는 구역의 걸을 수 있는 땅에서 무작위 지점.
   Offset _randomSpot() {
-    final zones = Garden.areaAt(widget.area).walk;
+    final zones = _def.walk;
     var p = Offset.zero;
     // 랜드마크 바닥은 피한다 (몇 번 다시 뽑기)
     for (var i = 0; i < 8; i++) {
@@ -216,14 +216,27 @@ class _GardenSceneState extends State<GardenScene>
 
   /// 이 구역에 세운 랜드마크 그림 (안 세웠거나 그림이 없으면 null).
   ArtRef? get _landmarkArt {
-    final lv = game.landmarkLevel(widget.area);
-    if (lv <= 0 || Landmarks.idOf(widget.area) == null) return null;
-    final a = Art.landmark(widget.area, lv);
+    // 졸업 정원 (D-265): 고른 랜드마크를 그 레벨 모습으로
+    final la = _field ? game.fieldLandmark : widget.area;
+    if (la == null) return null;
+    if (la < 0) {
+      final a = Art.fieldLandmark(la, 1);
+      return a.available ? a : null;
+    }
+    final lv = game.landmarkLevel(la);
+    if (lv <= 0 || Landmarks.idOf(la) == null) return null;
+    final a = Art.landmark(la, lv);
     return a.available ? a : null;
   }
 
+  bool get _field => widget.area == FieldGarden.view;
+
+  /// 이 씬의 구역 모양 (졸업 정원은 게임 상태가 놓은 조각으로 만든다).
+  AreaDef get _def => _field ? game.fieldArea : Garden.areaAt(widget.area);
+
   /// 아직 안 세운 랜드마크 자리를 '세우기' 로 보여 줄지.
   bool get _landmarkGhost =>
+      !_field &&
       _landmarkArt == null &&
       widget.showEmptySlots &&
       widget.onLandmarkTap != null &&
@@ -234,7 +247,7 @@ class _GardenSceneState extends State<GardenScene>
   /// 랜드마크 바닥 근처 (친구 · 부탁 자리가 들어가지 않는 곳).
   bool _inLandmark(Offset p) {
     if (_landmarkArt == null && !_landmarkGhost) return false;
-    final a = Garden.areaAt(widget.area);
+    final a = _def;
     return (p.dx - a.landmarkX).abs() < 0.13 &&
         p.dy > a.landmarkY - 0.12 &&
         p.dy < a.landmarkY + 0.08;
@@ -277,7 +290,7 @@ class _GardenSceneState extends State<GardenScene>
 
   /// 자리 [spot] 근처의 걸을 수 있는 한 점.
   Offset _nearSpot(Offset spot) {
-    final zones = Garden.areaAt(widget.area).walk;
+    final zones = _def.walk;
     final p = Offset(
       spot.dx + (_rng.nextDouble() * 2 - 1) * _orderRoam,
       spot.dy + (_rng.nextDouble() * 2 - 1) * _orderRoam * 0.5,
@@ -298,7 +311,7 @@ class _GardenSceneState extends State<GardenScene>
       for (final o in game.orders)
         if (_walkers.containsKey(o.friendId)) o.friendId,
     ];
-    final zones = Garden.areaAt(widget.area).walk;
+    final zones = _def.walk;
     final n = ids.length;
     final out = <String, Offset>{};
     for (var k = 0; k < n; k++) {
@@ -317,7 +330,7 @@ class _GardenSceneState extends State<GardenScene>
         best.y0 + (best.y1 - best.y0) * (0.45 + 0.1 * (k % 2)),
       );
       if (_inLandmark(spot)) {
-        final a = Garden.areaAt(widget.area);
+        final a = _def;
         spot = Offset(
           (spot.dx < a.landmarkX ? a.landmarkX - 0.13 : a.landmarkX + 0.13)
               .clamp(best.x0, best.x1)
@@ -448,7 +461,7 @@ class _GardenSceneState extends State<GardenScene>
   /// 친구 대사 하나: 성격 대사 위주, 가끔 시간대 · 물 · 계절 대사.
   String _lineFor(String id) {
     final w = _walkers[id];
-    final area = Garden.areaAt(widget.area);
+    final area = _def;
     final inWater =
         w != null && area.water.any((z) => z.contains(w.pos.dx, w.pos.dy));
     final r = _rng.nextDouble();
@@ -528,7 +541,7 @@ class _GardenSceneState extends State<GardenScene>
       wb.replyIn = 1.3;
     } else if (r < 0.6 && widget.area == game.currentArea) {
       // 놓인 장식 하나를 구경하러 간다
-      final area = Garden.areaAt(widget.area);
+      final area = _def;
       final placed = [
         for (var i = 0; i < area.decor.length; i++)
           if (game.isPlaced(widget.area, i)) i,
@@ -572,7 +585,7 @@ class _GardenSceneState extends State<GardenScene>
 
   @override
   Widget build(BuildContext context) {
-    final area = Garden.areaAt(widget.area);
+    final area = _def;
     return LayoutBuilder(
       builder: (context, c) {
         // 배경 비율(3:2) 그대로의 캔버스가 상자를 덮게 놓는다. 배경 · 장식 · 친구 좌표가 모두
@@ -596,7 +609,8 @@ class _GardenSceneState extends State<GardenScene>
                       child: RepaintBoundary(
                         child: _cache(
                           'bg',
-                          (area, _nightTwinkle(area)),
+                          // 졸업 정원은 모양을 매번 새로 만들어 그림 이름으로 (같은 배경이면 다시 그리지 않게)
+                          (_field ? area.id : area, _nightTwinkle(area)),
                           () => _BackgroundLayer(
                             area: area,
                             t: _nightTwinkle(area),
@@ -749,7 +763,7 @@ class _GardenSceneState extends State<GardenScene>
         final style = game.styleOf(widget.area, i);
         child = _cache(
           'decor-${widget.area}-$i',
-          (style, sz),
+          (d.id, style, sz),
           () => TweenAnimationBuilder<double>(
             key: ValueKey('decor-${widget.area}-$i'),
             tween: Tween(begin: 0, end: 1),
@@ -779,7 +793,7 @@ class _GardenSceneState extends State<GardenScene>
           // 놓은 장식을 누르면 디자인 화면 (D-063). 앞에 선 친구가 먼저 눌린다 (깊이 순서)
           child: GestureDetector(
             behavior: HitTestBehavior.deferToChild,
-            onTap: widget.area == game.currentArea
+            onTap: widget.area == game.currentArea || _field
                 ? () => widget.onSlotTap(i)
                 : null,
             child: Center(child: child),

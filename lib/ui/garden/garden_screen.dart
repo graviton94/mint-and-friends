@@ -17,6 +17,7 @@ import '../widgets/frame_box.dart';
 import '../sheets.dart' show showStyleSheet, showLandmarkSheet;
 import '../widgets/fit_line.dart';
 import '../widgets/icon_text.dart';
+import '../field_ui.dart';
 import 'garden_scene.dart';
 
 /// 정원 크게 보기: 화면 높이를 꽉 채운 씬을 옆으로 밀어 둘러보고, 아래 줄에서 바로 꾸민다.
@@ -74,6 +75,11 @@ class _GardenScreenState extends State<GardenScreen> {
   }
 
   void _onSlot(int slot) {
+    // 졸업 정원 (D-265): 누르면 꾸미기
+    if (_area == FieldGarden.view) {
+      showFieldEditor(context, game);
+      return;
+    }
     // 이벤트 정원 (D-240)
     if (EventGardens.isView(_area)) {
       if (!game.editable(_area) || game.isPlaced(_area, slot)) return;
@@ -122,7 +128,9 @@ class _GardenScreenState extends State<GardenScreen> {
       body: ListenableBuilder(
         listenable: Listenable.merge([game, L10n.instance]),
         builder: (context, _) {
-          if (_area > game.currentArea && !EventGardens.isView(_area)) {
+          if (_area > game.currentArea &&
+              !EventGardens.isView(_area) &&
+              _area != FieldGarden.view) {
             _area = game.currentArea;
           }
           final a = Garden.areaAt(_area);
@@ -208,7 +216,13 @@ class _GardenScreenState extends State<GardenScreen> {
                                       child: GardenScene(
                                         game: game,
                                         onLandmarkTap: (a) =>
-                                            showLandmarkSheet(context, game, a),
+                                            a == FieldGarden.view
+                                            ? showFieldEditor(context, game)
+                                            : showLandmarkSheet(
+                                                context,
+                                                game,
+                                                a,
+                                              ),
                                         area: _area,
                                         radius: 0,
                                         focusY: 1,

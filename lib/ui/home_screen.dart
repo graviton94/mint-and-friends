@@ -30,6 +30,7 @@ import 'cards_ui.dart';
 import 'notice_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
+import 'field_ui.dart';
 import 'renew_ui.dart';
 import 'share_card.dart';
 import 'share_flow.dart';
@@ -187,6 +188,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
       'seed': () => showSeedSheet(context, game),
       'gardenAlbum': () => showGardenAlbum(context, game),
+      'fieldView': () => setState(() => _viewArea = FieldGarden.view),
       'share': () => showShareDialog(context, game, ShareKind.garden),
       for (final m in game.mail.take(3))
         'mail:${m.id}': () => showMailDetail(context, game, m),
@@ -202,6 +204,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     super.initState();
     // 대표 정원이 있으면 그 구역부터 (D-224)
     _viewArea = game.homeArea;
+    // 졸업 정원 모양은 이 게임 상태에서 (정원 창 이름표 · 크게 보기가 Garden.areaAt 으로 찾는다)
+    FieldGarden.area = () => game.fieldArea;
     _sub = game.events.listen(_onEvent);
     game.addListener(_checkNewTips);
     game.addListener(_syncTutorial);
@@ -2361,6 +2365,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   void _onSlotTap(int slot) {
+    // 졸업 정원 (D-265): 누르면 꾸미기
+    if (_viewArea == FieldGarden.view) {
+      showFieldEditor(context, game);
+      return;
+    }
     // 이벤트 정원 (D-240): 놓은 순서대로 값이 오른다
     final ev = EventGardens.byView(_viewArea);
     if (ev != null) {
@@ -3222,7 +3231,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                       (game.board[sel] == null || game.board[sel]!.isBubble))
                     _selected = null;
                   if (_viewArea > game.currentArea &&
-                      !_eventViews.contains(_viewArea))
+                      !_eventViews.contains(_viewArea) &&
+                      !(_viewArea == FieldGarden.view && game.fieldOpen))
                     _viewArea = game.currentArea;
                   return LayoutBuilder(
                     builder: (context, c) {
@@ -3544,7 +3554,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
       child: GardenScene(
         game: game,
-        onLandmarkTap: (a) => showLandmarkSheet(context, game, a),
+        onLandmarkTap: (a) => a == FieldGarden.view
+            ? showFieldEditor(context, game)
+            : showLandmarkSheet(context, game, a),
         area: _viewArea,
         radius: 19,
         focusY: 1.0,
@@ -3885,6 +3897,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   List<int> get _viewOrder => [
     for (var a = 0; a <= game.currentArea; a++) a,
     ..._eventViews,
+    // 졸업 정원 (D-265): 맨 끝
+    if (game.fieldOpen) FieldGarden.view,
   ];
 
   void _stepView(int d) {
@@ -3898,7 +3912,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Widget _areaPill() {
     final a = Garden.areaAt(_viewArea);
     final ev = EventGardens.byView(_viewArea);
-    final done = ev != null
+    final field = _viewArea == FieldGarden.view;
+    final total = field ? FieldGarden.maxPieces : Garden.slotsPerArea;
+    final done = field
+        ? game.field.length
+        : ev != null
         ? game.eventPlaced(ev.event).length
         : _viewArea < game.currentArea
         ? Garden.slotsPerArea
@@ -3930,7 +3948,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ],
             // 좁은 폰(320)에서는 구역 그림을 빼고 이름 자리를 넓힌다 (긴 이름이 너무 작아지지 않게)
             if (MediaQuery.sizeOf(context).width >= 360) ...[
-              ArtImage(Art.areaIcon(a), size: 24),
+              ArtImage(field ? Art.icon('party') : Art.areaIcon(a), size: 24),
               const SizedBox(width: 5),
             ],
             Flexible(
@@ -3945,7 +3963,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     child: IconText(
                       locked
                           ? '${areaName(a)}  ${tr('common.lockedLevel', {'n': game.areaRequiredLevel})}'
-                          : '${areaName(a)}  $done/${Garden.slotsPerArea}',
+                          : '${field ? tr('field.title') : areaName(a)}  $done/$total',
                       maxLines: 1,
                       style: const TextStyle(fontSize: 13),
                     ),
@@ -3956,7 +3974,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
-                        value: done / Garden.slotsPerArea,
+                        value: done / total,
                         minHeight: 4,
                         backgroundColor: const Color(0xFFE8E0CC),
                         color: Palette.primary,
@@ -3968,7 +3986,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
             // 대표 정원 (D-224): 띄운 구역이 대표면 금색 하트, 아니면 흐린 하트. 누르면 고르기
             if (arrows) ...[
-              if (ev == null && game.currentArea > 0) ...[
+              if (ev == null && !field && game.currentArea > 0) ...[
                 const SizedBox(width: 6),
                 _ShowcaseChip(
                   on: _viewArea == game.homeArea,
@@ -4300,6 +4318,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
                     onTap: () {
                       sfx(Sfx.open);
+                      // 졸업 정원을 보고 있으면 그 꾸미기 (D-265)
+                      if (_viewArea == FieldGarden.view) {
+                        showFieldEditor(context, game);
+                        return;
+                      }
                       // 정원 창이 보고 있는 구역의 꾸미기 (D-245): 지난 구역은 디자인 바꾸기 · 이벤트 정원은 그 장식
                       final v = _viewArea;
                       final view = v <= game.currentArea || game.editable(v)
