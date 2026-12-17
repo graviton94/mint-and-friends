@@ -145,6 +145,17 @@ class RenewCard extends StatelessWidget {
                         // 두 조건을 처음부터 함께 (D-251): 등급만 보고 왔다가 코인 조건에 놀라지 않게
                         const SizedBox(height: 4),
                         _CondRow(
+                          text: tr('renew.condArea', {
+                            'now': min(
+                              game.currentArea + 1,
+                              game.renewNeedArea + 1,
+                            ),
+                            'n': game.renewNeedArea + 1,
+                          }),
+                          value:
+                              (game.currentArea + 1) / (game.renewNeedArea + 1),
+                        ),
+                        _CondRow(
                           text: tr('renew.condTier', {
                             'now': min(tier, Renewal.needBasketTier),
                             'n': Renewal.needBasketTier,
@@ -796,7 +807,8 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
             ),
             child: IconText(
               '${tr('renew.startSeeds', {'n': game.seeds, 'k': ready})}\n'
-              '${tr('renew.startStars', {'p': (GameConfig.roundStarBonus(game.renewCount) * 100).round()})}',
+              '${tr('renew.startStars', {'p': (GameConfig.roundStarBonus(game.renewCount) * 100).round()})}\n'
+              '[[star]] ${tr('renew.startRevisit')}',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, color: Color(0xFF7A4E08)),
             ),

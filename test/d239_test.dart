@@ -101,6 +101,7 @@ void main() {
     final g = make();
     g.level = 40;
     g.upgrades[UpgradeType.basketTier] = 13;
+    g.currentArea = g.renewNeedArea;
     g.lifetimeCoins = 8e12;
     g.eventGardens['onsen'] = {0, 1};
     g.addCard(

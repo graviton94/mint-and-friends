@@ -674,7 +674,12 @@ class GameState extends ChangeNotifier {
   int get seedsEntitled => Renewal.seedsFor(lifetimeCoins);
   bool get canRenew =>
       lv(UpgradeType.basketTier) >= Renewal.needBasketTier &&
+      renewAreaReady &&
       renewSeedsPreview >= Renewal.minSeeds;
+
+  /// 이번 회차에 재단장하려면 닿아야 하는 구역 (0부터).
+  int get renewNeedArea => Renewal.needArea(renewCount);
+  bool get renewAreaReady => currentArea >= renewNeedArea;
 
   /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
   double get coinsToRenew => max(
@@ -3551,7 +3556,7 @@ class GameState extends ChangeNotifier {
             buff(FriendBuff.starBonus) + 0.05 * perkLv(SeedPerk.starWish)) {
       gained += max(1, o.stars ~/ 2);
     }
-    // 2회차부터 회차 별 보너스 (D-263: 재단장마다 +20%)
+    // 2회차부터 회차 별 보너스 (D-264: 재단장마다 +35%)
     if (withStars && renewCount > 1) {
       gained = (gained * (1 + GameConfig.roundStarBonus(renewCount))).round();
     }
@@ -3627,10 +3632,16 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 꾸미기
 
-  int decorCost(int slot) =>
-      (Garden.decorCost(currentArea, slot) *
-              (1 - 0.05 * perkLv(SeedPerk.decorDiscount)))
-          .round();
+  int decorCost(int slot) => max(
+    1,
+    (Garden.decorCost(currentArea, slot) *
+            (1 - 0.05 * perkLv(SeedPerk.decorDiscount)) *
+            (revisitArea ? Renewal.revisitDecorCost : 1))
+        .round(),
+  );
+
+  /// 앞 회차에서 이미 완성한 구역 (D-264): 장식 별이 덜 든다. 새 구역은 제값.
+  bool get revisitArea => renewCount > 1 && currentArea < areaBest;
 
   bool canPlace(int slot) =>
       slot >= 0 &&

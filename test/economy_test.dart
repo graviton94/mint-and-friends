@@ -263,10 +263,12 @@ void main() {
   test('재단장 씨앗은 누적 코인 몫 − 이미 받은 몫 (같은 지점에서 다시 하면 0)', () {
     final g = make();
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.currentArea = g.renewNeedArea;
     g.lifetimeCoins = Renewal.coinsForSeeds(8);
     expect(g.renewSeedsPreview, 8);
     expect(g.renew(), 8);
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.currentArea = g.renewNeedArea;
     expect(g.renewSeedsPreview, 0);
     expect(g.canRenew, isFalse);
     // 씨앗이 [Renewal.minSeeds]개 안 되면 아직 못 한다 (D-160)
@@ -952,6 +954,7 @@ void main() {
     g.lifetimeCoins = 8000 * Tuning.seedCoinBase;
     expect(g.canRenew, isFalse); // 바구니 등급 부족
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.currentArea = g.renewNeedArea;
     g.upgrades[UpgradeType.flowerPower] = 40;
     g.upgrades[UpgradeType.energyRegen] = 5;
     g.board[8] = Item(1, Chain.flower, 12);
@@ -1032,11 +1035,11 @@ void main() {
     expect(g.gems - g0, 9);
   });
 
-  test('회차 별 보너스: 재단장 1번마다 +20%, 최대 +150%', () {
+  test('회차 별 보너스: 재단장 1번마다 +50%, 최대 +400%', () {
     expect(GameConfig.roundStarBonus(1), 0);
-    expect(GameConfig.roundStarBonus(2), closeTo(0.2, 1e-9));
-    expect(GameConfig.roundStarBonus(4), closeTo(0.6, 1e-9));
-    expect(GameConfig.roundStarBonus(30), 1.5);
+    expect(GameConfig.roundStarBonus(2), closeTo(0.5, 1e-9));
+    expect(GameConfig.roundStarBonus(4), closeTo(1.5, 1e-9));
+    expect(GameConfig.roundStarBonus(30), 4.0);
   });
 
   test('알림: 09~21시만, 밤 소식은 버리고 아침 알림은 09시 하루 하나', () {
@@ -1143,6 +1146,7 @@ void main() {
       g.stars = 60000;
       g.earnRate = 1e9;
       g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+      g.currentArea = g.renewNeedArea;
       g.lifetimeCoins = Renewal.coinsForSeeds(8);
       expect(g.renew(), greaterThan(0));
       expect(g.board.every((it) => it == null), isTrue);
@@ -1167,6 +1171,7 @@ void main() {
   test('재단장 직전 사본 (D-260): 재단장 전에 한 번, 2회차 저장으로', () {
     final g = make();
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.currentArea = g.renewNeedArea;
     g.lifetimeCoins = 1e13;
     String? copy;
     GameState.beforeRenew = (x) => copy = jsonEncode(x.toJson());

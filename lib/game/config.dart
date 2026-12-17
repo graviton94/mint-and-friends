@@ -188,10 +188,10 @@ class GameConfig {
   static const List<int> orderMilestones = [10, 20, 30];
   static const List<int> orderMilestoneGems = [2, 3, 5];
 
-  /// 회차(round = renewCount, 첫 판 1)마다 부탁 별 보너스 (D-263): 재단장 1번마다 +20%, 최대 +150%.
+  /// 회차(round = renewCount, 첫 판 1)마다 부탁 별 보너스 (D-263): 재단장 1번마다 +35%, 최대 +300% (D-264).
   /// 예전(+5%, 3회차부터)은 체감이 없어 회차마다 별이 모자라 구역 4 근처에서 멈췄다.
-  static const double roundStarStep = 0.2;
-  static const double roundStarMax = 1.5;
+  static const double roundStarStep = 0.5;
+  static const double roundStarMax = 4.0;
   static double roundStarBonus(int round) =>
       min(roundStarMax, roundStarStep * max(0, round - 1));
 
@@ -1111,6 +1111,15 @@ enum SeedBranch { start, wall, garden }
 /// 황금 씨앗을 받는다. 씨앗은 모은 만큼 영구 수입 +10%, 쓰면 영구 강화(씨앗을 써도 수입 배율은 그대로).
 class Renewal {
   static const int needBasketTier = 11;
+
+  /// 재단장에 필요한 정원 구역 (0부터, D-264 사용자 결정): 회차마다 한 구역씩 멀리.
+  /// 1회차 4구역 · 2회차 5구역 · … 최대 [needAreaMax]+1 구역. 예전엔 회차마다 4구역 근처에서 다시 했다.
+  static const int needAreaBase = 3;
+  static const int needAreaMax = 9;
+
+  /// 앞 회차에 완성한 구역을 다시 꾸밀 때 장식 별 배율 (D-264).
+  static const double revisitDecorCost = 0.5;
+  static int needArea(int run) => min(needAreaMax, needAreaBase + run - 1);
 
   /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 없음 — 편의 줄까지 모두 처음 단계로.
   /// (랜드마크 · 친구 레벨 · 다이아로 연 보관 칸은 강화가 아니라 남는다)
