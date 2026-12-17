@@ -3986,7 +3986,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
             // 대표 정원 (D-224): 띄운 구역이 대표면 금색 하트, 아니면 흐린 하트. 누르면 고르기
             if (arrows) ...[
-              if (ev == null && !field && game.currentArea > 0) ...[
+              // 졸업 정원 · 꾸민 이벤트 정원도 대표로 고를 수 있다 (D-266)
+              if (game.showcaseAllowed(_viewArea) &&
+                  (game.currentArea > 0 || ev != null || field)) ...[
                 const SizedBox(width: 6),
                 _ShowcaseChip(
                   on: _viewArea == game.homeArea,

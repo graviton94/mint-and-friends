@@ -16,6 +16,7 @@ import 'package:mint_and_friends/ui/event_ui.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
 import 'package:mint_and_friends/ui/renew_ui.dart';
 import 'package:mint_and_friends/ui/story_ui.dart';
+import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
@@ -103,6 +104,12 @@ void main() {
           }
           g.setFieldLandmark(0);
           showFieldEditor(c, g);
+        },
+        'showcase': (c, g, b) {
+          g.renewCount = 3;
+          g.currentArea = 3;
+          g.eventGardens[EventGardens.all.first.event] = {0, 1};
+          showShowcaseSheet(c, g, onPick: (_) {});
         },
         'keepMail': (c, g, b) => showMailDetail(
           c,

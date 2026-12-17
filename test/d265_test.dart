@@ -117,4 +117,24 @@ void main() {
     expect(Renewal.keepsakeOutfit('bori', 'golden')?.done, 10);
     expect(Outfits.byId('sprout')?.limited, isTrue);
   });
+
+  test('대표 정원: 졸업 정원 · 꾸민 이벤트 정원도 고를 수 있고 재단장해도 남는다', () {
+    final g = make();
+    g.currentArea = 2;
+    expect(g.showcaseAllowed(FieldGarden.view), isFalse); // 첫 재단장 전
+    final ev = EventGardens.all.first;
+    expect(g.showcaseAllowed(ev.view), isFalse); // 안 꾸민 이벤트 정원
+    g.eventGardens[ev.event] = {0};
+    g.setShowcase(ev.view);
+    expect(g.homeArea, ev.view);
+    readyToRenew(g);
+    expect(g.renew(), greaterThan(0));
+    expect(g.homeArea, ev.view); // 재단장해도 그대로
+    g.setShowcase(FieldGarden.view);
+    expect(g.homeArea, FieldGarden.view);
+    final h = make()..loadJson(g.toJson());
+    expect(h.homeArea, FieldGarden.view);
+    h.setShowcase(0);
+    expect(h.homeArea, 0);
+  });
 }

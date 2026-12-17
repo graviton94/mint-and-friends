@@ -913,7 +913,8 @@ class GameState extends ChangeNotifier {
     // 정원도 처음부터 (D-178): 놓은 장식 · 구역 진행. 랜드마크 · 산 디자인(스킨) · 친구 · 이야기는 남는다
     _saveAlbum();
     areaBest = areaTop;
-    showcaseArea = null;
+    // 졸업 정원 · 이벤트 정원 대표는 재단장해도 남는다 (구역 대표만 처음으로)
+    if (showcaseArea != null && showcaseArea! <= areaTop) showcaseArea = null;
     // 정원 기억 (D-181): 앞 구역 몇 개는 꾸민 채로 남는다
     currentArea = min(perkLv(SeedPerk.gardenMemory), areaBest);
     placed = {};
@@ -3735,15 +3736,27 @@ class GameState extends ChangeNotifier {
   /// 메인 화면이 처음 보여 줄 구역: 고른 대표 정원 (이번 회차에 닿은 곳만), 아니면 지금 구역.
   int get homeArea {
     // 이달 이벤트 정원을 다 꾸미기 전에는 그 정원이 기본 (D-240)
+    final a = showcaseArea;
+    // 졸업 정원 · 지난 이벤트 정원을 대표로 고르면 그대로 (D-266)
+    if (a != null && a > currentArea && showcaseAllowed(a)) return a;
     final ev = eventGardenActive;
     if (ev != null) return ev.view;
-    final a = showcaseArea;
     return a != null && a >= 0 && a <= currentArea ? a : currentArea;
+  }
+
+  /// 대표 정원이 될 수 있는 곳: 이번 회차에 닿은 구역 · 열린 졸업 정원 · 한 번이라도 꾸민 이벤트 정원.
+  bool showcaseAllowed(int area) {
+    if (area >= 0 && area <= currentArea) return true;
+    if (area == FieldGarden.view) return fieldOpen;
+    final g = EventGardens.byView(area);
+    return g != null &&
+        EventGardens.isView(area) &&
+        eventPlaced(g.event).isNotEmpty;
   }
 
   /// 대표 정원 고르기. 지금 구역을 고르면 '따라가기' 로 (다음 구역으로 가면 같이 넘어간다).
   void setShowcase(int area) {
-    if (area < 0 || area > currentArea) return;
+    if (!showcaseAllowed(area)) return;
     showcaseArea = area == currentArea ? null : area;
     _trace('showcase', '$area');
     notifyListeners();

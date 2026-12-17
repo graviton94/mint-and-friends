@@ -385,15 +385,13 @@ Future<void> showShowcaseSheet(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: ProseText(
-            tr('showcase.note'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
-          ),
-        ),
-        for (var a = game.currentArea; a >= 0; a--)
+        // 졸업 정원 · 꾸민 이벤트 정원도 대표로 (D-266)
+        for (final a in [
+          if (game.fieldOpen) FieldGarden.view,
+          for (final g in EventGardens.all)
+            if (game.showcaseAllowed(g.view)) g.view,
+          for (var a = game.currentArea; a >= 0; a--) a,
+        ])
           _ShowcaseCard(
             game: game,
             area: a,
@@ -423,10 +421,40 @@ class _ShowcaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final a = Garden.areaAt(area);
+    final field = area == FieldGarden.view;
+    final ev = EventGardens.isView(area) ? EventGardens.byView(area) : null;
+    final a = Garden.areaAt(field || ev != null ? 0 : area);
     final cur = area == game.currentArea && !game.areaFull;
-    final lv = game.landmarkLevel(area);
-    final status = cur
+    final lv = field || ev != null ? 0 : game.landmarkLevel(area);
+    final lm = field && game.fieldLandmark != null
+        ? Art.fieldLandmark(
+            game.fieldLandmark!,
+            game.landmarkLevel(game.fieldLandmark!),
+          )
+        : lv > 0
+        ? Art.landmark(area, lv)
+        : null;
+    final bg = field
+        ? 'assets/art/areas/${game.fieldBgNow}_bg.webp'
+        : ev?.background ?? Art.areaBackground(a).path;
+    final name = field
+        ? tr('field.title')
+        : ev != null
+        ? tr('area.${ev.id}')
+        : areaName(a);
+    final status = field
+        ? tr('showcase.pieces', {
+            'n': game.field.length,
+            'm': FieldGarden.maxPieces,
+          })
+        : ev != null
+        ? (game.eventDone(ev.event)
+              ? tr('showcase.done')
+              : tr('showcase.now', {
+                  'n': game.eventPlaced(ev.event).length,
+                  'm': EventGardens.steps.length,
+                }))
+        : cur
         ? tr('showcase.now', {
             'n': game.placed.length,
             'm': Garden.slotsPerArea,
@@ -458,14 +486,11 @@ class _ShowcaseCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(Art.areaBackground(a).path, fit: BoxFit.cover),
-                    if (lv > 0)
+                    Image.asset(bg, fit: BoxFit.cover),
+                    if (lm != null)
                       Align(
                         alignment: const Alignment(0, 0.7),
-                        child: Image.asset(
-                          Art.landmark(area, lv).path,
-                          height: 42,
-                        ),
+                        child: Image.asset(lm.path, height: 42),
                       ),
                   ],
                 ),
@@ -477,7 +502,7 @@ class _ShowcaseCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FitLine(
-                    areaName(a),
+                    name,
                     maxLines: 1,
                     minScale: 0.75,
                     style: const TextStyle(fontSize: 16),

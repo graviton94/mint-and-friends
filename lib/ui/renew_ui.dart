@@ -151,7 +151,12 @@ List<(String, double)> _conds(GameState game) {
       tr('renew.condSeeds', {
         'have': min(game.renewSeedsPreview, Renewal.minSeeds),
         'n': Renewal.minSeeds,
-        'c': fmt(game.lifetimeCoins),
+        // 씨앗 수는 숨기고 번 코인만 (D-266): 목표를 넘으면 목표치로 (900B/16.2B 처럼 보이지 않게)
+        'c': fmt(
+          game.renewSeedsPreview >= Renewal.minSeeds
+              ? game.renewCoinsTarget
+              : min(game.lifetimeCoins, game.renewCoinsTarget),
+        ),
         't': fmt(game.renewCoinsTarget),
       }),
       game.renewSeedsPreview >= Renewal.minSeeds
