@@ -118,7 +118,9 @@ def listing_dump():
     e = ok(s.post(f'{API}/edits'))['id']
     cur = ok(s.get(f'{API}/edits/{e}/listings')).get('listings', [])
     out = {l['language']: {k: l.get(k, '') for k in ('title', 'shortDescription', 'fullDescription')} for l in cur}
-    print('LISTING_JSON ' + json.dumps(out, ensure_ascii=False))
+    # 로그 가림(***)에 괄호가 먹히지 않게 base64 로
+    import base64
+    print('LISTING_B64 ' + base64.b64encode(json.dumps(out, ensure_ascii=False).encode()).decode())
     s.delete(f'{API}/edits/{e}')
 
 
