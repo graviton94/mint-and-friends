@@ -208,6 +208,12 @@ Future<void> main() async {
   }
   final lmLv = int.tryParse(Uri.base.queryParameters['lm'] ?? '');
   if (lmLv != null) { for (var a = 0; a < 6; a++) { game.landmarks[a] = lmLv; } }
+  // 기사 · 홍보 원본 캡처: 이번 구역 장식을 모두 놓고(full=1) 한 디자인으로(dst=0 기본 · 1 고급 · 2 특별) 맞춘다
+  final qp = Uri.base.queryParameters;
+  if (qp['full'] == '1') game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
+  final dst = int.tryParse(qp['dst'] ?? '');
+  if (dst != null) { for (var i = 0; i < 8; i++) { game.decorStyle['${game.currentArea}:$i'] = dst; game.ownedStyles.add('${game.currentArea}:$i:$dst'); } }
+  if (qp['fr'] != null) game.friends.addAll(qp['fr']!.split(','));
   if (scenario == 'scene') {
     game.placed = {0,1,2,3,4,5,6,7};
     game.effects.clear(); game.effectOn = null; game.visitorUntil = null;
@@ -317,7 +323,7 @@ Future<void> main() async {
         if (scenario == 'pagex' && Uri.base.queryParameters['wait'] != '1') { showDiaryPage(ctx, int.parse(Uri.base.queryParameters['p'] ?? '0'), found: true); }
         if (scenario == 'page7') { Tuning.orchardOpen = true; showDiaryPage(ctx, 6, found: true); }
         if (scenario == 'invite') { game.addMail(Mail(id: 'story-invite7', kind: MailKind.notice, from: 'gardener', titleKey: 'story.invite7Title', bodyKey: 'story.invite7', reward: const Reward(energy: 30), at: game.now)); showMailDetail(ctx, game, game.mail.firstWhere((m) => m.id == 'story-invite7')); }
-        if (scenario == 'diary') { showDiaryPage(ctx, 5, found: true); }
+        if (scenario == 'diary') { showDiaryPage(ctx, int.tryParse(Uri.base.queryParameters['dp'] ?? '') ?? 5, found: true); }
         if (scenario == 'decpast') { game.areaBest = 2; game.currentArea = 2; game.level = 20; showDecorSheet(ctx, game, view: 0); }
         if (scenario == 'msend') { game.milestoneKey = 'area:3'; game.milestoneUntil = game.now.add(const Duration(hours: 3, minutes: 12)); showMilestoneEnding(ctx, game); }
         if (scenario == 'stend') { game.showStarterOffer(); game.starterOfferUntil = game.now.add(const Duration(hours: 20, minutes: 5)); showStarterEnding(ctx, game); }
