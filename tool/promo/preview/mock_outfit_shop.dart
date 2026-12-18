@@ -81,7 +81,7 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fs = set.friends.take(max).toList();
-    final step = size * 0.62;
+    final step = size * 0.55;
     return SizedBox(
       width: size + step * (fs.length - 1),
       height: size,
@@ -145,7 +145,7 @@ class _SetCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          _Group(set, size: 64),
+          Center(child: _Group(set, size: 58)),
           const SizedBox(height: 4),
           FitLine.oneLine(
             set.name,
@@ -188,6 +188,7 @@ Future<void> showMockOutfitShop(BuildContext context, GameState game) =>
       () => SheetFrame(
         title: '상점',
         wallet: ['[[diamond]]${game.gems}'],
+        pinned: const _MockTabs(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -254,26 +255,33 @@ Future<void> showMockOutfitSet(
     icon: 'outfit',
     wallet: ['[[diamond]]${game.gems}'],
     pinned: Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: FilledButton(
-        style: framedButton(
-          FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-          'button_gold',
-        ),
-        onPressed: () {},
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FitLine.oneLine(
-              '세트 전부 [[diamond]] ${set.price}',
-              style: const TextStyle(fontSize: 17, color: Colors.white),
+      padding: const EdgeInsets.only(top: 8, bottom: 6),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(minimumSize: const Size(0, 50)),
+                'button_gold',
+              ),
+              onPressed: () {},
+              child: FitLine.oneLine(
+                '세트 전부 [[diamond]] ${set.price}',
+                style: const TextStyle(fontSize: 17, color: Colors.white),
+              ),
             ),
-            Text(
-              '한 벌씩 사면 ${set.full} · ${set.season != null ? 25 : 20}% 할인',
-              style: const TextStyle(fontSize: 12, color: Colors.white),
+          ),
+          Positioned(
+            right: 6,
+            top: -10,
+            child: TagRibbon(
+              '${set.season != null ? 25 : 20}% 할인',
+              tone: TagTone.red,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
     child: Column(
@@ -375,4 +383,65 @@ class _FriendCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 상점 바로가기 탭 (진짜 _ShopTabs 와 같은 모양) + 옷 탭
+class _MockTabs extends StatelessWidget {
+  const _MockTabs();
+  static const tabs = [
+    ('추천', 'sparkle', 'button_gold'),
+    ('시장', 'shop', 'button_green'),
+    ('다이아', 'diamond', 'button_purple'),
+    ('옷', 'outfit', 'button_red'),
+    ('아이템', 'coinbag', 'button_white'),
+  ];
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Row(
+      children: [
+        for (var i = 0; i < tabs.length; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          Expanded(
+            flex: 1,
+            child: SizedBox(
+              height: 44,
+              child: FilledButton(
+                style: framedButton(
+                  FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    minimumSize: Size.zero,
+                    foregroundColor: tabs[i].$3 == 'button_white'
+                        ? Palette.text
+                        : Colors.white,
+                  ),
+                  tabs[i].$3,
+                ),
+                onPressed: () {},
+                child: LayoutBuilder(
+                  builder: (context, cs) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (cs.maxWidth >= 84) ...[
+                          ArtImage(Art.icon(tabs[i].$2), size: 20),
+                          const SizedBox(width: 3),
+                        ],
+                        Text(
+                          tabs[i].$1,
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
