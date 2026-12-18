@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       apply:
-        description: "true 면 실제로 올린다 (false = 확인만)"
+        description: "true 면 실제로 올린다 (false = 확인만, dump = 지금 스토어 글을 JSON 으로 찍기만)"
         required: true
         default: "false"
 
@@ -23,4 +23,4 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - run: pip install -q google-auth requests
-      - run: python3 tool/play_api.py listing $([ "${{ inputs.apply }}" = "true" ] && echo --apply)
+      - run: python3 tool/play_api.py listing $([ "${{ inputs.apply }}" = "true" ] && echo --apply) $([ "${{ inputs.apply }}" = "dump" ] && echo --dump)

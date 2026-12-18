@@ -113,6 +113,15 @@ def feature(season, apply=False):
             s.delete(f'{API}/edits/{e}')
 
 
+def listing_dump():
+    """지금 스토어 등록정보(언어별 제목 · 짧은 · 자세한 설명)를 JSON 한 줄로 찍는다 (읽기만)."""
+    e = ok(s.post(f'{API}/edits'))['id']
+    cur = ok(s.get(f'{API}/edits/{e}/listings')).get('listings', [])
+    out = {l['language']: {k: l.get(k, '') for k in ('title', 'shortDescription', 'fullDescription')} for l in cur}
+    print('LISTING_JSON ' + json.dumps(out, ensure_ascii=False))
+    s.delete(f'{API}/edits/{e}')
+
+
 def listing(apply=False):
     """docs/store/store.json 의 제목 · 짧은 설명 · 자세한 설명을 스토어 등록정보에 맞춘다 (--apply 없으면 확인만)."""
     store = json.load(open('docs/store/store.json'))
@@ -342,6 +351,8 @@ if __name__ == '__main__':
         audit()
     elif sys.argv[1] == 'check':
         check()
+    elif sys.argv[1] == 'listing' and '--dump' in sys.argv:
+        listing_dump()
     elif sys.argv[1] == 'listing':
         listing('--apply' in sys.argv)
     elif sys.argv[1] == 'products':
