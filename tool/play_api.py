@@ -348,6 +348,39 @@ def promote(src, dst):
     print(f'promoted {rel["name"]} {rel["versionCodes"]} from {src} to {dst}')
 
 
+def reviews():
+    """최근 리뷰 전부 (Play API 는 최근 1주 안팎만 준다): id · 별점 · 언어 · 글 · 답글 여부."""
+    out, token = [], None
+    while True:
+        params = {'maxResults': 100}
+        if token:
+            params['token'] = token
+        r = ok(s.get(f'{API}/reviews', params=params))
+        out += r.get('reviews', [])
+        token = (r.get('tokenPagination') or {}).get('nextPageToken')
+        if not token:
+            break
+    print('== reviews', len(out))
+    for rv in out:
+        cs = rv.get('comments', [])
+        u = next((c['userComment'] for c in cs if 'userComment' in c), {})
+        dev = next((c['developerComment'] for c in cs if 'developerComment' in c), None)
+        print(json.dumps({'id': rv['reviewId'], 'stars': u.get('starRating'), 'lang': u.get('reviewerLanguage'),
+                          'text': (u.get('text') or '').strip(), 'replied': bool(dev)}, ensure_ascii=False))
+
+
+def reply(path):
+    """path 의 {리뷰 id: 답글} 을 단다. 이미 답한 리뷰는 건너뛴다 (덮어쓰지 않음)."""
+    want = json.load(open(path, encoding='utf-8'))
+    for rid, text in want.items():
+        rv = ok(s.get(f'{API}/reviews/{rid}'))
+        if any('developerComment' in c for c in rv.get('comments', [])):
+            print('skip (already replied)', rid)
+            continue
+        ok(s.post(f'{API}/reviews/{rid}:reply', json={'replyText': text[:350]}))
+        print('replied', rid)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'audit':
         audit()
@@ -359,6 +392,10 @@ if __name__ == '__main__':
         listing('--apply' in sys.argv)
     elif sys.argv[1] == 'products':
         products('--apply' in sys.argv)
+    elif sys.argv[1] == 'reviews':
+        reviews()
+    elif sys.argv[1] == 'reply':
+        reply(sys.argv[2])
     elif sys.argv[1] == 'promote':
         promote(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'feature':

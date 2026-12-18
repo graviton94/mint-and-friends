@@ -8,6 +8,10 @@ on:
         description: "정식(production) 최신 빌드를 이 트랙에도 올린다 (alpha = 비공개 테스트, 비우면 확인만)"
         required: false
         default: ""
+      reviews:
+        description: "리뷰: list = 목록만, reply = docs/store/review_replies.json 의 답글 달기 (이미 답한 건 건너뜀)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -30,6 +34,12 @@ jobs:
       - name: Promote production build (D-205)
         if: inputs.promote_to != ''
         run: python3 tool/play_api.py promote production "${{ inputs.promote_to }}"
+      - name: Reviews list
+        if: inputs.reviews == 'list'
+        run: python3 tool/play_api.py reviews
+      - name: Reviews reply
+        if: inputs.reviews == 'reply'
+        run: python3 tool/play_api.py reply docs/store/review_replies.json
       - run: python3 tool/play_api.py check
       - name: Store audit (read only)
         run: python3 tool/play_api.py audit || echo "::warning::audit failed"
