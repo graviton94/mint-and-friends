@@ -118,7 +118,7 @@ class SocialConfig {
   static const int maxFriends = 50;
 
   /// 운영자 계정 (D-238): 친구 수 · 하루 선물 · 친구 추가 횟수 제한을 풀어 준다 (보상 한도는 같다).
-  static const int opMaxFriends = 500;
+  static const int opMaxFriends = 999;
   static const int nameMax = 16;
   static const Duration timeout = Duration(seconds: 10);
 
