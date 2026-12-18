@@ -57,6 +57,7 @@ import 'dart:js_interop_unsafe';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final scenario = Uri.base.queryParameters['s'] ?? 'main';
+  if (scenario == 'sky') mockSkyInit(Uri.base.queryParameters['k'] ?? 'night');
   final lang = Uri.base.queryParameters['l'] ?? 'ko';
   await L10n.instance.init();
   await L10n.instance.setLanguage(lang);
@@ -450,7 +451,7 @@ Future<void> main() async {
         if (scenario == 'bhome') { if (game.level < 5) game.level = 12; game.boosts[BoostKind.coins] = game.now.add(const Duration(minutes: 23)); game.boosts[BoostKind.lucky] = game.now.add(const Duration(minutes: 8)); final c = game.board.indexWhere((x) => x == null); if (c >= 0) game.board[c] = Item(9999, Chain.values.first, 3, bubbleUntil: game.now.add(const Duration(minutes: 9)), boost: BoostKind.energy); }
         if (scenario == 'boost') showBoostSheet(ctx, game, watchAd: (_) async => true, adFree: false);
         if (scenario == 'outfitshop' || scenario == 'outfitset') { game.gems = 1240; game.friends.addAll(['bori', 'dubu', 'nabi', 'kwak']); game.ownedOutfits.add('dubu:pajama'); game.outfits['nabi'] = 'pajama'; game.ownedOutfits.add('nabi:pajama'); if (scenario == 'outfitshop') { showShopSheet(ctx, billing, game, watchAd: (_) async => true); } else { showOutfitSetSheet(ctx, game, Outfits.byId(Uri.base.queryParameters['o'] ?? 'pajama')!); } }
-        if (scenario == 'sky') Future.delayed(const Duration(seconds: 2), () { final k = Uri.base.queryParameters['k'] ?? 'night'; mockSky(ctx, k); if (Uri.base.queryParameters['toast'] == '1') Future.delayed(const Duration(seconds: 5), () => TopToast.show(ctx, skyRumors[k]!.replaceAll('\n', ' '))); });
+        if (scenario == 'sky' && Uri.base.queryParameters['toast'] == '1') Future.delayed(const Duration(seconds: 5), () => TopToast.show(ctx, skyRumors[Uri.base.queryParameters['k'] ?? 'night']!.replaceAll('\n', ' ')));
         if (scenario == 'wardrobe') { game.friends.add('bori'); game.ownedOutfits.add('bori:starlight'); showOutfitSheet(ctx, game, Friends.byId('bori')); }
         if (scenario == 'update') { final st = Uri.base.queryParameters['st'] ?? 'prompt'; final u = UpdateService.instance; if (st == 'prompt') { showUpdatePrompt(ctx); } else if (st == 'pill') { u.phase = UpdatePhase.downloading; u.bytes = 27; u.total = 60; u.notifyListeners(); } else { u.phase = UpdatePhase.downloaded; u.notifyListeners(); showUpdateReady(ctx); } }
         if (scenario == 'upgbulk') { game.coins = 5e9; game.level = 40; game.upgrades[UpgradeType.basketTier] = 3; game.basketStep = 2; showUpgradesSheet(ctx, game); }

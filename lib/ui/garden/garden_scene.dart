@@ -14,6 +14,7 @@ import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
 import '../widgets/icon_text.dart';
 import '../widgets/prose_text.dart';
+import 'sky_layer.dart';
 
 /// 위쪽 정원 씬.
 ///
@@ -26,6 +27,9 @@ import '../widgets/prose_text.dart';
 ///
 /// 캐릭터 움직임은 모두 코드 애니메이션이라 그림은 정지 이미지 2장(기본/기쁨)이면 된다.
 class GardenScene extends StatefulWidget {
+  /// 시간대 · 날씨 연출 시안 (미리보기에서만 켠다. 게임 규칙은 아직 없음)
+  static Sky? debugSky;
+
   const GardenScene({
     super.key,
     required this.game,
@@ -618,6 +622,15 @@ class _GardenSceneState extends State<GardenScene>
                         ),
                       ),
                     ),
+                    // 시간대 · 날씨: 배경에만 색 · 빛 (빈 자리 표시부터는 그대로)
+                    if (GardenScene.debugSky case final sky?)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: SkyGround(sky, (_t / 12) % 1),
+                          ),
+                        ),
+                      ),
                     // 빈 장식 자리: 땅에 그린 표식이라 캐릭터 · 장식보다 아래 (캐릭터를 가리지 않는다)
                     if (widget.showEmptySlots)
                       Positioned.fill(
@@ -629,9 +642,20 @@ class _GardenSceneState extends State<GardenScene>
                       ),
                     Positioned.fill(
                       child: RepaintBoundary(
-                        child: Stack(children: _worldLayer(area, canvas)),
+                        child: _tinted(
+                          Stack(children: _worldLayer(area, canvas)),
+                        ),
                       ),
                     ),
+                    // 비 · 눈 · 반딧불: 장식 · 친구 위, 누르는 것들 아래
+                    if (GardenScene.debugSky case final sky?)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: SkyAir(sky, (_t / 12) % 1),
+                          ),
+                        ),
+                      ),
                     // 빈 자리 탭 영역: 보이지 않는 층 (표식을 눌렀는데 캐릭터가 가로채지 않게)
                     if (widget.showEmptySlots)
                       Positioned.fill(
@@ -696,6 +720,20 @@ class _GardenSceneState extends State<GardenScene>
         );
       },
     );
+  }
+
+  /// 장식 · 친구도 배경과 같은 빛을 받게 (안 그러면 붕 떠 보인다)
+  Widget _tinted(Widget child) {
+    final c = switch (GardenScene.debugSky) {
+      final sky? => skyTint(sky),
+      null => null,
+    };
+    return c == null
+        ? child
+        : ColorFiltered(
+            colorFilter: ColorFilter.mode(c, BlendMode.modulate),
+            child: child,
+          );
   }
 
   // 밤 구역의 별 반짝임만 배경을 다시 그리게 한다 (낮 구역은 상수 → 다시 그리지 않음).
