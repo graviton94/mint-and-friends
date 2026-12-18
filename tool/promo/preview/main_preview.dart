@@ -23,6 +23,7 @@ import 'ui/meta_ui.dart';
 import 'ui/social_ui.dart';
 import 'services/social_service.dart';
 import 'fake_social.dart';
+import 'mock_outfit_shop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/sheets.dart';
 import 'ui/renew_ui.dart';
@@ -447,6 +448,7 @@ Future<void> main() async {
         if (scenario == 'btrial') { if (game.level < 5) game.level = 12; }
         if (scenario == 'bhome') { if (game.level < 5) game.level = 12; game.boosts[BoostKind.coins] = game.now.add(const Duration(minutes: 23)); game.boosts[BoostKind.lucky] = game.now.add(const Duration(minutes: 8)); final c = game.board.indexWhere((x) => x == null); if (c >= 0) game.board[c] = Item(9999, Chain.values.first, 3, bubbleUntil: game.now.add(const Duration(minutes: 9)), boost: BoostKind.energy); }
         if (scenario == 'boost') showBoostSheet(ctx, game, watchAd: (_) async => true, adFree: false);
+        if (scenario == 'outfitshop' || scenario == 'outfitset') { game.gems = 1240; game.friends.addAll(['bori', 'dubu', 'nabi']); game.ownedOutfits.add('dubu:picnic'); if (scenario == 'outfitshop') showMockOutfitShop(ctx, game); else showMockOutfitSet(ctx, game, mockSets[int.tryParse(Uri.base.queryParameters['i'] ?? '') ?? 1]); }
         if (scenario == 'wardrobe') { game.friends.add('bori'); game.ownedOutfits.add('bori:starlight'); showOutfitSheet(ctx, game, Friends.byId('bori')); }
         if (scenario == 'update') { final st = Uri.base.queryParameters['st'] ?? 'prompt'; final u = UpdateService.instance; if (st == 'prompt') { showUpdatePrompt(ctx); } else if (st == 'pill') { u.phase = UpdatePhase.downloading; u.bytes = 27; u.total = 60; u.notifyListeners(); } else { u.phase = UpdatePhase.downloaded; u.notifyListeners(); showUpdateReady(ctx); } }
         if (scenario == 'upgbulk') { game.coins = 5e9; game.level = 40; game.upgrades[UpgradeType.basketTier] = 3; game.basketStep = 2; showUpgradesSheet(ctx, game); }
