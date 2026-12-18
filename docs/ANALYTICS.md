@@ -24,6 +24,11 @@ GA 속성 565225845 (Firebase `mintandfriends-3bb24`). 테스트 기기(Play 사
 
 사용자 속성: `payer` · `pass`(none · timed · sub) · `lang` · `renew` · `area` · `player_level` · `event_pass`.
 
+## 단위가 바뀐 값 (비교할 때 주의)
+| 값 | 바뀐 때 | 내용 |
+|---|---|---|
+| `renew` 이벤트의 `seeds` · 저장의 `seedsT` | 1094 (D-268, 12-17) | 황금 씨앗 단위가 5배로 잘게. 1093 이하 값 × 5 = 지금 값. 기간을 나눠 보거나 옛 값에 5를 곱해 비교 |
+
 ## GA 설정 상태 (11-28)
 - 맞춤 측정기준 38개 등록 완료 (이벤트 매개변수 31 + 사용자 속성 7). 새 매개변수를 쓰면 tool/ga_setup.py 목록에 넣고 Actions → Analytics setup.
 - 이벤트 데이터 보관 14개월 완료.

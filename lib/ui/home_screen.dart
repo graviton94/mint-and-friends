@@ -490,8 +490,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       case StampEvent(:final n):
         // 출석 도장 (D-267): 알림 대신 출석판을 열고 그 칸에 도장을 찍는다
+        _stampPending = true;
         _afterDeliver(
           () => _whenIdle(() {
+            _stampPending = false;
             sfx(Sfx.open);
             showCheckInSheet(context, game, stampAt: n - 1);
           }, delay: const Duration(milliseconds: 500)),
@@ -501,19 +503,26 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         break;
       case CardEvent(:final card, :final count, :final source):
         // 사진 카드 (D-239): 도장 알림이 지나간 뒤, 다른 창이 다 닫히면 카드가 뒤집히며 나온다
+        void reveal() {
+          // 7번째 도장 카드는 출석판이 먼저 뜬 뒤에 (D-272, 다른 창이 길게 열려 있으면 순서가 뒤바뀌던 것)
+          if (source == 'card.src.stamp' && _stampPending) {
+            _whenIdle(reveal, delay: const Duration(milliseconds: 400));
+            return;
+          }
+          sfx(card.grade.index >= 2 ? Sfx.levelup : Sfx.unlock);
+          showCardReveal(
+            context,
+            card,
+            count: count,
+            owned: game.cards,
+            source: tr(source),
+            onAlbum: () => showCardAlbum(context, game),
+          );
+        }
+
         _afterDeliver(
           () => _whenIdle(
-            () {
-              sfx(card.grade.index >= 2 ? Sfx.levelup : Sfx.unlock);
-              showCardReveal(
-                context,
-                card,
-                count: count,
-                owned: game.cards,
-                source: tr(source),
-                onAlbum: () => showCardAlbum(context, game),
-              );
-            },
+            reveal,
             delay: Duration(
               milliseconds: source == 'card.src.stamp' ? 2600 : 900,
             ),
@@ -730,6 +739,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 다른 창(레벨업 · 새 구역 흐름 · 열린 시트)이 없을 때 한 번 실행.
   /// 창이 오래 열려 있어도 버리지 않고, 닫힌 뒤에 보여 준다 (이야기 장면이 사라지지 않게).
+  /// 출석 도장 판이 아직 안 떴다 (도장 카드가 먼저 나오지 않게, D-272)
+  bool _stampPending = false;
+
   void _whenIdle(
     VoidCallback f, {
     Duration delay = const Duration(milliseconds: 1200),
