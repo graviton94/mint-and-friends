@@ -169,14 +169,14 @@ class _SkyPainter extends CustomPainter {
     switch (kind) {
       case 'night':
         // 푸른 밤: 색은 살리고 톤만 내린다
-        _grade(c, const [Color(0xFF3E4A9A), Color(0xFF6670B8), Color(0xFF8189C9)],
+        _grade(c, const [Color(0xFFA9B0E0), Color(0xFFC3C8EC), Color(0xFFD3D7F2)],
             const [0, 0.5, 1]);
         // 달빛 · 달에서 내려오는 빛기둥
-        _glow(c, const Alignment(0.85, -1.05), 0.75, const Color(0x99FFF0C8));
-        _rays(c, Offset(s.width * 0.92, -10), const Color(0x26DDE6FF), 4,
+        _glow(c, const Alignment(0.85, -1.05), 0.5, const Color(0x55FFF0C8));
+        _rays(c, Offset(s.width * 0.92, -10), const Color(0x10DDE6FF), 3,
             0.16, pi * 0.68, 0.01);
         // 별: 위쪽 하늘에 반짝
-        for (var i = 0; i < 26; i++) {
+        for (var i = 0; i < 12; i++) {
           final o = Offset(rng.nextDouble() * s.width,
               rng.nextDouble() * s.height * 0.32);
           final tw = (sin((t * 3 + rng.nextDouble()) * pi * 2) + 1) / 2;
@@ -189,9 +189,9 @@ class _SkyPainter extends CustomPainter {
           }
         }
         // 가장자리는 짙은 남색으로 감싸 가운데가 은은히 밝게
-        _vignette(c, const Color(0x7A10143A));
+        _vignette(c, const Color(0x3010143A));
         // 반딧불: 노란 빛망울 (더하기)
-        for (var i = 0; i < 22; i++) {
+        for (var i = 0; i < 8; i++) {
           final bx = rng.nextDouble();
           final by = 0.4 + rng.nextDouble() * 0.55;
           final ph = rng.nextDouble();
@@ -213,13 +213,13 @@ class _SkyPainter extends CustomPainter {
         }
       case 'evening':
         // 노을: 분홍빛 하늘 → 금빛 땅
-        _grade(c, const [Color(0xFFF7A9A0), Color(0xFFFFC796), Color(0xFFFFE2C2)],
+        _grade(c, const [Color(0xFFFCD9D2), Color(0xFFFFE6CC), Color(0xFFFFF2E4)],
             const [0, 0.45, 1]);
-        _glow(c, const Alignment(-1.05, -0.35), 1.1, const Color(0xAAFFB35A));
-        _rays(c, Offset(-20, s.height * 0.25), const Color(0x33FFE2A8), 6, 0.13,
+        _glow(c, const Alignment(-1.05, -0.35), 0.7, const Color(0x55FFB35A));
+        _rays(c, Offset(-20, s.height * 0.25), const Color(0x14FFE2A8), 4, 0.13,
             0.12, 0.02);
         // 금빛 먼지가 천천히 떠오른다
-        for (var i = 0; i < 30; i++) {
+        for (var i = 0; i < 10; i++) {
           final ph = rng.nextDouble();
           final x = rng.nextDouble() * s.width + sin((t + ph) * pi * 4) * 6;
           final y = (1 - ((ph + t * 0.6) % 1)) * s.height;
@@ -232,7 +232,7 @@ class _SkyPainter extends CustomPainter {
           );
         }
         // 둥지로 돌아가는 새
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 2; i++) {
           final x = ((t * 0.9 + i * 0.07) % 1.2 - 0.1) * s.width;
           final y = s.height * (0.12 + i * 0.05) + sin(t * pi * 8 + i) * 2;
           final f = sin(t * pi * 30 + i) * 3;
@@ -249,10 +249,10 @@ class _SkyPainter extends CustomPainter {
               ..color = const Color(0xAA5A3240),
           );
         }
-        _vignette(c, const Color(0x44803A5A));
+        _vignette(c, const Color(0x18803A5A));
       case 'rain':
         // 흐린 오후: 살짝 차분한 푸른 회색
-        _grade(c, const [Color(0xFFAFBCD0), Color(0xFFC9D3E2), Color(0xFFD6DEEA)],
+        _grade(c, const [Color(0xFFDCE3EC), Color(0xFFE6EBF2), Color(0xFFEEF1F6)],
             const [0, 0.4, 1]);
         // 흘러가는 구름 그림자
         for (var i = 0; i < 3; i++) {
@@ -264,17 +264,17 @@ class _SkyPainter extends CustomPainter {
               height: s.height * 0.35,
             ),
             Paint()
-              ..color = const Color(0x2A1E2A40)
+              ..color = const Color(0x101E2A40)
               ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30),
           );
         }
         // 빗줄기: 먼 비(가늘게) + 가까운 비(굵게)
         for (var layer = 0; layer < 2; layer++) {
-          final n = layer == 0 ? 90 : 40;
+          final n = layer == 0 ? 30 : 12;
           final len = layer == 0 ? 9.0 : 18.0;
           final speed = layer == 0 ? 5.0 : 8.0;
           final p = Paint()
-            ..color = layer == 0 ? const Color(0x66E6EEFA) : const Color(0xAAF2F7FF)
+            ..color = layer == 0 ? const Color(0x40E6EEFA) : const Color(0x66F2F7FF)
             ..strokeWidth = layer == 0 ? 1 : 1.6
             ..strokeCap = StrokeCap.round;
           for (var i = 0; i < n; i++) {
@@ -284,7 +284,7 @@ class _SkyPainter extends CustomPainter {
           }
         }
         // 땅에 떨어지는 빗방울 파문
-        for (var i = 0; i < 14; i++) {
+        for (var i = 0; i < 5; i++) {
           final ph = rng.nextDouble();
           final k = (t * 6 + ph) % 1;
           final o = Offset(rng.nextDouble() * s.width,
@@ -304,18 +304,18 @@ class _SkyPainter extends CustomPainter {
             ..shader = const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x00FFFFFF), Color(0x00FFFFFF), Color(0x40EEF3FA)],
+              colors: [Color(0x00FFFFFF), Color(0x00FFFFFF), Color(0x18EEF3FA)],
               stops: [0, 0.6, 1],
             ).createShader(r),
         );
       case 'snow':
         // 눈 오는 오후: 맑고 차가운 빛
-        _grade(c, const [Color(0xFFC9D6EE), Color(0xFFDDE6F5), Color(0xFFEDF2FA)],
+        _grade(c, const [Color(0xFFE6ECF7), Color(0xFFEFF3FA), Color(0xFFF7F9FC)],
             const [0, 0.45, 1]);
-        _glow(c, const Alignment(0, -1.2), 1.0, const Color(0x66FFFFFF));
+        _glow(c, const Alignment(0, -1.2), 0.6, const Color(0x33FFFFFF));
         // 먼 눈(작게) · 가까운 눈(크고 흐릿하게)
         for (var layer = 0; layer < 3; layer++) {
-          final n = [60, 30, 10][layer];
+          final n = [22, 10, 3][layer];
           final rad = [1.4, 2.6, 4.5][layer];
           final speed = [0.6, 1.0, 1.5][layer];
           for (var i = 0; i < n; i++) {
@@ -335,7 +335,7 @@ class _SkyPainter extends CustomPainter {
           }
         }
         // 반짝이는 눈 결정
-        for (var i = 0; i < 8; i++) {
+        for (var i = 0; i < 3; i++) {
           final tw = (sin((t * 5 + i * 0.37) * pi * 2) + 1) / 2;
           _sparkle(
             c,
@@ -348,7 +348,7 @@ class _SkyPainter extends CustomPainter {
         // 아래쪽에 소복이 쌓인 눈
         final p = Path()..moveTo(0, s.height);
         for (var x = 0.0; x <= s.width; x += 6) {
-          p.lineTo(x, s.height - 9 - sin(x / 23) * 3 - sin(x / 9) * 1.5);
+          p.lineTo(x, s.height - 4 - sin(x / 23) * 2 - sin(x / 9) * 1.5);
         }
         p
           ..lineTo(s.width, s.height)
@@ -362,10 +362,10 @@ class _SkyPainter extends CustomPainter {
         c.drawPath(p, Paint()..color = const Color(0xF2FFFFFF));
       default:
         // 낮: 오른쪽 위 햇살 + 꽃잎
-        _glow(c, const Alignment(1.0, -1.1), 0.9, const Color(0x77FFF2B8));
-        _rays(c, Offset(s.width + 10, -10), const Color(0x30FFF6CC), 5, 0.14,
+        _glow(c, const Alignment(1.0, -1.1), 0.6, const Color(0x44FFF2B8));
+        _rays(c, Offset(s.width + 10, -10), const Color(0x14FFF6CC), 3, 0.14,
             pi * 0.72, 0.015);
-        for (var i = 0; i < 14; i++) {
+        for (var i = 0; i < 5; i++) {
           final ph = rng.nextDouble();
           final x = ((ph + t * 0.8) % 1.2 - 0.1) * s.width;
           final y = rng.nextDouble() * s.height * 0.8 +
