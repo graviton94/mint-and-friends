@@ -45,6 +45,9 @@ class CoachOverlay extends StatefulWidget {
   final VoidCallback? onSkip;
   final String? skipLabel;
 
+  /// 홍보 영상 렌더 전용: 덮개를 그리지 않고 설명 단계는 바로 넘긴다.
+  static bool promo = false;
+
   @override
   State<CoachOverlay> createState() => _CoachOverlayState();
 }
@@ -62,8 +65,19 @@ class _CoachOverlayState extends State<CoachOverlay>
     super.dispose();
   }
 
+  bool _promoSkipped = false;
+
   @override
   Widget build(BuildContext context) {
+    if (CoachOverlay.promo) {
+      if (!widget.action && !_promoSkipped) {
+        _promoSkipped = true;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => (widget.onNext ?? widget.onSkip)?.call(),
+        );
+      }
+      return const SizedBox.shrink();
+    }
     return LayoutBuilder(
       builder: (context, c) {
         final size = Size(c.maxWidth, c.maxHeight);

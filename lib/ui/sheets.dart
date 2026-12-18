@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/top_toast.dart';
+import 'field_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
@@ -1746,17 +1747,13 @@ Future<void> showDecorSheet(
     for (var a = 0; a <= game.currentArea; a++) a,
     for (final g in game.eventGardensVisible)
       if (game.editable(g.view)) g.view,
+    // 졸업 정원은 맨 끝 갈래 (D-271): 장식을 사는 곳이 아니라 놓는 곳이라 바로가기만
+    if (game.fieldOpen) FieldGarden.view,
   ];
   return showGameSheet(context, Listenable.merge([game, sel]), () {
     final list = order();
     if (!list.contains(sel.value)) sel.value = game.currentArea;
     final at = sel.value;
-    final area = Garden.areaAt(at);
-    final event = EventGardens.isView(at);
-    final done = [
-      for (var i = 0; i < area.decor.length; i++)
-        if (game.isPlaced(at, i)) i,
-    ].length;
     void step(int d) {
       final j = list.indexOf(at) + d;
       if (j < 0 || j >= list.length) return;
@@ -1764,6 +1761,56 @@ Future<void> showDecorSheet(
       sel.value = list[j];
       onView?.call(list[j]);
     }
+
+    if (at == FieldGarden.view) {
+      return SheetFrame(
+        title: '[[decorate]] ${tr('menu.decorate')}',
+        wallet: [
+          '[[decorate]]${game.field.length}/${FieldGarden.maxPieces}',
+          '[[star]]${fmt(game.stars.toDouble())}',
+        ],
+        pinned: _GardenSwitch(
+          game: game,
+          at: at,
+          index: list.indexOf(at),
+          count: list.length,
+          onStep: step,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            IconText(
+              tr('field.empty'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 56),
+                ),
+                'button_gold',
+              ),
+              onPressed: () => showFieldEditor(context, game),
+              child: IconText(
+                '[[party]] ${tr('field.open')}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    }
+    final area = Garden.areaAt(at);
+    final event = EventGardens.isView(at);
+    final done = [
+      for (var i = 0; i < area.decor.length; i++)
+        if (game.isPlaced(at, i)) i,
+    ].length;
 
     // 바꾸기 줄이 있으면 이름은 그 줄에 (제목과 겹치지 않게)
     return SheetFrame(
@@ -1838,7 +1885,8 @@ class _GardenSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final a = Garden.areaAt(at);
+    final field = at == FieldGarden.view;
+    final a = Garden.areaAt(field ? 0 : at);
     Widget arrow(bool left) {
       final on = left ? index > 0 : index < count - 1;
       return GestureDetector(
@@ -1875,11 +1923,14 @@ class _GardenSwitch extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  ArtImage(Art.areaIcon(a), size: 26),
+                  ArtImage(
+                    field ? Art.icon('party') : Art.areaIcon(a),
+                    size: 26,
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: FitLine.oneLine(
-                      areaName(a),
+                      field ? tr('field.title') : areaName(a),
                       style: const TextStyle(fontSize: 16),
                     ),
                   ),
@@ -3212,7 +3263,11 @@ class _BookRowReward extends StatelessWidget {
           FitLine.oneLine(
             '[[sparkle]]+${(BookRows.spark * 100).toStringAsFixed(1)}%',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF8A6A2A)),
+            // 받기 버튼(초록) 위에서는 흰 글자 (D-271, 진한 금색이 초록에 묻혀 안 읽히던 것)
+            style: TextStyle(
+              fontSize: 12,
+              color: ready ? Colors.white : const Color(0xFF8A6A2A),
+            ),
           ),
       ],
     );

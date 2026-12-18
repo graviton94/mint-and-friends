@@ -4328,14 +4328,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
                     onTap: () {
                       sfx(Sfx.open);
-                      // 졸업 정원을 보고 있으면 그 꾸미기 (D-265)
-                      if (_viewArea == FieldGarden.view) {
-                        showFieldEditor(context, game);
-                        return;
-                      }
-                      // 정원 창이 보고 있는 구역의 꾸미기 (D-245): 지난 구역은 디자인 바꾸기 · 이벤트 정원은 그 장식
+                      // 정원 창이 보고 있는 구역의 꾸미기 (D-245): 지난 구역은 디자인 바꾸기 · 이벤트 정원은 그 장식.
+                      // 졸업 정원을 보고 있어도 버튼은 진행 중인 정원으로 연다 (D-271, 버튼의 별 · 빨간 점이 그 정원 것).
+                      // 졸업 정원은 창 맨 끝 갈래에서 꾸미러 간다
                       final v = _viewArea;
-                      final view = v <= game.currentArea || game.editable(v)
+                      final view =
+                          v != FieldGarden.view &&
+                              (v <= game.currentArea || game.editable(v))
                           ? v
                           : game.currentArea;
                       setState(() => _viewArea = view);

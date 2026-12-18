@@ -1098,19 +1098,24 @@ class _GardenSceneState extends State<GardenScene>
     final bh = max(multi ? 74.0 : 66.0, unit * (multi ? 0.21 : 0.19)) * 0.6;
     final bw = bh / 0.6 * 1.3;
     // 1) 친구 머리 위 자리
-    final items = <({int i, double fx, double cx, double top})>[];
+    final items = <({int i, double fx, double cx, double top, bool below})>[];
     for (var i = 0; i < game.orders.length; i++) {
       final wk = _walkers[game.orders[i].friendId];
       if (wk == null) continue;
       final p = Offset(gx(wk.pos.dx, s.width), wk.pos.dy * s.height);
+      // 머리 위에 자리가 없으면(작은 홈 정원 창 윗가장자리) 아래로 밀어 친구를 덮지 말고
+      // 발밑에 꼬리를 위로 달아 띄운다 (D-270, 첫 부탁 때 민트가 말풍선에 가려 안 보이던 것)
+      final above = p.dy - sz - bh - 2;
+      final minTop = visible.top + widget.orderTopInset + 2;
+      final below = above < minTop && p.dy + 2 + bh * 1.22 <= visible.bottom;
       items.add((
         i: i,
         fx: p.dx,
         cx: p.dx,
-        top: (p.dy - sz - bh - 2).clamp(
-          visible.top + widget.orderTopInset + 2,
-          visible.bottom - bh,
-        ),
+        top: below
+            ? p.dy + 2
+            : above.clamp(minTop, max(minTop, visible.bottom - bh)),
+        below: below,
       ));
     }
     // 2) 말풍선은 언제나 친구 머리 바로 위 (피하려고 옆으로 밀면 꼬리가 비틀려 어색하다).
@@ -1148,6 +1153,7 @@ class _GardenSceneState extends State<GardenScene>
               ready: ready,
               dim: !stars && !ready,
               tailX: (items[k].fx - (cx[k] - bw / 2)) / bw,
+              below: items[k].below,
             ),
           ),
         ),
@@ -1578,8 +1584,11 @@ class _OrderBubble extends StatelessWidget {
     required this.dim,
     required this.tailX,
     this.basket,
+    this.below = false,
   });
   final ArtRef item;
+  // 친구 발밑에 뜬 말풍선: 꼬리가 위로
+  final bool below;
   final ArtRef? basket;
   final String label;
   final bool ready;
@@ -1600,6 +1609,7 @@ class _OrderBubble extends StatelessWidget {
         line: line,
         tailX: tailX.clamp(0.18, 0.82),
         glow: ready,
+        up: below,
       ),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -1607,9 +1617,9 @@ class _OrderBubble extends StatelessWidget {
           return Padding(
             padding: EdgeInsets.fromLTRB(
               h * 0.2,
-              h * 0.1,
+              h * 0.1 + (below ? c.maxHeight - h : 0),
               h * 0.2,
-              h * 0.1 + c.maxHeight - h,
+              h * 0.1 + (below ? 0 : c.maxHeight - h),
             ),
             // 바구니 · 아이템 · 별 묶음을 말풍선 한가운데에
             child: Row(
@@ -1672,14 +1682,22 @@ class _BubblePainter extends CustomPainter {
     required this.line,
     required this.tailX,
     required this.glow,
+    this.up = false,
   });
   final Color fill;
   final Color line;
   final double tailX;
   final bool glow;
+  final bool up;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (up) {
+      // 위아래만 뒤집어 그린다 (그림자는 아래 그대로 보이게 shift 도 뒤집힘을 감안)
+      canvas.save();
+      canvas.translate(0, size.height);
+      canvas.scale(1, -1);
+    }
     final h = size.height / 1.22;
     final r = h * 0.42;
     final body = RRect.fromLTRBR(
@@ -1712,7 +1730,7 @@ class _BubblePainter extends CustomPainter {
       );
     }
     canvas.drawPath(
-      shape.shift(const Offset(0, 2)),
+      shape.shift(Offset(0, up ? -2 : 2)),
       Paint()..color = const Color(0x33000000),
     );
     canvas.drawPath(shape, Paint()..color = fill);
@@ -1724,11 +1742,16 @@ class _BubblePainter extends CustomPainter {
         ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round,
     );
+    if (up) canvas.restore();
   }
 
   @override
   bool shouldRepaint(_BubblePainter o) =>
-      o.fill != fill || o.line != line || o.tailX != tailX || o.glow != glow;
+      o.fill != fill ||
+      o.line != line ||
+      o.tailX != tailX ||
+      o.glow != glow ||
+      o.up != up;
 }
 
 /// 정원 효과 입자 그림 (assets/art/fx). 없으면 코드로 그린 도형을 쓴다.
