@@ -49,6 +49,8 @@ void main() {
     // 계절 세트 풍경이 있으면 그 계절을 따른다
     expect(SkyClock.winterLook('pond', 3), isTrue);
     expect(SkyClock.winterLook('pond', 1), isFalse);
+    // 바닷가는 겨울에도 비
+    expect(SkyClock.winterLook('seaside', 3), isFalse);
     // 풍경이 없으면 지금 계절 (앱에 실린 계절 키)
     Season.debug = 'summer';
     expect(SkyClock.winterLook('pond', null), isFalse);

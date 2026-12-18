@@ -53,6 +53,9 @@ class SkyClock {
   /// 그림부터 눈 덮인 정원.
   static const snowyAreas = {'snow_village', 'ev_onsen', 'ev_cocoa'};
 
+  /// 바닷가: 겨울에도 눈 대신 비 (모래사장에 눈은 어색하다).
+  static const rainyAreas = {'seaside'};
+
   /// 그림부터 밤인 정원: 시간대 색은 입히지 않는다.
   static const nightAreas = {'starry_hill'};
 
@@ -60,6 +63,7 @@ class SkyClock {
   /// [landscape] 는 그 정원에 켜진 계절 세트 (Garden.seasonIndexOf 기준 0봄 1여름 2가을 3겨울).
   static bool winterLook(String areaId, int? landscape) {
     if (snowyAreas.contains(areaId)) return true;
+    if (rainyAreas.contains(areaId)) return false;
     if (landscape != null) return landscape == 3;
     return Season.key == 'winter';
   }
