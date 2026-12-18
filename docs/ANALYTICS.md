@@ -16,7 +16,7 @@ GA 속성 565225845 (Firebase `mintandfriends-3bb24`). 테스트 기기(Play 사
 | 무엇을 쓰나 | `upgrade_buy` · `upgrade_max`, `boost_on`, `market_buy`, `coin_pack`, `vault_buy`, `menu_tap`, `discover` |
 | 결제 퍼널 | `shop_open` → `offer_view`(id · from) → `iap_begin` → `iap_purchase`(krw) / `iap_cancel` / `iap_error` |
 | 매출 · ARPU · LTV | Firebase 표준 `purchase`(KRW 값), 광고 `ad_impression`(AdMob 추정 수익), 사용자 속성 `payer` |
-| 결제 묶음 | `piggy_ready` · `piggy_full` · `piggy_break`, `energy_bundle`, `milestone_open` · `milestone_bundle`, `special_set` · `outfit_set` |
+| 결제 묶음 | `piggy_ready` · `piggy_full` · `piggy_break`, `energy_bundle`, `milestone_open` · `milestone_bundle`, `special_set` · `outfit_set` · `outfit_buy` (옷 가게 한 벌) |
 | 월간 이벤트 | `event_open`, `event_quest`, `event_step`, `event_claim`, `event_pass`, 사용자 속성 `event_pass` |
 | 광고 | `ad_reward`(kind = 자리), `ad_impression` |
 | 공유 · 초대 | `share_open` · `share_done`, `invite_applied` · `invite_reward` |

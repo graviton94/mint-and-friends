@@ -4488,25 +4488,38 @@ class GameState extends ChangeNotifier {
     return StyleResult.ok;
   }
 
-  /// 지금 계절 의상 중 아직 안 산 친구 ([canWear] = 그 친구 의상 그림이 있는지).
+  /// 옷 가게 세트에 드는 친구 (D-273): 그 옷 그림이 있는 친구. 아직 못 만난 친구 옷도 미리 판다
+  /// (만나면 옷장에 바로 있다). 아직 열지 않은 이야기 구역 친구는 깜짝 재회를 위해 뺀다.
+  List<String> outfitSetFriends(
+    String outfit,
+    bool Function(String friendId) canWear,
+  ) => [
+    for (final f in Friends.all)
+      if (canWear(f.id) &&
+          (friends.contains(f.id) || !Garden.hiddenFriend(f.id)))
+        f.id,
+  ];
+
+  /// 세트 친구 중 아직 안 산 친구 ([canWear] = 그 친구 의상 그림이 있는지).
   List<String> outfitSetMissing(
     String outfit,
     bool Function(String friendId) canWear,
   ) => [
-    for (final f in friends)
-      if (canWear(f) && !ownsOutfit(f, outfit)) f,
+    for (final f in outfitSetFriends(outfit, canWear))
+      if (!ownsOutfit(f, outfit)) f,
   ];
 
+  /// 안 산 옷만 할인해서 (계절 25% · 상시 20%).
   int outfitSetGems(String outfit, bool Function(String) canWear) {
     final o = Outfits.byId(outfit);
     if (o == null || o.limited) return 0;
     return (o.gems *
             outfitSetMissing(outfit, canWear).length *
-            Garden.setDiscount)
+            Outfits.setDiscountOf(o))
         .round();
   }
 
-  /// 모든 친구의 이 계절 의상을 한 번에 (25% 할인). 입히지는 않는다 (옷장에서 고른다).
+  /// 세트 친구들의 옷을 한 번에 (할인). 입히지는 않는다 (결과 창에서 묻는다).
   StyleResult buyOutfitSet(String outfit, bool Function(String) canWear) {
     final o = Outfits.byId(outfit);
     if (o == null || o.limited || !o.onSaleIn(Season.month)) {
@@ -4522,6 +4535,25 @@ class GameState extends ChangeNotifier {
     }
     _bump(Stat.stylesBought, missing.length);
     _trace('outfitSet', '$outfit ${missing.length}');
+    notifyListeners();
+    return StyleResult.ok;
+  }
+
+  /// 옷 가게에서 한 벌 사기 (D-273): 못 만난 친구 옷도 살 수 있다. 입히지는 않는다.
+  StyleResult buyOutfit(String friendId, String outfit) {
+    final o = Outfits.byId(outfit);
+    if (o == null || o.limited || !o.onSaleIn(Season.month)) {
+      return StyleResult.notPlaced;
+    }
+    if (ownsOutfit(friendId, outfit)) return StyleResult.notPlaced;
+    if (!friends.contains(friendId) && Garden.hiddenFriend(friendId)) {
+      return StyleResult.notPlaced;
+    }
+    if (!Friends.all.any((f) => f.id == friendId)) return StyleResult.notPlaced;
+    if (!_spendGems(o.gems, 'outfit')) return StyleResult.noGems;
+    ownedOutfits.add('$friendId:$outfit');
+    _bump(Stat.stylesBought);
+    _trace('outfitOne', '$friendId:$outfit');
     notifyListeners();
     return StyleResult.ok;
   }
@@ -4674,6 +4706,7 @@ class GameState extends ChangeNotifier {
     'eventPass': 'event_pass',
     'specialSet': 'special_set',
     'outfitSet': 'outfit_set',
+    'outfitOne': 'outfit_buy',
     'seasonSet': 'season_set',
     'landmark': 'landmark_up',
     'revoke': 'refund_revoke',

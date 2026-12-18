@@ -24,6 +24,7 @@ import '../services/notify_service.dart';
 import 'cards_ui.dart';
 import 'event_garden_ui.dart';
 import 'offers_ui.dart';
+import 'outfit_shop_ui.dart';
 import 'renew_ui.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
@@ -3771,7 +3772,13 @@ Future<void> _shopSheet(
   bool adFree = false,
 }) {
   // 바로가기 탭이 찾아갈 구역 (D-109): 상점이 화면 5장이라 원하는 곳으로 한 번에
-  final keys = [GlobalKey(), GlobalKey(), GlobalKey(), GlobalKey()];
+  final keys = [
+    GlobalKey(),
+    GlobalKey(),
+    GlobalKey(),
+    GlobalKey(),
+    GlobalKey(),
+  ];
   return showGameSheet(context, Listenable.merge([billing, game]), () {
     final ad = adFree ? '' : '[[ad]] ';
     // 추천 아이템: 화면에 그린 상품 그대로 산다 (그사이 날이 바뀌면 사지 않고 새 상품을 보여 준다)
@@ -3791,9 +3798,16 @@ Future<void> _shopSheet(
           if (game.dailyShopOpen)
             (tr('shop.tab.market'), 'shop', 'button_green'),
           (tr('shop.tab.gems'), 'diamond', 'button_purple'),
+          (tr('shop.tab.outfits'), 'outfit', 'button_red'),
           (tr('shop.tab.withGems'), 'coinbag', 'button_white'),
         ],
-        keys: [keys[0], if (game.dailyShopOpen) keys[1], keys[2], keys[3]],
+        keys: [
+          keys[0],
+          if (game.dailyShopOpen) keys[1],
+          keys[2],
+          keys[4],
+          keys[3],
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3899,6 +3913,10 @@ Future<void> _shopSheet(
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
             ),
+          const SizedBox(height: 16),
+          // 옷 가게 (D-273): 세트 카드를 옆으로 넘긴다 (계절 세트 + 상시 세트)
+          _ShopHeader(tr('shop.outfitShop'), icon: 'outfit', key: keys[4]),
+          OutfitShopRow(game: game),
           const SizedBox(height: 16),
           // 다이아로 사기 3×3: 코인 꾸러미 3 · 부스트 3 · 에너지 · 깜짝 상자 · 계절 효과
           _ShopHeader(tr('shop.withGems'), icon: 'coinbag', key: keys[3]),
@@ -4084,56 +4102,6 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
     );
     out.add(const SizedBox(height: 8));
     break;
-  }
-  // 이번 계절 의상 (파는 계절 의상 하나)
-  final o = Outfits.all
-      .where((x) => !x.limited && x.onSaleIn(Season.month))
-      .firstOrNull;
-  if (o != null) {
-    bool canWear(String id) => Art.outfitArt(Friends.byId(id), o.id).available;
-    final missing = game.outfitSetMissing(o.id, canWear);
-    if (missing.length >= 2) {
-      final cost = game.outfitSetGems(o.id, canWear);
-      out.add(
-        _ShopRow(
-          icon: Art.icon('outfit'),
-          title: tr('shop.outfitSet', {'name': tr(o.key)}),
-          note: tr('shop.outfitSetNote', {'n': missing.length}),
-          tag: tr('shop.setOff'),
-          button: '[[diamond]] ${fmtInt(cost)}',
-          enabled: game.gems >= cost,
-          onTap: () async {
-            if (!await confirmPurchase(
-              context,
-              art: Art.icon('outfit'),
-              title: tr('shop.outfitSet', {'name': tr(o.key)}),
-              price: '[[diamond]] ${fmtInt(cost)}',
-            )) {
-              return;
-            }
-            if (game.buyOutfitSet(o.id, canWear) != StyleResult.ok) return;
-            if (!context.mounted) return;
-            // 새 옷 입은 친구들을 하나씩 보여 주고 바로 입힐지 묻는다 (D-229)
-            final wear = await RewardPopup.showGoods(
-              context,
-              goods: [
-                for (final f in missing)
-                  Goods(
-                    Art.friend(Friends.byId(f), outfit: o.id),
-                    friendName(f),
-                  ),
-              ],
-              sub: tr('shop.outfitBought', {'n': missing.length}),
-              action: tr('shop.wearAll'),
-            );
-            if (wear && game.wearOutfitAll(o.id, missing) > 0) {
-              sfx(Sfx.place);
-            }
-          },
-        ),
-      );
-      out.add(const SizedBox(height: 8));
-    }
   }
   return out;
 }
@@ -5426,6 +5394,16 @@ class _ShopTabs extends StatelessWidget {
   final List<(String, String, String)> tabs;
   final List<GlobalKey> keys;
 
+  /// 탭 폭을 글자 폭에 맞춰 나눈다 (D-273: 옷 탭이 생겨 5개가 되자 같은 폭이면 긴 글자가 8px 까지 줄었다).
+  static int _flex(String label) {
+    final tp = TextPainter(
+      text: TextSpan(text: label, style: const TextStyle(fontSize: 15)),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return (tp.width + 56).round();
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -5434,6 +5412,7 @@ class _ShopTabs extends StatelessWidget {
         for (var i = 0; i < tabs.length; i++) ...[
           if (i > 0) const SizedBox(width: 5),
           Expanded(
+            flex: _flex(tabs[i].$1),
             child: SizedBox(
               height: 44,
               child: FilledButton(

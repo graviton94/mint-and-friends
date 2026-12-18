@@ -32,6 +32,7 @@ void main() {
       'buySeasonSet',
       'buySpecialSet',
       'buyOutfitSet',
+      'buyOutfit(',
       'setStyle',
       'wearOutfit',
       'buyOffer(index',
@@ -78,7 +79,7 @@ void main() {
   // 칸 열기 · 계절 세트 등은 화면이 바로 바뀌거나 따로 알림이 있어 뺀다.
   test('상점 다이아 구매 뒤에는 결과 창이 뜬다', () {
     final buy = RegExp(
-      r'game\.(buySurprise|buyEffect|buySpecialSet|buyOutfitSet|buyCoinPack|buyEnergyRefill|buyBoost|buyOffer)\(',
+      r'game\.(buySurprise|buyEffect|buySpecialSet|buyOutfitSet|buyOutfit|buyCoinPack|buyEnergyRefill|buyBoost|buyOffer)\(',
     );
     final bad = <String>[];
     for (final f in Directory('lib/ui').listSync(recursive: true)) {

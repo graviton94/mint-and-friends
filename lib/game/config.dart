@@ -2041,6 +2041,10 @@ class Outfits {
     OutfitDef('summer', 120, months: [6, 7, 8]),
     OutfitDef('autumn', 120, months: [9, 10, 11]),
     OutfitDef('winter', 120, months: [12, 1, 2]),
+    // 옷 가게 상시 세트 (D-273): 늘 판다. 세트마다 입는 친구는 그림이 있는 친구.
+    OutfitDef('pajama', 120),
+    OutfitDef('chef', 120),
+    OutfitDef('ocean', 120),
     OutfitDef('starlight', -1),
     // 월간 이벤트 패스 최종 보상 (D-112, 팔지 않음)
     OutfitDef('onsen', -1),
@@ -2052,6 +2056,14 @@ class Outfits {
     OutfitDef('golden', -1),
   ];
   static OutfitDef? byId(String id) => all.where((o) => o.id == id).firstOrNull;
+
+  /// 옷 가게에 거는 상시 세트 (D-273). 계절 세트는 그 계절에 맨 앞에 붙는다.
+  static const List<String> shopSets = ['pajama', 'chef', 'ocean'];
+
+  /// 세트 할인: 계절 세트 25% (Garden.setDiscount), 상시 세트 20%.
+  static const double setDiscount = 0.8;
+  static double setDiscountOf(OutfitDef o) =>
+      o.months != null ? Garden.setDiscount : setDiscount;
 }
 
 // ------------------------------------------------------------------ 새싹 정원 패키지 (첫 결제, D-019)

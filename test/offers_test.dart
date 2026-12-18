@@ -162,9 +162,56 @@ void main() {
     expect(g.buyOutfitSet(o.id, all), StyleResult.ok);
     expect(g.gems, 100000 - cost);
     expect(g.outfitSetMissing(o.id, all), isEmpty);
-    expect(g.wearOutfitAll(o.id, missing), missing.length);
+    // 못 만난 친구 옷도 사 두지만 (D-273) 입는 건 만난 친구만
+    expect(
+      g.wearOutfitAll(o.id, missing),
+      missing.where(g.friends.contains).length,
+    );
     expect(g.outfitOf('kwak'), o.id);
     expect(g.wearOutfitAll(o.id, ['mint_none']), 0, reason: '없는 친구');
+  });
+
+  test('옷 가게 (D-273): 상시 세트 20% · 못 만난 친구도 판다 · 숨은 이야기 친구는 뺀다 · 한 벌 사기', () {
+    final g = make()..gems = 100000;
+    g.friends.addAll(['dubu']);
+    final o = Outfits.byId('pajama')!;
+    expect(o.onSaleIn(Season.month), isTrue, reason: '상시');
+    // 그림이 있는 친구만 (테스트는 민트 · 세이지 · 말차 · 라벤더로 가정)
+    bool can(String f) =>
+        ['bori', 'dubu', 'mochi', 'nabi', 'monggeul'].contains(f);
+    final set = g.outfitSetFriends(o.id, can);
+    expect(
+      set,
+      containsAll(['bori', 'dubu', 'mochi', 'nabi']),
+      reason: '못 만난 친구도',
+    );
+    expect(set.contains('monggeul'), !Garden.hiddenFriend('monggeul'));
+    // 한 벌: 못 만난 말차 옷을 산다 (입히지는 않는다)
+    expect(g.buyOutfit('mochi', o.id), StyleResult.ok);
+    expect(g.gems, 100000 - o.gems);
+    expect(g.ownsOutfit('mochi', o.id), isTrue);
+    expect(g.outfitOf('mochi'), isNull);
+    expect(g.buyOutfit('mochi', o.id), StyleResult.notPlaced, reason: '이미 있음');
+    expect(
+      g.buyOutfit('bori', 'starlight'),
+      StyleResult.notPlaced,
+      reason: '한정',
+    );
+    // 세트: 산 말차는 빼고 20% 할인
+    final missing = g.outfitSetMissing(o.id, can);
+    expect(missing, isNot(contains('mochi')));
+    final cost = g.outfitSetGems(o.id, can);
+    expect(cost, (o.gems * missing.length * 0.8).round());
+    final before = g.gems;
+    expect(g.buyOutfitSet(o.id, can), StyleResult.ok);
+    expect(g.gems, before - cost);
+    // 만난 친구만 입는다
+    expect(g.wearOutfitAll(o.id, missing), 2, reason: '민트(처음 친구) · 세이지');
+    expect(g.outfitOf('dubu'), o.id);
+    // 나중에 만나면 옷장에 이미 있다
+    g.friends.add('mochi');
+    g.wearOwnedOutfit('mochi', o.id);
+    expect(g.outfitOf('mochi'), o.id);
   });
 
   test('새로 산 것 빨간 점 (D-231): 안 입힌 옷 · 안 쓴 디자인, 열어 보면 꺼진다, 예전 저장본은 점 없음', () {

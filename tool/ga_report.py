@@ -127,7 +127,7 @@ report('월간 이벤트', ['eventName'], ['eventCount', 'totalUsers'],
 report('이야기 · 저금통 · 묶음', ['eventName'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': [
            'diary_page', 'friend_letter', 'piggy_ready', 'piggy_full', 'piggy_break', 'energy_bundle',
-           'milestone_open', 'milestone_bundle', 'special_set', 'outfit_set']}}})
+           'milestone_open', 'milestone_bundle', 'special_set', 'outfit_set', 'outfit_buy']}}})
 report('막히는 순간', ['eventName'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': [
            'energy_empty', 'orders_done', 'ad_unavailable']}}})
