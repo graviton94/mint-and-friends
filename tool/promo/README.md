@@ -36,7 +36,13 @@ PROMO_PAR=2 node tool/promo/record.js <episode.json> en <출력 폴더>
 6. 탭이 정말 먹혔는지 결과로 본다 (별이 들어왔나, 장식이 놓였나, 창이 닫혔나).
    - 게임 화면을 고치면 버튼 · 말풍선 자리가 바뀐다. 그때마다 에피소드 좌표를 다시 잡고 다시 찍는다.
 
-## 4. 합치기
+## 4. 합치기 · 저장
+
+- `python3 tool/promo/make_video.py <episode.json> <프레임 폴더> <언어> <출력 폴더>` → `<이름>-<언어>.mp4`. 이어 붙이는 구간은 에피소드의 `compose`.
+- 완성본은 `docs/store/videos/<이름>/<이름>-<언어>.mp4` 에 커밋한다 (`[skip ci]`). 확인용 밑그림도 같이:
+  `ffmpeg -i <mp4> -vf "fps=1/3,scale=216:-1,tile=6x2" -frames:v 1 <이름>-<언어>-sheet.jpg`
+- 그다음 `python3 tool/store_assets_index.py` 로 docs/store/ASSETS.md 를 새로 만든다.
+- 언어마다 버튼 자리가 다르면 에피소드 동작에 `tap_<언어>` 로 덮어쓴다.
 
 - ffmpeg, H.264 high, 30fps, `format=yuv420p` (xfade 뒤에도 꼭 붙인다).
 - 세로 1080×1920.

@@ -67,6 +67,10 @@
      "tap": [
       347,
       274
+     ],
+     "tap_ko": [
+      347,
+      240
      ]
     },
     {
@@ -114,5 +118,20 @@
     }
    ]
   }
- ]
+ ],
+ "compose": {
+  "name": "First-Decoration",
+  "parts": [
+   {
+    "id": "first",
+    "from": 0,
+    "to": 624
+   },
+   {
+    "id": "garden",
+    "from": 81
+   }
+  ],
+  "xfade": 0.4
+ }
 }

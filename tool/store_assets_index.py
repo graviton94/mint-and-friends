@@ -1,6 +1,5 @@
 """언어별 홍보 · 스토어 자료 목록을 만들고 빠진 것을 찾는다 → docs/store/ASSETS.md
-python3 tool/store_assets_index.py [영상 목록 json]
-영상 목록 json 은 깃허브 릴리스 promo-assets 의 첨부 파일 이름 배열 (없으면 README 의 영상 칸은 '?').
+python3 tool/store_assets_index.py
 빠진 자료가 있으면 끝에 적고 종료 코드 1."""
 import json
 import os
@@ -11,12 +10,10 @@ LANGS = [('ko', '한국어', 'ko-KR'), ('en', '영어', 'en-US'), ('ja', '일본
 SEASONS = ['spring', 'summer', 'autumn', 'winter']
 SHOTS = 8
 VIDEOS = ['First-Decoration']  # 영상 이름 (파일: <이름>-<언어>.mp4)
-REL = 'https://github.com/graviton94/mint-and-friends/releases/tag/promo-assets'
 ROOT = 'docs/store/'
 
 store = json.load(open(ROOT + 'store.json'))
 listing = {L['code']: L for L in store['langs']}
-videos = set(json.load(open(sys.argv[1]))) if len(sys.argv) > 1 else None
 missing = []
 
 
@@ -40,10 +37,8 @@ for code, name, play in LANGS:
             missing.append(f'{code}: {s} 스크린샷 {n}/{SHOTS}' + ('' if g else ' · 그래픽'))
     vids = []
     for v in VIDEOS:
-        f = f'{v}-{code}.mp4'
-        if videos is None:
-            vids.append('?')
-        elif f in videos:
+        f = f'videos/{v}/{v}-{code}.mp4'
+        if have(f):
             vids.append('[[ok]]')
         else:
             vids.append('[[x]]')
@@ -59,7 +54,7 @@ out = ['# 언어별 홍보 · 스토어 자료', '',
        '| 스토어 스크린샷 · 그래픽 (계절별, 지금 쓰는 것) | `docs/store/season/<계절>/` | 1번 표지 `shot_<언어>.jpg`, 2~8번 `<언어>_<1~7>.jpg`, 그래픽 `<언어>.png` |',
        '| 출시 때 스크린샷 · 그래픽 (보관용, 4개 언어) | `docs/store/screenshots/<언어>/`, `docs/store/feature/` | |',
        '| 인앱 상품 그림 | `docs/store/products/` | 상품 id |',
-       f'| 홍보 영상 | 깃허브 릴리스 [promo-assets]({REL}) | `<영상 이름>-<언어>.mp4` (저장소에는 넣지 않는다) |',
+       '| 홍보 영상 (세로 1080×1920 · 30fps · H.264) | `docs/store/videos/<영상 이름>/` | `<영상 이름>-<언어>.mp4`, 확인용 밑그림 `<영상 이름>-<언어>-sheet.jpg` (3초마다 한 장) |',
        '| 영상 촬영 대본 · 도구 | `tool/promo/episodes/`, `tool/promo/README.md` | |', '',
        '## 언어별 현황', '',
        '| 언어 | 코드 | 스토어 글 | 계절 스크린샷 (봄 · 여름 · 가을 · 겨울) | 영상: ' + ', '.join(VIDEOS) + ' |',

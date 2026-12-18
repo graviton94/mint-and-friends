@@ -32,7 +32,9 @@ async function shoot(browser, shot) {
       if (a.done || t < a.t) continue;
       a.done = true;
       if (a.js) await p.evaluate(a.js);
-      if (a.tap) { await p.mouse.move(a.tap[0], a.tap[1]); await p.mouse.down(); await p.evaluate(() => window.__step(60)); await p.mouse.up(); }
+      // 언어마다 배치가 다르면 tap_<언어> 로 덮어쓴다 (예: 한국어는 꾸미기 창 제목이 한 줄이라 줄이 위로)
+      const tap = a[`tap_${lang}`] || a.tap;
+      if (tap) { await p.mouse.move(tap[0], tap[1]); await p.mouse.down(); await p.evaluate(() => window.__step(60)); await p.mouse.up(); }
       if (a.drag) { await p.mouse.move(...a.drag[0]); await p.mouse.down(); drag = { a, t0: t }; }
     }
     if (drag) {
