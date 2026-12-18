@@ -1,4 +1,4 @@
-// 정원 시간대 · 날씨 연출 (시안 단계: GardenScene.debugSky 로만 켜진다).
+// 정원 시간대 · 날씨 연출 (D-274). 규칙은 game/sky.dart.
 // 정원 그림(배경 · 장식 · 친구) 안에서만 쓰고, 누르는 것(빈 자리 표시 · 말풍선 · 부탁 ·
 // 이름표 · 바구니)은 모두 이 효과 위에 둔다.
 // - [SkyGround]: 배경 바로 위. 색 입히기(곱하기) · 해/달빛(스크린) · 별 · 빗방울 파문 · 쌓인 눈
@@ -8,7 +8,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-enum Sky { day, evening, night, rain, snow }
+import '../../game/sky.dart';
 
 /// 장식 · 친구에 곱하는 색 (배경 색 입히기의 가운데 값).
 Color? skyTint(Sky s) => switch (s) {
@@ -20,8 +20,11 @@ Color? skyTint(Sky s) => switch (s) {
 };
 
 class SkyGround extends CustomPainter {
-  SkyGround(this.sky, this.t);
+  SkyGround(this.sky, this.t, {this.nightArt = false});
   final Sky sky;
+
+  /// 그림부터 밤인 정원 (별빛 언덕): 시간대 색 · 빛은 입히지 않는다.
+  final bool nightArt;
 
   /// 0~1 을 도는 시간
   final double t;
@@ -54,6 +57,7 @@ class SkyGround extends CustomPainter {
   void paint(Canvas c, Size s) {
     _r = Offset.zero & s;
     final rng = Random(11);
+    if (nightArt && sky != Sky.rain && sky != Sky.snow) return;
     switch (sky) {
       case Sky.day:
         _glow(c, const Alignment(1.0, -1.1), 0.6, const Color(0x44FFF2B8));
@@ -126,19 +130,27 @@ class SkyGround extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SkyGround o) => o.sky != sky || o.t != t;
+  bool shouldRepaint(SkyGround o) =>
+      o.sky != sky || o.t != t || o.nightArt != nightArt;
 }
 
 class SkyAir extends CustomPainter {
-  SkyAir(this.sky, this.t);
+  SkyAir(this.sky, this.t, {this.nightArt = false, this.season});
   final Sky sky;
   final double t;
+  final bool nightArt;
+
+  /// 계절 효과가 보이는 중이면 그 계절: 같은 것을 두 번 그리지 않는다
+  /// (계절 꽃잎 · 낙엽이 있으면 낮 꽃잎을 빼고, 여름 반딧불이 있으면 밤 반딧불을 빼고,
+  /// 겨울 눈송이가 있으면 눈은 계절 쪽이 그린다).
+  final int? season;
 
   @override
   void paint(Canvas c, Size s) {
     final rng = Random(23);
     switch (sky) {
       case Sky.day:
+        if (nightArt || season != null) return;
         // 날리는 꽃잎
         for (var i = 0; i < 5; i++) {
           final ph = rng.nextDouble();
@@ -156,6 +168,7 @@ class SkyAir extends CustomPainter {
           c.restore();
         }
       case Sky.evening:
+        if (nightArt) return;
         // 천천히 떠오르는 금빛 먼지
         for (var i = 0; i < 10; i++) {
           final ph = rng.nextDouble();
@@ -170,6 +183,7 @@ class SkyAir extends CustomPainter {
           );
         }
       case Sky.night:
+        if (season == 1) return;
         // 반딧불
         for (var i = 0; i < 8; i++) {
           final bx = rng.nextDouble();
@@ -214,6 +228,7 @@ class SkyAir extends CustomPainter {
           }
         }
       case Sky.snow:
+        if (season == 3) return;
         // 먼 눈(작게) · 가까운 눈(크고 흐릿하게)
         for (var layer = 0; layer < 3; layer++) {
           final n = const [22, 10, 3][layer];
@@ -245,7 +260,8 @@ class SkyAir extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SkyAir o) => o.sky != sky || o.t != t;
+  bool shouldRepaint(SkyAir o) =>
+      o.sky != sky || o.t != t || o.nightArt != nightArt || o.season != season;
 }
 
 void _sparkle(Canvas c, Offset o, double size, Color color) {

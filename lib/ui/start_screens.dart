@@ -33,7 +33,11 @@ class _StartAppState extends State<StartApp> {
   @override
   void initState() {
     super.initState();
-    _tip = Random().nextInt(_tipCount);
+    // 다섯 번에 한 번쯤은 정원 날씨 소문 (D-274 이스터에그)
+    final r = Random();
+    _tip = r.nextDouble() < 0.2
+        ? _tipCount + r.nextInt(_rumorCount)
+        : r.nextInt(_tipCount);
     _run();
   }
 
@@ -92,6 +96,9 @@ class _StartAppState extends State<StartApp> {
 }
 
 const int _tipCount = 6;
+
+/// 소문 팁 (start.tip.6 ~): 시간대 · 날씨 · 대표 정원 이스터에그 (D-274).
+const int _rumorCount = 5;
 
 // ---------------------------------------------------------------- 로고
 

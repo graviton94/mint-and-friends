@@ -1,7 +1,7 @@
 // 시안: 정원 시간대 · 날씨 (?s=sky&k=day|evening|night|rain|snow)
-// 연출 자체는 lib/ui/garden/sky_layer.dart 에 있고, 여기서는 켜기만 한다.
+// 규칙은 lib/game/sky.dart, 연출은 lib/ui/garden/sky_layer.dart. 여기서는 정해진 하늘로 켜기만 한다.
 import 'ui/garden/garden_scene.dart';
-import 'ui/garden/sky_layer.dart';
+import 'game/sky.dart';
 
 /// 로딩 팁 · 아이템 설명에 가끔 섞는 소문 (보너스는 1~5%, 숫자로는 안 보여 준다)
 const skyRumors = {

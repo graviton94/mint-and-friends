@@ -14,6 +14,7 @@ import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
 import '../widgets/icon_text.dart';
 import '../widgets/prose_text.dart';
+import '../../game/sky.dart';
 import 'sky_layer.dart';
 
 /// 위쪽 정원 씬.
@@ -27,8 +28,10 @@ import 'sky_layer.dart';
 ///
 /// 캐릭터 움직임은 모두 코드 애니메이션이라 그림은 정지 이미지 2장(기본/기쁨)이면 된다.
 class GardenScene extends StatefulWidget {
-  /// 시간대 · 날씨 연출 시안 (미리보기에서만 켠다. 게임 규칙은 아직 없음)
+  /// 시간대 · 날씨 (D-274). [debugSky] 는 미리보기 · 테스트용 덮어쓰기, [skyOn] 은 홍보 캡처처럼
+  /// 시계와 무관하게 같은 그림이 필요할 때 끈다.
   static Sky? debugSky;
+  static bool skyOn = true;
 
   const GardenScene({
     super.key,
@@ -623,11 +626,15 @@ class _GardenSceneState extends State<GardenScene>
                       ),
                     ),
                     // 시간대 · 날씨: 배경에만 색 · 빛 (빈 자리 표시부터는 그대로)
-                    if (GardenScene.debugSky case final sky?)
+                    if (_sky case final sky?)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: CustomPaint(
-                            painter: SkyGround(sky, (_t / 12) % 1),
+                            painter: SkyGround(
+                              sky,
+                              (_t / 12) % 1,
+                              nightArt: _nightArt(area),
+                            ),
                           ),
                         ),
                       ),
@@ -648,11 +655,16 @@ class _GardenSceneState extends State<GardenScene>
                       ),
                     ),
                     // 비 · 눈 · 반딧불: 장식 · 친구 위, 누르는 것들 아래
-                    if (GardenScene.debugSky case final sky?)
+                    if (_sky case final sky?)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: CustomPaint(
-                            painter: SkyAir(sky, (_t / 12) % 1),
+                            painter: SkyAir(
+                              sky,
+                              (_t / 12) % 1,
+                              nightArt: _nightArt(area),
+                              season: _seasonShown,
+                            ),
                           ),
                         ),
                       ),
@@ -690,11 +702,17 @@ class _GardenSceneState extends State<GardenScene>
                                 season: Garden.seasonIndexOf(st),
                                 intense: true,
                                 night: Color(area.sky).computeLuminance() < 0.2,
+                                particles: _seasonParticles(
+                                  Garden.seasonIndexOf(st),
+                                ),
                               ),
                               null => _SeasonPainter(
                                 t: _t,
                                 season: _SeasonPainter.seasonOfMonth(
                                   Season.month,
+                                ),
+                                particles: _seasonParticles(
+                                  _SeasonPainter.seasonOfMonth(Season.month),
                                 ),
                               ),
                             },
@@ -722,12 +740,39 @@ class _GardenSceneState extends State<GardenScene>
     );
   }
 
+  /// 이 정원에 지금 보일 하늘 (D-274). 시계 · 날짜로만 정해져 매 프레임 계산해도 가볍다.
+  Sky? get _sky =>
+      GardenScene.debugSky ??
+      (GardenScene.skyOn ? game.skyFor(widget.area) : null);
+
+  bool _nightArt(AreaDef a) =>
+      SkyClock.nightAreas.contains(a.id) ||
+      Color(a.sky).computeLuminance() < 0.2;
+
+  /// 지금 정원에 계절 효과가 보이면 그 계절 (0봄 1여름 2가을 3겨울), 없으면 null.
+  int? get _seasonShown {
+    if (_field) return null;
+    if (game.landscapeOf(widget.area) case final st?) {
+      return Garden.seasonIndexOf(st);
+    }
+    if (game.effectOn != null) {
+      return _SeasonPainter.seasonOfMonth(Season.month);
+    }
+    return null;
+  }
+
+  /// 비 · 눈이 오는 동안 계절 효과의 날리는 것은 쉰다 (배경은 그대로).
+  /// 겨울 계절 효과에 눈이 오면 계절 눈송이를 그대로 쓰고 조금 늘린다.
+  double _seasonParticles(int season) => switch (_sky) {
+    Sky.rain => 0,
+    Sky.snow => season == 3 ? 1.5 : 0,
+    _ => 1,
+  };
+
   /// 장식 · 친구도 배경과 같은 빛을 받게 (안 그러면 붕 떠 보인다)
   Widget _tinted(Widget child) {
-    final c = switch (GardenScene.debugSky) {
-      final sky? => skyTint(sky),
-      null => null,
-    };
+    final sky = _sky;
+    final c = sky == null || _nightArt(_def) ? null : skyTint(sky);
     return c == null
         ? child
         : ColorFiltered(
@@ -1851,11 +1896,15 @@ class _SeasonPainter extends CustomPainter {
     required this.season,
     this.intense = false,
     this.night = false,
+    this.particles = 1,
   });
   final double t;
   final int season;
   final bool intense;
   final bool night;
+
+  /// 날리는 것 배수 (D-274: 비 · 눈이 오면 0, 겨울 풍경에 눈이 오면 1.5).
+  final double particles;
 
   static int seasonOfMonth(int m) => switch (m) {
     3 || 4 || 5 => 0,
@@ -1869,7 +1918,7 @@ class _SeasonPainter extends CustomPainter {
     final w = size.width, h = size.height;
     final unit = w / 60;
     if (intense) _backdrop(canvas, size, unit);
-    final n = intense ? 18 : 8;
+    final n = ((intense ? 18 : 8) * particles).round();
     for (var i = 0; i < n; i++) {
       // 입자마다 고정된 씨앗 값 (매 프레임 같은 궤적)
       final a = (i * 0.618034) % 1.0;

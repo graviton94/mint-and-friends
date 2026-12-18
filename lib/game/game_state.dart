@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'sky.dart';
 import 'config.dart';
 import 'event_pass.dart';
 import 'event_garden.dart';
@@ -2046,7 +2047,38 @@ class GameState extends ChangeNotifier {
       ? 0
       : incomeOf(it.chain, it.level) *
             Upgrades.chainPower(lv(Upgrades.powerOf(it.chain))) *
-            _incomeMult;
+            _incomeMult *
+            (1 + (skyBonus[it.chain] ?? 0));
+
+  // ---------------------------------------------------------------- 시간대 · 날씨 (D-274)
+
+  /// 정원 구역의 계절 풍경을 계절 번호(0봄 1여름 2가을 3겨울)로.
+  int? landscapeSeason(int area) => switch (landscapeOf(area)) {
+    final st? => Garden.seasonIndexOf(st),
+    null => null,
+  };
+
+  /// 구역 id (졸업 정원은 그 모양의 id).
+  String areaIdOf(int area) =>
+      area == FieldGarden.view ? fieldArea.id : Garden.areaAt(area).id;
+
+  /// 그 정원에 지금 보일 하늘.
+  Sky skyFor(int area) =>
+      SkyClock.skyOf(now, areaIdOf(area), landscapeSeason(area));
+
+  int _skyKey = -1;
+  Map<Chain, double> _skyBonus = const {};
+
+  /// 아이템 종류별 방치 수익 보너스 (이스터에그, 0 ~ 5%). 분 단위로만 다시 계산한다.
+  Map<Chain, double> get skyBonus {
+    final h = homeArea;
+    final key = now.millisecondsSinceEpoch ~/ 60000 * 100000 + h + 10;
+    if (key != _skyKey) {
+      _skyKey = key;
+      _skyBonus = SkyClock.bonus(now, areaIdOf(h), landscapeSeason(h));
+    }
+    return _skyBonus;
+  }
 
   /// 칸에 표시하는 시간당 값 (2배 부스트 포함).
   double itemIncomePerHour(Item it) =>

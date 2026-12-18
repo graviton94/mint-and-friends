@@ -57,7 +57,8 @@ import 'dart:js_interop_unsafe';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final scenario = Uri.base.queryParameters['s'] ?? 'main';
-  if (scenario == 'sky') mockSkyInit(Uri.base.queryParameters['k'] ?? 'night');
+  // 홍보 캡처는 시계와 무관하게 같은 그림 (시간대 · 날씨는 sky 장면에서만)
+  if (scenario == 'sky') { mockSkyInit(Uri.base.queryParameters['k'] ?? 'night'); } else { GardenScene.skyOn = false; }
   final lang = Uri.base.queryParameters['l'] ?? 'ko';
   await L10n.instance.init();
   await L10n.instance.setLanguage(lang);
@@ -76,6 +77,7 @@ Future<void> main() async {
   final area = int.tryParse(Uri.base.queryParameters['area'] ?? '') ?? -1;
   if (area >= 0) { game.currentArea = area; game.placed = {0,1,2,3,4,5,6}; game.level = 30; game.friends.addAll(['dotori','mochi','danpung','kongtteok']); }
   else { game.currentArea = 1; game.placed = {0, 2, 5}; }
+  if (Uri.base.queryParameters['fx'] == '1') game.effectOn = Starter.effect;
   game.friends.addAll(['dubu', 'kwak', 'nabi']);
   game.deliveries.addAll({'bori': 7, 'dubu': 4, 'kwak': 2});
   game.orders = [Order(1, 'dubu', Chain.snack, 4, 1), Order(2, 'kwak', Chain.flower, 6, 2), Order(3, 'nabi', Chain.snack, 9, 3)];
