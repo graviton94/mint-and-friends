@@ -72,6 +72,10 @@ class Tuning {
   /// 7장 초대장을 보내기 시작하는가 (원격 area_orchard_invite 1).
   static bool orchardInvite = false;
 
+  /// 8장 버섯 숲을 여는가 (D-280, 원격 area_mushroom_forest_open 1 = 열림) · 초대장 (area_mushroom_forest_invite).
+  static bool forestOpen = false;
+  static bool forestInvite = false;
+
   /// 서버 키 → (최소, 최대, 적용).
   static final Map<String, (num, num, void Function(num))> keys = {
     'energy_regen_seconds': (60, 600, (v) => energyRegenSeconds = v.toDouble()),
@@ -99,6 +103,8 @@ class Tuning {
     'quota_ad_energy': (0, 100, (v) => quotaAdEnergy = v.toInt()),
     'area_orchard_open': (0, 1, (v) => orchardOpen = v >= 1),
     'area_orchard_invite': (0, 1, (v) => orchardInvite = v >= 1),
+    'area_mushroom_forest_open': (0, 1, (v) => forestOpen = v >= 1),
+    'area_mushroom_forest_invite': (0, 1, (v) => forestInvite = v >= 1),
   };
 
   /// 기본값 표 (Remote Config 콘솔에 넣을 값과 같다).
@@ -128,6 +134,8 @@ class Tuning {
     'quota_ad_energy': 30,
     'area_orchard_open': 0,
     'area_orchard_invite': 0,
+    'area_mushroom_forest_open': 0,
+    'area_mushroom_forest_invite': 0,
   };
 
   /// 서버 값 하나 적용. 범위 밖이면 false.

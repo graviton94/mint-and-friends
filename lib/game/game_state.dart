@@ -2491,6 +2491,7 @@ class GameState extends ChangeNotifier {
     _maybeFriendGift();
     _deliverPendingLetter();
     _maybeOrchardInvite();
+    _maybeForestInvite();
     _earn(incomePerSec * idleMult * dt);
     _sampleEarn(dt);
     _regenEnergy(dt);
@@ -3918,6 +3919,7 @@ class GameState extends ChangeNotifier {
     'seaside',
     'snow_village',
     'orchard',
+    'mushroom_forest',
   ];
 
   /// 1부 마지막 장 (눈꽃 마을).
@@ -3955,9 +3957,9 @@ class GameState extends ChangeNotifier {
       ? const Reward(gems: 10, energy: 30)
       : const Reward(energy: 30);
 
-  /// 씨앗 지도를 받았는가 (7장). 조각은 8 ~ 11장에서 (아직 없음).
+  /// 씨앗 지도를 받았는가 (7장). 조각은 8 ~ 12장 일기마다 하나 (D-280, 최대 5).
   bool get hasSeedMap => diaryFound.contains(mapPage);
-  int get seedMapPieces => 0;
+  int get seedMapPieces => min(5, diaryFound.where((p) => p > mapPage).length);
 
   void _findDiary(int area) {
     final page = diaryPageOf(area);
@@ -4058,6 +4060,25 @@ class GameState extends ChangeNotifier {
     _trace('letter', '$id,$lv');
   }
 
+  /// 8장 초대장 (D-280): 원격으로 초대(또는 열기)를 켜면, 7장(빈 지도)을 읽은 사람에게 한 번. 타임이 보낸다.
+  void _maybeForestInvite() {
+    if (!(Tuning.forestInvite || Tuning.forestOpen)) return;
+    if (!diaryFound.contains(mapPage)) return;
+    if (!eventStorySeen.add('invite:8')) return;
+    addMail(
+      Mail(
+        id: 'story-invite8',
+        kind: MailKind.notice,
+        from: 'gardener',
+        titleKey: 'story.invite8Title',
+        bodyKey: 'story.invite8',
+        reward: const Reward(energy: 30),
+        at: now,
+      ),
+    );
+    _trace('invite', '8');
+  }
+
   /// 7장 초대장 (D-128): 원격으로 초대(또는 열기)를 켜면, 1부를 다 읽은 사람에게 한 번.
   void _maybeOrchardInvite() {
     if (!(Tuning.orchardInvite || Tuning.orchardOpen)) return;
@@ -4077,13 +4098,22 @@ class GameState extends ChangeNotifier {
     _trace('invite', '7');
   }
 
-  /// 과수원에 처음 들어왔고 재회 장면을 아직 안 봤는가.
-  bool get needsReunion {
+  /// 이야기 구역에 처음 들어와서 보는 장면 (구역 id → 본 표시 키): 7장 재회 · 8장 첫 만남 (D-280).
+  static const Map<String, String> chapterScenes = {
+    'orchard': 'reunion:7',
+    'mushroom_forest': 'meet:8',
+  };
+
+  /// 지금 구역에서 아직 안 본 장면 키 (없으면 null).
+  String? get pendingScene {
     final a = Garden.areaAt(currentArea);
-    return a.id == 'orchard' &&
-        a.round == 1 &&
-        !eventStorySeen.contains('reunion:7');
+    final k = chapterScenes[a.id];
+    if (k == null || a.round != 1 || eventStorySeen.contains(k)) return null;
+    return k;
   }
+
+  /// 이야기 구역에 처음 들어왔고 그 장면을 아직 안 봤는가.
+  bool get needsReunion => pendingScene != null;
 
   /// 첫 이야기 장면을 봤다 (메뉴의 '일기'가 바로 생기게 알린다).
   void markIntroSeen() {
@@ -4202,9 +4232,9 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  void markReunionSeen() {
-    if (eventStorySeen.add('reunion:7')) {
-      _trace('reunion', '7');
+  void markReunionSeen([String key = 'reunion:7']) {
+    if (eventStorySeen.add(key)) {
+      _trace('scene', key);
       notifyListeners();
     }
   }
@@ -4942,8 +4972,10 @@ class GameState extends ChangeNotifier {
   // ---------------------------------------------------------------- 사진 카드 (D-239)
 
   /// 꾸밈 세트 효과 + 사진 카드 효과 (같은 자리에 더한다).
-  double fx(SetEffect e) =>
-      setBonus(e) + cardFx(CardEffect.values.byName(e.name));
+  double fx(SetEffect e) {
+    final c = CardEffect.values.asNameMap()[e.name];
+    return setBonus(e) + (c == null ? 0 : cardFx(c));
+  }
 
   Map<CardEffect, double>? _cardTotals;
 
@@ -5819,13 +5851,22 @@ class GameState extends ChangeNotifier {
               (Garden.decorCost(currentArea, 0) * 0.12).round(),
             ),
           );
+    // 버섯 숲 세트 (D-280): 깜짝 선물이 그만큼 크다
+    final up = 1 + fx(SetEffect.friendGift);
+    final gift = up <= 1
+        ? reward
+        : Reward(
+            energy: (reward.energy * up).round(),
+            coins: (reward.coins * up).round(),
+            stars: (reward.stars * up).round(),
+          );
     addMail(
       Mail(
         id: 'fg-${t.millisecondsSinceEpoch}',
         kind: MailKind.friendGift,
         from: from,
         titleKey: 'mail.friendGift.${_rng.nextInt(4)}',
-        reward: reward,
+        reward: gift,
         at: t,
       ),
     );

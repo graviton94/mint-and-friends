@@ -1407,6 +1407,8 @@ class Friends {
     FriendDef('pposong', '🐧', FriendBuff.energyRegen, 0.004),
     // 7장 과수원 (정원사 캐모마일)
     FriendDef('monggeul', '🐑', FriendBuff.starBonus, 0.007),
+    // 8장 버섯 숲 (안개 숲 길잡이 타임)
+    FriendDef('bangul', '🦌', FriendBuff.offline, 0.01),
   ];
 
   /// 처음부터 있던 친구 (그림 걱정 없이 도감에 보인다).
@@ -1614,6 +1616,25 @@ class Garden {
       landmarkX: 0.42,
       landmarkY: 0.74,
     ),
+    // 8장 버섯 숲 (D-280): 원격 area_mushroom_forest_open 으로 연다. 도토리 등불을 켜면 타임이 온다.
+    AreaDef(
+      'mushroom_forest',
+      '🍄',
+      0xFFB9E2D6,
+      0xFF6FB592,
+      [
+        DecorDef('acorn_lamp', '🏮', 0.30, 0.60, bringsFriend: 'bangul'),
+        DecorDef('mossy_log', '🪵', 0.70, 0.46),
+        DecorDef('giant_mushroom', '🍄', 0.20, 0.42),
+        DecorDef('stump_table', '🍵', 0.62, 0.64),
+        DecorDef('fairy_ring', '✨', 0.48, 0.80),
+        DecorDef('berry_bush', '🫐', 0.15, 0.78),
+        DecorDef('leaf_well', '🪣', 0.82, 0.68),
+        DecorDef('mushroom_stools', '🍄', 0.80, 0.88),
+      ],
+      landmarkX: 0.48,
+      landmarkY: 0.48,
+    ),
   ];
 
   static const int coreAreas = 4;
@@ -1625,9 +1646,12 @@ class Garden {
   static bool Function(DecorDef d, int style) styleReady = (_, _) => true;
 
   /// 원격 설정으로 여는 이야기 구역 (D-128). 열리기 전엔 순환에도 끼지 않는다.
-  static const Set<String> storyAreas = {'orchard'};
-  static bool Function(AreaDef a) storyOpen = (a) =>
-      !storyAreas.contains(a.id) || Tuning.orchardOpen;
+  static const Set<String> storyAreas = {'orchard', 'mushroom_forest'};
+  static bool Function(AreaDef a) storyOpen = (a) => switch (a.id) {
+    'orchard' => Tuning.orchardOpen,
+    'mushroom_forest' => Tuning.forestOpen,
+    _ => true,
+  };
 
   /// 아직 열지 않은 이야기 구역의 친구 (도감에서도 숨겨 둔다: 7장의 재회가 깜짝이 되게).
   static bool hiddenFriend(String id) => areas.any(
@@ -1827,6 +1851,7 @@ class Landmarks {
     'seaside': 'sailship',
     'snow_village': 'icepalace',
     'orchard': 'barn',
+    'mushroom_forest': 'mushroom_house',
   };
 
   /// [area] 번째 구역의 랜드마크 (처음 가는 구역만, 순환 회차는 없음).
@@ -1872,6 +1897,8 @@ enum SetEffect {
   visitorCoins,
   // 7장 과수원 세트 (D-170): 반짝 아이템(선물 · 무지개) 확률
   sparkle,
+  // 8장 버섯 숲 세트 (D-280): 친구 깜짝 선물 크기
+  friendGift,
 }
 
 /// 꾸밈 효과: 무과금(고급 · 코인)으로 완성하면 과금(특별 · 다이아) 완성의 40%.
@@ -1912,15 +1939,20 @@ class DecorSets {
     SetEffect.lucky: 0.02,
     SetEffect.visitorCoins: 0.10,
     SetEffect.sparkle: 0.005,
+    SetEffect.friendGift: 0.25,
   };
 
   /// 이야기 구역 세트 (D-170): 처음 간 자리에서만 센다 (자리가 저장본마다 달라서 id 로).
   static const Map<String, SetEffect> storyEffects = {
     'orchard': SetEffect.sparkle,
+    'mushroom_forest': SetEffect.friendGift,
   };
 
   /// 이야기 구역 특별 디자인 가격의 구역 번호 (과수원 = 7번째 구역: 80 + 40 × 6 = 320).
-  static const Map<String, int> storyPriceArea = {'orchard': 6};
+  static const Map<String, int> storyPriceArea = {
+    'orchard': 6,
+    'mushroom_forest': 7,
+  };
 }
 
 // ------------------------------------------------------------------ 다이아 (하드 통화)

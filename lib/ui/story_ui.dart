@@ -340,27 +340,40 @@ bool _reunionOpen = false;
 
 Future<void> showReunionScene(BuildContext context, GameState game) async {
   if (_reunionOpen) return;
+  final key = game.pendingScene ?? 'reunion:7';
   _reunionOpen = true;
   sfx(Sfx.unlock);
-  final scene = Art.story('reunion_7');
+  // 7장 재회: 민트 · 캐모마일, 8장 첫 만남 (D-280): 민트 · 타임 · 캐모마일 · 타임
+  final (scene, prefix, speakers) = switch (key) {
+    'meet:8' => (
+      Art.story('meet_8'),
+      'story.meet8',
+      const ['bori', 'bangul', 'monggeul', 'bangul'],
+    ),
+    _ => (
+      Art.story('reunion_7'),
+      'story.reunion',
+      const ['bori', 'monggeul', 'monggeul', 'monggeul'],
+    ),
+  };
   for (var i = 0; i < 4; i++) {
     if (!context.mounted) {
       _reunionOpen = false;
       return;
     }
-    final speaker = i == 0 ? 'bori' : 'monggeul';
+    final speaker = speakers[i];
     await showStoryScene(
       context,
-      title: i == 0 ? tr('story.reunion.t') : friendName(speaker),
+      title: i == 0 ? tr('$prefix.t') : friendName(speaker),
       art: Art.friend(Friends.byId(speaker), happy: true),
-      text: tr('story.reunion.$i'),
+      text: tr('$prefix.$i'),
       button: tr(i < 3 ? 'story.next' : 'common.ok'),
       picture: i == 0 && scene.available ? scene : null,
     );
   }
   // 끝까지 본 뒤에 표시한다: 중간에 앱이 꺼지면 다음에 처음부터 다시 (D-140)
   _reunionOpen = false;
-  if (context.mounted) game.markReunionSeen();
+  if (context.mounted) game.markReunionSeen(key);
 }
 
 /// 졸업 정원 소개 (D-267): 민트와 넛멕이 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.

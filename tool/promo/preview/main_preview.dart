@@ -74,6 +74,7 @@ Future<void> main() async {
   game.board[cells.last] = Item(99, Chain.flower, 6, bubbleUntil: now.add(const Duration(seconds: 42)));
   game.coins = 48210; game.stars = 1240; game.gems = 85;
   if (Uri.base.queryParameters['orchard'] == '1') Tuning.orchardOpen = true;
+  if (Uri.base.queryParameters['forest'] == '1') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.friends.addAll(['monggeul', 'bangul']); game.eventStorySeen.add('meet:8'); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } game.placed = {0,1,2,3,4,5,6,7}; }
   if (Uri.base.queryParameters['ev'] != null) { EventPass.debugEvent = EventPass.events.first; }
   final area = int.tryParse(Uri.base.queryParameters['area'] ?? '') ?? -1;
   if (area >= 0) { game.currentArea = area; game.placed = {0,1,2,3,4,5,6}; game.level = 30; game.friends.addAll(['dotori','mochi','danpung','kongtteok']); }
@@ -315,6 +316,10 @@ Future<void> main() async {
         }
         if (scenario == 'stamp') { game.stampDays..clear()..addAll(['1','2','3','4','5']); showCheckInSheet(ctx, game, stampAt: 4); }
         if (scenario == 'fieldintro') { game.renewCount = 2; showFieldIntro(ctx, game); }
+        if (scenario == 'meet8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.currentArea = 7; showReunionScene(ctx, game); }
+        if (scenario == 'page8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; showDiaryPage(ctx, 7, found: true); }
+        if (scenario == 'diary8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6, 7]); showDiarySheet(ctx, game); }
+        if (scenario == 'newforest') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.currentArea = 7; game.level = 30; showNewAreaDialog(ctx, game, 7); }
         if (scenario == 'reunion') { Tuning.orchardOpen = true; showReunionScene(ctx, game); }
         if (scenario == 'diary7') { Tuning.orchardOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6]); showDiarySheet(ctx, game); }
         if (Uri.base.queryParameters['wait'] == '1') {

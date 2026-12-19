@@ -805,6 +805,8 @@ void main() {
         int.tryParse(Platform.environment['SIM_ORCHARD'] ?? '') ?? 0;
     Tuning.orchardOpen = orchard >= 1;
     if (orchard == 1) Chains.ready = (c) => c != Chain.fruit;
+    // D-280: SIM_FOREST 1 = 8장 버섯 숲도 열림
+    Tuning.forestOpen = Platform.environment['SIM_FOREST'] == '1';
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
     final ps = double.tryParse(Platform.environment['PATH_SCALE'] ?? '');
