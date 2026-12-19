@@ -15,3 +15,5 @@
 - 구역 엠블럼(7~12)은 `emblems/emblems_7_12.webp` 한 장에서 잘라 각 폴더 `art/icons/area_<구역>.webp` (192px)에 넣었다.
 - `sheets/`: 받은 원본 시트 (다시 자를 때)
 - `art/`: 잘라 둔 게임용 파일 (WebP, 기존 규격: 장식 384 · 랜드마크 640 · 친구 512 · 배경 1536×1024)
+
+- 이야기 그림 (12-19 반입, D-284): `u4` meet_10 · ch10, `u5` meet_11 · ch11, `u6` meet_12 · ch12 · ending(1권 끝 장면). 그 장을 열 때 `assets/art/story/` 로 옮긴다.
