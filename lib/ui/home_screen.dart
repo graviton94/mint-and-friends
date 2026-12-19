@@ -608,18 +608,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           () => _seasonSetDialog(area, style),
           delay: const Duration(milliseconds: 600),
         );
-      case AreaCompletedEvent(:final area, :final first):
+      case AreaCompletedEvent(:final area):
         _areaFlow = true;
         haptic(Haptic.big);
         _toast(tr('toast.areaDone', {'name': areaName(Garden.areaAt(area))}));
         // 완성한 구역 자랑 카드 (장식 · 친구가 모두 있는 정원) → 첫 구역이면 새싹 정원 패키지 (한 번만)
         Future.delayed(const Duration(milliseconds: 900), () async {
           if (!mounted) return;
-          // 재단장 뒤 다시 꾸민 구역은 자랑 카드 · 새 구역 축하를 다시 띄우지 않는다 (D-178)
-          if (first) {
-            await showShareDialog(context, game, ShareKind.area, area: area);
-            if (!mounted) return;
-          }
+          // 완성 자랑 카드: n회차에 다시 꾸민 구역도 띄운다 (D-277, 예전 D-178 은 첫 번만)
+          await showShareDialog(context, game, ShareKind.area, area: area);
+          if (!mounted) return;
           // 완성한 구역에 머문다: 다음 구역은 길을 놓은 뒤 (D-223)
           setState(() => _viewArea = game.currentArea);
           _areaFlow = false;
@@ -634,9 +632,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _areaFlow = true;
         sfx(Sfx.levelup);
         haptic(Haptic.big);
-        // 다음 정원으로: 꽃잎 바람이 쓸고 지나가는 사이에 바뀐다 (D-276).
-        // 처음 여는 정원은 뒤이어 공개 장면, 다시 찾은 정원은 이름 카드만.
-        final reveal = first && Garden.areaAt(area).round == 1;
+        // 다음 정원으로: 꽃잎 바람이 쓸고 지나가는 사이에 바뀌고, 이어서 공개 장면 (D-276).
+        // n회차에 다시 찾은 정원도 생략하지 않는다 (D-277): '다시 찾아온 정원' 꼬리표로.
+        final again = !first || Garden.areaAt(area).round > 1;
         Future(() async {
           if (!mounted) return;
           await playFieldGust(
@@ -644,15 +642,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             onSwap: () {
               if (mounted) setState(() => _viewArea = area);
             },
-            title: reveal ? null : areaName(Garden.areaAt(area)),
-            sub: reveal ? null : tr('area.again'),
           );
           if (!mounted) return;
-          // 새 구역 열림 축하 (D-083)
-          if (reveal) {
-            await showNewAreaDialog(context, game, area);
-            if (!mounted) return;
-          }
+          await showNewAreaDialog(context, game, area, again: again);
+          if (!mounted) return;
           _catchUpReunion();
           _areaFlow = false;
           // 두 번째 구역에 처음 들어선 새 유저: 이때 그달 이벤트가 열린다 (D-244)
@@ -5527,8 +5520,9 @@ class _ToastView extends StatelessWidget {
 Future<void> showNewAreaDialog(
   BuildContext context,
   GameState game,
-  int area,
-) async {
+  int area, {
+  bool again = false,
+}) async {
   sfx(Sfx.levelup);
   final def = Garden.areaAt(area);
   final newFriends = [
@@ -5542,8 +5536,12 @@ Future<void> showNewAreaDialog(
     barrierDismissible: false,
     barrierColor: const Color(0xE61E1A14),
     transitionDuration: const Duration(milliseconds: 350),
-    pageBuilder: (ctx, _, _) =>
-        AreaReveal(def: def, friends: newFriends, more: baskets.isNotEmpty),
+    pageBuilder: (ctx, _, _) => AreaReveal(
+      def: def,
+      friends: newFriends,
+      more: baskets.isNotEmpty,
+      again: again,
+    ),
     transitionBuilder: (ctx, a, _, child) =>
         FadeTransition(opacity: a, child: child),
   );
@@ -5561,8 +5559,12 @@ class AreaReveal extends StatefulWidget {
     required this.def,
     required this.friends,
     this.more = false,
+    this.again = false,
   });
   final AreaDef def;
+
+  /// 다시 찾은 정원 (n회차): 꼬리표만 다르다.
+  final bool again;
   final List<String> friends;
 
   /// 뒤에 바구니 장이 더 있음 (버튼이 '다음').
@@ -5638,7 +5640,7 @@ class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
                             ],
                           ),
                           child: FitLine.oneLine(
-                            tr('area.reveal'),
+                            tr(widget.again ? 'area.again' : 'area.reveal'),
                             style: const TextStyle(
                               fontSize: 16,
                               color: Color(0xFF5A3A08),

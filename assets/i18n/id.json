@@ -857,6 +857,7 @@
   "renew.round": "Putaran {n}",
   "renew.runCoins": "Koin yang sudah didapat [[coin]]{v}",
   "renew.preview": "Mulai ulang sekarang untuk +{n} Benih Emas",
+  "renew.savings": "[[coins_m]] +{n} benih dari sisa koin",
   "renew.need": "Mulai dari kelas keranjang Lv.{n} (sekarang Lv.{now})",
   "renew.mult": "Penghasilan permanen ×{v}",
   "renew.open": "Mulai ulang",

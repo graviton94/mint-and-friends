@@ -857,6 +857,7 @@
   "renew.round": "{n}周目",
   "renew.runCoins": "これまでかせいだコイン [[coin]]{v}",
   "renew.preview": "今リニューアルすると黄金の種 +{n}",
+  "renew.savings": "[[coins_m]] 残ったコインで種 +{n}",
   "renew.need": "かごランク Lv.{n}から (いま Lv.{now})",
   "renew.mult": "永久収入 ×{v}",
   "renew.open": "リニューアル",

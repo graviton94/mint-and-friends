@@ -349,7 +349,7 @@ Future<void> main() async {
           game.notifyListeners();
           Timer.periodic(const Duration(milliseconds: 100), (_) => game.tick(0.1));
         }
-        if (scenario == 'newarea') { game.basketsSeen; game.currentArea = 2; game.level = 12; showNewAreaDialog(ctx, game, 2); }
+        if (scenario == 'newarea') { game.basketsSeen; game.currentArea = 2; game.level = 12; showNewAreaDialog(ctx, game, 2, again: Uri.base.queryParameters['again'] == '1'); }
         if (scenario == 'p_yard') { Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: 0, onVisitorTap: () {}))); }
         if (scenario == 'enlow') { game.areaBest = 1; game.energyBundleDay = ''; HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()['energyLow']?.call(); }
         if (scenario == 'dbg') { HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()[Uri.base.queryParameters['d'] ?? '']?.call(); }
@@ -491,7 +491,7 @@ Future<void> main() async {
         if (scenario == 'd178card') { game.renewCount = 3; game.upgrades[UpgradeType.basketTier] = 17; game.lifetimeCoins = 4.6e12; game.gardens.add(const GardenSnap(run: 2, areas: 3, placed: [], day: '2026-12-05', styles: {})); showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'renews') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; game.renew(); showRenewStart(ctx, game); }
         if (scenario == 'seedguide') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; game.renew(); showSeedSheet(ctx, game, guide: true); }
-        if (scenario == 'renewc') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; showRenewConfirm(ctx, game, adFree: false); }
+        if (scenario == 'renewc') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; if (Uri.base.queryParameters['save'] == '1') game.coins = 2.3e12; game.currentArea = game.renewNeedArea; showRenewConfirm(ctx, game, adFree: false); }
         if (scenario == 'renewd') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; final n = game.renew(); if (n > 0) showRenewParty(ctx, game, game.lastRenewGift!); }
         if (scenario == 'seeds') { game.seeds = 240; game.seedsTotal = 400; game.renewCount = 5; game.seedPerks[SeedPerk.startBasket] = 4; game.seedPerks[SeedPerk.autoBuy] = 0; game.seedPerks[SeedPerk.mastery] = 2; showSeedSheet(ctx, game); }
         if (scenario == 'upglock') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; game.renew(); game.coins = 1e6; showUpgradesSheet(ctx, game); }

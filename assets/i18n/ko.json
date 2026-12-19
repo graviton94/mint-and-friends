@@ -858,6 +858,7 @@
   "renew.round": "{n}회차",
   "renew.runCoins": "지금까지 번 코인 [[coin]]{v}",
   "renew.preview": "지금 하면 황금 씨앗 +{n}",
+  "renew.savings": "[[coins_m]] 남은 코인 덕분에 씨앗 +{n}",
   "renew.need": "바구니 등급 Lv.{n}부터 (지금 Lv.{now})",
   "renew.mult": "영구 수입 ×{v}",
   "renew.open": "재단장",

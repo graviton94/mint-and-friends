@@ -857,6 +857,7 @@
   "renew.round": "Vòng {n}",
   "renew.runCoins": "Tổng xu đã kiếm [[coin]]{v}",
   "renew.preview": "Làm mới ngay để nhận +{n} hạt giống vàng",
+  "renew.savings": "[[coins_m]] +{n} hạt từ xu còn lại",
   "renew.need": "Từ bậc giỏ {n} (hiện tại {now})",
   "renew.mult": "Thu nhập vĩnh viễn ×{v}",
   "renew.open": "Làm mới",

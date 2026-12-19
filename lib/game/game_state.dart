@@ -722,6 +722,10 @@ class GameState extends ChangeNotifier {
   );
   int get renewSeedsPreview => max(0, seedsEntitled - seedsClaimed);
 
+  /// 남은 코인으로 더 받는 씨앗 (D-277).
+  int get renewSavingsSeeds =>
+      Renewal.savingsSeeds(renewSeedsPreview, coins, runCoins);
+
   /// 재단장에 필요한 누적 코인 (씨앗 [Renewal.minSeeds]개가 나오는 지점, D-251).
   double get renewCoinsTarget =>
       Renewal.coinsForSeeds(seedsClaimed + Renewal.minSeeds);
@@ -871,7 +875,8 @@ class GameState extends ChangeNotifier {
       beforeRenew?.call(this);
     } catch (_) {}
     final base = renewSeedsPreview;
-    final got = withAd ? (base * Renewal.adBonus).round() : base;
+    final got =
+        (withAd ? (base * Renewal.adBonus).round() : base) + renewSavingsSeeds;
     final lastRun = runCoins;
     seedsClaimed += base;
     seedsTotal += got;

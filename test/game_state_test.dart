@@ -222,8 +222,8 @@ void main() {
 
   test('자동 줄: 회차 상한 없이 레벨만큼 (D-262)', () {
     final g = make();
-    g.level = 99;
-    g.coins = 1e30;
+    g.level = 200;
+    g.coins = 1e60;
     for (final t in Upgrades.autoLines) {
       while (g.buyUpgrade(t)) {}
       expect(g.lv(t), Upgrades.of(t).maxLevel, reason: t.name);
@@ -238,6 +238,8 @@ void main() {
     }
     expect(Upgrades.energyRegenSeconds(20), 100);
     expect(Upgrades.energyRegenSeconds(60), 70);
+    // D-277: 60 뒤로 조금씩, 60초까지
+    expect(Upgrades.energyRegenSeconds(100), 60);
     // 예전 10단계(8초)는 8초 이하가 되는 단계로
     final m = Upgrades.migrateAutoMerge(10);
     expect(Upgrades.autoMergeInterval(m)!, lessThanOrEqualTo(8));
@@ -666,5 +668,20 @@ void main() {
     final t = UpgradeType.values.firstWhere(g.canBuyUpgrade);
     g.buyUpgrade(t);
     expect(g.upgradeDot, g.canBuyUpgrade(t));
+  });
+
+  test('D-277: 남은 코인 씨앗 · 랜드마크 100 · 오프라인 56', () {
+    // 받을 씨앗 100, 이번 회차 번 코인의 절반이 남음 → +15, 다 남아도 +25 까지
+    expect(Renewal.savingsSeeds(100, 50, 100), 15);
+    expect(Renewal.savingsSeeds(100, 1e9, 100), 25);
+    expect(Renewal.savingsSeeds(100, 0, 100), 0);
+    // 랜드마크: 50 까지는 예전과 같고, 뒤로는 절반 속도
+    expect(Landmarks.charm(50), closeTo(0.35, 1e-9));
+    expect(Landmarks.charm(100), closeTo(0.35 + 0.1 + 0.075, 1e-9));
+    expect(Landmarks.maxLevel, 100);
+    expect(Upgrades.offlineCap(56), const Duration(hours: 16));
+    // 40 뒤 오프라인 단계는 아주 비싸다
+    final d = Upgrades.of(UpgradeType.offlineCap);
+    expect(d.costAt(41) / d.costAt(40), closeTo(4.0, 1e-6));
   });
 }

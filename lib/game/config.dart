@@ -791,6 +791,8 @@ class Upgrades {
       gateStep: 0.75,
       lateFrom: 20,
       lateGrowth: 1.75,
+      endFrom: Upgrades.autoSoft,
+      endGrowth: 2.4,
     ),
     // 바구니 품질: 바구니 등급 계단으로 합쳐 더는 사지 않는다 (D-151). 예전에 산 단계 효과는 남는다
     UpgradeDef(
@@ -808,13 +810,17 @@ class Upgrades {
     UpgradeDef(
       UpgradeType.offlineCap,
       'moon',
-      40,
+      Upgrades.offlineMax,
       500,
       1.0974,
       feature: Feature.offlineCap,
       unlockCost: 4000,
       gateStart: 8,
       gateStep: 0.75,
+      lateFrom: 40,
+      lateGrowth: 4.0,
+      gateLateFrom: 40,
+      gateLateStep: 2,
     ),
     // 자동 합치기 (자동 줄, D-059): 30초 → 60단계 약 6초, 합치는 상한 = 바구니 단계 + 2 + 단계/10
     UpgradeDef(
@@ -827,6 +833,8 @@ class Upgrades {
       unlockCost: 20000,
       gateStart: 6,
       gateStep: 0.75,
+      lateFrom: Upgrades.autoSoft,
+      lateGrowth: 2.4,
     ),
     // 자동 놓기 (자동 줄, D-059): 에너지로 바구니를 대신 누른다. 36초 → 60단계 약 7초
     UpgradeDef(
@@ -839,6 +847,8 @@ class Upgrades {
       unlockCost: 40000,
       gateStart: 9,
       gateStep: 0.75,
+      lateFrom: Upgrades.autoSoft,
+      lateGrowth: 2.4,
     ),
     // 체인별 반짝 (D-151): 50단계
     UpgradeDef(
@@ -947,7 +957,9 @@ class Upgrades {
 
   /// 자동 줄 (에너지 충전 · 자동 놓기 · 자동 합치기, D-059). 재단장하면 Lv.1 부터 (D-261),
   /// 회차 상한은 없앴다 (D-262): 플레이어 레벨 조건 · 값만으로 막는다.
-  static const int autoMax = 60;
+  /// 자동 줄 최고 단계 (D-277: 60 → 100, 60 단계부터는 값이 아주 가파르게 · 효과는 조금씩).
+  static const int autoMax = 100;
+  static const int autoSoft = 60;
   static const List<UpgradeType> autoLines = [
     UpgradeType.energyRegen,
     UpgradeType.autoSpawn,
@@ -1006,7 +1018,10 @@ class Upgrades {
       min(100.0, Tuning.energyRegenSeconds),
       Tuning.energyRegenSeconds - 2.5 * min(lv, 20),
     );
-    return lv <= 20 ? early : max(70.0, early - 0.75 * (lv - 20));
+    if (lv <= 20) return early;
+    final mid = max(70.0, early - 0.75 * (min(lv, autoSoft) - 20));
+    // 60 단계 뒤 (D-277): 단계마다 −0.25초, 60초까지
+    return max(60.0, mid - 0.25 * max(0, lv - autoSoft));
   }
 
   /// 전체 수익 배율: 단계당 +3%.
@@ -1036,7 +1051,10 @@ class Upgrades {
 
   /// 오프라인 수익 최대 시간: 2시간 + 15분씩 (40단계 = 12시간, D-151).
   static Duration offlineCap(int lv) =>
-      Duration(minutes: 120 + 15 * min(lv, 40));
+      Duration(minutes: 120 + 15 * min(lv, offlineMax));
+
+  /// 오프라인 한도 최고 단계 (D-277: 40 → 56, 12시간 → 16시간. 40 뒤로는 값이 아주 가파르게).
+  static const int offlineMax = 56;
 }
 
 // ------------------------------------------------------------------ 정원 재단장 (환생, D-031)
@@ -1172,6 +1190,15 @@ class Renewal {
   static double get seedIncome => Tuning.seedIncome;
   static double get coinsPerSeedBase => Tuning.seedCoinBase;
   static const double adBonus = 1.5;
+
+  /// 남은 코인 씨앗 (D-277): 재단장할 때 손에 남은 코인 ÷ 이번 회차에 번 코인 × 이 비율만큼 씨앗을 더 준다,
+  /// 많아야 받을 씨앗의 [savingsCap] 까지. 쓸 곳이 없어 쌓인 코인이 헛되지 않게.
+  static const double savingsShare = 0.3;
+  static const double savingsCap = 0.25;
+  static int savingsSeeds(int base, double coins, double runCoins) => min(
+    base * savingsCap,
+    base * savingsShare * (coins / max(1.0, runCoins)).clamp(0.0, 1.0),
+  ).floor();
 
   /// 졸업 선물 (D-252): 매 재단장 다이아 · 에너지 · 무작위 부스트, 첫 재단장만 다이아 더.
   static const int giftGems = 10;
@@ -1773,7 +1800,10 @@ class Landmarks {
     'sailship',
     'icepalace',
   ];
-  static const int maxLevel = 50;
+
+  /// 최고 레벨 (D-277: 50 → 100. 50 뒤로는 매력이 절반씩).
+  static const int maxLevel = 100;
+  static const int softLevel = 50;
 
   /// 구역 id → 랜드마크 (D-128: 구역 순서가 저장본마다 달라질 수 있어 id 로 찾는다).
   static const Map<String, String> byArea = {
@@ -1807,7 +1837,11 @@ class Landmarks {
   static double hoursAt(int lv) => 0.12 * pow(1.115, lv).toDouble();
 
   /// 정원 매력 (수입 배율에 더함): 레벨당 +0.4%, 10레벨마다 +3% 더 → Lv50 하나 +35%.
-  static double charm(int lv) => 0.004 * lv + 0.03 * (lv ~/ 10);
+  static double charm(int lv) {
+    final a = min(lv, softLevel);
+    final b = max(0, lv - softLevel);
+    return 0.004 * a + 0.03 * (a ~/ 10) + 0.002 * b + 0.015 * (b ~/ 10);
+  }
 
   /// 세운 랜드마크 높이 (장식 크기 대비).
   static const double scale = 2.0;

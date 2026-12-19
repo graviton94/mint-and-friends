@@ -857,6 +857,7 @@
   "renew.round": "Round {n}",
   "renew.runCoins": "Coins earned in total [[coin]]{v}",
   "renew.preview": "Renew now for golden seeds +{n}",
+  "renew.savings": "[[coins_m]] +{n} seeds from saved coins",
   "renew.need": "From basket tier Lv.{n} (now Lv.{now})",
   "renew.mult": "Permanent income ×{v}",
   "renew.open": "Renew",

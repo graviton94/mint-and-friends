@@ -857,6 +857,7 @@
   "renew.round": "Ronda {n}",
   "renew.runCoins": "Monedas ganadas en total [[coin]]{v}",
   "renew.preview": "Renueva ahora: Semillas doradas +{n}",
+  "renew.savings": "[[coins_m]] +{n} semillas por monedas ahorradas",
   "renew.need": "Desde nivel de cesta Nv.{n} (ahora Nv.{now})",
   "renew.mult": "Ingresos permanentes ×{v}",
   "renew.open": "Renovar",

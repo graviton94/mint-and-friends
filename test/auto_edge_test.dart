@@ -27,7 +27,7 @@ void main() {
 
   test('자동 2시간: 열린 칸에만 놓고, 에너지는 0 아래로 안 가고, 빈칸 1칸은 남는다', () {
     final g = autoGame();
-    expect(g.lv(UpgradeType.autoSpawn), Upgrades.autoMax);
+    expect(g.lv(UpgradeType.autoSpawn), greaterThanOrEqualTo(Upgrades.autoSoft));
     for (var s = 0; s < 7200; s++) {
       now = now.add(const Duration(seconds: 1));
       g.tick(1);

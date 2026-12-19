@@ -523,7 +523,9 @@ Future<void> showRenewGuide(
               if (ready) ...[
                 const SizedBox(height: 6),
                 IconText(
-                  tr('renew.preview', {'n': game.renewSeedsPreview}),
+                  tr('renew.preview', {
+                    'n': game.renewSeedsPreview + game.renewSavingsSeeds,
+                  }),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 15,
@@ -593,8 +595,10 @@ Future<bool?> showRenewConfirm(
   GameState game, {
   required bool adFree,
 }) {
-  final n = game.renewSeedsPreview;
-  final adN = (n * Renewal.adBonus).round();
+  final base = game.renewSeedsPreview;
+  final save = game.renewSavingsSeeds;
+  final n = base + save;
+  final adN = (base * Renewal.adBonus).round() + save;
   final keep = Renewal.keepsakeAt(game.renewCount);
   var open = game.renewCount == 1;
   // 버려지는 것 · 남는 것: 한 줄이 좁은 폭에서 꺾이지 않게 위아래로 (D-178)
@@ -673,6 +677,13 @@ Future<bool?> showRenewConfirm(
                     ),
               big: '[[golden_seed]] +$n',
             ),
+            // 남은 코인 씨앗 (D-277)
+            if (save > 0)
+              IconText(
+                tr('renew.savings', {'n': save}),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8A4A08)),
+              ),
             const SizedBox(height: 6),
             RenewGains(tiles: RenewGains.next(game)),
             const SizedBox(height: 8),
