@@ -2883,60 +2883,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     game.markPassNotice(stage);
     final days = (game.passLeft.inHours + 23) ~/ 24;
     final b = widget.billing;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => GameDialog(
-        banner: 'gold',
-        title: IconText(tr('pass.notice.title'), textAlign: TextAlign.center),
-        onClose: () => Navigator.pop(ctx),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ArtImage(
-              Art.hero('pass_end_hero') ?? Art.icon('garden_pass'),
-              size: Art.hero('pass_end_hero') != null ? 130 : 96,
-            ),
-            const SizedBox(height: 8),
-            IconText(
-              tr('pass.notice.$stage', {'d': days}),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20),
-            ),
-            const SizedBox(height: 6),
-            IconText(
-              tr('pass.notice.body', {
-                'gems': OrderQuota.passDailyGems,
-                'energy': OrderQuota.passEnergyCap,
-                'quota': OrderQuota.passShown,
-                'xp': OrderQuota.passXpPct,
-                'cells': GameConfig.passVault.length,
-              }),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: IconText(tr('pass.notice.later')),
-          ),
-          FilledButton(
-            style: framedButton(FilledButton.styleFrom(), 'button_green'),
-            onPressed: b.product == null
-                ? null
-                : () {
-                    Navigator.pop(ctx);
-                    b.buyRemoveAds();
-                  },
-            child: IconText(
-              b.product == null
-                  ? tr('shop.connecting')
-                  : tr('pass.notice.keep', {'price': b.product!.price}),
-            ),
-          ),
-        ],
-      ),
+    await showPassEndNotice(
+      context,
+      game,
+      stage: stage,
+      days: days,
+      price: b.product?.price ?? '',
+      onKeep: b.buyRemoveAds,
     );
   }
 

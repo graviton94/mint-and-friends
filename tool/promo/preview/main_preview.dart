@@ -289,6 +289,7 @@ Future<void> main() async {
           ));
         }
         if (scenario == 'pass') { game.grantStarter(); game.recordAd(AdKind.energy); game.recordAd(AdKind.boost); game.recordAd(AdKind.boost); game.tick(1); showPassSheet(ctx, game); }
+        if (scenario == 'passend') { final st = int.tryParse(Uri.base.queryParameters['st'] ?? '') ?? 1; game.passAdsSkipped = Uri.base.queryParameters['new'] == '1' ? 0 : 47; game.passGemsGiven = Uri.base.queryParameters['new'] == '1' ? 0 : 270; showPassEndNotice(ctx, game, stage: st, days: 3, price: '₩5,900'); }
         if (scenario == 'report') { showReportDialog(ctx, version: '1.0.10 (1028)', game: game); }
         if (scenario == 'loginfail') { showLoginFailed(ctx, auth, 'kakao', AuthException('failed', 'kakao token KOE101')); }
         if (scenario == 'shop') { if (Uri.base.queryParameters['b'] == '1') game.boughtPacks.add('gems_100'); for (var i = 0; i < 6; i++) { game.board[i] = null; } game.showStarterOffer(); showShopSheet(ctx, billing, game, watchAd: (_) async => true); }
