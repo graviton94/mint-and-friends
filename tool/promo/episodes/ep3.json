@@ -165,14 +165,17 @@
     "es": "Ayuda a tus amigos, gana estrellas y coloca tu primera decoración.",
     "id": "Bantu teman, kumpulkan bintang, lalu pasang hiasan pertamamu.",
     "vi": "Giúp đỡ bạn bè, gom sao, rồi đặt món trang trí đầu tiên.",
-    "at": 0.3
+    "at": 0.3,
+    "sub": {
+     "ja": "友だちのお願いをかなえて\n集めた星で、\nはじめての飾りを置きます。"
+    }
    },
    "layers": [
     {
      "text": {
       "ko": "모은 별로 첫 장식 놓기",
       "en": "Place your first decoration with stars",
-      "ja": "集めた星で はじめての飾り",
+      "ja": "集めた星で\nはじめての飾り",
       "es": "Tu primera decoración con estrellas",
       "id": "Hiasan pertama dari bintang",
       "vi": "Món trang trí đầu tiên bằng sao",
@@ -414,7 +417,7 @@
     {
      "text": {
       "ko": "당신의 정원,\n어떤 계절로 꾸밀래요?",
-      "en": "Your garden—\nwhich season will it be?",
+      "en": "Your garden,\nwhich season will it be?",
       "ja": "あなたの庭は、\nどの季節にする？",
       "es": "Tu jardín,\n¿de qué estación será?",
       "id": "Tamanmu,\nmau musim apa?",

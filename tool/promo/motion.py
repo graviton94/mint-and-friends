@@ -119,7 +119,7 @@ def text_img(lines, f, fill, stroke=0, stroke_fill=None, gap=1.2):
 def subtitle_img(text, lang, maxw=940):
     """자막 한 가지: 크림 글자 + 남색 테두리 + 부드러운 그림자."""
     f = font(lang, 64 if lang != 'ja' else 58)
-    t = text_img(wrap(text, f, maxw, lang), f, (255, 251, 238), stroke=9, stroke_fill=INK)
+    t = text_img([l for part in text.split('\n') for l in wrap(part, f, maxw, lang)], f, (255, 251, 238), stroke=9, stroke_fill=INK)
     sh = Image.new('RGBA', t.size)
     sh.paste((0, 0, 0, 110), mask=t.split()[3])
     out = Image.new('RGBA', (t.width + 24, t.height + 24))
@@ -389,7 +389,7 @@ def main():
         elif s.get('endcard'):
             p['layers'] += end_layers(lang, p['dur'])
         if s.get('vo') and not s.get('nosub'):
-            p['sub'] = subtitle_img(s['vo'][lang], lang, ep.get('sub_w', 940))
+            p['sub'] = subtitle_img(s['vo'].get('sub', {}).get(lang, s['vo'][lang]), lang, ep.get('sub_w', 940))
         if clean:  # 클린본: 글자 · 로고 · 나레이션 없이 (길이는 그대로)
             p['layers'] = [L for L in p['layers'] if not L.get('brand') and 'text' not in L and not L.get('src', '').startswith(('title/', 'assets/art/brand'))]
             p.pop('sub', None)
