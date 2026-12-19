@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
-import 'package:mint_and_friends/game/meta.dart';
 import 'package:mint_and_friends/game/tuning.dart';
 
 /// D-280: 8장 버섯 숲 + 타임 (원격으로 연다), 씨앗 지도 첫 조각, 버섯 숲 세트 = 친구 깜짝 선물 크기.
