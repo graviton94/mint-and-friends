@@ -382,57 +382,75 @@ class KeepsakeRoad extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final k in Renewal.keepsakes)
-              Expanded(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+        LayoutBuilder(
+          builder: (context, box) {
+            // 기념품이 늘어도 한 줄에 6개까지, 넘치면 다음 줄 (D-278).
+            const perRow = 6;
+            final all = Renewal.keepsakes;
+            final d = min(46.0, box.maxWidth / perRow - 6);
+            Widget cell(Keepsake k) => SizedBox(
+              width: box.maxWidth / perRow,
+              child: Column(
+                children: [
+                  Container(
+                    width: d,
+                    height: d,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: game.hasKeepsake(k)
+                          ? const Color(0xFFEAF6DF)
+                          : const Color(0xFFFFF3D0),
+                      border: Border.all(
                         color: game.hasKeepsake(k)
-                            ? const Color(0xFFEAF6DF)
-                            : const Color(0xFFFFF3D0),
-                        border: Border.all(
-                          color: game.hasKeepsake(k)
-                              ? Palette.primary
-                              : const Color(0xFFE9C46A),
-                          width: 2.5,
-                        ),
-                        boxShadow: k == next
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x88E0A21E),
-                                  spreadRadius: 3,
-                                ),
-                              ]
-                            : null,
+                            ? Palette.primary
+                            : const Color(0xFFE9C46A),
+                        width: 2.5,
                       ),
-                      alignment: Alignment.center,
-                      child: Opacity(
-                        opacity: game.hasKeepsake(k) || k == next ? 1 : 0.55,
-                        child: keepsakeImage(
-                          k,
-                          k.kind == KeepsakeKind.background ? 41 : 38,
-                        ),
+                      boxShadow: k == next
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x88E0A21E),
+                                spreadRadius: 3,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    alignment: Alignment.center,
+                    child: Opacity(
+                      opacity: game.hasKeepsake(k) || k == next ? 1 : 0.55,
+                      child: keepsakeImage(
+                        k,
+                        k.kind == KeepsakeKind.background ? d - 5 : d - 8,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${k.done}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF7A6A52),
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${k.done}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF7A6A52),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-          ],
+            );
+            return Column(
+              children: [
+                for (var i = 0; i < all.length; i += perRow)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final k in all.skip(i).take(perRow)) cell(k),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 4),
         IconText(

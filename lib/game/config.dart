@@ -1228,6 +1228,12 @@ class Renewal {
     Keepsake(5, KeepsakeKind.background, 'renew_studio'),
     Keepsake(7, KeepsakeKind.souvenir, 'renew_statue'),
     Keepsake(10, KeepsakeKind.outfit, 'golden', friend: 'bori'),
+    // D-278: 늦은 회차 기념품
+    Keepsake(13, KeepsakeKind.outfit, 'stargazer', friend: 'nabi'),
+    Keepsake(16, KeepsakeKind.landmark, 'renew_clocktower'),
+    Keepsake(20, KeepsakeKind.background, 'renew_meadow'),
+    Keepsake(25, KeepsakeKind.souvenir, 'renew_lantern'),
+    Keepsake(30, KeepsakeKind.outfit, 'royal', friend: 'kwak'),
   ];
 
   /// 졸업 정원 랜드마크 번호 → 기념품 랜드마크 (구역 랜드마크면 null).
@@ -2095,6 +2101,9 @@ class Outfits {
     OutfitDef('sprout', -1),
     OutfitDef('bee', -1),
     OutfitDef('golden', -1),
+    // 늦은 회차 기념품 (D-278): 라벤더 별빛 망토, 바질 정원의 왕
+    OutfitDef('stargazer', -1),
+    OutfitDef('royal', -1),
   ];
   static OutfitDef? byId(String id) => all.where((o) => o.id == id).firstOrNull;
 

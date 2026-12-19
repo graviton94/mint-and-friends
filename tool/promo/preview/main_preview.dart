@@ -508,11 +508,14 @@ Future<void> main() async {
           game.renewCount = 4; game.areaBest = 4; game.currentArea = 1; game.level = 14; game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); }
           game.keepsakes.addAll(['k1', 'k2', 'k3']); game.landmarks[0] = 12; game.landmarks[1] = 3;
           game.souvenirs.add('onsen');
+          final late = Uri.base.queryParameters['late'] == '1';
+          if (late) { game.renewCount = 31; game.keepsakes.addAll(['k5', 'k7', 'k13', 'k16', 'k20', 'k25', 'k30']); }
           if (scenario != 'fieldempty') {
             final o = game.fieldCatalog;
             for (final x in o.take(7)) { game.fieldAdd(x); }
-            game.setFieldLandmark(Uri.base.queryParameters['lm'] == 'f' ? -3 : 0);
-            game.setFieldBg('renew_studio');
+            game.setFieldLandmark(late ? -16 : Uri.base.queryParameters['lm'] == 'f' ? -3 : 0);
+            game.setFieldBg(late ? 'renew_meadow' : 'renew_studio');
+            if (late) { for (final x in game.fieldCatalog.where((x) => x.key.contains('renew_lantern'))) { game.fieldAdd(x); } }
           }
           if (scenario == 'fieldhome') { HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()['fieldView']?.call(); }
           else { showFieldEditor(ctx, game); }
