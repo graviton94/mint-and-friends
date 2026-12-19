@@ -11,7 +11,7 @@ import google.auth
 import google.auth.transport.requests
 import requests
 
-VOICE = {'ko': 'ko-KR', 'en': 'en-US', 'ja': 'ja-JP', 'es': 'es-US'}
+VOICE = {'ko': 'ko-KR', 'en': 'en-US', 'ja': 'ja-JP', 'es': 'es-US', 'id': 'id-ID', 'vi': 'vi-VN'}
 NAME = os.environ.get('PROMO_VOICE', 'Aoede')
 
 

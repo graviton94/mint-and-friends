@@ -36,6 +36,8 @@ END = {  # 끝 카드 둘째 줄 (첫 줄은 Google Play)
     'en': 'Link in profile',
     'ja': 'プロフィールからインストール',
     'es': 'Enlace en el perfil',
+    'id': 'Tautan di profil',
+    'vi': 'Liên kết trong hồ sơ',
 }
 
 
@@ -44,6 +46,8 @@ def font(lang, size):
     if lang == 'ja':
         full = os.environ.get('PROMO_JA_FONT')
         path = full if full and os.path.exists(full) else f'{ROOT}/assets/fonts/MochiyPopOne-ja.ttf'
+    elif lang == 'vi':  # Jua 에는 베트남어 성조 글자가 없다
+        path = f'{ROOT}/assets/fonts/Nunito-Vietnamese.ttf'
     else:
         path = f'{ROOT}/assets/fonts/Jua.ttf'
     return ImageFont.truetype(path, size)
@@ -269,7 +273,8 @@ def draw_layer(frame, L, st, lang, strings):
         tx = L['text']
         s = strings.get(tx['key'], tx['key']) if 'key' in tx else tx[lang]
         f = font(lang, int(tx.get('size', 60) * w / L['w']))
-        im = text_img(s.split('\n'), f, tuple(tx.get('color', [255, 251, 238])), stroke=tx.get('stroke', 8), stroke_fill=INK)
+        lines = [l for part in s.split('\n') for l in wrap(part, f, tx.get('maxw', 900), lang)]
+        im = text_img(lines, f, tuple(tx.get('color', [255, 251, 238])), stroke=tx.get('stroke', 8), stroke_fill=INK)
     else:
         im = sprite(L['src'], int(w), L.get('tint'))
     if rot:

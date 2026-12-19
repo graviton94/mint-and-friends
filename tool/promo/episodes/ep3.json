@@ -3,7 +3,12 @@
  "title": "빈 땅이 정원이 되기까지 (햇살 텃밭)",
  "sub_w": 860,
  "end": {
-  "ko": "Google Play에서 만나보세요"
+  "ko": "Google Play에서 만나보세요",
+  "en": "Find us on Google Play",
+  "ja": "Google Playで会いましょう",
+  "es": "Encuéntranos en Google Play",
+  "id": "Temukan di Google Play",
+  "vi": "Tìm chúng tôi trên Google Play"
  },
  "record": [
   {
@@ -136,6 +141,11 @@
    },
    "vo": {
     "ko": "이 빈자리가, 이렇게 바뀌어요.",
+    "en": "This empty spot... becomes this.",
+    "ja": "この空き地が、こんなふうに変わります。",
+    "es": "Este rincón vacío... se convierte en esto.",
+    "id": "Tempat kosong ini, berubah jadi seperti ini.",
+    "vi": "Khoảng đất trống này, sẽ trở thành thế này.",
     "at": 0.25
    }
   },
@@ -150,12 +160,22 @@
    },
    "vo": {
     "ko": "친구의 부탁을 들어주고 모은 별로, 첫 장식을 놓아요.",
+    "en": "Help your friends, earn stars, and place your first decoration.",
+    "ja": "友だちのお願いをかなえて集めた星で、はじめての飾りを置きます。",
+    "es": "Ayuda a tus amigos, gana estrellas y coloca tu primera decoración.",
+    "id": "Bantu teman, kumpulkan bintang, lalu pasang hiasan pertamamu.",
+    "vi": "Giúp đỡ bạn bè, gom sao, rồi đặt món trang trí đầu tiên.",
     "at": 0.3
    },
    "layers": [
     {
      "text": {
       "ko": "모은 별로 첫 장식 놓기",
+      "en": "Place your first decoration with stars",
+      "ja": "集めた星で はじめての飾り",
+      "es": "Tu primera decoración con estrellas",
+      "id": "Hiasan pertama dari bintang",
+      "vi": "Món trang trí đầu tiên bằng sao",
       "size": 76,
       "stroke": 10
      },
@@ -193,12 +213,22 @@
    },
    "vo": {
     "ko": "하나씩 놓다 보면, 나만의 정원이 돼요.",
+    "en": "Piece by piece, it becomes your own garden.",
+    "ja": "ひとつずつ置いていけば、あなただけの庭になります。",
+    "es": "Pieza a pieza, se convierte en tu propio jardín.",
+    "id": "Satu per satu, jadilah taman milikmu sendiri.",
+    "vi": "Đặt từng món một, khu vườn sẽ là của riêng bạn.",
     "at": 0.5
    },
    "layers": [
     {
      "text": {
       "ko": "차곡차곡, 정원 완성",
+      "en": "Bit by bit, a full garden",
+      "ja": "コツコツ、庭が完成",
+      "es": "Poco a poco, jardín completo",
+      "id": "Sedikit demi sedikit, taman jadi",
+      "vi": "Từng chút một, vườn hoàn thành",
       "size": 76,
       "stroke": 10
      },
@@ -268,12 +298,22 @@
    },
    "vo": {
     "ko": "봄, 여름, 가을, 겨울. 계절마다 정원이 새 옷을 입어요.",
+    "en": "Spring, summer, autumn, winter. Your garden dresses up for every season.",
+    "ja": "春、夏、秋、冬。季節ごとに、庭も衣替えします。",
+    "es": "Primavera, verano, otoño, invierno. Tu jardín se viste para cada estación.",
+    "id": "Musim semi, panas, gugur, dingin. Tamanmu berganti baju setiap musim.",
+    "vi": "Xuân, hạ, thu, đông. Mỗi mùa khu vườn lại khoác áo mới.",
     "at": 0.4
    },
    "layers": [
     {
      "text": {
       "ko": "봄 낮",
+      "en": "Spring day",
+      "ja": "春の昼",
+      "es": "Día de primavera",
+      "id": "Siang musim semi",
+      "vi": "Ngày xuân",
       "size": 76,
       "stroke": 10
      },
@@ -289,6 +329,11 @@
     {
      "text": {
       "ko": "여름 밤",
+      "en": "Summer night",
+      "ja": "夏の夜",
+      "es": "Noche de verano",
+      "id": "Malam musim panas",
+      "vi": "Đêm hè",
       "size": 76,
       "stroke": 10
      },
@@ -304,6 +349,11 @@
     {
      "text": {
       "ko": "가을 저녁",
+      "en": "Autumn evening",
+      "ja": "秋の夕方",
+      "es": "Tarde de otoño",
+      "id": "Senja musim gugur",
+      "vi": "Chiều thu",
       "size": 76,
       "stroke": 10
      },
@@ -319,6 +369,11 @@
     {
      "text": {
       "ko": "겨울 눈",
+      "en": "Winter snow",
+      "ja": "冬の雪",
+      "es": "Nieve de invierno",
+      "id": "Salju musim dingin",
+      "vi": "Tuyết đông",
       "size": 76,
       "stroke": 10
      },
@@ -359,6 +414,11 @@
     {
      "text": {
       "ko": "당신의 정원,\n어떤 계절로 꾸밀래요?",
+      "en": "Your garden—\nwhich season will it be?",
+      "ja": "あなたの庭は、\nどの季節にする？",
+      "es": "Tu jardín,\n¿de qué estación será?",
+      "id": "Tamanmu,\nmau musim apa?",
+      "vi": "Khu vườn của bạn,\nsẽ là mùa nào?",
       "size": 76,
       "stroke": 10
      },
@@ -369,7 +429,17 @@
      "in": "pop",
      "ind": 0.35
     }
-   ]
+   ],
+   "vo": {
+    "ko": "당신의 정원, 어떤 계절로 꾸밀래요?",
+    "en": "Your garden... which season will it be?",
+    "ja": "あなたの庭は、どの季節にしますか？",
+    "es": "Tu jardín... ¿de qué estación será?",
+    "id": "Tamanmu, mau dihias dengan musim apa?",
+    "vi": "Khu vườn của bạn, sẽ trang trí theo mùa nào?",
+    "at": 0.6
+   },
+   "nosub": true
   },
   {
    "id": "end",
@@ -385,6 +455,11 @@
    },
    "vo": {
     "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "ja": "ミント＆フレンズ、Google Playで会いましょう。",
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "id": "Mint & Friends. Sampai jumpa di Google Play.",
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play.",
     "at": 0.3
    },
    "sfx": [
