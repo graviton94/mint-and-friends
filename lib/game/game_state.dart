@@ -709,7 +709,10 @@ class GameState extends ChangeNotifier {
   bool get canRenew =>
       lv(UpgradeType.basketTier) >= Renewal.needBasketTier &&
       renewAreaReady &&
-      renewSeedsPreview >= Renewal.minSeeds;
+      renewSeedsPreview >= renewMinSeeds;
+
+  /// 이번 회차 졸업에 필요한 씨앗 (D-278: 높은 회차는 가진 씨앗만큼).
+  int get renewMinSeeds => Renewal.minSeedsFor(renewCount, seedsTotal);
 
   /// 이번 회차에 재단장하려면 닿아야 하는 구역 (0부터).
   int get renewNeedArea => Renewal.needArea(renewCount);
@@ -718,7 +721,7 @@ class GameState extends ChangeNotifier {
   /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
   double get coinsToRenew => max(
     0,
-    Renewal.coinsForSeeds(seedsClaimed + Renewal.minSeeds) - lifetimeCoins,
+    Renewal.coinsForSeeds(seedsClaimed + renewMinSeeds) - lifetimeCoins,
   );
   int get renewSeedsPreview => max(0, seedsEntitled - seedsClaimed);
 
@@ -728,7 +731,7 @@ class GameState extends ChangeNotifier {
 
   /// 재단장에 필요한 누적 코인 (씨앗 [Renewal.minSeeds]개가 나오는 지점, D-251).
   double get renewCoinsTarget =>
-      Renewal.coinsForSeeds(seedsClaimed + Renewal.minSeeds);
+      Renewal.coinsForSeeds(seedsClaimed + renewMinSeeds);
 
   /// 다음 씨앗 1개까지 더 벌어야 하는 코인.
   double get coinsToNextSeed => max(
@@ -740,7 +743,7 @@ class GameState extends ChangeNotifier {
   double _noBuySecs = 0;
   bool get renewRecommended =>
       canRenew &&
-      (renewSeedsPreview >= max(Renewal.minSeeds, seedsTotal ~/ 2) ||
+      (renewSeedsPreview >= max(renewMinSeeds, seedsTotal ~/ 2) ||
           // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
           _noBuySecs >= 4 * 3600 ||
           // 이번 회차 바구니 등급 상한에 닿았다 (D-178)

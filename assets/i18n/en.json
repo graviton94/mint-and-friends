@@ -2020,5 +2020,10 @@
   "shop.outfitOneAsk": "New outfit for {name}!\nPut it on now?",
   "outfit.pajama": "Pajama Party",
   "outfit.chef": "Little Chef",
-  "outfit.ocean": "Ocean Explorer"
+  "outfit.ocean": "Ocean Explorer",
+  "keep.stargazer": "Starlight Cape",
+  "keep.renew_clocktower": "Graduation Clock Tower",
+  "keep.renew_meadow": "Flower Sea Hill",
+  "keep.renew_lantern": "Golden Seed Lantern",
+  "keep.royal": "Garden King"
 }

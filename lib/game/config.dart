@@ -1182,6 +1182,13 @@ class Renewal {
   /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).
   static const int minSeeds = 15;
 
+  /// 높은 회차 졸업 조건 (D-278): [lateRun] 회차부터는 받을 씨앗이 가진 씨앗의 [lateShare] 배는 돼야 한다
+  /// (헤비 유저가 5일마다 졸업하던 것을 늦춘다. 보통 유저는 이미 그만큼 모아서 졸업한다).
+  static const int lateRun = 6;
+  static const double lateShare = 1.0;
+  static int minSeedsFor(int run, int seedsTotal) =>
+      run < lateRun ? minSeeds : max(minSeeds, (seedsTotal * lateShare).ceil());
+
   /// 씨앗 단위 (D-268): 예전 씨앗 1개 = 지금 5개. 값을 잘게 나눠 싼 강화도 값을 매길 수 있게.
   static const int seedScale = 5;
 

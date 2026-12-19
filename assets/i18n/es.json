@@ -2020,5 +2020,10 @@
   "shop.outfitOneAsk": "¡Ropa nueva para {name}!\n¿Se la pones ya?",
   "outfit.pajama": "Fiesta de pijamas",
   "outfit.chef": "Pequeño chef",
-  "outfit.ocean": "Explorador marino"
+  "outfit.ocean": "Explorador marino",
+  "keep.stargazer": "Capa Estelar",
+  "keep.renew_clocktower": "Torre del Reloj",
+  "keep.renew_meadow": "Colina de Flores",
+  "keep.renew_lantern": "Farol de Semilla",
+  "keep.royal": "Rey del Jardín"
 }
