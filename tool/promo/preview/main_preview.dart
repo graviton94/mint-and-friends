@@ -319,6 +319,26 @@ Future<void> main() async {
         if (scenario == 'meet8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.currentArea = 7; showReunionScene(ctx, game); }
         if (scenario == 'page8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; showDiaryPage(ctx, 7, found: true); }
         if (scenario == 'diary8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6, 7]); showDiarySheet(ctx, game); }
+        // 홍보 3편 (빈 땅이 정원이 되기까지): 반짝 연못 큰 화면. 상태는 promo('empty' | 'full' | 'place:N' | 'set:0,1,2' | 'style:7:2' | 'lm:30' | 'stars:N') 로 바꾼다
+        if (scenario == 'pond3') {
+          void pond(String c) {
+            final a = 1;
+            if (c == 'empty') { game.placed.clear(); game.landmarks.remove(a); game.decorStyle.removeWhere((k, _) => k.startsWith('$a:')); game.friends..clear()..addAll(['dubu']); }
+            if (c == 'full') { game.placed..clear()..addAll({0, 1, 2, 3, 4, 5, 6, 7}); game.landmarks[a] = 30; game.decorStyle['$a:7'] = int.tryParse(Uri.base.queryParameters['b'] ?? '') ?? 1; game.friends.addAll(['kwak', 'nabi']); }
+            if (c.startsWith('place:')) game.placeDecor(int.parse(c.substring(6)));
+            if (c.startsWith('set:')) { for (final i in c.substring(4).split(',')) { final n = int.parse(i); game.placed.add(n); final f = Garden.areaAt(a).decor[n].bringsFriend; if (f != null) game.friends.add(f); } }
+            if (c.startsWith('style:')) { final q = c.substring(6).split(':'); final st = int.parse(q[1]); if (st == 0) { game.decorStyle.remove('$a:${q[0]}'); } else { game.decorStyle['$a:${q[0]}'] = st; } }
+            if (c.startsWith('lm:')) { final l = int.parse(c.substring(3)); if (l == 0) { game.landmarks.remove(a); } else { game.landmarks[a] = l; } }
+            if (c.startsWith('stars:')) game.stars = int.parse(c.substring(6));
+            game.notifyListeners();
+          }
+          game.currentArea = 1; game.areaBest = 1; game.level = 12; game.renewCount = 0;
+          for (var i = 0; i < 8; i++) { for (final st in [1, 2]) { game.ownedStyles.add('1:$i:$st'); } }
+          pond(Uri.base.queryParameters['st'] ?? 'empty');
+          final st0 = int.tryParse(Uri.base.queryParameters['stars'] ?? ''); if (st0 != null) game.stars = st0;
+          globalContext.setProperty('promo'.toJS, ((JSString cmd) { for (final c in cmd.toDart.split(' ')) { pond(c); } }).toJS);
+          Navigator.of(ctx).push(PageRouteBuilder<void>(transitionDuration: Duration.zero, pageBuilder: (_, _, _) => GardenScreen(game: game, area: 1, onVisitorTap: () {})));
+        }
         if (scenario == 'newforest') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.currentArea = 7; game.level = 30; showNewAreaDialog(ctx, game, 7); }
         if (scenario == 'reunion') { Tuning.orchardOpen = true; showReunionScene(ctx, game); }
         if (scenario == 'diary7') { Tuning.orchardOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6]); showDiarySheet(ctx, game); }

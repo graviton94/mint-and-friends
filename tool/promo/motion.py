@@ -4,6 +4,7 @@
 사용:
   python3 tool/promo/motion.py <episode.json> <lang> <recDir> <ttsDir> <out.mp4>
   python3 tool/promo/motion.py <episode.json> <lang> <recDir> <ttsDir> <board.jpg> --board   (장면마다 한 컷 스토리보드)
+  --clean : 자막 · 글자 · 로고 · 나레이션 없이 게임 화면 + 게임 효과음 + BGM 만 (다른 언어 편집용 클린본)
 
 규칙 (사용자 피드백):
   - 장면 전환 = 대사 전환. 장면 길이는 나레이션 길이에 맞춘다 (vo 시작 pre + 길이 + post, 최소 min).
@@ -12,7 +13,8 @@
   - 게임 화면은 배경으로 쓰고, 에셋(친구 · 아이템 · 일러스트 · 효과)을 적극적으로 얹는다.
 
 에피소드 JSON:
-  shot: {id, vo:{ko,en,ja,es, at?}, min?, post?, trans?:'fade'|'cut', bg:{...}, layers:[...], sfx:[[t,name]], seq?:{...}, endcard?:true}
+  shot: {id, vo:{ko,en,ja,es, at?}, min?, post?, trans?:'fade'|'cut', bg:{...}, layers:[...], sfx:[[t,name]], seq?:{...}, endcard?:true|'simple'}
+  에피소드: sub_w? (자막 폭, 쇼츠 오른쪽 버튼을 피할 때 좁게), sub_y?
   bg:   {img:path, kb:[[cx,cy,zoom],[cx,cy,zoom]], fx?:'sepia_in'|'dim'|'blur'} | {rec:shotId, ep?:ep, kb:[[x,y,w],[x,y,w]], from?:sec, fx?} | {color:'#rrggbb'}
   layer: {src, x, y, w, t0?, t1?, in?:'pop'|'fade'|'up'|'down'|'left'|'right'|'drop', out?:'fade'|'pop',
           loop?:'float'|'spin'|'pulse'|'twinkle'|'wiggle', to?:[x,y], move?:[t0,t1], rot?, op?, tint?:'#000000', text?:{key|ko..,size,color}}
@@ -110,10 +112,10 @@ def text_img(lines, f, fill, stroke=0, stroke_fill=None, gap=1.2):
     return im
 
 
-def subtitle_img(text, lang):
+def subtitle_img(text, lang, maxw=940):
     """자막 한 가지: 크림 글자 + 남색 테두리 + 부드러운 그림자."""
     f = font(lang, 64 if lang != 'ja' else 58)
-    t = text_img(wrap(text, f, 940, lang), f, (255, 251, 238), stroke=9, stroke_fill=INK)
+    t = text_img(wrap(text, f, maxw, lang), f, (255, 251, 238), stroke=9, stroke_fill=INK)
     sh = Image.new('RGBA', t.size)
     sh.paste((0, 0, 0, 110), mask=t.split()[3])
     out = Image.new('RGBA', (t.width + 24, t.height + 24))
@@ -267,7 +269,7 @@ def draw_layer(frame, L, st, lang, strings):
         tx = L['text']
         s = strings.get(tx['key'], tx['key']) if 'key' in tx else tx[lang]
         f = font(lang, int(tx.get('size', 60) * w / L['w']))
-        im = text_img([s], f, tuple(tx.get('color', [255, 251, 238])), stroke=tx.get('stroke', 8), stroke_fill=INK)
+        im = text_img(s.split('\n'), f, tuple(tx.get('color', [255, 251, 238])), stroke=tx.get('stroke', 8), stroke_fill=INK)
     else:
         im = sprite(L['src'], int(w), L.get('tint'))
     if rot:
@@ -319,6 +321,20 @@ def end_layers(lang, dur):
     return L
 
 
+def end_simple(lang, end):
+    """끝 카드 (3편~): 완성 정원 위에 로고 + Google Play 한 줄만."""
+    logo = 'title/logo_' + (lang if lang in ('ko', 'ja') else 'en')
+    line = end.get(lang, END[lang])
+    f = font(lang, 60)
+    tw = f.getlength(line)
+    gx = 540 - (tw + 90) / 2 + 35
+    return [
+        {'src': logo, 'x': 540, 'y': 760, 'w': 860, 't0': 0.0, 'in': 'drop', 'ind': 0.6},
+        {'src': 'assets/art/brand/google_g.png', 'x': gx, 'y': 1080, 'w': 70, 't0': 0.4, 'in': 'fade'},
+        {'text': {lang: line, 'size': 60, 'color': [255, 255, 255]}, 'x': gx + 55 + tw / 2, 'y': 1078, 'w': 900, 't0': 0.4, 'in': 'fade'},
+    ]
+
+
 # ---------- 시간표 ----------
 def tts_path(tts_dir, lang, text):
     return os.path.join(tts_dir, lang, hashlib.sha1(text.encode()).hexdigest()[:10] + '.ogg')
@@ -353,18 +369,26 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     ep_path, lang, rec_dir, tts_dir, out = a
     board = '--board' in sys.argv
+    clean = '--clean' in sys.argv
     ep = json.load(open(ep_path))
     strings = json.load(open(f'{ROOT}/assets/i18n/{lang}.json'))
     P, total = plan(ep, lang, tts_dir)
+    sub_y = ep.get('sub_y', SUB_Y)
     for p in P:
         s = p['shot']
         p['layers'] = list(s.get('layers', []))
         if s.get('seq'):
             p['layers'] += seq_layers(s['seq'], p['dur'])
-        if s.get('endcard'):
+        if s.get('endcard') == 'simple':
+            p['layers'] += end_simple(lang, ep.get('end', {}))
+        elif s.get('endcard'):
             p['layers'] += end_layers(lang, p['dur'])
-        if s.get('vo'):
-            p['sub'] = subtitle_img(s['vo'][lang], lang)
+        if s.get('vo') and not s.get('nosub'):
+            p['sub'] = subtitle_img(s['vo'][lang], lang, ep.get('sub_w', 940))
+        if clean:  # 클린본: 글자 · 로고 · 나레이션 없이 (길이는 그대로)
+            p['layers'] = [L for L in p['layers'] if not L.get('brand') and 'text' not in L and not L.get('src', '').startswith(('title/', 'assets/art/brand'))]
+            p.pop('sub', None)
+            p['vo_path'] = None
         print(f'{s["id"]:10s} {p["t0"]:5.1f}s +{p["dur"]:.1f}s  vo {p["vo_len"]:.1f}s')
     print('total', round(total, 1))
 
@@ -393,7 +417,7 @@ def main():
                 if al < 1:
                     o = o.copy()
                     o.putalpha(o.split()[3].point(lambda v: int(v * al)))
-                fr.alpha_composite(o, ((W - o.width) // 2, SUB_Y - o.height // 2))
+                fr.alpha_composite(o, ((W - o.width) // 2, sub_y - o.height // 2))
         return fr.convert('RGB')
 
     if board:
