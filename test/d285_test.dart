@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
-import 'package:mint_and_friends/game/meta.dart';
 
 /// D-285: 황금 반짝 코인 선물은 그 아이템의 시간당 수입(판매가 = 1시간치) 기준.
 void main() {
