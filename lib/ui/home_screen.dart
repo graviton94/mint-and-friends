@@ -20,6 +20,7 @@ import '../services/ads_service.dart';
 import '../services/audio_service.dart';
 import '../services/billing_service.dart';
 import 'board/board_view.dart';
+import 'garden/field_gust.dart';
 import 'garden/garden_scene.dart';
 import 'garden/garden_screen.dart';
 import 'meta_ui.dart';
@@ -40,6 +41,7 @@ import 'tutorial.dart';
 import '../game/tuning.dart';
 import '../services/analytics_service.dart';
 import 'widgets/fit_line.dart';
+import 'widgets/rich_dialog.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
@@ -632,11 +634,22 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _areaFlow = true;
         sfx(Sfx.levelup);
         haptic(Haptic.big);
-        setState(() => _viewArea = area);
-        Future.delayed(const Duration(milliseconds: 500), () async {
+        // 다음 정원으로: 꽃잎 바람이 쓸고 지나가는 사이에 바뀐다 (D-276).
+        // 처음 여는 정원은 뒤이어 공개 장면, 다시 찾은 정원은 이름 카드만.
+        final reveal = first && Garden.areaAt(area).round == 1;
+        Future(() async {
+          if (!mounted) return;
+          await playFieldGust(
+            context,
+            onSwap: () {
+              if (mounted) setState(() => _viewArea = area);
+            },
+            title: reveal ? null : areaName(Garden.areaAt(area)),
+            sub: reveal ? null : tr('area.again'),
+          );
           if (!mounted) return;
           // 새 구역 열림 축하 (D-083)
-          if (first && Garden.areaAt(area).round == 1) {
+          if (reveal) {
             await showNewAreaDialog(context, game, area);
             if (!mounted) return;
           }
@@ -868,31 +881,40 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (!game.boostTrialDue || !mounted) return;
     final go = await showDialog<bool>(
       context: context,
-      builder: (ctx) => GameDialog(
-        banner: 'gold',
-        title: IconText(tr('boost.trialTitle'), textAlign: TextAlign.center),
-        onClose: () => Navigator.pop(ctx, false),
-        content: PopupHero(
-          art: GlowHalo(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final k in BoostKind.values)
-                  ArtImage(Art.icon(boostIcon(k)), size: 60),
-              ],
-            ),
+      barrierColor: const Color(0xAA1E1A14),
+      builder: (ctx) => RichDialog(
+        band: RichBand.art(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final k in BoostKind.values)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ArtImage(Art.icon(boostIcon(k)), size: 76),
+                ),
+            ],
           ),
-          big: tr('boost.trialBig', {'n': Boosts.firstTrial.inMinutes}),
-          note: tr('boost.trialNote'),
+          const [Color(0xFFEDE3FF), Color(0xFFFFF0C2)],
         ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          DialogAdButton(
-            label: tr('boost.trialGo'),
-            adFree: adFree,
-            onTap: () => Navigator.pop(ctx, true),
-          ),
+        tag: tr('boost.trialTitle'),
+        tagColor: Palette.ad,
+        title: tr('boost.trialBig', {'n': Boosts.firstTrial.inMinutes}),
+        body: [
+          const SizedBox(height: 10),
+          RichTiles([
+            for (final k in BoostKind.values)
+              RichTile(
+                art: Art.icon(boostIcon(k)),
+                value: tr('shop.boostTime', {'n': Boosts.firstTrial.inMinutes}),
+                label: tr('boost.${k.name}'),
+              ),
+          ]),
         ],
+        cta: adFree ? tr('boost.trialGo') : '[[ad]] ${tr('boost.trialGo')}',
+        ctaFrame: 'button_purple',
+        onCta: () => Navigator.pop(ctx, true),
+        onClose: () => Navigator.pop(ctx, false),
+        later: tr('notifyAsk.later'),
       ),
     );
     if (go != true) {
@@ -5500,8 +5522,13 @@ class _ToastView extends StatelessWidget {
   }
 }
 
-/// 새 구역이 열렸을 때 (D-085): 여러 장으로. ① 구역 · 장식 ② 새 친구 ③ 새 바구니 (있을 때만).
-Future<void> showNewAreaDialog(BuildContext context, GameState game, int area) {
+/// 새 구역이 열렸을 때 (D-085 → D-276): 전체 화면 공개 장면 (정원 그림 · 이름 · 새 친구 · 장식),
+/// 새 바구니가 있으면 그 뒤에 바구니 장.
+Future<void> showNewAreaDialog(
+  BuildContext context,
+  GameState game,
+  int area,
+) async {
   sfx(Sfx.levelup);
   final def = Garden.areaAt(area);
   final newFriends = [
@@ -5510,11 +5537,428 @@ Future<void> showNewAreaDialog(BuildContext context, GameState game, int area) {
         d.bringsFriend!,
   ];
   final baskets = game.takeNewBaskets();
-  return _showPages(context, tr('area.newTitle'), [
-    _areaPage(def),
-    if (newFriends.isNotEmpty) _friendsPage(newFriends),
-    for (final b in baskets) _basketPage(b),
-  ]);
+  await showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: const Color(0xE61E1A14),
+    transitionDuration: const Duration(milliseconds: 350),
+    pageBuilder: (ctx, _, _) =>
+        AreaReveal(def: def, friends: newFriends, more: baskets.isNotEmpty),
+    transitionBuilder: (ctx, a, _, child) =>
+        FadeTransition(opacity: a, child: child),
+  );
+  if (baskets.isNotEmpty && context.mounted) {
+    await _showPages(context, tr('basket.newTitle'), [
+      for (final b in baskets) _basketPage(b),
+    ]);
+  }
+}
+
+/// 새 정원 공개 장면: 빛 → 그림이 다가오며 열림 → 이름 → 소개 → 친구 → 장식 순서로.
+class AreaReveal extends StatefulWidget {
+  const AreaReveal({
+    super.key,
+    required this.def,
+    required this.friends,
+    this.more = false,
+  });
+  final AreaDef def;
+  final List<String> friends;
+
+  /// 뒤에 바구니 장이 더 있음 (버튼이 '다음').
+  final bool more;
+
+  @override
+  State<AreaReveal> createState() => _AreaRevealState();
+}
+
+class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..forward();
+  late final AnimationController _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 24),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _spin.dispose();
+    super.dispose();
+  }
+
+  /// [a]~[b] 구간을 0~1 로.
+  double _t(double a, double b, [Curve c = Curves.easeOutCubic]) =>
+      c.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
+
+  @override
+  Widget build(BuildContext context) {
+    final def = widget.def;
+    final size = MediaQuery.sizeOf(context);
+    final short = size.height < 700;
+    final tagKey = 'area.tag.${def.id}';
+    final tagline = L10n.instance.has(tagKey) ? tr(tagKey) : null;
+    return Material(
+      type: MaterialType.transparency,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_c, _spin]),
+                builder: (context, _) {
+                  final open = _t(0.0, 0.45, Curves.easeOutBack);
+                  final name = _t(0.30, 0.55);
+                  final friend = _t(0.45, 0.75, Curves.elasticOut);
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 금빛 꼬리표
+                      Opacity(
+                        opacity: _t(0.0, 0.2),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFFD36B), Color(0xFFF2A93B)],
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x66FFC94D),
+                                blurRadius: 16,
+                              ),
+                            ],
+                          ),
+                          child: FitLine.oneLine(
+                            tr('area.reveal'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Color(0xFF5A3A08),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // 정원 그림: 뒤로 도는 빛 + 다가오며 열리는 그림 + 친구
+                      Stack(
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: Transform.scale(
+                              scale: 1.5,
+                              child: Opacity(
+                                opacity: 0.55 * _t(0.1, 0.4),
+                                child: CustomPaint(
+                                  painter: _RevealRays(_spin.value),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Opacity(
+                            opacity: open.clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: 0.82 + 0.18 * open,
+                              child: AspectRatio(
+                                aspectRatio: short ? 1.35 : 1.05,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(22),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x88FFD36B),
+                                        blurRadius: 28,
+                                      ),
+                                    ],
+                                  ),
+                                  foregroundDecoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: const Color(0xFFFFE6A8),
+                                      width: 4,
+                                    ),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      // 천천히 다가오는 그림
+                                      Transform.scale(
+                                        scale: 1.18 - 0.18 * _t(0, 1),
+                                        child: Image.asset(
+                                          Art.areaBackground(def).path,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                      // 아래 어둡게 (이름이 읽히게)
+                                      const DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Color(0x00000000),
+                                              Color(0x00000000),
+                                              Color(0xAA2A1A0A),
+                                            ],
+                                            stops: [0, 0.5, 1],
+                                          ),
+                                        ),
+                                      ),
+                                      // 지나가는 빛줄기
+                                      _Sweep(t: _t(0.2, 0.7, Curves.easeInOut)),
+                                      Positioned(
+                                        left: 12,
+                                        top: 12,
+                                        child: ArtImage(
+                                          Art.areaIcon(def),
+                                          size: 44,
+                                        ),
+                                      ),
+                                      // 새 친구: 그림 오른쪽 아래에서 튀어나온다
+                                      if (widget.friends.isNotEmpty)
+                                        Positioned(
+                                          right: 6,
+                                          bottom: short ? 54 : 64,
+                                          child: Transform.scale(
+                                            scale: friend,
+                                            alignment: Alignment.bottomCenter,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                for (final f in widget.friends)
+                                                  ArtImage(
+                                                    Art.friend(
+                                                      Friends.byId(f),
+                                                      happy: true,
+                                                    ),
+                                                    size: short ? 84 : 104,
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      // 이름 · 소개
+                                      Positioned(
+                                        left: 14,
+                                        right: 14,
+                                        bottom: 12,
+                                        child: Opacity(
+                                          opacity: name,
+                                          child: Transform.translate(
+                                            offset: Offset(0, 14 * (1 - name)),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                FitLine.oneLine(
+                                                  areaName(def),
+                                                  style: const TextStyle(
+                                                    fontSize: 32,
+                                                    height: 1.1,
+                                                    color: Colors.white,
+                                                    shadows: [
+                                                      Shadow(
+                                                        color: Color(
+                                                          0xAA000000,
+                                                        ),
+                                                        blurRadius: 8,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                if (tagline != null)
+                                                  FitLine.oneLine(
+                                                    tagline,
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      color: Color(0xFFFFF3D6),
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: Color(
+                                                            0xAA000000,
+                                                          ),
+                                                          blurRadius: 6,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      // 새 친구 이름 · 장식 8종 (하나씩 톡톡)
+                      Opacity(
+                        opacity: _t(0.55, 0.75),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBF0),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: const Color(0xFFF0D9A0),
+                              width: 2,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              if (widget.friends.isNotEmpty)
+                                IconText(
+                                  '${tr('area.revealMeet')} · '
+                                  '${widget.friends.map(friendName).join(', ')}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    color: Palette.primary,
+                                  ),
+                                ),
+                              IconText(
+                                tr('area.newNote', {'n': def.decor.length}),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: _ink,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              for (
+                                var row = 0;
+                                row < def.decor.length;
+                                row += 4
+                              )
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (final (k, d)
+                                        in def.decor.skip(row).take(4).indexed)
+                                      Padding(
+                                        padding: const EdgeInsets.all(3),
+                                        child: Transform.scale(
+                                          scale: _t(
+                                            0.6 + (row + k) * 0.035,
+                                            0.78 + (row + k) * 0.035,
+                                            Curves.easeOutBack,
+                                          ),
+                                          child: ArtImage(
+                                            Art.decor(d),
+                                            size: short ? 38 : 46,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Opacity(
+                        opacity: _t(0.7, 0.9),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: FilledButton(
+                            style: framedButton(
+                              FilledButton.styleFrom(),
+                              'button_gold',
+                            ),
+                            onPressed: () {
+                              sfx(Sfx.tap);
+                              Navigator.pop(context);
+                            },
+                            child: IconText(
+                              tr(widget.more ? 'area.next' : 'area.newGo'),
+                              style: const TextStyle(fontSize: 19),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 그림 뒤로 천천히 도는 금빛 빛살.
+class _RevealRays extends CustomPainter {
+  _RevealRays(this.turn);
+  final double turn;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.longestSide * 0.75;
+    final p = Paint()
+      ..shader = RadialGradient(
+        colors: const [Color(0x99FFE6A0), Color(0x00FFE6A0)],
+      ).createShader(Rect.fromCircle(center: c, radius: r));
+    const n = 12;
+    for (var i = 0; i < n; i++) {
+      final a = (i / n + turn) * 2 * pi;
+      final path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + r * cos(a - 0.09), c.dy + r * sin(a - 0.09))
+        ..lineTo(c.dx + r * cos(a + 0.09), c.dy + r * sin(a + 0.09))
+        ..close();
+      canvas.drawPath(path, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RevealRays old) => old.turn != turn;
+}
+
+/// 그림 위를 비스듬히 한 번 지나가는 빛.
+class _Sweep extends StatelessWidget {
+  const _Sweep({required this.t});
+  final double t;
+  @override
+  Widget build(BuildContext context) {
+    if (t <= 0 || t >= 1) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: FractionalTranslation(
+        translation: Offset(-1.2 + 2.4 * t, 0),
+        child: Transform.rotate(
+          angle: 0.35,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0x00FFFFFF),
+                  Color(0x66FFFFFF),
+                  Color(0x00FFFFFF),
+                ],
+                stops: [0.35, 0.5, 0.65],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// 레벨이 올라 바구니만 새로 열렸을 때 (구역은 이미 열려 있던 경우).
@@ -5628,94 +6072,6 @@ Widget _pageTitle(String s) => Padding(
     textAlign: TextAlign.center,
     style: const TextStyle(fontSize: 24, color: Color(0xFF5C402C)),
   ),
-);
-
-/// ① 새 구역 배경 + 장식 8종.
-Widget _areaPage(AreaDef def) => Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 700),
-      curve: Curves.elasticOut,
-      builder: (_, v, child) =>
-          Transform.scale(scale: 0.6 + 0.4 * v, child: child),
-      child: Container(
-        height: 150,
-        // 테두리는 그림 위에 (foregroundDecoration)
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF7A5230), width: 3),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(Art.areaBackground(def).path, fit: BoxFit.cover),
-            Align(
-              alignment: const Alignment(-0.88, -0.78),
-              child: ArtImage(Art.areaIcon(def), size: 44),
-            ),
-          ],
-        ),
-      ),
-    ),
-    _pageTitle(areaName(def)),
-    for (var row = 0; row < def.decor.length; row += 4)
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (final d in def.decor.skip(row).take(4))
-            Padding(
-              padding: const EdgeInsets.all(3),
-              child: ArtImage(Art.decor(d), size: 46),
-            ),
-        ],
-      ),
-    const SizedBox(height: 8),
-    IconText(
-      tr('area.newNote', {'n': def.decor.length}),
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 15, color: _ink),
-    ),
-  ],
-);
-
-/// ② 새로 올 친구들.
-Widget _friendsPage(List<String> ids) => Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    const SizedBox(height: 6),
-    Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final f in ids)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: GlowHalo(
-              size: 130,
-              child: ArtImage(
-                Art.friend(Friends.byId(f), happy: true),
-                size: 96,
-              ),
-            ),
-          ),
-      ],
-    ),
-    _pageTitle(tr('area.friendsTitle')),
-    IconText(
-      ids.map(friendName).join(', '),
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 18, color: Palette.primary),
-    ),
-    const SizedBox(height: 6),
-    IconText(
-      tr('area.friendsNote'),
-      textAlign: TextAlign.center,
-      style: const TextStyle(fontSize: 15, color: _ink),
-    ),
-  ],
 );
 
 /// ③ 새 바구니: 바구니 그림 + 나오는 아이템 1~4단계.

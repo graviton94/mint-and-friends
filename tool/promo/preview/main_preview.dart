@@ -42,6 +42,7 @@ import 'ui/widgets/icon_text.dart';
 import 'ui/prompts_ui.dart';
 import 'ui/widgets/settings_kit.dart';
 import 'ui/garden/garden_scene.dart';
+import 'ui/garden/field_gust.dart';
 import 'ui/share_card.dart';
 import 'ui/cards_ui.dart';
 import 'ui/widgets/fit_line.dart';
@@ -289,6 +290,7 @@ Future<void> main() async {
           ));
         }
         if (scenario == 'pass') { game.grantStarter(); game.recordAd(AdKind.energy); game.recordAd(AdKind.boost); game.recordAd(AdKind.boost); game.tick(1); showPassSheet(ctx, game); }
+        if (scenario == 'gust') { Future.delayed(const Duration(milliseconds: 3000), () { debugPrint('gust start ${ctx.mounted}'); if (ctx.mounted) playFieldGust(ctx, onSwap: () {}, title: Uri.base.queryParameters['named'] == '1' ? '눈꽃 마을' : null, sub: '다시 찾아온 정원'); }); }
         if (scenario == 'passend') { final st = int.tryParse(Uri.base.queryParameters['st'] ?? '') ?? 1; game.passAdsSkipped = Uri.base.queryParameters['new'] == '1' ? 0 : 47; game.passGemsGiven = Uri.base.queryParameters['new'] == '1' ? 0 : 270; showPassEndNotice(ctx, game, stage: st, days: 3, price: '₩5,900'); }
         if (scenario == 'report') { showReportDialog(ctx, version: '1.0.10 (1028)', game: game); }
         if (scenario == 'loginfail') { showLoginFailed(ctx, auth, 'kakao', AuthException('failed', 'kakao token KOE101')); }

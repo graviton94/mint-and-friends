@@ -16,7 +16,7 @@ import '../services/analytics_service.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'sheets.dart' show PassTotals;
-import 'widgets/frame_box.dart' show framedButton;
+import 'widgets/rich_dialog.dart';
 
 /// 이벤트 · 큰 업데이트 알림: 위에 큰 배너 그림, 제목 · 기간, 보상 3칸, '참여하기'.
 /// 업데이트 쪽지(우편)보다 큰 소식에만 쓴다 (한 달 이벤트 시작 · 새 장 열림).
@@ -464,8 +464,6 @@ Future<void> showPassEndNotice(
   VoidCallback? onKeep,
 }) {
   Analytics.instance.log('notice_view', {'id': 'pass_end$stage'});
-  const brown = Color(0xFF5A3B1E);
-  const red = Color(0xFFD8392A);
   final perks = <(String, String)>[
     ('ad', tr('notice.gpNoAds')),
     ('diamond', tr('pass.gems', {'n': OrderQuota.passDailyGems})),
@@ -478,234 +476,36 @@ Future<void> showPassEndNotice(
   return showDialog<void>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
-    builder: (ctx) {
-      final size = MediaQuery.sizeOf(ctx);
-      final short = size.height < 700;
-      Widget perk((String, String) p) => Container(
-        padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFF0D9A0)),
-        ),
-        child: Column(
-          children: [
-            ArtImage(IconText.resolve(p.$1), size: short ? 28 : 34),
-            const SizedBox(height: 2),
-            SizedBox(
-              height: 32,
-              child: Center(
-                child: FitLine(
-                  p.$2,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, height: 1.15),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: EdgeInsets.symmetric(
-          horizontal: size.width < 360 ? 12 : 20,
-          vertical: 16,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBF0),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
-              boxShadow: const [
-                BoxShadow(color: Color(0x55000000), blurRadius: 24),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Stack(
-                    children: [
-                      AspectRatio(
-                        aspectRatio: short ? 2.6 : 2.1,
-                        child: gardenPassBannerReady
-                            ? Image.asset(gardenPassBanner, fit: BoxFit.cover)
-                            : _offerFallback(Art.icon('garden_pass'), const [
-                                Color(0xFFE6F7D9),
-                                Color(0xFFFFF1B8),
-                              ]),
-                      ),
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                const Color(0x00FFFBF0),
-                                const Color(0x00FFFBF0),
-                                const Color(0xFFFFFBF0).withValues(alpha: 0.95),
-                              ],
-                              stops: const [0, 0.6, 1],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 12,
-                        top: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: red,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            tr('pass.end.tag.$stage', {'d': days}),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: IconButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          icon: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: Color(0xCCFFFFFF),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.close_rounded, size: 20),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FitLine.oneLine(
-                          tr('pass.notice.$stage', {'d': days}),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 22, color: brown),
-                        ),
-                        if (hasTotals) ...[
-                          const SizedBox(height: 8),
-                          IconText(
-                            tr('pass.total'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF8A6A3A),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          PassTotals(game: game),
-                        ],
-                        const SizedBox(height: 10),
-                        IconText(
-                          tr(stage == 3 ? 'pass.end.back' : 'pass.end.lose'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF8A6A3A),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        for (final row in [
-                          perks.sublist(0, 3),
-                          perks.sublist(3),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final (i, p) in row.indexed) ...[
-                                  if (i > 0) const SizedBox(width: 6),
-                                  Expanded(child: perk(p)),
-                                ],
-                              ],
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 60,
-                          child: FilledButton(
-                            style: framedButton(
-                              FilledButton.styleFrom(),
-                              'button_green',
-                            ),
-                            onPressed: price.isEmpty
-                                ? null
-                                : () {
-                                    Navigator.pop(ctx);
-                                    Analytics.instance.log('notice_go', {
-                                      'id': 'pass_end$stage',
-                                    });
-                                    onKeep?.call();
-                                  },
-                            child: price.isEmpty
-                                ? IconText(tr('shop.connecting'))
-                                : Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      FitLine.oneLine(
-                                        tr(
-                                          stage == 3
-                                              ? 'pass.end.again'
-                                              : 'pass.end.keep',
-                                        ),
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          height: 1.1,
-                                        ),
-                                      ),
-                                      FitLine.oneLine(
-                                        tr('pass.end.price', {'price': price}),
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          height: 1.1,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: Text(
-                            tr('pass.notice.later'),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF8A6A3A),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    },
+    builder: (ctx) => RichDialog(
+      band: RichBand.image(
+        gardenPassBanner,
+        fallback: _offerFallback(Art.icon('garden_pass'), const [
+          Color(0xFFE6F7D9),
+          Color(0xFFFFF1B8),
+        ]),
+      ),
+      tag: tr('pass.end.tag.$stage', {'d': days}),
+      title: tr('pass.notice.$stage', {'d': days}),
+      body: [
+        if (hasTotals) ...[richLabel(tr('pass.total')), PassTotals(game: game)],
+        richLabel(tr(stage == 3 ? 'pass.end.back' : 'pass.end.lose')),
+        RichTiles([
+          for (final p in perks)
+            RichTile(art: IconText.resolve(p.$1), label: p.$2),
+        ]),
+      ],
+      cta: price.isEmpty
+          ? tr('shop.connecting')
+          : tr(stage == 3 ? 'pass.end.again' : 'pass.end.keep'),
+      ctaSub: price.isEmpty ? null : tr('pass.end.price', {'price': price}),
+      onCta: price.isEmpty
+          ? null
+          : () {
+              Navigator.pop(ctx);
+              Analytics.instance.log('notice_go', {'id': 'pass_end$stage'});
+              onKeep?.call();
+            },
+      later: tr('pass.notice.later'),
+    ),
   );
 }

@@ -15,6 +15,7 @@ import 'cards_ui.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/rich_dialog.dart';
 
 /// 결제 묶음 카드 (D-110, D-115 단순하게): 그림 + 제목 + 리본 딱지, 받는 것은 큰 아이콘 칸, 아래 가격.
 class OfferCard extends StatelessWidget {
@@ -412,7 +413,7 @@ String milestoneReason(String? key) {
   return tr('msOffer.area');
 }
 
-/// 단계 묶음이 열렸을 때 한 번 띄우는 창 (레벨 10 · 20 … · 새 구역).
+/// 단계 묶음이 열렸을 때 한 번 띄우는 창 (레벨 10 · 20 … · 새 구역): 큰 알림 틀 (D-276).
 Future<void> showMilestoneOffer(
   BuildContext context,
   BillingService billing,
@@ -422,16 +423,84 @@ Future<void> showMilestoneOffer(
   Analytics.instance.offerView(Offers.milestone, 'popup');
   return showDialog<void>(
     context: context,
+    barrierColor: const Color(0xAA1E1A14),
     builder: (ctx) => ListenableBuilder(
       listenable: Listenable.merge([billing, game]),
-      builder: (ctx, _) => GameDialog(
-        banner: 'gold',
-        title: IconText(tr('msOffer.popTitle'), textAlign: TextAlign.center),
-        onClose: () => Navigator.pop(ctx),
-        content: game.milestoneActive
-            ? milestoneCard(billing, game, refundLine: true)
-            : IconText(tr('reward.purchase'), textAlign: TextAlign.center),
-      ),
+      builder: (ctx, _) {
+        if (!game.milestoneActive) {
+          return GameDialog(
+            title: IconText(
+              tr('msOffer.popTitle'),
+              textAlign: TextAlign.center,
+            ),
+            onClose: () => Navigator.pop(ctx),
+            content: IconText(
+              tr('reward.purchase'),
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+        final id = Offers.milestone;
+        final d = billing.offerProducts[id];
+        final price = storePriceLabel(
+          d?.price,
+          '₩${fmtInt(Offers.krw[id] ?? 0)}',
+        );
+        final card = PhotoCards.milestone(game.milestoneKey ?? '');
+        return RichDialog(
+          band: RichBand.image(
+            'assets/art/events/milestone_banner.webp',
+            fallback: RichBand.art(
+              ArtImage(
+                offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
+                size: 120,
+              ),
+              const [Color(0xFFFFF3C4), Color(0xFFFFD9A8)],
+            ),
+          ),
+          tag: milestoneReason(game.milestoneKey),
+          title: tr('msOffer.title'),
+          subtitle:
+              '[[timer]] ${tr('msOffer.left', {'time': fmtDuration(game.milestoneLeft)})}',
+          subtitleRed: true,
+          body: [
+            const SizedBox(height: 10),
+            RichTiles(perRow: 4, [
+              RichTile(
+                art: Art.icon('diamond'),
+                value: '${MilestoneBundle.gems}',
+                label: tr('party.gems'),
+              ),
+              RichTile(
+                art: Art.icon('energy'),
+                value: '${MilestoneBundle.energy}',
+                label: tr('party.energy'),
+              ),
+              RichTile(
+                art: Art.icon('coins_m'),
+                value: fmt(game.milestoneCoins),
+                label: tr('party.coins'),
+              ),
+              RichTile(
+                art: Art.icon(boostIcon(BoostKind.coins)),
+                value: tr('unit.hour', {
+                  'n': MilestoneBundle.boost.inMinutes ~/ 60,
+                }),
+                label: tr('party.coinBoost'),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            PackCardLine(card: card, owned: game.cards),
+          ],
+          cta: billing.purchasing ? tr('shop.connecting') : tr('offer.getNow'),
+          ctaSub: billing.purchasing ? null : price,
+          onCta: d != null && !billing.purchasing
+              ? () => billing.buyOffer(id)
+              : null,
+          footer: const RefundLine(),
+          later: tr('notifyAsk.later'),
+        );
+      },
     ),
   );
 }
@@ -447,24 +516,41 @@ Future<void> showPiggyOffer(
   const note = TextStyle(fontSize: 14, color: Color(0xFF6B5638));
   return showDialog<void>(
     context: context,
+    barrierColor: const Color(0xAA1E1A14),
     builder: (ctx) => ListenableBuilder(
       listenable: Listenable.merge([billing, game]),
-      builder: (ctx, _) => GameDialog(
-        title: IconText(tr('piggy.title'), textAlign: TextAlign.center),
-        onClose: () => Navigator.pop(ctx),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            piggyCard(billing, game, refundLine: true),
-            // 쌓이는 규칙은 상점에서 카드를 눌렀을 때만 (구매 창에서는 카드만)
+      builder: (ctx, _) {
+        final id = Offers.piggy;
+        final d = billing.offerProducts[id];
+        final price = storePriceLabel(
+          d?.price,
+          '₩${fmtInt(Offers.krw[id] ?? 0)}',
+        );
+        final can = game.piggyBreakable;
+        return RichDialog(
+          band: RichBand.art(
+            ArtImage(offerArt('piggy_hero', 'piggy', 'dia_basket'), size: 130),
+            const [Color(0xFFE4F4FF), Color(0xFFBFE3FA)],
+          ),
+          tag: tr('piggy.tag'),
+          tagColor: const Color(0xFFD9A21E),
+          title: tr('piggy.title'),
+          body: [
+            const SizedBox(height: 8),
+            _PiggyBar(
+              value: game.piggyGems / Piggy.cap,
+              mark: Piggy.minBreak / Piggy.cap,
+              label:
+                  '[[diamond]] ${fmtInt(game.piggyGems)} / ${fmtInt(Piggy.cap)}',
+            ),
+            const SizedBox(height: 6),
+            IconText(
+              tr('piggy.note', {'n': Piggy.perOrder}),
+              textAlign: TextAlign.center,
+              style: note,
+            ),
+            // 쌓이는 규칙 전부는 상점에서 카드를 눌렀을 때만
             if (rules) ...[
-              const SizedBox(height: 10),
-              IconText(
-                tr('piggy.note', {'n': Piggy.perOrder}),
-                textAlign: TextAlign.center,
-                style: note,
-              ),
               const SizedBox(height: 4),
               IconText(
                 tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)}),
@@ -479,8 +565,19 @@ Future<void> showPiggyOffer(
               ),
             ],
           ],
-        ),
-      ),
+          cta: !can
+              ? tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)})
+              : billing.purchasing
+              ? tr('shop.connecting')
+              : tr('piggy.breakNow'),
+          ctaSub: can && !billing.purchasing ? price : null,
+          onCta: can && d != null && !billing.purchasing
+              ? () => billing.buyOffer(id)
+              : null,
+          footer: const RefundLine(),
+          later: tr('notifyAsk.later'),
+        );
+      },
     ),
   );
 }

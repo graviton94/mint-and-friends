@@ -5,9 +5,8 @@ import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../services/notify_service.dart';
 import '../services/prompt_service.dart';
-import 'widgets/frame_box.dart';
-import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/rich_dialog.dart';
 import 'widgets/top_toast.dart';
 
 /// 알림 켜기 안내 (D-171): 알림이 꺼진 사람에게, 좋은 순간에, 2주에 한 번 · 모두 4번까지.
@@ -39,75 +38,39 @@ Future<bool> checkNotifyThanks(GameState game) async {
 Future<bool?> showNotifyAsk(BuildContext context, {required bool reward}) =>
     showDialog<bool>(
       context: context,
-      builder: (ctx) => GameDialog(
-        title: IconText(tr('notifyAsk.title'), textAlign: TextAlign.center),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ArtImage(
-              Art.hero('notify_hero') ?? Art.icon('alarm'),
-              size: Art.hero('notify_hero') != null ? 130 : 84,
-            ),
-            const SizedBox(height: 10),
-            IconText(
-              tr('notifyAsk.lead'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3FAEF),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (i, k) in const [
-                    'notifyAsk.gift',
-                    'notifyAsk.energy',
-                    'notifyAsk.mail',
-                  ].indexed) ...[
-                    if (i > 0) const SizedBox(height: 6),
-                    IconText(tr(k), style: const TextStyle(fontSize: 15)),
-                  ],
-                ],
-              ),
-            ),
-            if (reward) ...[
-              const SizedBox(height: 10),
-              IconText(
-                tr('notifyAsk.reward', {'n': Prompts.notifyGems}),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, color: Color(0xFF7A5A12)),
-              ),
-            ],
-            const SizedBox(height: 8),
-            IconText(
-              tr('notifyAsk.quiet', NotifyService.hoursArgs),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF8A7660)),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: FitLine.oneLine(
-              tr('notifyAsk.on'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17),
-            ),
+      barrierColor: const Color(0xAA1E1A14),
+      builder: (ctx) => RichDialog(
+        band: RichBand.art(
+          ArtImage(
+            Art.hero('notify_hero') ?? Art.icon('alarm'),
+            size: Art.hero('notify_hero') != null ? 150 : 96,
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: FitLine.oneLine(
-              tr('notifyAsk.later'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17),
-            ),
+          const [Color(0xFFE3F6DA), Color(0xFFFFF3C9)],
+        ),
+        tag: reward ? tr('notifyAsk.reward', {'n': Prompts.notifyGems}) : null,
+        tagColor: const Color(0xFFD9A21E),
+        title: tr('notifyAsk.title'),
+        subtitle: tr('notifyAsk.lead'),
+        body: [
+          const SizedBox(height: 10),
+          RichTiles([
+            for (final (icon, k) in const [
+              ('gift', 'notifyAsk.tGift'),
+              ('energy', 'notifyAsk.tEnergy'),
+              ('letter', 'notifyAsk.tMail'),
+            ])
+              RichTile(art: IconText.resolve(icon), label: tr(k)),
+          ]),
+          const SizedBox(height: 8),
+          IconText(
+            tr('notifyAsk.quiet', NotifyService.hoursArgs),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF8A7660)),
           ),
         ],
+        cta: tr('notifyAsk.on'),
+        onCta: () => Navigator.pop(ctx, true),
+        onClose: () => Navigator.pop(ctx, false),
+        later: tr('notifyAsk.later'),
       ),
     );
