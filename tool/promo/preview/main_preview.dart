@@ -33,6 +33,7 @@ import 'ui/field_ui.dart';
 import 'ui/offers_ui.dart';
 import 'ui/event_ui.dart';
 import 'ui/story_ui.dart';
+import 'ui/story_talk.dart';
 import 'game/event_pass.dart';
 import 'ui/widgets/reward_popup.dart';
 import 'game/meta.dart' show Reward, Mail, MailKind;
@@ -319,6 +320,8 @@ Future<void> main() async {
         if (scenario == 'stamp') { game.stampDays..clear()..addAll(['1','2','3','4','5']); showCheckInSheet(ctx, game, stampAt: 4); }
         if (scenario == 'fieldintro') { game.renewCount = 2; showFieldIntro(ctx, game); }
         if (scenario == 'meet9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.currentArea = 8; game.eventStorySeen.remove('meet:9'); showReunionScene(ctx, game); }
+        if (scenario == 'talk') { final k = Uri.base.queryParameters['k'] ?? 'meet:1'; final sc = TalkScene.byKey(k); if (sc != null) showTalkScene(ctx, sc); }
+        if (scenario == 'replay') { showDiaryPage(ctx, int.tryParse(Uri.base.queryParameters['p'] ?? '') ?? 1, replay: true); }
         if (scenario == 'page9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; showDiaryPage(ctx, 8, found: true); }
         if (scenario == 'diary9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6, 7, 8]); showDiarySheet(ctx, game); }
         if (scenario == 'newcloud') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.currentArea = 8; game.level = 30; showNewAreaDialog(ctx, game, 8); }

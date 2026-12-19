@@ -8,6 +8,7 @@ import '../i18n/names.dart';
 import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
 import 'sheets.dart';
+import 'story_talk.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
@@ -74,7 +75,9 @@ Future<void> showDiaryPage(
   BuildContext context,
   int page, {
   bool found = false,
+  bool replay = false,
 }) {
+  final scene = replay ? TalkScene.forDiaryPage(page) : null;
   if (found) sfx(Sfx.unlock);
   return showDialog<void>(
     context: context,
@@ -98,6 +101,24 @@ Future<void> showDiaryPage(
             ArtImage(_diaryIcon, size: 64),
           const SizedBox(height: 8),
           DiaryPaper(page: page),
+          // 그 장의 첫 만남 장면 다시 보기 (D-283)
+          if (scene != null) ...[
+            const SizedBox(height: 10),
+            FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(minimumSize: const Size(170, 46)),
+                'button_green',
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                showTalkScene(context, scene);
+              },
+              child: IconText(
+                tr('story.replay'),
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+          ],
           if (found) ...[
             const SizedBox(height: 10),
             // 보상 줄은 한 줄로 (숫자만 다음 줄로 넘어가지 않게)
@@ -144,7 +165,7 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
                 padding: const EdgeInsets.only(bottom: 8),
                 child: GestureDetector(
                   onTap: game.diaryFound.contains(i)
-                      ? () => showDiaryPage(context, i)
+                      ? () => showDiaryPage(context, i, replay: true)
                       : null,
                   child: Container(
                     height: 58,
@@ -335,50 +356,18 @@ class _SeedMapBox extends StatelessWidget {
   }
 }
 
-/// 7장 재회 (D-128): 과수원에 처음 들어오면 민트와 캐모마일의 짧은 대화 네 마디.
+/// 장 첫 만남 · 7장 재회 (D-128 · D-280 · D-283): 그 구역에 처음 들어오면 화면 가득한 이야기 장면.
 bool _reunionOpen = false;
 
 Future<void> showReunionScene(BuildContext context, GameState game) async {
   if (_reunionOpen) return;
-  final key = game.pendingScene ?? 'reunion:7';
+  final scene = TalkScene.byKey(game.pendingScene ?? 'reunion:7');
+  if (scene == null) return;
   _reunionOpen = true;
-  sfx(Sfx.unlock);
-  // 7장 재회: 민트 · 캐모마일, 8장 첫 만남 (D-280): 민트 · 타임 · 캐모마일 · 타임
-  final (scene, prefix, speakers) = switch (key) {
-    'meet:9' => (
-      Art.story('meet_9'),
-      'story.meet9',
-      const ['bori', 'porong', 'danpung', 'porong'],
-    ),
-    'meet:8' => (
-      Art.story('meet_8'),
-      'story.meet8',
-      const ['bori', 'bangul', 'monggeul', 'bangul'],
-    ),
-    _ => (
-      Art.story('reunion_7'),
-      'story.reunion',
-      const ['bori', 'monggeul', 'monggeul', 'monggeul'],
-    ),
-  };
-  for (var i = 0; i < 4; i++) {
-    if (!context.mounted) {
-      _reunionOpen = false;
-      return;
-    }
-    final speaker = speakers[i];
-    await showStoryScene(
-      context,
-      title: i == 0 ? tr('$prefix.t') : friendName(speaker),
-      art: Art.friend(Friends.byId(speaker), happy: true),
-      text: tr('$prefix.$i'),
-      button: tr(i < 3 ? 'story.next' : 'common.ok'),
-      picture: i == 0 && scene.available ? scene : null,
-    );
-  }
+  final done = await showTalkScene(context, scene);
   // 끝까지 본 뒤에 표시한다: 중간에 앱이 꺼지면 다음에 처음부터 다시 (D-140)
   _reunionOpen = false;
-  if (context.mounted) game.markReunionSeen(key);
+  if (done && context.mounted) game.markReunionSeen(scene.key);
 }
 
 /// 졸업 정원 소개 (D-267): 민트와 넛멕이 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.
@@ -487,39 +476,11 @@ Future<void> showStoryScene(
   ),
 );
 
-/// 첫 만남 (D-122): 튜토리얼이 끝나면 민트가 찢어진 일기 조각을 보여 준다.
-Future<void> showStoryIntro(BuildContext context, GameState game) {
+/// 첫 만남 (D-122 → D-283): 튜토리얼이 끝나면 민트와 세이지의 1장 첫 만남 장면.
+Future<void> showStoryIntro(BuildContext context, GameState game) async {
   game.markIntroSeen();
-  sfx(Sfx.unlock);
-  return showStoryScene(
-    context,
-    title: tr('diary.intro.t'),
-    art: Art.friend(Friends.byId('bori'), happy: true),
-    text: tr('diary.intro'),
-    button: tr('diary.intro.go'),
-    extra: Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ArtImage(
-            Art.icon('diary_page').available
-                ? Art.icon('diary_page')
-                : Art.icon('letter'),
-            size: 28,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            tr('diary.count', {
-              'n': game.diaryFound.length,
-              'all': game.diaryPageCount,
-            }),
-            style: const TextStyle(fontSize: 15, color: Color(0xFF8A7660)),
-          ),
-        ],
-      ),
-    ),
-  );
+  game.markReunionSeen('meet:1');
+  await showTalkScene(context, TalkScene.byKey('meet:1')!);
 }
 
 /// 새 친구 환영 창 (장식을 놓아 친구가 합류할 때, D-206).

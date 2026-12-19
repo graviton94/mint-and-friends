@@ -4122,8 +4122,14 @@ class GameState extends ChangeNotifier {
     _trace('invite', '7');
   }
 
-  /// 이야기 구역에 처음 들어와서 보는 장면 (구역 id → 본 표시 키): 7장 재회 · 8장 첫 만남 (D-280).
+  /// 이야기 구역에 처음 들어와서 보는 장면 (구역 id → 본 표시 키): 2~6장 첫 만남 (D-283) · 7장 재회 · 8장 첫 만남 (D-280).
+  /// 1장(앞마당)은 튜토리얼 끝의 첫 만남(showStoryIntro)이 맡는다.
   static const Map<String, String> chapterScenes = {
+    'pond': 'meet:2',
+    'greenhouse': 'meet:3',
+    'starry_hill': 'meet:4',
+    'seaside': 'meet:5',
+    'snow_village': 'meet:6',
     'orchard': 'reunion:7',
     'mushroom_forest': 'meet:8',
     'cloud_garden': 'meet:9',

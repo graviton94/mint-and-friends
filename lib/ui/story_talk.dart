@@ -1,0 +1,613 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../art/art.dart';
+import '../game/config.dart';
+import '../i18n/l10n.dart';
+import '../i18n/names.dart';
+import '../services/audio_service.dart';
+import 'widgets/frame_box.dart';
+import 'widgets/icon_text.dart';
+import 'widgets/prose_text.dart';
+
+/// 이야기 장면 (첫 만남 · 재회): 화면 전체가 그림이고, 아래 대화창에서 친구들이 번갈아 말한다.
+/// 그림은 말하는 친구 쪽으로 천천히 옮겨 가고, 그림이 아직 없으면 그 정원 배경 위에 친구들을 세운다.
+class TalkScene {
+  const TalkScene({
+    required this.key,
+    required this.prefix,
+    required this.picture,
+    required this.area,
+    required this.speakers,
+    required this.focus,
+    this.goKey,
+  });
+
+  /// 본 표시 키 (eventStorySeen).
+  final String key;
+
+  /// 글 키 앞부분: '$prefix.t' 제목, '$prefix.0~3' 대사.
+  final String prefix;
+
+  /// assets/art/story/ 그림 이름.
+  final String picture;
+
+  /// 그림이 없을 때 쓸 배경 구역.
+  final String area;
+  final List<String> speakers;
+
+  /// 그림 안에서 친구가 서 있는 가로 위치 (0 왼쪽 ~ 1 오른쪽).
+  final Map<String, double> focus;
+
+  /// 마지막 버튼 글 키 (없으면 '확인').
+  final String? goKey;
+
+  static const List<TalkScene> all = [
+    TalkScene(
+      key: 'meet:1',
+      prefix: 'story.meet1',
+      picture: 'meet_1',
+      area: 'yard',
+      speakers: ['bori', 'bori', 'dubu', 'bori'],
+      focus: {'bori': .3, 'dubu': .75},
+      goKey: 'story.meet1.go',
+    ),
+    TalkScene(
+      key: 'meet:2',
+      prefix: 'story.meet2',
+      picture: 'meet_2',
+      area: 'pond',
+      speakers: ['bori', 'kwak', 'nabi', 'kwak'],
+      focus: {'bori': .2, 'kwak': .5, 'nabi': .82},
+      goKey: 'story.meet2.go',
+    ),
+    TalkScene(
+      key: 'meet:3',
+      prefix: 'story.meet3',
+      picture: 'meet_3',
+      area: 'greenhouse',
+      speakers: ['bori', 'dotori', 'mochi', 'dotori'],
+      focus: {'bori': .5, 'dotori': .2, 'mochi': .8},
+      goKey: 'story.meet3.go',
+    ),
+    TalkScene(
+      key: 'meet:4',
+      prefix: 'story.meet4',
+      picture: 'meet_4',
+      area: 'starry_hill',
+      speakers: ['bori', 'danpung', 'kongtteok', 'danpung'],
+      focus: {'bori': .2, 'danpung': .5, 'kongtteok': .8},
+      goKey: 'story.meet4.go',
+    ),
+    TalkScene(
+      key: 'meet:5',
+      prefix: 'story.meet5',
+      picture: 'meet_5',
+      area: 'seaside',
+      speakers: ['bori', 'bogeul', 'bori', 'bogeul'],
+      focus: {'bori': .3, 'bogeul': .72},
+      goKey: 'story.meet5.go',
+    ),
+    TalkScene(
+      key: 'meet:6',
+      prefix: 'story.meet6',
+      picture: 'meet_6',
+      area: 'snow_village',
+      speakers: ['bori', 'pposong', 'bori', 'pposong'],
+      focus: {'bori': .3, 'pposong': .72},
+      goKey: 'story.meet6.go',
+    ),
+    TalkScene(
+      key: 'reunion:7',
+      prefix: 'story.reunion',
+      picture: 'reunion_7',
+      area: 'orchard',
+      speakers: ['bori', 'monggeul', 'monggeul', 'monggeul'],
+      focus: {'bori': .3, 'monggeul': .7},
+    ),
+    TalkScene(
+      key: 'meet:8',
+      prefix: 'story.meet8',
+      picture: 'meet_8',
+      area: 'mushroom_forest',
+      speakers: ['bori', 'bangul', 'monggeul', 'bangul'],
+      focus: {'bori': .12, 'bangul': .46, 'monggeul': .86},
+    ),
+    TalkScene(
+      key: 'meet:9',
+      prefix: 'story.meet9',
+      picture: 'meet_9',
+      area: 'cloud_garden',
+      speakers: ['bori', 'porong', 'danpung', 'porong'],
+      focus: {'bori': .18, 'danpung': .4, 'porong': .8},
+    ),
+  ];
+
+  static TalkScene? byKey(String key) {
+    for (final s in all) {
+      if (s.key == key) return s;
+    }
+    return null;
+  }
+
+  /// 일기 페이지(0부터) → 그 장의 장면.
+  static TalkScene? forDiaryPage(int page) =>
+      page >= 0 && page < all.length ? all[page] : null;
+}
+
+/// 친구 이름표 색.
+const Map<String, Color> _nameColors = {
+  'bori': Color(0xFF5F9E3C),
+  'dubu': Color(0xFF9A6534),
+  'kwak': Color(0xFF3C7FB8),
+  'nabi': Color(0xFFE08A2E),
+  'dotori': Color(0xFFB0683A),
+  'mochi': Color(0xFF5E7F4A),
+  'danpung': Color(0xFFE0662E),
+  'kongtteok': Color(0xFFD9962E),
+  'bogeul': Color(0xFF8C6A4E),
+  'pposong': Color(0xFF5C7FA8),
+  'monggeul': Color(0xFFC57B93),
+  'bangul': Color(0xFFC9773F),
+  'porong': Color(0xFFD08A14),
+};
+
+/// 장면을 끝까지 보면 true (중간에 닫혀도 마지막 줄까지 갔으면 true).
+Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {
+  sfx(Sfx.unlock);
+  final done = await showGeneralDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: const Color(0xFF2B2118),
+    transitionDuration: const Duration(milliseconds: 350),
+    pageBuilder: (ctx, _, _) => Material(
+      type: MaterialType.transparency,
+      child: _TalkView(scene: scene),
+    ),
+    transitionBuilder: (ctx, a, _, child) =>
+        FadeTransition(opacity: a, child: child),
+  );
+  return done ?? false;
+}
+
+class _TalkView extends StatefulWidget {
+  const _TalkView({required this.scene});
+  final TalkScene scene;
+
+  @override
+  State<_TalkView> createState() => _TalkViewState();
+}
+
+class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
+  int _i = 0;
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  )..repeat(reverse: true);
+  late final AnimationController _bob = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  TalkScene get s => widget.scene;
+  int get _n => s.speakers.length;
+  bool get _last => _i == _n - 1;
+  String get _who => s.speakers[_i];
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    _bob.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    if (_last) return;
+    sfx(Sfx.tap);
+    setState(() => _i++);
+  }
+
+  void _skip() {
+    if (_last) return;
+    setState(() => _i = _n - 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    final pic = Art.story(s.picture);
+    final artH = size.height * .7;
+    return PopScope(
+      canPop: _last,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _skip();
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _next,
+        child: ColoredBox(
+          color: const Color(0xFF2B2118),
+          child: Stack(
+            children: [
+              // 그림 (위 70%)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: artH,
+                child: ClipRect(
+                  child: AnimatedBuilder(
+                    animation: _drift,
+                    builder: (_, child) => Transform.scale(
+                      scale:
+                          1.02 + .06 * Curves.easeInOut.transform(_drift.value),
+                      child: child,
+                    ),
+                    child: pic.available
+                        ? TweenAnimationBuilder<double>(
+                            tween: Tween(end: s.focus[_who] ?? .5),
+                            duration: const Duration(milliseconds: 1000),
+                            curve: Curves.easeInOutCubic,
+                            builder: (_, x, _) => Image.asset(
+                              pic.path,
+                              fit: BoxFit.cover,
+                              alignment: Alignment(x * 2 - 1, 0),
+                              width: size.width,
+                              height: artH,
+                            ),
+                          )
+                        : _CastLayer(scene: s, who: _who, height: artH),
+                  ),
+                ),
+              ),
+              // 위 · 아래 그늘 (리본 글자와 대화창이 그림에 묻히지 않게)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: artH * .22,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x73281A0C), Color(0x00281A0C)],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: artH * .66,
+                height: artH * .34 + 1,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x002B2118), Color(0xFF2B2118)],
+                    ),
+                  ),
+                ),
+              ),
+              // 제목 리본
+              Positioned(
+                left: 0,
+                right: 0,
+                top: pad.top + 10,
+                child: Center(
+                  child: GameRibbon(
+                    gold: true,
+                    child: Text(tr('${s.prefix}.t'), maxLines: 1),
+                  ),
+                ),
+              ),
+              // 대화창
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: pad.bottom + 18,
+                child: _TalkBox(
+                  key: ValueKey(_i),
+                  who: _who,
+                  text: tr('${s.prefix}.$_i'),
+                  index: _i,
+                  count: _n,
+                  bob: _bob,
+                  onSkip: _skip,
+                  button: _last ? tr(s.goKey ?? 'common.ok') : null,
+                  onButton: () => Navigator.of(context).pop(true),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 그림이 없을 때: 정원 배경 위에 친구들을 세운다. 말하는 친구는 크게, 나머지는 살짝 작고 어둡게.
+class _CastLayer extends StatelessWidget {
+  const _CastLayer({
+    required this.scene,
+    required this.who,
+    required this.height,
+  });
+  final TalkScene scene;
+  final String who;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final cast = <String>[];
+    for (final id in scene.speakers) {
+      if (!cast.contains(id)) cast.add(id);
+    }
+    cast.sort((a, b) => (scene.focus[a] ?? .5).compareTo(scene.focus[b] ?? .5));
+    final bg = Art.areaBackground(Garden.byId(scene.area));
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        final fh = min(height * .42, w / (cast.length + .4));
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (bg.available)
+              Image.asset(
+                bg.path,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, .4),
+              )
+            else
+              const ColoredBox(color: Color(0xFFBFDDA0)),
+            for (var k = 0; k < cast.length; k++)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOutBack,
+                left: w * (k + .5) / cast.length - fh / 2,
+                bottom: height * .3 + (cast[k] == who ? fh * .06 : 0),
+                width: fh,
+                height: fh,
+                child: AnimatedScale(
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeOutBack,
+                  alignment: Alignment.bottomCenter,
+                  scale: cast[k] == who ? 1.08 : .88,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 300),
+                    opacity: cast[k] == who ? 1 : .8,
+                    child: ArtImage(
+                      Art.friend(Friends.byId(cast[k]), happy: cast[k] == who),
+                      size: fh,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TalkBox extends StatelessWidget {
+  const _TalkBox({
+    super.key,
+    required this.who,
+    required this.text,
+    required this.index,
+    required this.count,
+    required this.bob,
+    required this.onSkip,
+    required this.button,
+    required this.onButton,
+  });
+  final String who;
+  final String text;
+  final int index;
+  final int count;
+  final Animation<double> bob;
+  final VoidCallback onSkip;
+  final String? button;
+  final VoidCallback onButton;
+
+  static const _brown = Color(0xFFB88A55);
+  static const _gold = Color(0xFFC98A2A);
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _nameColors[who] ?? const Color(0xFF8A6A48);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 52),
+          padding: const EdgeInsets.fromLTRB(18, 36, 18, 14),
+          constraints: const BoxConstraints(minHeight: 178),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF8E6),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _brown, width: 3),
+            boxShadow: const [
+              BoxShadow(color: Color(0xFF7A5530), offset: Offset(0, 6)),
+              BoxShadow(
+                color: Color(0x4D000000),
+                blurRadius: 26,
+                offset: Offset(0, 14),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 84),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 280),
+                  builder: (_, v, child) => Opacity(
+                    opacity: v,
+                    child: Transform.translate(
+                      offset: Offset(0, 6 * (1 - v)),
+                      child: child,
+                    ),
+                  ),
+                  child: ProseText(
+                    text,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      height: 1.6,
+                      color: Color(0xFF4E3B29),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (button == null)
+                Row(
+                  children: [
+                    for (var k = 0; k < count; k++)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        width: k == index ? 18 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: k == index ? _gold : const Color(0xFFEAD9B5),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    const Spacer(),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onSkip,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          '${tr('story.skip')} ▸▸',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFFA0825C),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedBuilder(
+                      animation: bob,
+                      builder: (_, child) => Transform.translate(
+                        offset: Offset(0, 4 * bob.value),
+                        child: child,
+                      ),
+                      child: CustomPaint(
+                        size: const Size(16, 11),
+                        painter: _DownArrow(),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Center(
+                  child: FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(minimumSize: const Size(170, 50)),
+                      'button_green',
+                    ),
+                    onPressed: onButton,
+                    child: IconText(
+                      button!,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        // 얼굴 동그라미
+        Positioned(
+          left: 14,
+          top: 0,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: .3, end: 1),
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const RadialGradient(
+                  center: Alignment(0, -.3),
+                  colors: [Color(0xFFFFFDF5), Color(0xFFFFE7B3)],
+                ),
+                border: Border.all(color: Colors.white, width: 4),
+                boxShadow: const [
+                  BoxShadow(color: _brown, spreadRadius: 3),
+                  BoxShadow(
+                    color: Color(0xFF7A5530),
+                    spreadRadius: 3,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: OverflowBox(
+                  maxWidth: 96,
+                  maxHeight: 96,
+                  alignment: const Alignment(0, -.2),
+                  child: ArtImage(
+                    Art.friend(Friends.byId(who), happy: true),
+                    size: 96,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        // 이름표
+        Positioned(
+          left: 104,
+          top: 36,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 3, 16, 4),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: const [
+                BoxShadow(color: Color(0x40000000), offset: Offset(0, 3)),
+              ],
+            ),
+            child: Text(
+              friendName(who),
+              style: const TextStyle(fontSize: 17, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DownArrow extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(p, Paint()..color = const Color(0xFFC98A2A));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
