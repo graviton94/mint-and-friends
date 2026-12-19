@@ -50,7 +50,7 @@ class TalkScene {
       picture: 'meet_1',
       area: 'yard',
       speakers: ['bori', 'bori', 'dubu', 'bori'],
-      focus: {'bori': .3, 'dubu': .75},
+      focus: {'bori': .27, 'dubu': .7},
       goKey: 'story.meet1.go',
     ),
     TalkScene(
@@ -59,7 +59,7 @@ class TalkScene {
       picture: 'meet_2',
       area: 'pond',
       speakers: ['bori', 'kwak', 'nabi', 'kwak'],
-      focus: {'bori': .2, 'kwak': .5, 'nabi': .82},
+      focus: {'bori': .18, 'kwak': .47, 'nabi': .82},
       goKey: 'story.meet2.go',
     ),
     TalkScene(
@@ -68,7 +68,7 @@ class TalkScene {
       picture: 'meet_3',
       area: 'greenhouse',
       speakers: ['bori', 'dotori', 'mochi', 'dotori'],
-      focus: {'bori': .5, 'dotori': .2, 'mochi': .8},
+      focus: {'bori': .47, 'dotori': .2, 'mochi': .83},
       goKey: 'story.meet3.go',
     ),
     TalkScene(
@@ -77,7 +77,7 @@ class TalkScene {
       picture: 'meet_4',
       area: 'starry_hill',
       speakers: ['bori', 'danpung', 'kongtteok', 'danpung'],
-      focus: {'bori': .2, 'danpung': .5, 'kongtteok': .8},
+      focus: {'bori': .47, 'danpung': .22, 'kongtteok': .72},
       goKey: 'story.meet4.go',
     ),
     TalkScene(
@@ -86,7 +86,7 @@ class TalkScene {
       picture: 'meet_5',
       area: 'seaside',
       speakers: ['bori', 'bogeul', 'bori', 'bogeul'],
-      focus: {'bori': .3, 'bogeul': .72},
+      focus: {'bori': .62, 'bogeul': .25},
       goKey: 'story.meet5.go',
     ),
     TalkScene(
@@ -95,7 +95,7 @@ class TalkScene {
       picture: 'meet_6',
       area: 'snow_village',
       speakers: ['bori', 'pposong', 'bori', 'pposong'],
-      focus: {'bori': .3, 'pposong': .72},
+      focus: {'bori': .65, 'pposong': .35},
       goKey: 'story.meet6.go',
     ),
     TalkScene(
