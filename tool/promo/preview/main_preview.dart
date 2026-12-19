@@ -378,6 +378,7 @@ Future<void> main() async {
         if (scenario == 'p_lm') { final lv = int.parse(Uri.base.queryParameters['lv'] ?? '10'); game.landmarks[0] = lv; showLandmarkGrowth(ctx, 0, lv); }
         if (scenario == 'garden') Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: game.currentArea, onVisitorTap: () {})));
         if (scenario == 'decor') showDecorSheet(ctx, game);
+        if (scenario == 'bulk') { game.markEventStorySeen('meet:2'); if (Uri.base.queryParameters['all'] == '1') { game.placed.clear(); game.stars = 99999; game.areaBest = 3; game.renewCount = 2; for (final d in Garden.areaAt(game.currentArea).decor) { final f = d.bringsFriend; if (f != null) game.friends.add(f); } } game.placeAllDecor(); }
         if (scenario == 'settings') UpdateService.instance.phase = UpdatePhase.available;
         if (scenario == 'settings') showSettingsSheet(ctx, listen: game, game: game, version: '1.0.21 (1040)', accountSection: () => SetColumn(children: [Text(tr('account.guest'), style: const TextStyle(fontSize: 17)), SetButton('[[kakao]] ${tr('account.linkKakao')}', onPressed: () {}), SetButton('[[google]] ${tr('account.linkGoogle')}', onPressed: () {}), SetButton(tr('account.logout'), onPressed: () {}), SetButton(tr('account.delete'), kind: SetKind.danger, onPressed: () {})]));
         if (scenario == 'autofx') {

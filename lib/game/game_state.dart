@@ -220,6 +220,17 @@ class FriendJoinedEvent extends GameEvent {
 }
 
 /// 재단장 뒤 그 친구를 데려온 장식을 다시 놓았다 (D-178: 친구는 떠나지 않는다, 짧은 인사만).
+/// 꾸미기 한 번에 (D-287): 여러 장식을 놓고 축하 창은 한 번. [back] = 다시 놀러 온 친구.
+class DecorBulkEvent extends GameEvent {
+  final int area;
+  final List<int> slots;
+  final List<String> back;
+
+  /// 이번에 구역을 다 꾸몄으면 그 완성 알림 (축하 창 뒤에 이어서).
+  final AreaCompletedEvent? completed;
+  DecorBulkEvent(this.area, this.slots, this.back, this.completed);
+}
+
 class FriendBackEvent extends GameEvent {
   final String friendId;
   FriendBackEvent(this.friendId);
@@ -3750,6 +3761,69 @@ class GameState extends ChangeNotifier {
       !areaLocked &&
       stars >= decorCost(slot);
 
+  /// 꾸미기 한 번에 (D-287): 싼 것부터 별이 되는 만큼 놓을 자리들. 튜토리얼 · 잠긴 구역은 빈 목록.
+  List<int> get bulkDecorPlan {
+    if (_inTut || areaLocked) return const [];
+    final open = [
+      for (var i = 0; i < Garden.slotsPerArea; i++)
+        if (!placed.contains(i)) i,
+    ]..sort((a, b) => decorCost(a).compareTo(decorCost(b)));
+    final plan = <int>[];
+    var left = stars;
+    for (final i in open) {
+      final c = decorCost(i);
+      if (c > left) break;
+      left -= c;
+      plan.add(i);
+    }
+    return plan;
+  }
+
+  /// [bulkDecorPlan] 의 별 합계.
+  int get bulkDecorCost => bulkDecorPlan.fold(0, (a, i) => a + decorCost(i));
+
+  // 한 번에 놓는 동안 장식마다의 축하 · '다시 왔어' · 구역 완성 알림을 모았다가 한 번에
+  List<GameEvent>? _bulkHold;
+
+  void _emitDecor(GameEvent e) {
+    final h = _bulkHold;
+    if (h != null) {
+      h.add(e);
+    } else {
+      _events.add(e);
+    }
+  }
+
+  /// 꾸미기 한 번에 (D-287): 놓은 수. 새 친구 환영은 그대로, 장식 축하는 한 창으로.
+  int placeAllDecor() {
+    final plan = bulkDecorPlan;
+    if (plan.length < 2) return 0;
+    final area = currentArea;
+    final hold = _bulkHold = [];
+    final done = <int>[];
+    try {
+      for (final i in plan) {
+        if (placeDecor(i)) done.add(i);
+      }
+    } finally {
+      _bulkHold = null;
+    }
+    final back = [
+      for (final e in hold)
+        if (e is FriendBackEvent) e.friendId,
+    ];
+    _events.add(
+      DecorBulkEvent(
+        area,
+        done,
+        back,
+        hold.whereType<AreaCompletedEvent>().firstOrNull,
+      ),
+    );
+    _trace('decorBulk', '$area,${done.length}');
+    return done.length;
+  }
+
   bool placeDecor(int slot) {
     if (!canPlace(slot)) return false;
     final cost = decorCost(slot);
@@ -3769,19 +3843,19 @@ class GameState extends ChangeNotifier {
         ownsStyle(area, slot, others.first)) {
       decorStyle['$area:$slot'] = others.first;
     }
-    _events.add(DecorPlacedEvent(area, slot));
+    _emitDecor(DecorPlacedEvent(area, slot));
     final f = def.bringsFriend;
     if (f != null && !friends.contains(f)) {
       friends.add(f);
       _events.add(FriendJoinedEvent(f));
     } else if (f != null && area < areaBest) {
-      _events.add(FriendBackEvent(f));
+      _emitDecor(FriendBackEvent(f));
     }
     if (areaFull) {
       // 다 꾸민 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223)
       _findDiary(area);
       _bump(Stat.areas);
-      _events.add(AreaCompletedEvent(area, first: area >= areaBest));
+      _emitDecor(AreaCompletedEvent(area, first: area >= areaBest));
     }
     _gainXp(Leveling.xpForDecor(area, slot));
     notifyListeners();

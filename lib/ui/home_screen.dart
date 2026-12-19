@@ -465,6 +465,52 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }, delay: const Duration(milliseconds: 2400));
         }
         widget.ads.maybeShowInterstitial();
+      case DecorBulkEvent(
+        :final area,
+        :final slots,
+        :final back,
+        :final completed,
+      ):
+        // 꾸미기 한 번에 (D-287): 놓은 장식을 그림 줄로 한 번에 축하, 광고도 한 번
+        sfx(Sfx.place);
+        haptic(Haptic.big);
+        setState(() => _viewArea = area);
+        final a = Garden.areaAt(area);
+        // 축하 창이 닫힐 때까지 일기 · 새 친구 창은 기다린다 (_whenIdle)
+        _areaFlow = true;
+        Future.delayed(const Duration(milliseconds: 300), () async {
+          if (!mounted) return;
+          await RewardPopup.showGoods(
+            context,
+            goods: [
+              for (final i in slots)
+                Goods(
+                  Art.decor(a.decor[i], style: game.styleOf(area, i)),
+                  decorName(a.decor[i]),
+                ),
+            ],
+            title: tr('decorBulk.title', {'n': slots.length}),
+            sub: [
+              tr('decorBulk.bonus', {
+                'n': (GameConfig.decorIncomeBonus * 100 * slots.length).round(),
+              }),
+              if (back.isNotEmpty)
+                tr('decorBulk.back', {
+                  'names': back.map(friendName).join(' · '),
+                }),
+            ].join('\n'),
+          );
+          if (!mounted) return;
+          _areaFlow = false;
+          if (_tut == _tutDone && !game.storyIntroSeen) {
+            showStoryIntro(context, game);
+          }
+          if (completed != null) {
+            _onEvent(completed);
+          } else {
+            widget.ads.maybeShowInterstitial();
+          }
+        });
       case FriendJoinedEvent(:final friendId):
         // 새 친구는 알림 한 줄로 지나가지 않게 환영 창으로 소개한다 (D-206)
         haptic(Haptic.big);

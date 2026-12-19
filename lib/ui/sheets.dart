@@ -1861,12 +1861,57 @@ Future<void> showDecorSheet(
               style: const TextStyle(fontSize: 15),
             ),
           const SizedBox(height: 8),
+          if (at == game.currentArea) _DecorBulkButton(game: game),
           for (var i = 0; i < area.decor.length; i++)
             _DecorRow(game: game, area: area, at: at, slot: i),
         ],
       ),
     );
   }).whenComplete(sel.dispose);
+}
+
+/// 꾸미기 한 번에 (D-287): 싼 것부터 별이 되는 만큼. 놓을 수 있는 장식이 2개 이상일 때만.
+class _DecorBulkButton extends StatelessWidget {
+  const _DecorBulkButton({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final plan = game.bulkDecorPlan;
+    if (plan.length < 2) return const SizedBox.shrink();
+    final left = Garden.slotsPerArea - game.placed.length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton(
+            style: framedButton(
+              FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              'button_gold',
+            ),
+            onPressed: () {
+              sfx(Sfx.tap);
+              Navigator.of(context).pop();
+              game.placeAllDecor();
+            },
+            child: FitLine(
+              '[[star]] ${fmt(game.bulkDecorCost.toDouble())} · '
+              '${tr(plan.length == left ? 'decor.bulkAll' : 'decor.bulkSome', {'n': plan.length})}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17),
+            ),
+          ),
+          const SizedBox(height: 4),
+          IconText(
+            tr('decor.bulkNote'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF6B5A44)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 꾸미기 창 위 정원 바꾸기 (D-249): < 그림 · 이름 · n/8 >
