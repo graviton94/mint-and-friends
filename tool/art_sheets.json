@@ -251,8 +251,8 @@
   "rows": 2,
   "frame": true,
   "files": [
-   "assets/art/frames/banner_green.webp",
-   "assets/art/frames/banner_gold.webp",
+   null,
+   null,
    "assets/art/frames/levelup_burst.webp",
    "assets/art/frames/confetti.webp"
   ]

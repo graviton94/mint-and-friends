@@ -553,7 +553,7 @@ class _NineSlicePainter extends BoxPainter {
 }
 
 /// 대화상자 제목 띠: 패널 위 테두리에 걸친다. 글자는 띠 가운데에만.
-/// 띠 그림(banner_green / banner_gold)이 들어오면 그 그림을, 없으면 코드로 그린 둥근 띠를 쓴다.
+/// 리본 그림(ribbon_mid · ribbon_tail)이 있으면 그 그림을, 없으면 코드로 그린 둥근 띠를 쓴다. 옛 띠(banner_*)는 뺐다.
 /// 창 제목 리본: 글자 길이만큼 띠가 늘고(최대 220), 넘치면 글자를 줄인다.
 class GameRibbon extends StatelessWidget {
   const GameRibbon({super.key, required this.child, this.gold = false});
@@ -564,7 +564,6 @@ class GameRibbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final art = Art.frame(gold ? 'banner_gold' : 'banner_green');
     final text = DefaultTextStyle.merge(
       style: const TextStyle(
         fontSize: 21,
@@ -643,37 +642,7 @@ class GameRibbon extends StatelessWidget {
         ),
       );
     }
-    if (art.available) {
-      final sz =
-          Art.frameSize(art.path.split('/').last.split('.').first) ??
-          const Size(384, 126);
-      const ah = 70.0; // 띠 그림 높이 (비율 3:1 → 폭 약 210)
-      final w = ah * sz.width / sz.height;
-      return SizedBox(
-        width: w,
-        height: ah,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Image.asset(
-                art.path,
-                fit: BoxFit.fill,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-            // 가운데 띠만 (양 끝 접힌 꼬리 · 아래 접힘 제외)
-            Positioned(
-              left: w * 0.2,
-              right: w * 0.2,
-              top: ah * 0.14,
-              bottom: ah * 0.4,
-              child: FittedBox(fit: BoxFit.scaleDown, child: text),
-            ),
-          ],
-        ),
-      );
-    }
-    // 띠 그림이 오기 전: 단색 둥근 띠 (두꺼운 갈색 테두리 + 위쪽 광택)
+    // 리본 그림이 없을 때: 단색 둥근 띠 (두꺼운 갈색 테두리 + 위쪽 광택)
     final base = gold ? const Color(0xFFF2B33D) : const Color(0xFF7CC04A);
     final top = gold ? const Color(0xFFFFD873) : const Color(0xFFA4DB72);
     return Container(

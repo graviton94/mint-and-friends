@@ -71,6 +71,8 @@ def import_sheet(sid, src, spec):
     cells = cells_by_blobs(clear, cols, rows)
     done = []
     for f, cell in zip(spec["files"], cells):
+        if f is None:
+            continue
         save(fit_square(cell, size, clean=False), f)
         done.append(f)
     return done
@@ -86,6 +88,8 @@ def import_frames(clear, spec):
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
     done = []
     for i, f in enumerate(spec["files"]):
+        if f is None:  # 시트에 남아 있지만 더 이상 쓰지 않는 칸(옛 띠 등)
+            continue
         r, c = divmod(i, cols)
         cell = drop_edge_fragments(clear.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch))))
         box = cell.getbbox()

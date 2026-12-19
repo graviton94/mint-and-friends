@@ -25,7 +25,7 @@ from scipy import ndimage
 
 # 9조각 · 알약으로 늘려 쓰는 테두리 그림 (가장자리가 화면에 그대로 보이는 것)
 TARGETS = [
-    'panel', 'ribbon', 'banner_gold', 'banner_green', 'button_gold',
+    'panel', 'ribbon', 'button_gold',
     'button_green', 'button_purple', 'button_white', 'capsule',
     'capsule_spring', 'capsule_summer', 'capsule_autumn', 'capsule_winter',
     'card', 'card_ready', 'tile', 'slot', 'speech', 'toast', 'tab_idle',
