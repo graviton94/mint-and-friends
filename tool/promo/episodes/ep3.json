@@ -1,6 +1,6 @@
 {
  "id": "ep3",
- "title": "빈 땅이 정원이 되기까지",
+ "title": "빈 땅이 정원이 되기까지 (별빛 언덕)",
  "sub_w": 860,
  "end": {
   "ko": "Google Play에서 만나보세요"
@@ -8,23 +8,9 @@
  "record": [
   {
    "id": "ba",
-   "url": "s=pond3&st=empty&b=2",
+   "url": "s=pond3&a=3&bs=6&st=empty&b=2",
    "dur": 6.0,
    "actions": [
-    {
-     "t": 0.1,
-     "drag": [
-      [
-       150,
-       250
-      ],
-      [
-       215,
-       250
-      ]
-     ],
-     "dur": 0.4
-    },
     {
      "t": 2.5,
      "js": "promo('full')"
@@ -33,111 +19,76 @@
   },
   {
    "id": "first",
-   "url": "s=pond3&st=empty&b=2&stars=20",
+   "url": "s=pond3&a=3&bs=6&st=empty&b=2&stars=200",
    "dur": 8.0,
    "actions": [
     {
-     "t": 0.1,
-     "drag": [
-      [
-       150,
-       250
-      ],
-      [
-       215,
-       250
-      ]
-     ],
-     "dur": 0.4
-    },
-    {
      "t": 2.2,
      "tap": [
-      66,
-      564
+      165,
+      566
+     ]
+    },
+    {
+     "t": 4.3,
+     "tap": [
+      216,
+      508
      ]
     }
    ]
   },
   {
    "id": "bridge",
-   "url": "s=pond3&st=full&b=0",
+   "url": "s=pond3&a=3&bs=6&st=full&b=0",
    "dur": 12.0,
    "actions": [
     {
-     "t": 0.1,
-     "drag": [
-      [
-       150,
-       250
-      ],
-      [
-       215,
-       250
-      ]
-     ],
-     "dur": 0.4
-    },
-    {
      "t": 4.4,
-     "js": "promo('style:7:1')"
+     "js": "promo('style:6:1')"
     },
     {
      "t": 7.8,
-     "js": "promo('style:7:2')"
+     "js": "promo('style:6:2')"
     }
    ]
   },
   {
    "id": "fill",
-   "url": "s=pond3&st=empty&b=2",
+   "url": "s=pond3&a=3&bs=6&st=empty&b=2",
    "dur": 13.0,
    "actions": [
     {
-     "t": 0.1,
-     "drag": [
-      [
-       150,
-       250
-      ],
-      [
-       215,
-       250
-      ]
-     ],
-     "dur": 0.4
-    },
-    {
      "t": 0.6,
-     "js": "promo('set:0')"
-    },
-    {
-     "t": 1.8,
-     "js": "promo('set:7 style:7:2')"
-    },
-    {
-     "t": 2.6,
      "js": "promo('set:1')"
     },
     {
-     "t": 3.4,
-     "js": "promo('set:3')"
+     "t": 1.8,
+     "js": "promo('set:6 style:6:2')"
     },
     {
-     "t": 4.2,
-     "js": "promo('set:5')"
-    },
-    {
-     "t": 5.0,
-     "js": "promo('set:4')"
-    },
-    {
-     "t": 5.8,
+     "t": 2.6,
      "js": "promo('set:2')"
     },
     {
+     "t": 3.4,
+     "js": "promo('set:5')"
+    },
+    {
+     "t": 4.2,
+     "js": "promo('set:4')"
+    },
+    {
+     "t": 5.0,
+     "js": "promo('set:0')"
+    },
+    {
+     "t": 5.8,
+     "js": "promo('set:7')"
+    },
+    {
      "t": 6.6,
-     "js": "promo('set:6')"
+     "js": "promo('set:3')"
     },
     {
      "t": 7.6,
@@ -159,24 +110,9 @@
   },
   {
    "id": "hold",
-   "url": "s=pond3&st=full&b=2",
+   "url": "s=pond3&a=3&bs=6&st=full&b=2",
    "dur": 11.0,
-   "actions": [
-    {
-     "t": 0.1,
-     "drag": [
-      [
-       150,
-       250
-      ],
-      [
-       215,
-       250
-      ]
-     ],
-     "dur": 0.4
-    }
-   ]
+   "actions": []
   }
  ],
  "shots": [
@@ -246,6 +182,10 @@
     [
      1.25,
      "place"
+    ],
+    [
+     3.3,
+     "tap"
     ]
    ]
   },
@@ -259,19 +199,19 @@
     "from": 1.0,
     "kb": [
      [
-      8,
-      96,
+      0,
+      130,
       300
      ],
      [
-      22,
-      118,
+      0,
+      150,
       270
      ]
     ]
    },
    "vo": {
-    "ko": "같은 자리도 어떤 다리를 놓느냐에 따라 분위기가 달라져요.",
+    "ko": "같은 자리도 어떤 성을 놓느냐에 따라 분위기가 달라져요.",
     "at": 0.4
    },
    "layers": [
@@ -431,7 +371,7 @@
    "layers": [
     {
      "text": {
-      "ko": "당신의 정원이라면\n어떤 다리를 놓을래요?",
+      "ko": "당신의 정원이라면\n어떤 성을 놓을래요?",
       "size": 88,
       "stroke": 10
      },
