@@ -25,6 +25,7 @@ import 'services/social_service.dart';
 import 'fake_social.dart';
 import 'ui/outfit_shop_ui.dart';
 import 'mock_sky.dart';
+import 'game/sky.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/sheets.dart';
 import 'ui/renew_ui.dart';
@@ -331,12 +332,16 @@ Future<void> main() async {
             if (c.startsWith('style:')) { final q = c.substring(6).split(':'); final st = int.parse(q[1]); if (st == 0) { game.decorStyle.remove('$a:${q[0]}'); } else { game.decorStyle['$a:${q[0]}'] = st; } }
             if (c.startsWith('lm:')) { final l = int.parse(c.substring(3)); if (l == 0) { game.landmarks.remove(a); } else { game.landmarks[a] = l; } }
             if (c.startsWith('stars:')) game.stars = int.parse(c.substring(6));
+            // 계절 세트 (봄 4 · 여름 5 · 가을 6 · 겨울 3 · 0 해제) / 시간대 · 날씨
+            if (c.startsWith('season:')) { final st = int.parse(c.substring(7)); for (var i = 0; i < 8; i++) { if (st == 0) { game.decorStyle.remove('$a:$i'); } else { game.ownedStyles.add('$a:$i:$st'); game.decorStyle['$a:$i'] = st; } } }
+            if (c.startsWith('sky:')) { final k = c.substring(4); GardenScene.debugSky = k == 'off' ? null : Sky.values.firstWhere((x) => x.name == k); }
             game.notifyListeners();
           }
           final pa = int.tryParse(Uri.base.queryParameters['a'] ?? '') ?? 1;
+          Season.debug = 'summer'; // 기본 효과는 반딧불 (눈 대신)
           game.currentArea = pa; game.areaBest = pa; game.level = 30; game.renewCount = 0;
           for (var i = 0; i < 8; i++) { for (final st in [1, 2]) { game.ownedStyles.add('$pa:$i:$st'); } }
-          pond(Uri.base.queryParameters['st'] ?? 'empty');
+          for (final c in (Uri.base.queryParameters['st'] ?? 'empty').split(' ')) { pond(c); }
           final st0 = int.tryParse(Uri.base.queryParameters['stars'] ?? ''); if (st0 != null) game.stars = st0;
           globalContext.setProperty('promo'.toJS, ((JSString cmd) { for (final c in cmd.toDart.split(' ')) { pond(c); } }).toJS);
           Navigator.of(ctx).push(PageRouteBuilder<void>(transitionDuration: Duration.zero, pageBuilder: (_, _, _) => GardenScreen(game: game, area: pa, onVisitorTap: () {})));

@@ -1,6 +1,6 @@
 {
  "id": "ep3",
- "title": "빈 땅이 정원이 되기까지 (별빛 언덕)",
+ "title": "빈 땅이 정원이 되기까지 (햇살 텃밭)",
  "sub_w": 860,
  "end": {
   "ko": "Google Play에서 만나보세요"
@@ -8,7 +8,7 @@
  "record": [
   {
    "id": "ba",
-   "url": "s=pond3&a=3&bs=6&st=empty&b=2",
+   "url": "s=pond3&a=2&b=0&st=empty+sky:day",
    "dur": 6.0,
    "actions": [
     {
@@ -19,7 +19,7 @@
   },
   {
    "id": "first",
-   "url": "s=pond3&a=3&bs=6&st=empty&b=2&stars=200",
+   "url": "s=pond3&a=2&b=0&st=empty+sky:day&stars=60",
    "dur": 8.0,
    "actions": [
     {
@@ -39,78 +39,86 @@
    ]
   },
   {
-   "id": "bridge",
-   "url": "s=pond3&a=3&bs=6&st=full&b=0",
-   "dur": 12.0,
-   "actions": [
-    {
-     "t": 4.4,
-     "js": "promo('style:6:1')"
-    },
-    {
-     "t": 7.8,
-     "js": "promo('style:6:2')"
-    }
-   ]
-  },
-  {
    "id": "fill",
-   "url": "s=pond3&a=3&bs=6&st=empty&b=2",
-   "dur": 13.0,
+   "url": "s=pond3&a=2&b=0&st=empty+sky:day",
+   "dur": 12.0,
    "actions": [
     {
      "t": 0.6,
      "js": "promo('set:1')"
     },
     {
-     "t": 1.8,
-     "js": "promo('set:6 style:6:2')"
-    },
-    {
-     "t": 2.6,
-     "js": "promo('set:2')"
-    },
-    {
-     "t": 3.4,
-     "js": "promo('set:5')"
-    },
-    {
-     "t": 4.2,
+     "t": 1.7,
      "js": "promo('set:4')"
     },
     {
-     "t": 5.0,
-     "js": "promo('set:0')"
+     "t": 2.4,
+     "js": "promo('set:5')"
     },
     {
-     "t": 5.8,
-     "js": "promo('set:7')"
-    },
-    {
-     "t": 6.6,
+     "t": 3.1,
      "js": "promo('set:3')"
     },
     {
-     "t": 7.6,
+     "t": 3.8,
+     "js": "promo('set:7')"
+    },
+    {
+     "t": 4.5,
+     "js": "promo('set:2')"
+    },
+    {
+     "t": 5.2,
+     "js": "promo('set:0')"
+    },
+    {
+     "t": 5.9,
+     "js": "promo('set:6')"
+    },
+    {
+     "t": 6.8,
      "js": "promo('lm:1')"
     },
     {
-     "t": 8.6,
+     "t": 7.8,
      "js": "promo('lm:10')"
     },
     {
-     "t": 9.6,
+     "t": 8.8,
      "js": "promo('lm:20')"
     },
     {
-     "t": 10.6,
+     "t": 9.8,
      "js": "promo('lm:30')"
     }
    ]
   },
   {
+   "id": "seasons",
+   "url": "s=pond3&a=2&b=0&st=full+sky:day",
+   "dur": 13.0,
+   "actions": [
+    {
+     "t": 1.0,
+     "js": "promo('season:4 sky:day')"
+    },
+    {
+     "t": 3.75,
+     "js": "promo('season:5 sky:night')"
+    },
+    {
+     "t": 6.5,
+     "js": "promo('season:6 sky:evening')"
+    },
+    {
+     "t": 9.25,
+     "js": "promo('season:3 sky:snow')"
+    }
+   ]
+  },
+  {
    "id": "hold",
-   "url": "s=pond3&a=3&bs=6&st=full&b=2",
+   "url": "s=pond3&a=2&b=0&st=full+sky:day",
    "dur": 11.0,
    "actions": []
   }
@@ -129,22 +137,7 @@
    "vo": {
     "ko": "이 빈자리가, 이렇게 바뀌어요.",
     "at": 0.25
-   },
-   "layers": [
-    {
-     "text": {
-      "ko": "같은 정원 맞아요.",
-      "size": 76,
-      "stroke": 10
-     },
-     "x": 540,
-     "y": 300,
-     "w": 900,
-     "t0": 1.55,
-     "in": "pop",
-     "ind": 0.35
-    }
-   ]
+   }
   },
   {
    "id": "first",
@@ -190,89 +183,8 @@
    ]
   },
   {
-   "id": "bridge",
-   "min": 10.0,
-   "post": 0,
-   "bg": {
-    "rec": "bridge",
-    "ep": "ep3",
-    "from": 1.0,
-    "kb": [
-     [
-      0,
-      150,
-      300
-     ],
-     [
-      9,
-      174,
-      270
-     ]
-    ]
-   },
-   "vo": {
-    "ko": "같은 자리도 어떤 성을 놓느냐에 따라 분위기가 달라져요.",
-    "at": 0.4
-   },
-   "layers": [
-    {
-     "text": {
-      "ko": "기본",
-      "size": 76,
-      "stroke": 10
-     },
-     "x": 540,
-     "y": 300,
-     "w": 900,
-     "t0": 0.2,
-     "in": "pop",
-     "ind": 0.35,
-     "t1": 3.4,
-     "out": "fade"
-    },
-    {
-     "text": {
-      "ko": "고급",
-      "size": 76,
-      "stroke": 10
-     },
-     "x": 540,
-     "y": 300,
-     "w": 900,
-     "t0": 3.4,
-     "in": "pop",
-     "ind": 0.35,
-     "t1": 6.8,
-     "out": "fade"
-    },
-    {
-     "text": {
-      "ko": "특별",
-      "size": 76,
-      "stroke": 10
-     },
-     "x": 540,
-     "y": 300,
-     "w": 900,
-     "t0": 6.8,
-     "in": "pop",
-     "ind": 0.35
-    }
-   ],
-   "sfx": [
-    [
-     3.4,
-     "unlock"
-    ],
-    [
-     6.8,
-     "unlock"
-    ]
-   ]
-  },
-  {
    "id": "fill",
-   "min": 11.0,
+   "min": 10.0,
    "post": 0,
    "bg": {
     "rec": "fill",
@@ -281,7 +193,7 @@
    },
    "vo": {
     "ko": "하나씩 놓다 보면, 나만의 정원이 돼요.",
-    "at": 0.6
+    "at": 0.5
    },
    "layers": [
     {
@@ -296,65 +208,140 @@
      "t0": 0.2,
      "in": "pop",
      "ind": 0.35
-    },
-    {
-     "text": {
-      "ko": "진행 과정 일부 편집",
-      "size": 36,
-      "stroke": 6
-     },
-     "x": 540,
-     "y": 395,
-     "w": 400,
-     "t0": 0.2,
-     "in": "fade",
-     "ind": 0.3
     }
    ],
    "sfx": [
     [
-     0.8,
+     0.7,
      "place"
     ],
     [
-     1.6,
+     1.4,
      "place"
     ],
     [
-     2.4,
+     2.1,
      "place"
     ],
     [
-     3.2,
+     2.8,
      "place"
     ],
     [
-     4.0,
+     3.5,
      "place"
     ],
     [
-     4.8,
+     4.2,
      "place"
     ],
     [
-     5.6,
+     4.9,
      "place"
     ],
     [
-     6.6,
+     5.8,
      "levelup"
     ],
     [
-     7.6,
+     6.8,
      "levelup"
     ],
     [
-     8.6,
+     7.8,
      "levelup"
     ],
     [
-     9.6,
+     8.8,
      "levelup"
+    ]
+   ]
+  },
+  {
+   "id": "seasons",
+   "min": 11.0,
+   "post": 0,
+   "bg": {
+    "rec": "seasons",
+    "ep": "ep3",
+    "from": 1.0
+   },
+   "vo": {
+    "ko": "봄, 여름, 가을, 겨울. 계절마다 정원이 새 옷을 입어요.",
+    "at": 0.4
+   },
+   "layers": [
+    {
+     "text": {
+      "ko": "봄 낮",
+      "size": 76,
+      "stroke": 10
+     },
+     "x": 540,
+     "y": 300,
+     "w": 900,
+     "t0": 0.2,
+     "in": "pop",
+     "ind": 0.35,
+     "t1": 2.75,
+     "out": "fade"
+    },
+    {
+     "text": {
+      "ko": "여름 밤",
+      "size": 76,
+      "stroke": 10
+     },
+     "x": 540,
+     "y": 300,
+     "w": 900,
+     "t0": 2.8,
+     "in": "pop",
+     "ind": 0.35,
+     "t1": 5.5,
+     "out": "fade"
+    },
+    {
+     "text": {
+      "ko": "가을 저녁",
+      "size": 76,
+      "stroke": 10
+     },
+     "x": 540,
+     "y": 300,
+     "w": 900,
+     "t0": 5.55,
+     "in": "pop",
+     "ind": 0.35,
+     "t1": 8.25,
+     "out": "fade"
+    },
+    {
+     "text": {
+      "ko": "겨울 눈",
+      "size": 76,
+      "stroke": 10
+     },
+     "x": 540,
+     "y": 300,
+     "w": 900,
+     "t0": 8.3,
+     "in": "pop",
+     "ind": 0.35
+    }
+   ],
+   "sfx": [
+    [
+     2.75,
+     "unlock"
+    ],
+    [
+     5.5,
+     "unlock"
+    ],
+    [
+     8.25,
+     "unlock"
     ]
    ]
   },
@@ -371,7 +358,7 @@
    "layers": [
     {
      "text": {
-      "ko": "당신의 정원이라면\n어떤 성을 놓을래요?",
+      "ko": "당신의 정원,\n어떤 계절로 꾸밀래요?",
       "size": 76,
       "stroke": 10
      },
