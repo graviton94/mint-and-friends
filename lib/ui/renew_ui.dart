@@ -19,6 +19,7 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/top_toast.dart';
 
 /// 재단장 조건 한 줄: 글 + 얇은 막대, 다 되면 체크 (D-251).
 class _CondRow extends StatelessWidget {
@@ -837,12 +838,13 @@ Future<void> showSeedSheet(
   game,
   () => SheetFrame(
     title: tr('seeds.title'),
+    // 가진 씨앗은 오른쪽 위 캡슐로 (D-285)
+    wallet: ['[[golden_seed]]${fmt(game.seeds.toDouble())}'],
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         IconText(
           tr('seeds.summary', {
-            'n': game.seeds,
             'v': game.seedMultiplier.toStringAsFixed(1),
             'r': game.renewCount,
           }),
@@ -936,7 +938,14 @@ class _PerkRow extends StatelessWidget {
                       ? () => game.setAutoBuy(!game.autoBuyOn)
                       : game.canBuyPerk(def.perk)
                       ? () {
-                          if (game.buyPerk(def.perk)) sfx(Sfx.unlock);
+                          if (!game.buyPerk(def.perk)) return;
+                          sfx(Sfx.unlock);
+                          // 산 뒤 알림 (D-285)
+                          final name = tr('seeds.${def.perk.name}');
+                          TopToast.show(
+                            context,
+                            '[[${def.icon}]] ${def.maxLevel == 1 ? tr('seeds.boughtOne', {'name': name}) : tr('seeds.bought', {'name': name, 'n': game.perkLv(def.perk)})}',
+                          );
                         }
                       : null,
                 ),

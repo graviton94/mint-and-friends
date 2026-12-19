@@ -101,9 +101,11 @@ class GameConfig {
   /// 선물 보상 (D-189: 평균은 그대로, 가끔 대박): 에너지 27% · 코인 54% · 대박 4%(코인 ×10 + 에너지).
   /// 예전 평균: 에너지 0.30 × 5 = 1.5, 코인 0.55 × 0.05 = 0.0275 시간.
   static const int specialGiftEnergy = 4;
-  static const double specialGiftHours = 0.0287;
+
+  /// 코인 선물 = 그 아이템 시간당 수입 × 이 시간 (D-285: 정원 전체 수입 몫 → 아이템 값 기준. 판매가 = 1시간치)
+  static const double specialGiftHours = 3;
   static const double specialJackpotChance = 0.04;
-  static const double specialJackpotHours = 0.3;
+  static const double specialJackpotHours = 30;
   static const int specialJackpotEnergy = 10;
   static const int specialMinLevel = 6;
 

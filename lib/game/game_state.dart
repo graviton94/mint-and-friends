@@ -2808,7 +2808,21 @@ class GameState extends ChangeNotifier {
   /// 미리보기 · 테스트: 다음 반짝 선물 보상.
   Reward? debugNextGift;
 
-  Reward _specialGift(Chain c) {
+  /// 반짝 선물 코인 (D-285): 그 아이템의 시간당 수입 × [hours] (판매가 = 1시간치).
+  /// 예전엔 정원 전체 수입 몫이라 낮은 단계 아이템도 큰 보상을 줬다.
+  double _giftCoins(Chain c, int level, double hours) =>
+      max(
+        1.0,
+        incomeOf(c, level) *
+            3600 *
+            Upgrades.chainPower(lv(Upgrades.powerOf(c))) *
+            _incomeMult *
+            (1 + (skyBonus[c] ?? 0)),
+      ) *
+      hours *
+      giftSize(c);
+
+  Reward _specialGift(Chain c, int level) {
     final forced = debugNextGift;
     if (forced != null) {
       debugNextGift = null;
@@ -2828,7 +2842,7 @@ class GameState extends ChangeNotifier {
       return Reward(
         coins: max(
           1,
-          (hourlyIncome * GameConfig.specialJackpotHours * size).round(),
+          _giftCoins(c, level, GameConfig.specialJackpotHours).round(),
         ),
         energy: (GameConfig.specialJackpotEnergy * size).round(),
       );
@@ -2837,10 +2851,7 @@ class GameState extends ChangeNotifier {
       return Reward(energy: (GameConfig.specialGiftEnergy * size).round());
     }
     return Reward(
-      coins: max(
-        1,
-        (hourlyIncome * GameConfig.specialGiftHours * size).round(),
-      ),
+      coins: max(1, _giftCoins(c, level, GameConfig.specialGiftHours).round()),
     );
   }
 
@@ -2904,7 +2915,10 @@ class GameState extends ChangeNotifier {
     final rainbow = a.special == 2 || b.special == 2;
     b.special = 0;
     if (gift) {
-      final r = _specialGift(b.chain);
+      final r = _specialGift(
+        b.chain,
+        min(b.level + 1, Chains.maxLevel(b.chain)),
+      );
       _applyReward(r);
       _bump(Stat.specials);
       _events.add(SpecialMergeEvent(to, reward: r));
@@ -3637,7 +3651,7 @@ class GameState extends ChangeNotifier {
     }
     // 반짝 아이템으로 전달하면 (D-207): 선물은 그 보상을 그대로, 무지개는 별 · 코인 두 배
     if (special == 1) {
-      final r = _specialGift(o.chain);
+      final r = _specialGift(o.chain, o.level);
       _applyReward(r);
       _bump(Stat.specials);
       _events.add(SpecialMergeEvent(cell, reward: r));
