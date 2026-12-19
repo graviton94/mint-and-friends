@@ -30,12 +30,14 @@ def main():
     sample = os.environ.get('PROMO_SAMPLE') == '1'
     for name in NAME.split(','):
       for ep in eps:
-        for shot in json.load(open(ep))['shots']:
+        for shot in json.load(open(ep)).get('shots', []):
             vo = shot.get('vo')
             if not vo or (sample and not shot.get('sample')):
                 continue
             for lang in langs:
-                text = vo[lang]
+                text = vo.get(lang)
+                if not text:
+                    continue
                 path = os.path.join(out, name, lang, f'{key(text)}.ogg')
                 if os.path.exists(path):
                     continue
