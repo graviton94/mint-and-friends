@@ -105,7 +105,7 @@ void main() {
     now = now.add(const Duration(hours: 7));
     g.tick(1);
     final m = g.mail.where((m) => m.kind == MailKind.friendGift).single;
-    final r = m.reward!;
+    final r = m.reward;
     // 에너지는 5 · 10 · 15 중 하나 × 1.25, 별 · 코인도 1.25배 (반올림)
     if (r.energy > 0) expect([6, 13, 19], contains(r.energy));
     expect(r.isEmpty, isFalse);
