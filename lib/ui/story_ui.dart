@@ -345,6 +345,11 @@ Future<void> showReunionScene(BuildContext context, GameState game) async {
   sfx(Sfx.unlock);
   // 7장 재회: 민트 · 캐모마일, 8장 첫 만남 (D-280): 민트 · 타임 · 캐모마일 · 타임
   final (scene, prefix, speakers) = switch (key) {
+    'meet:9' => (
+      Art.story('meet_9'),
+      'story.meet9',
+      const ['bori', 'porong', 'danpung', 'porong'],
+    ),
     'meet:8' => (
       Art.story('meet_8'),
       'story.meet8',

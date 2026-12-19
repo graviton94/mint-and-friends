@@ -76,6 +76,7 @@ Future<void> main() async {
   game.coins = 48210; game.stars = 1240; game.gems = 85;
   if (Uri.base.queryParameters['orchard'] == '1') Tuning.orchardOpen = true;
   if (Uri.base.queryParameters['forest'] == '1') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.friends.addAll(['monggeul', 'bangul']); game.eventStorySeen.add('meet:8'); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } game.placed = {0,1,2,3,4,5,6,7}; }
+  if (Uri.base.queryParameters['cloud'] == '1') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.friends.addAll(['monggeul', 'bangul', 'porong']); game.eventStorySeen..add('meet:8')..add('meet:9'); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } game.placed = {0,1,2,3,4,5,6,7}; }
   if (Uri.base.queryParameters['ev'] != null) { EventPass.debugEvent = EventPass.events.first; }
   final area = int.tryParse(Uri.base.queryParameters['area'] ?? '') ?? -1;
   if (area >= 0) { game.currentArea = area; game.placed = {0,1,2,3,4,5,6}; game.level = 30; game.friends.addAll(['dotori','mochi','danpung','kongtteok']); }
@@ -317,6 +318,10 @@ Future<void> main() async {
         }
         if (scenario == 'stamp') { game.stampDays..clear()..addAll(['1','2','3','4','5']); showCheckInSheet(ctx, game, stampAt: 4); }
         if (scenario == 'fieldintro') { game.renewCount = 2; showFieldIntro(ctx, game); }
+        if (scenario == 'meet9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.currentArea = 8; game.eventStorySeen.remove('meet:9'); showReunionScene(ctx, game); }
+        if (scenario == 'page9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; showDiaryPage(ctx, 8, found: true); }
+        if (scenario == 'diary9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6, 7, 8]); showDiarySheet(ctx, game); }
+        if (scenario == 'newcloud') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.currentArea = 8; game.level = 30; showNewAreaDialog(ctx, game, 8); }
         if (scenario == 'meet8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.currentArea = 7; showReunionScene(ctx, game); }
         if (scenario == 'page8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; showDiaryPage(ctx, 7, found: true); }
         if (scenario == 'diary8') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.diaryFound.addAll([0, 1, 2, 3, 4, 5, 6, 7]); showDiarySheet(ctx, game); }

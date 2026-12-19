@@ -807,6 +807,8 @@ void main() {
     if (orchard == 1) Chains.ready = (c) => c != Chain.fruit;
     // D-280: SIM_FOREST 1 = 8장 버섯 숲도 열림
     Tuning.forestOpen = Platform.environment['SIM_FOREST'] == '1';
+    // D-282: SIM_CLOUD 1 = 9장 구름 정원도 열림
+    Tuning.cloudOpen = Platform.environment['SIM_CLOUD'] == '1';
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
     final ps = double.tryParse(Platform.environment['PATH_SCALE'] ?? '');

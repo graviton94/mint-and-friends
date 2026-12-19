@@ -1710,8 +1710,11 @@ class GameState extends ChangeNotifier {
       Landmarks.idOf(area) != null;
 
   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).
+  /// 구름 정원 세트 (D-282): 그만큼 싸다.
   double landmarkCost(int area) =>
-      hourlyIncome * Landmarks.hoursAt(landmarkLevel(area));
+      hourlyIncome *
+      Landmarks.hoursAt(landmarkLevel(area)) *
+      (1 - fx(SetEffect.landmarkCost));
 
   /// 랜드마크 레벨 상한: 플레이어 레벨 − 5 (초반 싼 수입으로 몰아 올리지 못하게), 최대 [Landmarks.maxLevel].
   int get landmarkCap => min(Landmarks.maxLevel, max(1, level - 5));
@@ -2492,6 +2495,7 @@ class GameState extends ChangeNotifier {
     _deliverPendingLetter();
     _maybeOrchardInvite();
     _maybeForestInvite();
+    _maybeCloudInvite();
     _earn(incomePerSec * idleMult * dt);
     _sampleEarn(dt);
     _regenEnergy(dt);
@@ -3920,6 +3924,7 @@ class GameState extends ChangeNotifier {
     'snow_village',
     'orchard',
     'mushroom_forest',
+    'cloud_garden',
   ];
 
   /// 1부 마지막 장 (눈꽃 마을).
@@ -4079,6 +4084,25 @@ class GameState extends ChangeNotifier {
     _trace('invite', '8');
   }
 
+  /// 9장 초대장 (D-282): 원격으로 초대(또는 열기)를 켜면, 8장(지도 첫 조각)을 읽은 사람에게 한 번.
+  void _maybeCloudInvite() {
+    if (!(Tuning.cloudInvite || Tuning.cloudOpen)) return;
+    if (!diaryFound.contains(mapPage + 1)) return;
+    if (!eventStorySeen.add('invite:9')) return;
+    addMail(
+      Mail(
+        id: 'story-invite9',
+        kind: MailKind.notice,
+        from: 'gardener',
+        titleKey: 'story.invite9Title',
+        bodyKey: 'story.invite9',
+        reward: const Reward(energy: 30),
+        at: now,
+      ),
+    );
+    _trace('invite', '9');
+  }
+
   /// 7장 초대장 (D-128): 원격으로 초대(또는 열기)를 켜면, 1부를 다 읽은 사람에게 한 번.
   void _maybeOrchardInvite() {
     if (!(Tuning.orchardInvite || Tuning.orchardOpen)) return;
@@ -4102,6 +4126,7 @@ class GameState extends ChangeNotifier {
   static const Map<String, String> chapterScenes = {
     'orchard': 'reunion:7',
     'mushroom_forest': 'meet:8',
+    'cloud_garden': 'meet:9',
   };
 
   /// 지금 구역에서 아직 안 본 장면 키 (없으면 null).

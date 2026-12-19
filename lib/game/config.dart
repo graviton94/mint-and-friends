@@ -1409,6 +1409,8 @@ class Friends {
     FriendDef('monggeul', '🐑', FriendBuff.starBonus, 0.007),
     // 8장 버섯 숲 (안개 숲 길잡이 타임)
     FriendDef('bangul', '🦌', FriendBuff.offline, 0.01),
+    // 9장 구름 정원 (바람지기 레몬밤)
+    FriendDef('porong', '🦉', FriendBuff.lucky, 0.002),
   ];
 
   /// 처음부터 있던 친구 (그림 걱정 없이 도감에 보인다).
@@ -1635,6 +1637,25 @@ class Garden {
       landmarkX: 0.48,
       landmarkY: 0.48,
     ),
+    // 9장 구름 정원 (D-282): 원격 area_cloud_garden_open 으로 연다. 풍향계를 세우면 레몬밤이 온다.
+    AreaDef(
+      'cloud_garden',
+      '☁️',
+      0xFFBFE3F7,
+      0xFFFFF4E6,
+      [
+        DecorDef('weather_vane', '🐦', 0.24, 0.52, bringsFriend: 'porong'),
+        DecorDef('cloud_bench', '☁️', 0.17, 0.80),
+        DecorDef('cloud_sheep', '🐑', 0.36, 0.88),
+        DecorDef('sundial', '🕰️', 0.68, 0.52),
+        DecorDef('cloud_fountain', '⛲', 0.56, 0.74),
+        DecorDef('kite_pole', '🪁', 0.88, 0.62),
+        DecorDef('rainbow_arch', '🌈', 0.78, 0.40),
+        DecorDef('balloon_cart', '🎈', 0.80, 0.88),
+      ],
+      landmarkX: 0.42,
+      landmarkY: 0.56,
+    ),
   ];
 
   static const int coreAreas = 4;
@@ -1646,10 +1667,15 @@ class Garden {
   static bool Function(DecorDef d, int style) styleReady = (_, _) => true;
 
   /// 원격 설정으로 여는 이야기 구역 (D-128). 열리기 전엔 순환에도 끼지 않는다.
-  static const Set<String> storyAreas = {'orchard', 'mushroom_forest'};
+  static const Set<String> storyAreas = {
+    'orchard',
+    'mushroom_forest',
+    'cloud_garden',
+  };
   static bool Function(AreaDef a) storyOpen = (a) => switch (a.id) {
     'orchard' => Tuning.orchardOpen,
     'mushroom_forest' => Tuning.forestOpen,
+    'cloud_garden' => Tuning.cloudOpen,
     _ => true,
   };
 
@@ -1852,6 +1878,7 @@ class Landmarks {
     'snow_village': 'icepalace',
     'orchard': 'barn',
     'mushroom_forest': 'mushroom_house',
+    'cloud_garden': 'balloon',
   };
 
   /// [area] 번째 구역의 랜드마크 (처음 가는 구역만, 순환 회차는 없음).
@@ -1899,6 +1926,8 @@ enum SetEffect {
   sparkle,
   // 8장 버섯 숲 세트 (D-280): 친구 깜짝 선물 크기
   friendGift,
+  // 9장 구름 정원 세트 (D-282): 랜드마크 강화 비용 할인
+  landmarkCost,
 }
 
 /// 꾸밈 효과: 무과금(고급 · 코인)으로 완성하면 과금(특별 · 다이아) 완성의 40%.
@@ -1940,18 +1969,21 @@ class DecorSets {
     SetEffect.visitorCoins: 0.10,
     SetEffect.sparkle: 0.005,
     SetEffect.friendGift: 0.25,
+    SetEffect.landmarkCost: 0.10,
   };
 
   /// 이야기 구역 세트 (D-170): 처음 간 자리에서만 센다 (자리가 저장본마다 달라서 id 로).
   static const Map<String, SetEffect> storyEffects = {
     'orchard': SetEffect.sparkle,
     'mushroom_forest': SetEffect.friendGift,
+    'cloud_garden': SetEffect.landmarkCost,
   };
 
   /// 이야기 구역 특별 디자인 가격의 구역 번호 (과수원 = 7번째 구역: 80 + 40 × 6 = 320).
   static const Map<String, int> storyPriceArea = {
     'orchard': 6,
     'mushroom_forest': 7,
+    'cloud_garden': 8,
   };
 }
 
