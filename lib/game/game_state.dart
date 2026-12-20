@@ -3893,6 +3893,22 @@ class GameState extends ChangeNotifier {
     if (!showcaseAllowed(area)) return;
     showcaseArea = area == currentArea ? null : area;
     _trace('showcase', '$area');
+    // 대표 정원 고르기 지표 (D-293): 어떤 종류를 고르는지 (지금 · 지난 구역 · 졸업 · 이벤트)
+    final kind = area == currentArea
+        ? 'follow'
+        : area == FieldGarden.view
+        ? 'field'
+        : EventGardens.isView(area)
+        ? 'event'
+        : 'past';
+    _events.add(
+      TrackEvent('showcase_set', {
+        'kind': kind,
+        'area': area >= EventGardens.viewBase ? area : area + 1,
+        'run': renewCount,
+        'level': level,
+      }),
+    );
     notifyListeners();
   }
 

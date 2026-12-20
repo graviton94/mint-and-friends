@@ -21,6 +21,7 @@ GA 속성 565225845 (Firebase `mintandfriends-3bb24`). 테스트 기기(Play 사
 | 광고 | `ad_reward`(kind = 자리), `ad_impression` |
 | 공유 · 초대 | `share_open` · `share_done`, `invite_applied` · `invite_reward` |
 | 환불 | `refund_revoke` |
+| 대표 정원 (D-293) | `showcase_set` (kind = follow 지금 구역 · past 지난 구역 · field 졸업 정원 · event 이벤트 정원, area 1부터 · 이벤트는 보기 번호, run 회차, level) |
 
 사용자 속성: `payer` · `pass`(none · timed · sub) · `lang` · `renew` · `area` · `player_level` · `event_pass`.
 
