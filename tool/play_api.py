@@ -30,6 +30,16 @@ def check():
     rv = s.get(f'{API}/reviews', params={'maxResults': 5})
     print('reviews', rv.status_code, len(rv.json().get('reviews', [])) if rv.ok else rv.text[:200])
     print('access ok')
+    # App Check 진단 (D-288): Play 가 배포에 쓰는 서명 인증서 지문 (Firebase 에 등록된 SHA-256 과 맞아야 Play Integrity 가 통과)
+    codes = sorted({c for t in tracks.get('tracks', []) for r in t.get('releases', []) for c in r.get('versionCodes', [])})
+    if codes:
+        g = s.get(f'{API}/generatedApks/{codes[-1]}')
+        if g.ok:
+            for k in g.json().get('generatedApks', []):
+                h = k.get('certificateSha256Hash', '')
+                print('signing', codes[-1], f'{h[:8]}…{h[-6:]}', len(h))
+        else:
+            print('signing HTTP', g.status_code, g.text[:300])
 
 
 NOTE_LANG = {'ko': 'ko-KR', 'en': 'en-US', 'ja': 'ja-JP', 'es': 'es-419'}

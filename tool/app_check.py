@@ -42,12 +42,41 @@ for a in apps.get('apps', []):
     kinds = [s.get('certType') for s in sha.get('certificates', [])]
     c2, pi = call('GET', f'{AC}/apps/{app_id}/playIntegrityConfig')
     print(f"- {a.get('packageName')}: SHA {len(kinds)}개 {kinds} | playIntegrity HTTP {c2} {pi if c2 != 200 else 'tokenTtl=' + str(pi.get('tokenTtl'))}")
+    print('  playIntegrityConfig', json.dumps(pi, ensure_ascii=False))
+    for s in sha.get('certificates', []):
+        if s.get('certType') == 'SHA_256':
+            h = s.get('shaHash', '')
+            print(f"  SHA_256 {h[:8]}…{h[-6:]}")
     if c2 == 200 and any(k == 'SHA_256' for k in kinds):
         ready = True
 
 for svc in ['firestore.googleapis.com', 'cloudfunctions.googleapis.com', 'firebasestorage.googleapis.com']:
     c, s = call('GET', f'{AC}/services/{svc}')
     print(f'== service {svc} HTTP {c} enforcementMode={s.get("enforcementMode", s.get("error", "?"))}')
+
+# 관련 API 켜짐 여부 (Play Integrity 가 꺼져 있으면 토큰 발급이 실패한다)
+for api in ['playintegrity.googleapis.com', 'firebaseappcheck.googleapis.com']:
+    c, s = call('GET', f'https://serviceusage.googleapis.com/v1/projects/{project}/services/{api}')
+    print(f'== api {api} HTTP {c} state={s.get("state", s.get("error", "?")[:200])}')
+
+# 일자별 Firestore 검증 결과 (14일): 언제부터 INVALID 가 늘었는지
+end14 = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+start14 = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 14 * 86400))
+q = urllib.parse.urlencode({
+    'filter': 'metric.type = "firebaseappcheck.googleapis.com/services/verification_count" AND resource.labels.service_id = "firestore.googleapis.com"',
+    'interval.startTime': start14, 'interval.endTime': end14,
+    'aggregation.alignmentPeriod': '86400s', 'aggregation.perSeriesAligner': 'ALIGN_SUM',
+})
+c, ts = call('GET', f'https://monitoring.googleapis.com/v3/projects/{project}/timeSeries?{q}')
+print('== daily firestore HTTP', c, ts.get('error', '')[:200] if c != 200 else '')
+days = {}
+for t in ts.get('timeSeries', []):
+    sec = t.get('metric', {}).get('labels', {}).get('security', '?')
+    for pt in t.get('points', []):
+        d = pt['interval']['endTime'][:10]
+        days.setdefault(d, {})[sec] = days.get(d, {}).get(sec, 0) + int(pt['value'].get('int64Value', 0))
+for d in sorted(days):
+    print(f'  {d} {days[d]}')
 
 # 최근 3일 App Check 검증 지표 (Cloud Monitoring, 있으면)
 end = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
