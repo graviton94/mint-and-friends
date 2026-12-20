@@ -66,7 +66,8 @@ Future<void> main() async {
   await L10n.instance.init();
   await L10n.instance.setLanguage(lang);
   await Art.init();
-  var now = DateTime(2026, 11, 1, 12);
+  // now=2027-01-01 처럼 주면 그 날짜 정오로 시계를 둔다 (이벤트 · 달 바뀜 점검)
+  var now = DateTime.tryParse(Uri.base.queryParameters['now'] ?? '')?.add(const Duration(hours: 12)) ?? DateTime(2026, 11, 1, 12);
   final game = GameState(random: Random(3), clock: () => now);
   game.level = 7; game.xp = 20;
   game.unlockedCells.addAll([1, 2, 3, 4]);
@@ -513,13 +514,13 @@ Future<void> main() async {
           if (scenario == 'bookrule') showCollectionSheet(ctx, game);
           if (scenario == 'evgarden') openEventGarden(ctx, game, 'onsen');
         }
-        if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.events.first; game.level = 12; game.stars = 90; game.eventStorySeen.add('onsen:0'); showEventSheet(ctx, billing, game, watchAd: (_) async => true); }
+        if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.stars = 90; game.eventStorySeen.add('${EventPass.debugEvent!.id}:0'); showEventSheet(ctx, billing, game, watchAd: (_) async => true); }
         if (scenario == 'starter') showStarterSheet(ctx, billing, game);
-        if (scenario == 'evhome') { EventPass.debugEvent = EventPass.events.first; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['onsen'] = {0, 2, 5}; openEventGarden(ctx, game, 'onsen'); }
+        if (scenario == 'evhome') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 2, 5}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'ccfull') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == 'cocoa'); if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['cocoa'] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, 'cocoa'); }
-        if (scenario == 'evfull') { EventPass.debugEvent = EventPass.events.first; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['onsen'] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, 'onsen'); }
+        if (scenario == 'evfull') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'nlast') { EventPass.debugEvent = EventPass.events.first; showEventLastDay(ctx, game, EventPass.events.first, onGo: () {}); }
-        if (scenario == 'npass') { EventPass.debugEvent = EventPass.events.first; showEventPassPromo(ctx, game, EventPass.events.first, onGo: () {}); }
+        if (scenario == 'npass') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; showEventPassPromo(ctx, game, EventPass.debugEvent!, onGo: () {}); }
         if (scenario == 'ngp') { showGardenPassPromo(ctx, price: '₩5,500', onGo: () {}); }
         if (scenario == 'notice') { EventPass.debugEvent = EventPass.events.first; showEventNotice(ctx, EventPass.events.first, onGo: () {}); }
         
