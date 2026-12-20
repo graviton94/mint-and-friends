@@ -2,9 +2,8 @@ name: App
 
 # 푸시마다: 분석 · 테스트 · 시험용 APK(시험 키 sideload 로 서명) → Releases `android-latest`.
 # 시험 키가 아직 없으면(android-signing-key.yml 미실행) 디버그 키로 서명하고 경고만 남긴다.
+# D-292: 비공개 저장소 무료 시간(월 2,000분) 안에 두려고 푸시마다 돌지 않고 손으로만 (검사 · 테스트는 푸시 전에 로컬에서).
 on:
-  push:
-    paths-ignore: ["docs/**", "**.md", "functions/**", "firestore.rules", "firebase.json"]
   workflow_dispatch:
 
 concurrency:
