@@ -53,7 +53,9 @@ service cloud.firestore {
     // 공개 프로필: 로그인한 누구나 읽고, 본인만 쓴다. 친구 코드는 본인이 예약한 것이어야 한다.
     // 새 앱은 합치기(merge)로 쓰고, 예전 앱(1.0.6 까지)은 문서 전체를 덮어쓴다 (invitedTs · invitedDays 가 빠진다).
     match /profiles/{uid} {
-      allow read: if signedIn();
+      // 2단계 (D-211, D-288 적용): 목록 조회는 한 번에 30개까지 (앱 1.1.6 부터 limit 을 붙인다)
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 30;
       allow create, update: if isMe(uid)
         && request.resource.data.keys().hasOnly(['name', 'nameAt', 'code', 'level', 'area', 'placed', 'friends', 'avatar', 'days', 'invitedBy', 'invitedAt', 'invitedTs', 'invitedDays', 'score', 'updatedAt'])
         && request.resource.data.name is string
@@ -67,6 +69,11 @@ service cloud.firestore {
         && (!('nameAt' in request.resource.data)
               || request.resource.data.nameAt == request.time
               || (resource != null && request.resource.data.nameAt == resource.data.get('nameAt', null)))
+        // 2단계 (D-211, D-288 적용): 이름은 10분에 한 번. 바꿀 때는 nameAt 을 지금으로 적어야 한다.
+        && (resource == null
+            || request.resource.data.name == resource.data.name
+            || (request.resource.data.get('nameAt', null) == request.time
+                && request.time > resource.data.get('nameAt', timestamp.value(0)) + duration.value(600, 's')))
         && request.resource.data.code is string
         && request.resource.data.code.matches('^[A-HJKMNP-Z2-9]{8}$')
         && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == uid
@@ -157,7 +164,9 @@ service cloud.firestore {
     }
 
     match /reports/{id} {
+      // 2단계 (D-211, D-288 적용): 같은 대상은 한 사람당 한 번 (문서 이름 = 신고자_대상)
       allow create: if signedIn()
+        && id == request.auth.uid + '_' + request.resource.data.target
         && request.resource.data.keys().hasOnly(['from', 'target', 'name', 'code', 'reason', 'at'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.target is string

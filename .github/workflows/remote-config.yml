@@ -43,6 +43,14 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/player_stats.py
+      - name: App Check (appcheck 읽기만 · appcheck:enforce · appcheck:off, D-288)
+        if: startsWith(inputs.values, 'appcheck')
+        env:
+          VALUES: ${{ inputs.values }}
+        run: |
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          M="${VALUES#appcheck}"; M="${M#:}"
+          python3 tool/app_check.py "${M:-show}"
       - name: Renew audit (재단장한 저장 숫자만, 읽기)
         if: inputs.values == 'renewaudit'
         run: |
@@ -68,7 +76,7 @@ jobs:
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/remote_config_set.py show
       - name: Set values
-        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'restore:') && !startsWith(inputs.values, 'op:')
+        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'restore:') && !startsWith(inputs.values, 'op:') && !startsWith(inputs.values, 'appcheck')
         env:
           VALUES: ${{ inputs.values }}
         run: |
