@@ -1,0 +1,8 @@
+{
+ "_": "8번(이달의 이벤트) 설정. 매달 이 파일만 바꾸고 README 의 '매달 8번' 순서대로 돌린다.",
+ "id": "onsen",
+ "sticker": "bori_onsen_happy",
+ "dates": {"ko": "1월 1일 ~ 1월 31일", "en": "Jan 1 – Jan 31", "ja": "1月1日〜1月31日", "es": "1 – 31 de enero", "id": "1 – 31 Januari", "vi": "1/1 – 31/1"},
+ "ribbon": {"ko": "1월 이벤트", "en": "January event", "ja": "1月イベント", "es": "Evento de enero", "id": "Event Januari", "vi": "Sự kiện tháng 1"},
+ "badge": {"ko": "1월 특별 보상!", "en": "January bonus!", "ja": "1月限定ごほうび!", "es": "¡Premio de enero!", "id": "Hadiah Januari!", "vi": "Quà tháng 1!"}
+}

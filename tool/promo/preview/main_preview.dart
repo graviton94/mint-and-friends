@@ -145,6 +145,43 @@ Future<void> main() async {
   for (final e in EventPass.events) { for (final a in [0, 1, 2]) { game.eventStorySeen.add('${e.id}:$a'); } }
   if (Uri.base.queryParameters['ev'] == 'seen') { final d = game.now;  game.questDay = '${d.year}-${d.month}-${d.day}'; game.questCounts[QuestKind.merge] = 30; game.questCounts[QuestKind.basket] = 30; }
   if (Uri.base.queryParameters['ev'] == '1') game.eventStorySeen.remove('onsen:0');
+  // 스토어 · 사이트 캡처 장면 (tool/promo/store)
+  if (scenario != 'talk' && scenario != 'fresh') game.eventStorySeen.addAll(['meet:0','meet:1','meet:2','meet:3','meet:4','meet:5','meet:6','reunion:7','meet:8','meet:9']);
+  final site = Uri.base.queryParameters['site'];
+  if (site != null) { game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } }
+  if (site == 'yard' || site == 'board') {
+    game.currentArea = 0; game.areaBest = 0; game.level = site == 'yard' ? 4 : 5; game.xp = 3;
+    game.placed = site == 'yard' ? {0, 1, 2, 3} : {0, 1, 2, 3, 4};
+    game.friends..clear()..addAll(['bori', 'dubu']);
+    game.coins = 640; game.stars = 2; game.gems = 15;
+    game.board.fillRange(0, game.board.length, null);
+    game.vaultOwned.clear();
+    final cs = (game.unlockedCells.toList()..sort());
+    final its = [(Chain.flower, 1), (Chain.flower, 1), (Chain.snack, 1), (Chain.flower, 2), (Chain.snack, 2), (Chain.snack, 2), (Chain.flower, 3), (Chain.snack, 3), (Chain.flower, 4), (Chain.snack, 1), (Chain.flower, 2), (Chain.snack, 4)];
+    for (var i = 0; i < its.length && i < cs.length; i++) { game.board[cs[i]] = Item(900 + i, its[i].$1, its[i].$2); }
+    game.orders = [Order(1, 'bori', Chain.flower, 4, 1), Order(2, 'dubu', Chain.snack, 4, 1)];
+    for (final c in [Chain.flower, Chain.snack]) { game.highest[c] = 5; game.seenHighest[c] = 5; }
+  }
+  if (site == 'g') {
+    Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true;
+    game.currentArea = 8; game.areaBest = 8; game.level = 40; game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
+    for (var a = 0; a < 9; a++) { game.landmarks[a] = 30; }
+    for (final f in Friends.all) { game.friends.add(f.id); }
+    final sea = Uri.base.queryParameters['season'];
+    if (sea != null) Season.debug = sea;
+    final k = Uri.base.queryParameters['sky'];
+    if (k != null) GardenScene.debugSky = Sky.values.firstWhere((x) => x.name == k);
+  }
+  if (site == 'hill') {
+    game.currentArea = 5; game.areaBest = 5; game.level = 30; game.placed = {0, 2, 5};
+    game.friends.addAll(['dotori','mochi','danpung','kongtteok']);
+    for (var a = 0; a < 5; a++) { game.landmarks[a] = 30; }
+    for (var i = 0; i < 8; i++) { game.ownedStyles.add('3:$i:6'); game.decorStyle['3:$i'] = 6; }
+    game.showcaseArea = 3;
+    Season.debug = 'autumn';
+    final k = Uri.base.queryParameters['sky'];
+    if (k != null) GardenScene.debugSky = Sky.values.firstWhere((x) => x.name == k);
+  }
   game.boostTrialOffered = Uri.base.queryParameters['s'] != 'btrial';
   final sp = Uri.base.queryParameters['sp'];
   if (sp != null) {
@@ -379,6 +416,10 @@ Future<void> main() async {
         if (scenario == 'garden') Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: game.currentArea, onVisitorTap: () {})));
         if (scenario == 'decor') showDecorSheet(ctx, game);
         if (scenario == 'bulk') { game.markEventStorySeen('meet:2'); if (Uri.base.queryParameters['all'] == '1') { game.placed.clear(); game.stars = 99999; game.areaBest = 3; game.renewCount = 2; for (final d in Garden.areaAt(game.currentArea).decor) { final f = d.bringsFriend; if (f != null) game.friends.add(f); } } game.placeAllDecor(); }
+        if (Uri.base.queryParameters['sheet'] == 'book') showCollectionSheet(ctx, game);
+        if (scenario == 'carddet') { final q = Uri.base.queryParameters; showCardDetail(ctx, PhotoCard(q['f'] ?? 'bori', q['o'] ?? '', q['b'] ?? 'yard', CardGrade.values[int.parse(q['g'] ?? '0')], CardEffect.values[int.parse(q['e'] ?? '0')]), 1, {}); }
+        if (scenario == 'party') { game.renewCount = 3; game.keepsakes.addAll(['k1', 'k2']); game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; game.areaBest = game.currentArea; final n = game.renew(); debugPrint('renew n=$n'); if (game.lastRenewGift != null) showRenewParty(ctx, game, game.lastRenewGift!); }
+        if (Uri.base.queryParameters['gv'] != null) Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: int.parse(Uri.base.queryParameters['gv']!), onVisitorTap: () {})));
         if (scenario == 'settings') UpdateService.instance.phase = UpdatePhase.available;
         if (scenario == 'settings') showSettingsSheet(ctx, listen: game, game: game, version: '1.0.21 (1040)', accountSection: () => SetColumn(children: [Text(tr('account.guest'), style: const TextStyle(fontSize: 17)), SetButton('[[kakao]] ${tr('account.linkKakao')}', onPressed: () {}), SetButton('[[google]] ${tr('account.linkGoogle')}', onPressed: () {}), SetButton(tr('account.logout'), onPressed: () {}), SetButton(tr('account.delete'), kind: SetKind.danger, onPressed: () {})]));
         if (scenario == 'autofx') {

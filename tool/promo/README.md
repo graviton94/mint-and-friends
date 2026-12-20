@@ -46,3 +46,6 @@ PROMO_PAR=2 node tool/promo/record.js <episode.json> en <출력 폴더>
 
 - ffmpeg, H.264 high, 30fps, `format=yuv420p` (xfade 뒤에도 꼭 붙인다).
 - 세로 1080×1920.
+
+## 스토어 스크린샷
+- 2~8번 스토어 스샷 도구는 `tool/promo/store/` (README 참고). 매달 8번(이달의 이벤트)만 다시 만들면 된다.
