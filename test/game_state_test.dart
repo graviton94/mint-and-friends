@@ -310,26 +310,26 @@ void main() {
     expect(g.boostRemaining, Boosts.max);
   });
 
-  test('오프라인 보상: 최소 시간, 상한 시간, 시간당 수입의 30% (D-212)', () {
+  test('오프라인 보상: 최소 시간, 상한 시간, 시간당 수입의 20% (D-212 · D-294)', () {
     final g = make();
     g.board[open[0]] = flower(1, 1);
     final rate = g.baseIncomePerSec;
     // 10분만 비우면 보상 없음
     now = now.add(const Duration(minutes: 10));
     expect(g.computeOffline(), isNull);
-    // 10시간 비우면 상한까지만, 시간당 수입의 30%
+    // 10시간 비우면 상한까지만, 시간당 수입의 20%
     now = now.add(const Duration(hours: 10));
     final r = g.computeOffline()!;
     expect(r.away, g.offlineCap);
     final cap = g.offlineCap.inSeconds.toDouble();
     expect(r.coins, closeTo(GameConfig.offlineEarnings(rate, cap), 1e-9));
-    expect(GameConfig.offlineEarnings(1, 3600), closeTo(1080, 1e-9));
+    expect(GameConfig.offlineEarnings(1, 3600), closeTo(720, 1e-9));
     expect(
       GameConfig.offlineEarnings(1, 12 * 3600),
-      closeTo(0.3 * 12 * 3600, 1e-9),
+      closeTo(0.2 * 12 * 3600, 1e-9),
     );
     expect(r.full, isTrue);
-    expect(r.coins, closeTo(rate * cap * 0.3, 1e-6));
+    expect(r.coins, closeTo(rate * cap * 0.2, 1e-6));
     expect(g.computeOffline(), isNull);
   });
 

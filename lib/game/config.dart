@@ -123,7 +123,8 @@ class GameConfig {
   /// [seconds] 동안 초당 [perSec] 를 벌 때 받는 양.
   /// 휴식 보상 (D-157 → D-212 30%): 쉰 시간 × 시간당 수입의 30% (한도까지, 한도 강화를 레벨 최대로 산 기준 시뮬 A 오프라인 비중 17~26%). 예전 감쇄(50% → 25% → 10%)는
   /// 12시간에 1.75시간치뿐이라 너무 적었다.
-  static const double offlineRate = 0.3;
+  /// D-294: 30% → 20% (사용자 결정). 시뮬 A 14일 오프라인 비중 16~21% → 8~12%, 4×12분 41~44% → 26~28%, 진행 속도(레벨 · 구역) 차이 없음.
+  static const double offlineRate = 0.2;
   static double offlineEarnings(double perSec, double seconds) {
     return perSec * seconds * offlineRate;
   }
