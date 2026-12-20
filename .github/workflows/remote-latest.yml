@@ -1,10 +1,10 @@
 name: Remote latest
 
 # 새 버전을 올리고 6시간쯤 지나 Play 가 처리를 마친 뒤 원격 설정 latest_version_code 를 쓴다 (D-153).
-# 한 시간마다 확인해서, 가장 최근 출시 태그(store-<버전>-<코드>)가 6~7시간 전에 만들어졌으면 한 번만 쓴다.
+# 3시간마다 확인해서, 가장 최근 출시 태그(store-<버전>-<코드>)가 6~9시간 전에 만들어졌으면 한 번만 쓴다 (D-291: 매시간 → 3시간).
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23 */3 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -31,7 +31,7 @@ jobs:
           AGE=$(( ( $(date -u +%s) - $(date -u -d "$AT" +%s) ) / 60 ))
           echo "tag=$TAG code=$CODE age=${AGE}min"
           GO=0
-          if [ "$AGE" -ge 360 ] && [ "$AGE" -lt 420 ]; then GO=1; fi
+          if [ "$AGE" -ge 360 ] && [ "$AGE" -lt 540 ]; then GO=1; fi
           if [ "${{ inputs.force }}" = "true" ]; then GO=1; fi
           echo "CODE=$CODE" >> "$GITHUB_ENV"; echo "GO=$GO" >> "$GITHUB_ENV"
       - name: Project

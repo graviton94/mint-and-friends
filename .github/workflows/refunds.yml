@@ -1,9 +1,9 @@
 name: Refunds
 
-# 환불(취소)된 결제를 찾아 회수 표시를 남긴다 (D-066). 매시간 + 손으로.
+# 환불(취소)된 결제를 찾아 회수 표시를 남긴다 (D-066). 6시간마다 + 손으로 (D-291: Actions 시간 절약, 겹치는 1시간 되짚기는 그대로).
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
