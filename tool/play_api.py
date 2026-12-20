@@ -391,7 +391,30 @@ def reply(path):
         print('replied', rid)
 
 
+def add_sha():
+    """App Check (D-288): Play 서명 키 SHA-256 을 Firebase 안드로이드 앱에 추가 (이미 있으면 그대로)."""
+    e = ok(s.post(f'{API}/edits'))
+    tracks = ok(s.get(f'{API}/edits/{e["id"]}/tracks'))
+    s.delete(f'{API}/edits/{e["id"]}')
+    codes = sorted({c for t in tracks.get('tracks', []) for r in t.get('releases', []) for c in r.get('versionCodes', [])})
+    hashes = {k['certificateSha256Hash'].replace(':', '').lower() for k in ok(s.get(f'{API}/generatedApks/{codes[-1]}')).get('generatedApks', [])}
+    fc, proj = google.auth.default(scopes=['https://www.googleapis.com/auth/cloud-platform'])
+    fs = AuthorizedSession(fc)
+    FB = f'https://firebase.googleapis.com/v1beta1/projects/{proj}'
+    app = next(a for a in ok(fs.get(f'{FB}/androidApps')).get('apps', []) if a.get('packageName') == PKG)
+    have = {c['shaHash'].lower() for c in ok(fs.get(f'{FB}/androidApps/{app["appId"]}/sha')).get('certificates', [])}
+    for h in sorted(hashes):
+        if len(h) != 64:
+            print('skip odd hash length', len(h)); continue
+        if h in have:
+            print('already registered', h[:8]); continue
+        r = ok(fs.post(f'{FB}/androidApps/{app["appId"]}/sha', json={'shaHash': h, 'certType': 'SHA_256'}))
+        print('added SHA_256', h[:8], '…', h[-6:], r.get('certType'))
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'addsha':
+        add_sha(); sys.exit(0)
     if sys.argv[1] == 'audit':
         audit()
     elif sys.argv[1] == 'check':

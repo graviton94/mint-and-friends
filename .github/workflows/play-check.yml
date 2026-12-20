@@ -12,6 +12,10 @@ on:
         description: "리뷰: list = 목록만, reply = docs/store/review_replies.json 의 답글 달기 (이미 답한 건 건너뜀)"
         required: false
         default: ""
+      appcheck_sha:
+        description: "add = Play 서명 키 SHA-256 을 Firebase 앱에 추가 (App Check, D-288)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -40,6 +44,9 @@ jobs:
       - name: Reviews reply
         if: inputs.reviews == 'reply'
         run: python3 tool/play_api.py reply docs/store/review_replies.json
+      - name: App Check signing SHA (D-288)
+        if: inputs.appcheck_sha == 'add'
+        run: python3 tool/play_api.py addsha
       - run: python3 tool/play_api.py check
       - name: Store audit (read only)
         run: python3 tool/play_api.py audit || echo "::warning::audit failed"
