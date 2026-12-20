@@ -243,11 +243,14 @@ class GameDialog extends StatelessWidget {
                 closable,
                 if (emblem != null && Art.frame(emblem!).available)
                   Positioned(
-                    top: -130,
+                    // 리본이 별 다리를 가리지 않게 리본 위로 (D-296)
+                    top: -146,
                     child: IgnorePointer(
                       child: _Pop(
+                        // 폭도 고정 (그림 비율 384×290): 그림이 늦게 떠도 숫자가 가운데
                         child: SizedBox(
                           height: 114,
+                          width: 114 * 384 / 290,
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
@@ -257,10 +260,15 @@ class GameDialog extends StatelessWidget {
                                 filterQuality: FilterQuality.medium,
                               ),
                               if (emblemText != null)
-                                // 별 몸통 가운데 (그림 높이의 64%)
+                                // 별 몸통 무게중심 (그림 높이의 62%, D-296 실측)
                                 Positioned(
-                                  top: 114 * 0.64 - 26,
-                                  child: _OutlinedNumber(emblemText!),
+                                  top: 114 * 0.62 - 30,
+                                  left: 0,
+                                  right: 0,
+                                  height: 60,
+                                  child: Center(
+                                    child: _OutlinedNumber(emblemText!),
+                                  ),
                                 ),
                             ],
                           ),
@@ -704,28 +712,33 @@ class _OutlinedNumber extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = text.length >= 3 ? 32.0 : 42.0;
-    return SizedBox(
-      height: 52,
-      child: Stack(
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: size,
-              height: 1.2,
-              foreground: Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 6
-                ..strokeJoin = StrokeJoin.round
-                ..color = const Color(0xFF7A4A12),
-            ),
+    // 글자 상자 위아래 여백을 없애 숫자 자체가 가운데 오게
+    const tight = TextHeightBehavior(
+      applyHeightToFirstAscent: false,
+      applyHeightToLastDescent: false,
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Text(
+          text,
+          textHeightBehavior: tight,
+          style: TextStyle(
+            fontSize: size,
+            height: 1.0,
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 6
+              ..strokeJoin = StrokeJoin.round
+              ..color = const Color(0xFF7A4A12),
           ),
-          Text(
-            text,
-            style: TextStyle(fontSize: size, height: 1.2, color: Colors.white),
-          ),
-        ],
-      ),
+        ),
+        Text(
+          text,
+          textHeightBehavior: tight,
+          style: TextStyle(fontSize: size, height: 1.0, color: Colors.white),
+        ),
+      ],
     );
   }
 }
@@ -1004,55 +1017,49 @@ class TagRibbon extends StatefulWidget {
   State<TagRibbon> createState() => _TagRibbonState();
 }
 
-class _TagRibbonState extends State<TagRibbon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = Pulse.controller(this);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
+class _TagRibbonState extends State<TagRibbon> {
   @override
   Widget build(BuildContext context) {
     final base = TagRibbon.colors[widget.tone]!;
     final h = widget.size + 9;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, child) {
-        final t = Pulse.beat(_c.value);
-        return Transform.scale(
-          scale: 1 + 0.07 * t,
-          child: Container(
-            height: h,
-            padding: EdgeInsets.symmetric(horizontal: widget.size * 0.7),
-            decoration: BoxDecoration(
-              color: Color.lerp(base, Colors.white, 0.18 * t),
-              borderRadius: BorderRadius.circular(h / 2),
-              border: Border.all(color: Colors.white, width: 1.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 2,
-                  offset: Offset(0, 1),
-                ),
-              ],
+    // 공용 시계 하나에 맞춰, 따로 그린다 (D-297: 상점 스크롤 버벅임)
+    return RepaintBoundary(
+      child: ListenableBuilder(
+        listenable: Pulse.clock,
+        builder: (_, child) {
+          final t = Pulse.beat(Pulse.clock.value);
+          return Transform.scale(
+            scale: 1 + 0.07 * t,
+            child: Container(
+              height: h,
+              padding: EdgeInsets.symmetric(horizontal: widget.size * 0.7),
+              decoration: BoxDecoration(
+                color: Color.lerp(base, Colors.white, 0.18 * t),
+                borderRadius: BorderRadius.circular(h / 2),
+                border: Border.all(color: Colors.white, width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    blurRadius: 2,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: child,
             ),
-            child: child,
-          ),
-        );
-      },
-      // 글자 폭만큼만 (Wrap · Row 안에서 줄 전체로 늘어나지 않게)
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          widget.text,
-          maxLines: 1,
-          style: TextStyle(
-            fontSize: widget.size,
-            height: 1,
-            color: Colors.white,
+          );
+        },
+        // 글자 폭만큼만 (Wrap · Row 안에서 줄 전체로 늘어나지 않게)
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            widget.text,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: widget.size,
+              height: 1,
+              color: Colors.white,
+            ),
           ),
         ),
       ),

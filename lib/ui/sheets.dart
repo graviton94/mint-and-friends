@@ -5133,12 +5133,14 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => ScaleTransition(
-    scale: Tween(
-      begin: 0.97,
-      end: 1.03,
-    ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
-    child: widget.child,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ScaleTransition(
+      scale: Tween(
+        begin: 0.97,
+        end: 1.03,
+      ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+      child: widget.child,
+    ),
   );
 }
 

@@ -604,7 +604,7 @@ Future<void> main() async {
           else { showFieldEditor(ctx, game); }
         }
         if (scenario == 'storage') showStorageSheet(ctx, game, onMessage: (_) {});
-        if (scenario == 'levelup') { game.xp = game.xpToNext - 1; game.orders[0] = Order(77, 'dubu', Chain.flower, 2, 1); game.board[8] = Item(500, Chain.flower, 2); game.deliver(0); }
+        if (scenario == 'levelup') { game.friends.addAll(['bori', 'kwak', 'nabi', 'dubu']); game.ownedOutfits.addAll({'bori:winter', 'kwak:summer', 'nabi:pajama'}); game.xp = game.xpToNext - 1; game.orders[0] = Order(77, 'dubu', Chain.flower, 2, 1); game.board[8] = Item(500, Chain.flower, 2); game.deliver(0); }
       });
       return HomeScreen(game: game, ads: ads, billing: billing, openSettings: (_) {}, openFriends: (c) => showFriendsSheet(c, social, game));
     }))));

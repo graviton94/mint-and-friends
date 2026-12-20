@@ -260,7 +260,8 @@ void main() {
         check('$day일 $h시');
       }
     }
-    gLevel = (g.level - 1) * Gems.levelUp;
+    gLevel = [for (var l = 2; l <= g.level; l++) g.levelUpGemsAt(l)]
+        .fold(0, (a, b) => a + b);
     print(
       '다이아(${g.stat(Stat.daysPlayed)}일): 업적 $gAch 출석 $gCheck 쪽지 $gMail 레벨업 $gLevel 사용 ${g.stat(Stat.gemsSpent)}',
     );

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
@@ -266,15 +267,10 @@ class Pulse {
   static double phase() =>
       (DateTime.now().millisecondsSinceEpoch % periodMs) / periodMs;
 
-  static AnimationController controller(TickerProvider vsync) {
-    final c = AnimationController(
-      vsync: vsync,
-      duration: const Duration(milliseconds: periodMs),
-    );
-    c.value = phase();
-    c.repeat();
-    return c;
-  }
+  /// 모든 점 · 딱지 · 빛줄기가 함께 듣는 시계 하나 (D-297).
+  /// 전에는 하나하나가 자기 타이머로 매 프레임 다시 그려, 딱지가 많은 상점 스크롤이 버벅였다.
+  /// 움직이는 때(주기 끝 25%)에만 알리고, 나머지 75% 동안은 조용하다.
+  static final PulseClock clock = PulseClock();
 
   /// 콩닥 (두 번 짧게): 주기 끝 25% 안에서 0→1→0 두 번.
   static double beat(double v) {
@@ -285,6 +281,40 @@ class Pulse {
 
   /// 판촉 딱지 빛줄기: 콩닥과 같은 때 (주기 끝 25%) 지나간다. 0~1, 그 밖은 -1.
   static double sweep(double v) => v < 0.75 ? -1 : (v - 0.75) / 0.25;
+}
+
+class PulseClock extends ChangeNotifier {
+  Ticker? _ticker;
+  double value = Pulse.phase();
+  bool _resting = false;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    if (_ticker?.isActive ?? false) return;
+    _ticker ??= Ticker(_tick, debugLabel: 'Pulse');
+    _ticker!.start();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) _ticker?.stop();
+  }
+
+  void _tick(Duration _) {
+    final v = Pulse.phase();
+    if (v >= 0.75) {
+      value = v;
+      _resting = false;
+      notifyListeners();
+    } else if (!_resting) {
+      // 쉬는 구간으로 들어갈 때 한 번만 (원래 모양으로 돌려놓기)
+      value = v;
+      _resting = true;
+      notifyListeners();
+    }
+  }
 }
 
 class RedDot extends StatefulWidget {
@@ -298,62 +328,57 @@ class RedDot extends StatefulWidget {
   State<RedDot> createState() => _RedDotState();
 }
 
-class _RedDotState extends State<RedDot> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = Pulse.controller(this);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
+class _RedDotState extends State<RedDot> {
   @override
   Widget build(BuildContext context) {
     final n = widget.count;
     final text = n == null || n <= 0 ? null : (n > 99 ? '99+' : '$n');
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, _) {
-        // 잘게 콩닥: 작게 (최대 +7%) 두 번
-        final t = Pulse.beat(_c.value);
-        return Transform.scale(
-          scale: 1 + 0.07 * t,
-          child: Container(
-            height: RedDot.size,
-            constraints: const BoxConstraints(minWidth: RedDot.size),
-            padding: EdgeInsets.symmetric(
-              horizontal: text == null || text.length < 2 ? 0 : 4,
-            ),
-            decoration: BoxDecoration(
-              color: Color.lerp(
-                const Color(0xFFE84A3C),
-                const Color(0xFFFF7A62),
-                t,
+    // 따로 그린다: 점이 콩닥여도 둘레(상점 카드 · 목록)는 다시 그리지 않는다
+    return RepaintBoundary(
+      child: ListenableBuilder(
+        listenable: Pulse.clock,
+        builder: (_, _) {
+          // 잘게 콩닥: 작게 (최대 +7%) 두 번
+          final t = Pulse.beat(Pulse.clock.value);
+          return Transform.scale(
+            scale: 1 + 0.07 * t,
+            child: Container(
+              height: RedDot.size,
+              constraints: const BoxConstraints(minWidth: RedDot.size),
+              padding: EdgeInsets.symmetric(
+                horizontal: text == null || text.length < 2 ? 0 : 4,
               ),
-              borderRadius: BorderRadius.circular(RedDot.size / 2),
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x44000000),
-                  blurRadius: 2,
-                  offset: Offset(0, 1),
+              decoration: BoxDecoration(
+                color: Color.lerp(
+                  const Color(0xFFE84A3C),
+                  const Color(0xFFFF7A62),
+                  t,
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: text == null
-                ? null
-                : Text(
-                    text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      height: 1,
-                    ),
+                borderRadius: BorderRadius.circular(RedDot.size / 2),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x44000000),
+                    blurRadius: 2,
+                    offset: Offset(0, 1),
                   ),
-          ),
-        );
-      },
+                ],
+              ),
+              alignment: Alignment.center,
+              child: text == null
+                  ? null
+                  : Text(
+                      text,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        height: 1,
+                      ),
+                    ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -367,37 +392,33 @@ class Shine extends StatefulWidget {
   State<Shine> createState() => _ShineState();
 }
 
-class _ShineState extends State<Shine> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = Pulse.controller(this);
-
+class _ShineState extends State<Shine> {
   @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (_, child) {
-      // 빨간 점이 콩닥일 때 같이 왼쪽 → 오른쪽으로 지나간다 (D-086)
-      final p = Pulse.sweep(_c.value);
-      if (p < 0) return child!;
-      final x = -1.5 + 3 * p;
-      return ShaderMask(
-        blendMode: BlendMode.srcATop,
-        shaderCallback: (r) => LinearGradient(
-          begin: Alignment(x - 0.5, -0.3),
-          end: Alignment(x + 0.5, 0.3),
-          colors: const [
-            Color(0x00FFFFFF),
-            Color(0x99FFFFFF),
-            Color(0x00FFFFFF),
-          ],
-        ).createShader(r),
-        child: child,
-      );
-    },
-    child: widget.child,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ListenableBuilder(
+      listenable: Pulse.clock,
+      builder: (_, child) {
+        // 빨간 점이 콩닥일 때 같이 왼쪽 → 오른쪽으로 지나간다 (D-086)
+        // 쉬는 동안에도 모양(ShaderMask)을 그대로 두고 빛줄기만 밖으로 뺀다:
+        // 전에는 지나갈 때마다 카드 전체를 새로 만들었다 (D-297)
+        final p = Pulse.sweep(Pulse.clock.value);
+        final x = p < 0 ? -9.0 : -1.5 + 3 * p;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment(x - 0.5, -0.3),
+            end: Alignment(x + 0.5, 0.3),
+            colors: const [
+              Color(0x00FFFFFF),
+              Color(0x99FFFFFF),
+              Color(0x00FFFFFF),
+            ],
+          ).createShader(r),
+          child: child,
+        );
+      },
+      // 카드 내용은 한 번 그려 두고 빛줄기만 위에 얹는다
+      child: RepaintBoundary(child: widget.child),
+    ),
   );
 }

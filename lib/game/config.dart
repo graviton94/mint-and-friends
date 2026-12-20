@@ -466,6 +466,9 @@ class Leveling {
 
   /// 레벨업 코인.
   static double levelUpCoins(int newLevel) => 10.0 + 5 * newLevel;
+
+  /// 레벨업 코인은 시간당 수입의 이만큼 (D-296: 레벨 31 에 165 코인이라 받으나 마나였다).
+  static const double levelUpIncomeHours = 0.5;
   static const int xpForDiscovery = 2;
 
   /// 레벨업 에너지: Lv10 까지 +15, 이후 +10 (작은 선물. 에너지는 회복 · 광고가 주 공급원).

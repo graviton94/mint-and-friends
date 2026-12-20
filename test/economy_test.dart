@@ -1038,7 +1038,13 @@ void main() {
       deliverOne();
     }
     // 레벨업 다이아는 빼고
-    expect(g.gems - g0 - (g.level - l0) * Gems.levelUp, 10);
+    expect(
+      g.gems -
+          g0 -
+          [for (var l = l0 + 1; l <= g.level; l++) g.levelUpGemsAt(l)]
+              .fold(0, (a, b) => a + b),
+      10,
+    );
     expect(g.nextOrderMilestone, isNull);
     now = now.add(const Duration(days: 1));
     expect(g.ordersToday, 0);

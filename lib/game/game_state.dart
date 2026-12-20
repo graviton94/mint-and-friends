@@ -301,7 +301,15 @@ class LevelUpEvent extends GameEvent {
   final double coins;
   final int stars;
   final int energy;
-  LevelUpEvent(this.level, this.unlocked, this.coins, this.stars, this.energy);
+  final int gems;
+  LevelUpEvent(
+    this.level,
+    this.unlocked,
+    this.coins,
+    this.stars,
+    this.energy, [
+    this.gems = 0,
+  ]);
 }
 
 /// 합치기 연출용 (UI 이펙트 레이어가 사용).
@@ -2256,21 +2264,38 @@ class GameState extends ChangeNotifier {
       (1 + 0.02 * perkLv(SeedPerk.learning)) *
       (passActive ? 1 + OrderQuota.passXpPct / 100 : 1);
 
+  /// 레벨업 코인 (D-296): 지금 시간당 수입의 30분치 (처음엔 10 + 5 × 레벨이 더 크다).
+  double levelUpCoinsAt(int lv) => max(
+    Leveling.levelUpCoins(lv),
+    incomePerHour * Leveling.levelUpIncomeHours,
+  );
+
+  /// 레벨업 다이아 (D-296): 레벨의 절반 (최소 [Gems.levelUp]).
+  int levelUpGemsAt(int lv) => max(Gems.levelUp, lv ~/ 2);
+
   void _gainXp(int amount) {
     xp += (amount * xpMult).round();
     while (xp >= xpToNext) {
       xp -= xpToNext;
       level++;
-      final c = Leveling.levelUpCoins(level);
+      final c = levelUpCoinsAt(level);
       _earn(c, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
       stars += Leveling.levelUpStars;
-      gems += Gems.levelUp;
+      final gotGems = levelUpGemsAt(level);
+      gems += gotGems;
       final gotEnergy = Leveling.levelUpEnergy(level, energy);
       energy += gotEnergy;
       final opened = Leveling.unlockedAt(level);
       if (MilestoneBundle.levels.contains(level)) _openMilestone('lv:$level');
       _events.add(
-        LevelUpEvent(level, opened, c, Leveling.levelUpStars, gotEnergy),
+        LevelUpEvent(
+          level,
+          opened,
+          c,
+          Leveling.levelUpStars,
+          gotEnergy,
+          gotGems,
+        ),
       );
       // 간식이 열리면 첫 부탁을 간식으로 바꿔 바로 체감되게 한다
       if (opened.contains(Feature.snack) && orders.isNotEmpty) {

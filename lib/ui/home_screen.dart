@@ -32,6 +32,7 @@ import 'notice_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
+import 'levelup_ui.dart';
 import 'renew_ui.dart';
 import 'share_card.dart';
 import 'share_flow.dart';
@@ -120,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _onEvent(SpecialFoundEvent(itemCell, 2, first: true)),
       'levelUp': () {
         _levelUps.add(
-          LevelUpEvent(game.level, [Feature.values.last], 123456, 12, 30),
+          LevelUpEvent(game.level, [Feature.values.last], 123456, 12, 30, 15),
         );
         _showLevelUps();
       },
@@ -996,9 +997,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconText(
-              tr('levelUp.reward', {'coins': fmt(e.coins), 'energy': e.energy}),
-              style: const TextStyle(fontSize: 20),
+            LevelUpStage(game: game, level: e.level),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final (i, (art, v)) in [
+                  (Art.coin, fmt(e.coins)),
+                  (Art.icon('energy'), '+${e.energy}'),
+                  if (e.gems > 0) (Art.icon('diamond'), '+${e.gems}'),
+                ].indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _XpReward(art: art, value: v),
+                  ),
+                ],
+              ],
             ),
             // 무엇이 열렸는지 이름으로 (D-200: '새 기능이 열렸어요'만 있어 무엇인지 몰랐다)
             if (e.unlocked.any(
@@ -1966,12 +1979,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 Row(
                   children: [
                     for (final (i, (art, v)) in [
-                      (Art.coin, fmt(Leveling.levelUpCoins(game.level + 1))),
+                      (Art.coin, fmt(game.levelUpCoinsAt(game.level + 1))),
                       (
                         Art.icon('energy'),
                         '+${Leveling.levelUpEnergy(game.level + 1, 0)}',
                       ),
-                      (Art.icon('diamond'), '+${Gems.levelUp}'),
+                      (
+                        Art.icon('diamond'),
+                        '+${game.levelUpGemsAt(game.level + 1)}',
+                      ),
                     ].indexed) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
