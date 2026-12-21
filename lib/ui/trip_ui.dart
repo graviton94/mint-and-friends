@@ -848,8 +848,9 @@ class _TripScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final area = Garden.byId(trip.dest);
-    // 작은 화면(320×568 등)에서는 친구를 줄여 아래 선물 칸이 잘리지 않게 (D-303: 대사가 세 줄일 때)
-    final double friendSize = MediaQuery.sizeOf(context).height < 640 ? 62 : 80;
+    // 작은 화면(320×568 등)에서는 글 · 친구 · 틈을 줄여 말풍선이 네 줄이어도 아래 칸이 잘리지 않게 (D-303)
+    final small = MediaQuery.sizeOf(context).height < 640;
+    final double friendSize = small ? 56 : 80;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -867,7 +868,10 @@ class _TripScene extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: small ? 7 : 9,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
@@ -876,8 +880,8 @@ class _TripScene extends StatelessWidget {
                     child: ProseText(
                       text,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 15,
+                      style: TextStyle(
+                        fontSize: small ? 14 : 15,
                         color: _ink,
                         height: 1.35,
                       ),
@@ -1100,7 +1104,7 @@ Future<void> showTripRecall(BuildContext context, GameState game, int slot) {
               'place': areaName(Garden.byId(t.dest)),
             }),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: MediaQuery.sizeOf(ctx).height < 640 ? 6 : 10),
           // 얼마나 다녀왔나
           Container(
             height: 24,

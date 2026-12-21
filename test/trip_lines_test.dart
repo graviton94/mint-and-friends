@@ -120,6 +120,12 @@ void main() {
             width,
             TextScaler.noScaling,
           );
+          // 부르기 · 다시 보내기 말풍선은 320 화면(폭 205)에서 네 줄 안 (넘으면 아래 칸이 잘린다)
+          if (width == 200 &&
+              RegExp(r'\.(recall|half|swap)$').hasMatch(k) &&
+              laid.split('\n').length > 4) {
+            bad.add('$k@$width 말풍선 ${laid.split('\n').length}줄');
+          }
           if (RegExp(r'[.!?。！？][ \t]+\S').hasMatch(laid)) {
             bad.add('$k@$width 문장 뒤 이어짐');
           }
