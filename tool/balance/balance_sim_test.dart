@@ -367,14 +367,20 @@ class Sim {
   final Map<int, double> tripRatio = {}, tripHourly = {};
   void trips() {
     if (!g.tripsOpen) return;
-    tripRatio[curDay] = max(tripRatio[curDay] ?? 0, g.coins / max(1, g.tripCost));
+    tripRatio[curDay] = max(
+      tripRatio[curDay] ?? 0,
+      g.coins / max(1, g.tripCost),
+    );
     tripHourly[curDay] = g.incomePerHour;
     for (var i = 0; i < g.tripSlotsList.length; i++) {
       final t = g.trips[i];
       if (t != null && t.done(g.now)) {
         final r = g.claimTrip(i)!;
         tripCoinBack += r.got.coins;
-        if (r.card case final c?) tripCards.add('D${curDay + 1}:${(c as PhotoCard).grade.index}:${Postcard.score(r.used)}');
+        if (r.card case final c?)
+          tripCards.add(
+            'D${curDay + 1}:${(c as PhotoCard).grade.index}:${Postcard.score(r.used)}',
+          );
       }
     }
     // 계획형: 이번 주 처음인 (친구, 여행지) 중 엽서 차례 > 인기 > 그 밖. 친구는 돌아가며
@@ -386,27 +392,20 @@ class Sim {
           if (g.tripFree(f)) f,
       ];
       if (fs.isEmpty) return;
-      String? bf, bd;
-      var best = -1;
-      for (final f in fs) {
-        for (final a in g.tripDests) {
-          if (g.tripRepeat(f, a.id) != TripRepeat.fresh) continue;
-          var sc = 0;
-          if (g.tripGiftKind(a.id) == TripGift.postcard) sc += 10;
-          if (g.tripPopular(a.id)) sc += 4;
-          final have = g.postcards[a.id] ?? const [];
-          if (!have.any((p) => p.friend == f)) sc += 3;
-          if (g.tripGiftKind(a.id) == TripGift.gems) sc += 2;
-          if (sc > best) {
-            best = sc;
-            bf = f;
-            bd = a.id;
-          }
-        }
-      }
-      if (bf == null) return;
+      // D-306: 게임 안 추천(친구 × 여행지)을 그대로 따른다
+      // 추천이 없으면 이번 주 처음인 아무 짝
+      final rec =
+          g.tripRecommend() ??
+          [
+            for (final f in fs)
+              for (final a in g.tripDests)
+                if (g.tripRepeat(f, a.id) == TripRepeat.fresh)
+                  (friend: f, dest: a.id),
+          ].firstOrNull;
+      if (rec == null) return;
+      final bf = rec.friend, bd = rec.dest;
       final c = g.tripCost;
-      if (g.sendTrip(i, bf, bd!)) {
+      if (g.sendTrip(i, bf, bd)) {
         tripSends++;
         tripCostSum += c;
         tripCostByDay[curDay] = (tripCostByDay[curDay] ?? 0) + c;

@@ -94,7 +94,7 @@ class Tuning {
   /// 한 주에 여행 사진 카드 최대(0 = 제한 없음, 다 차면 그 주 엽서 차례는 별로) · 카드 하나에 엽서 수.
   static int tripPostcardEvery = 2;
   static int tripPopularPostcards = 2;
-  static int tripCardsPerWeek = 0;
+  static int tripCardsPerWeek = 1;
   static int tripPostcardsPerCard = 4;
 
   /// 서버 키 → (최소, 최대, 적용).
@@ -171,10 +171,14 @@ class Tuning {
     'area_cloud_garden_open': 0,
     'area_cloud_garden_invite': 0,
     'trip_open': 1,
-    'trip_cost_hours': 0.35,
+    'trip_cost_hours': 0.2,
     'trip_coin_return': 1.0,
     'trip_popular_mask': 0,
     'trip_popular_shift': 0,
+    'trip_postcard_every': 2,
+    'trip_popular_postcards': 2,
+    'trip_cards_per_week': 1,
+    'trip_postcards_per_card': 4,
   };
 
   /// 서버 값 하나 적용. 범위 밖이면 false.

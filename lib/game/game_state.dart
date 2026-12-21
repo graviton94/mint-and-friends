@@ -5346,6 +5346,60 @@ class GameState extends ChangeNotifier {
     }
   }
 
+  /// 이 친구(지금 옷)가 이 여행지 엽서를 가져오면: 엽서 몇 장째, 추억 점수 몇 오르나, 카드가 되면 등급 (D-306).
+  ({int n, int gain, int? grade}) tripPostcardPlan(String friend, String dest) {
+    final have = postcards[dest] ?? const <Postcard>[];
+    final pop = tripPopular(dest);
+    final k = pop ? Tuning.tripPopularPostcards : 1;
+    final add = Postcard(friend, outfitOf(friend) ?? '', pop);
+    final next = [...have, for (var i = 0; i < k; i++) add];
+    final per = Trips.postcardsPerCard;
+    final used = next.take(per).toList();
+    final gain = Postcard.score(used) - Postcard.score(have);
+    return (
+      n: min(per, next.length),
+      gain: max(0, gain),
+      grade: next.length >= per
+          ? Postcard.gradeIndex(Postcard.score(used))
+          : null,
+    );
+  }
+
+  /// 친구 × 여행지 추천 점수 (D-306). 엽서 차례(추억이 오를수록) > 인기 > 첫 여행 > 다이아. 못 보내면 null.
+  double? tripPairScore(String friend, String dest) {
+    if (!tripFree(friend)) return null;
+    final rep = tripRepeat(friend, dest);
+    var s = rep == TripRepeat.fresh ? 0.0 : -8.0;
+    final kind = tripGiftKind(dest);
+    if (kind == TripGift.postcard && rep == TripRepeat.fresh) {
+      s += 10 + 3 * tripPostcardPlan(friend, dest).gain;
+    }
+    if (tripPopular(dest)) s += 4;
+    if (tripFirst(friend, dest)) s += 3;
+    if (kind == TripGift.gems) s += 2;
+    return s;
+  }
+
+  /// 지금 가장 좋은 (친구, 여행지). 좋을 게 없으면 null.
+  ({String friend, String dest})? tripRecommend([String? onlyFriend]) {
+    ({String friend, String dest})? best;
+    var top = 0.0;
+    for (final f in [
+      for (final d in Friends.all)
+        if (friends.contains(d.id)) d.id,
+    ]) {
+      if (onlyFriend != null && f != onlyFriend) continue;
+      for (final a in tripDests) {
+        final s = tripPairScore(f, a.id);
+        if (s != null && s > top) {
+          top = s;
+          best = (friend: f, dest: a.id);
+        }
+      }
+    }
+    return best;
+  }
+
   bool canSendTrip(int slot, String friend, String dest) =>
       tripsOpen &&
       slot >= 0 &&

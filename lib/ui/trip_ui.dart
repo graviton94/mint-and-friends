@@ -191,6 +191,28 @@ class _Tag extends StatelessWidget {
   );
 }
 
+/// 추천 배지: 초록 동그라미 + 엄지척 (글자 없이, 친구 칸 · 여행지 칸 한 곳씩만, D-306).
+class _RecTag extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: tr('trip.recommend'),
+    child: Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFF4FA83A),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x33000000), offset: Offset(0, 1)),
+        ],
+      ),
+      child: ArtImage(Art.icon('thumb'), size: 19),
+    ),
+  );
+}
+
 class _PopularTile extends StatelessWidget {
   const _PopularTile({required this.area});
   final AreaDef area;
@@ -504,13 +526,22 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
       for (final f in Friends.all)
         if (game.friends.contains(f.id)) f.id,
     ];
-    friend ??= fs.where(game.tripFree).firstOrNull;
     final dests = game.tripDests;
+    // 처음에는 추천 짝을 골라 둔다 (D-306)
+    final rec = game.tripRecommend();
+    friend ??= rec?.friend ?? fs.where(game.tripFree).firstOrNull;
+    dest ??= rec?.dest;
     dest ??=
         dests.where((a) => game.tripPopular(a.id)).firstOrNull?.id ??
         dests.lastOrNull?.id;
     return StatefulBuilder(
       builder: (context, setState) {
+        final bestDest = friend == null
+            ? null
+            : game.tripRecommend(friend)?.dest;
+        final capDone =
+            Tuning.tripCardsPerWeek > 0 &&
+            game.tripCardsThisWeek >= Tuning.tripCardsPerWeek;
         final canGo =
             friend != null &&
             dest != null &&
@@ -535,6 +566,7 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
                           game: game,
                           friend: f,
                           selected: f == friend,
+                          recommended: f == rec?.friend,
                           onTap: game.tripFree(f)
                               ? () => setState(() => friend = f)
                               : null,
@@ -543,7 +575,15 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
                   ],
                 ),
               ),
-              _Head(tr('trip.where')),
+              _Head(
+                tr('trip.where'),
+                // 이번 주 사진 카드를 받았으면 엽서 차례가 별로 바뀐다 (D-306)
+                right: capDone
+                    ? tr('trip.nextCard', {
+                        'd': max(1, Trips.untilNextWeek(game.now).inDays + 1),
+                      })
+                    : null,
+              ),
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -558,6 +598,7 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
                       area: a,
                       friend: friend,
                       selected: a.id == dest,
+                      recommended: a.id == bestDest,
                       onTap: () => setState(() => dest = a.id),
                     ),
                 ],
@@ -625,6 +666,11 @@ Future<void> confirmTripSend(
               label: tr('trip.gifts'),
               reward: game.tripPreview(friend, dest),
             ),
+            if (game.tripPreview(friend, dest).postcards > 0)
+              _InfoRow(
+                label: tr('trip.postcard'),
+                value: _postcardPlanText(game.tripPostcardPlan(friend, dest)),
+              ),
             _InfoRow(
               label: tr('trip.costLabel'),
               value: '[[coin]]${fmt(game.tripCost)}',
@@ -665,11 +711,13 @@ class _FriendPick extends StatelessWidget {
     required this.game,
     required this.friend,
     required this.selected,
+    this.recommended = false,
     this.onTap,
   });
   final GameState game;
   final String friend;
   final bool selected;
+  final bool recommended;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
@@ -702,6 +750,8 @@ class _FriendPick extends StatelessWidget {
                 ),
               ),
             ),
+            if (recommended && !dim)
+              Positioned(top: 3, left: 3, child: _RecTag()),
             if (dim)
               Positioned(
                 left: 0,
@@ -742,11 +792,13 @@ class _DestPick extends StatelessWidget {
     required this.friend,
     required this.selected,
     required this.onTap,
+    this.recommended = false,
   });
   final GameState game;
   final AreaDef area;
   final String? friend;
   final bool selected;
+  final bool recommended;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
@@ -815,15 +867,26 @@ class _DestPick extends StatelessWidget {
           Positioned(
             top: 6,
             left: 6,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (pop) _Tag(tr('trip.popularTag'), const Color(0xFFFF6A4D)),
-                if (pop && first) const SizedBox(height: 3),
-                if (first) _Tag(tr('trip.first'), const Color(0xFF8A6AD8)),
-              ],
+            // 추천 배지 자리는 비워 두고, 긴 딱지('Liburan pertama')는 조금 줄인다
+            right: recommended ? 36 : 6,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (pop)
+                      _Tag(tr('trip.popularTag'), const Color(0xFFFF6A4D)),
+                    if (pop && first) const SizedBox(height: 3),
+                    if (first) _Tag(tr('trip.first'), const Color(0xFF8A6AD8)),
+                  ],
+                ),
+              ),
             ),
           ),
+          if (recommended) Positioned(top: 6, right: 6, child: _RecTag()),
         ],
       ),
     );
@@ -1058,6 +1121,19 @@ class _InfoRow extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// 엽서 칸: '3/4 · 추억 +2' 또는 '사진 카드 완성 · 반짝'.
+String _postcardPlanText(({int n, int gain, int? grade}) p) {
+  if (p.grade case final g?) {
+    return tr('trip.pcCard', {
+      'g': tr('card.grade.${CardGrade.values[g].name}'),
+    });
+  }
+  final m = Trips.postcardsPerCard;
+  return p.gain > 0
+      ? tr('trip.pcGain', {'n': p.n, 'm': m, 's': p.gain})
+      : tr('trip.pcNow', {'n': p.n, 'm': m});
 }
 
 /// 시계 시각 ('오후 3:20', '3:20 PM', '15:20'). 오전 · 오후 글이 비어 있는 언어는 24시간.
