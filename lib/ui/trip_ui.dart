@@ -845,11 +845,11 @@ class _TripScene extends StatelessWidget {
   final String text;
 
   static const _bubbleLine = Color(0xFFE6CC98);
-  static const double _friend = 80;
-
   @override
   Widget build(BuildContext context) {
     final area = Garden.byId(trip.dest);
+    // 작은 화면(320×568 등)에서는 친구를 줄여 아래 선물 칸이 잘리지 않게 (D-303: 대사가 세 줄일 때)
+    final double friendSize = MediaQuery.sizeOf(context).height < 640 ? 62 : 80;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -887,7 +887,7 @@ class _TripScene extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: _friend / 2 - 9),
+                      padding: EdgeInsets.only(right: friendSize / 2 - 9),
                       child: Transform.translate(
                         offset: const Offset(0, -1.5),
                         child: const CustomPaint(
@@ -923,7 +923,7 @@ class _TripScene extends StatelessWidget {
                       const SizedBox(width: 6),
                       ArtImage(
                         tripFriendArt(trip.friend, trip.look, pose: 'wave'),
-                        size: _friend,
+                        size: friendSize,
                       ),
                     ],
                   ),
@@ -1271,14 +1271,18 @@ class TripPostcard extends StatelessWidget {
 }
 
 /// 여행 대사: 후보 키 중 문장이 있는 첫 것 (D-303).
-/// 한국어는 여행지 이름('파도 모래사장')이 줄 끝에서 둘로 갈리지 않게 묶는다.
+/// 여행지 이름('Bukit Bintang', 'ひだまりの前庭')이 줄 끝에서 둘로 갈리지 않게 묶는다.
+/// 일본어는 글자 사이를 묶고, 이름 앞에서는 줄을 바꿀 수 있게 (U+200B) 한다.
+String tripPlace(String place) {
+  if (place.length > 20) return place;
+  if (L10n.instance.lang == 'ja')
+    return '\u200b${place.split('').join('\u2060')}';
+  return place.replaceAll(' ', '\u00a0');
+}
+
 String tripLine(List<String> keys, [Map<String, Object> args = const {}]) {
-  if (L10n.instance.lang == 'ko' && args['place'] is String) {
-    args = {
-      ...args,
-      'place': (args['place'] as String).replaceAll(' ', '\u00a0'),
-    };
-  }
+  final place = args['place'];
+  if (place is String) args = {...args, 'place': tripPlace(place)};
   for (final k in keys) {
     if (L10n.instance.has(k)) return tr(k, args);
   }

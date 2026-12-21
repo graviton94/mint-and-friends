@@ -9,6 +9,7 @@ import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:mint_and_friends/ui/widgets/prose_text.dart';
+import 'package:mint_and_friends/ui/trip_ui.dart';
 
 /// D-303 여행 대사: 친구 16명 × 여행지 12곳 · 상황 · 옷이 6개 언어 모두 있고,
 /// 말풍선 · 일기 폭에서 ① 문장마다 줄바꿈 ② 꼬리 한 낱말 없음 ③ 저절로 더 꺾이지 않음.
@@ -89,10 +90,24 @@ void main() {
       });
       final all = load(lang);
       final keys = all.keys.where(line).toList();
-      // 가장 긴 축에 드는 실제 여행지 이름 (한국어는 게임처럼 한 덩어리로 묶는다)
-      final place = lang == 'ko'
-          ? all['area.seaside']!.replaceAll(' ', '\u00a0')
-          : all['area.mushroom_forest']!;
+      // 언어마다 가장 긴 여행지 이름, 게임(tripLine)처럼 한 덩어리로 묶는다
+      final raw =
+          all[const {
+            'ko': 'area.seaside',
+            'ja': 'area.yard',
+            'en': 'area.greenhouse',
+            'vi': 'area.greenhouse',
+            'es': 'area.snow_village',
+            'id': 'area.greenhouse',
+          }[lang]!]!;
+      final place = tripPlace(raw);
+      // 그려진 글에서 여행지 이름 자리 (사이에 낀 묶음 글자는 건너뛴다)
+      final placeRe = RegExp(
+        raw
+            .split('')
+            .map((c) => RegExp.escape(c == ' ' ? '\u00a0' : c))
+            .join('[\u2060\u200b]*'),
+      );
       const style = TextStyle(fontSize: 15, height: 1.35);
       final bad = <String>[];
       // 실제 폭: 320 화면 일기 186 · 말풍선 205, 큰 화면은 더 넓다
@@ -122,7 +137,7 @@ void main() {
             }
             if (lines.length > 3) bad.add('$k@$width 한 문장이 ${lines.length}줄');
           }
-          if (lang != 'ja') {
+          {
             await tester.pumpWidget(
               MaterialApp(
                 theme: buildTheme(),
@@ -152,8 +167,18 @@ void main() {
               ))
                 ((b.top + b.bottom) / 2 / (15 * 1.35)).floor(),
             };
-            if (tops.length > want) {
+            if (lang != 'ja' && tops.length > want) {
               bad.add('$k@$width 저절로 더 꺾임 ${tops.length}>$want');
+            }
+            final m = placeRe.firstMatch(rp.text.toPlainText());
+            if (m != null) {
+              final rows = <int>{
+                for (final b in rp.getBoxesForSelection(
+                  TextSelection(baseOffset: m.start, extentOffset: m.end),
+                ))
+                  ((b.top + b.bottom) / 2 / (15 * 1.35)).floor(),
+              };
+              if (rows.length > 1) bad.add('$k@$width 여행지 이름 갈림');
             }
           }
         }
