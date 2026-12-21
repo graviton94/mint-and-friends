@@ -1676,5 +1676,22 @@
   "files": [
    "assets/art/areas/ev_cocoa_bg.webp"
   ]
+ },
+ "banner_trip": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/trip_banner.webp"
+  ]
+ },
+ "trip_icons": {
+  "files": [
+   "assets/art/icons/trip.webp",
+   "assets/art/icons/postcard.webp",
+   "assets/art/icons/trip_book.webp"
+  ]
  }
 }
