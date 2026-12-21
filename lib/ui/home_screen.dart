@@ -3629,6 +3629,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
         onOrderTap: _onOrderTap,
         orderTopInset: 50,
+        // 여행 표지판 · 다녀온 친구 선물 (D-309)
+        onTripSign: game.tripsOpen ? () => showTripSheet(context, game) : null,
+        onTripClaim: (slot) {
+          sfx(Sfx.tap);
+          final r = game.claimTrip(slot);
+          if (r != null) showTripResult(context, game, r);
+        },
         overlay: [
           // 오른쪽 크게 보기 버튼과 겹치지 않게 폭을 묶는다 (긴 구역 이름은 줄여서 한 줄)
           Positioned(

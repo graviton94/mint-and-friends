@@ -3366,7 +3366,11 @@ class GameState extends ChangeNotifier {
   /// 오늘 부탁할 수 있는 친구: 첫 구역 뒤에는 오늘 별 부탁이 남은 친구만
   /// (이미 들고 있는 부탁 수만큼 빼고). 별 부탁을 다 쓴 친구는 내일까지 부탁하지 않는다.
   List<String> get _askers {
-    final pool = friends.toList()..sort();
+    // 여행 간 친구 · 다녀와서 보상을 기다리는 친구는 부탁하지 않는다 (D-309)
+    final pool = [
+      for (final f in friends.toList()..sort())
+        if (!tripAway(f)) f,
+    ];
     if (!quotaActive) return pool;
     final ep = episodeFriend;
     bool epAsks(String f) => f == ep && !orders.any((o) => o.friendId == f);
@@ -3395,6 +3399,12 @@ class GameState extends ChangeNotifier {
 
   /// 부탁을 채운다. 한도를 다 쓴 친구의 부탁은 거둬들이고, 부탁할 친구가 없으면 빈 채로 둔다.
   void _fillOrders() {
+    // 여행 간 친구가 들고 있는 부탁은 다른 친구에게 (예전 세이브 · 보낸 뒤 남은 것, D-309)
+    for (final t in tripSlotsList) {
+      if (t != null && orders.any((o) => o.friendId == t.friend)) {
+        _handOverOrders(t.friend);
+      }
+    }
     // 더는 만들 수 없는 낮은 단계 부탁(정리 부탁의 아이템을 합치거나 팔았을 때)은 거둔다
     orders.removeWhere(
       (o) =>
@@ -3413,7 +3423,11 @@ class GameState extends ChangeNotifier {
       );
     }
     // 친구 한 명당 부탁 하나 (정원에서 친구 머리 위 말풍선 하나)
-    final slots = min(GameConfig.orderSlots, friends.length);
+    // 여행 중인 친구는 빼고 (D-309)
+    final slots = min(
+      GameConfig.orderSlots,
+      friends.where((f) => !tripAway(f)).length,
+    );
     final inTutorial = tutorial >= 0 && tutorial < 99;
     bool freeAsker() {
       final busy = {for (final o in orders) o.friendId};
@@ -3515,7 +3529,15 @@ class GameState extends ChangeNotifier {
 
   Order _newOrder({Chain? preferChain}) {
     final askers = _askers;
-    final pool = askers.isEmpty ? (friends.toList()..sort()) : askers;
+    final home = [
+      for (final f in friends.toList()..sort())
+        if (!tripAway(f)) f,
+    ];
+    final pool = askers.isNotEmpty
+        ? askers
+        : home.isNotEmpty
+        ? home
+        : (friends.toList()..sort());
     final chains = availableChains;
     final center = orderCenter;
     // 구조 부탁: 막힌 고단계 아이템을 가끔(1/4, 10분에 한 번까지) 원한다. 별 · 코인은 에너지 비례라 공정하다.
@@ -5259,6 +5281,57 @@ class GameState extends ChangeNotifier {
 
   bool tripAway(String friend) =>
       tripSlotsList.any((t) => t != null && t.friend == friend);
+
+  /// 아직 여행지에 있는 친구 (돌아와서 보상을 기다리는 친구는 빼고): 정원에서 빠지고 부탁하지 않는다.
+  bool tripOut(String friend) =>
+      tripSlotsList.any((t) => t != null && t.friend == friend && !t.done(now));
+
+  /// 다녀와서 보상을 기다리는 친구의 자리 (정원에서 친구를 누르면 받는다).
+  int? tripReadySlot(String friend) {
+    final l = tripSlotsList;
+    for (var i = 0; i < l.length; i++) {
+      final t = l[i];
+      if (t != null && t.friend == friend && t.done(now)) return i;
+    }
+    return null;
+  }
+
+  /// 여행 중인 친구들 (돌아오는 순서).
+  List<Trip> get tripsOut => [
+    for (final t in tripSlotsList)
+      if (t != null && !t.done(now)) t,
+  ]..sort((a, b) => a.end.compareTo(b.end));
+
+  /// 여행 가는 친구가 들고 있던 부탁은 다른 친구에게 넘긴다 (부탁이 사라지지 않게).
+  void _handOverOrders(String friend) {
+    for (var i = 0; i < orders.length; i++) {
+      final o = orders[i];
+      if (o.friendId != friend) continue;
+      final pool = [
+        for (final f in friends.toList()..sort())
+          if (f != friend && !tripAway(f)) f,
+      ];
+      if (pool.isEmpty) continue;
+      final busy = {for (final x in orders) x.friendId};
+      bool ok(String f) => !busy.contains(f) && !_resting(f);
+      final free = pool.where(ok).toList();
+      final withStars = free.where((f) => starOrdersLeft(f) > 0).toList();
+      final from = withStars.isNotEmpty
+          ? withStars
+          : free.isNotEmpty
+          ? free
+          : pool;
+      orders[i] = Order(
+        o.id,
+        from[_rng.nextInt(from.length)],
+        o.chain,
+        o.level,
+        o.stars,
+        cleanup: o.cleanup,
+      );
+    }
+  }
+
   DateTime? tripRestUntil(String friend) {
     final r = tripRest[friend];
     return r != null && now.isBefore(r) ? r : null;
@@ -5437,6 +5510,7 @@ class GameState extends ChangeNotifier {
     // 선물 순서는 보낼 때 넘긴다 (다음 친구는 다음 선물을 본다)
     tripGiftIx[dest] =
         ((tripGiftIx[dest] ?? Trips.startIndex(dest)) + 1) % Trips.cycle.length;
+    _handOverOrders(friend);
     _rollTripWeek();
     final pair = _tripPair(friend, dest);
     tripWeekCount[pair] = (tripWeekCount[pair] ?? 0) + 1;

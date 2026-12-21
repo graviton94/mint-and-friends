@@ -47,7 +47,15 @@ class GardenScene extends StatefulWidget {
     this.onOrderTap,
     this.orderTopInset = 0,
     this.onLandmarkTap,
+    this.onTripClaim,
+    this.onTripSign,
   });
+
+  /// 다녀온 친구를 누르면 그 여행 자리 번호로 부른다 (홈 화면, D-309). null 이면 선물을 띄우지 않는다.
+  final void Function(int slot)? onTripClaim;
+
+  /// 여행 표지판을 누르면 (홈 화면). null 이면 표지판을 세우지 않는다.
+  final VoidCallback? onTripSign;
 
   /// 랜드마크를 누르면 (D-048). null 이면 보기만.
   final void Function(int area)? onLandmarkTap;
@@ -276,11 +284,17 @@ class _GardenSceneState extends State<GardenScene>
 
   /// 지금 정원에 나와 있는 친구: 부탁을 든 친구 먼저, 나머지는 한 시간마다 바뀌는 순서로 [GardenScene.maxFriends] 까지.
   Set<String> _shownFriends() {
-    final all = game.friends.toList()..sort();
+    // 여행 간 친구는 정원에서 빠진다 (돌아와 보상을 기다리는 친구는 나와 있다, D-309)
+    final all = [
+      for (final f in game.friends.toList()..sort())
+        if (!game.tripOut(f)) f,
+    ];
     if (all.length <= GardenScene.maxFriends) return all.toSet();
     final out = <String>{
       for (final o in game.orders)
         if (all.contains(o.friendId)) o.friendId,
+      for (final f in all)
+        if (game.tripReadySlot(f) != null) f,
     };
     final hour = DateTime.now().millisecondsSinceEpoch ~/ 3600000;
     final rest = all.where((f) => !out.contains(f)).toList()
@@ -316,7 +330,8 @@ class _GardenSceneState extends State<GardenScene>
   Map<String, Offset> _orderSpots() {
     final ids = [
       for (final o in game.orders)
-        if (_walkers.containsKey(o.friendId)) o.friendId,
+        if (_walkers.containsKey(o.friendId) && !game.tripAway(o.friendId))
+          o.friendId,
     ];
     final zones = _def.walk;
     final n = ids.length;
@@ -921,45 +936,65 @@ class _GardenSceneState extends State<GardenScene>
           height: sz * 1.2,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _tapFriend(e.key, p - Offset(0, sz)),
+            onTap: () {
+              final slot = widget.onTripClaim == null
+                  ? null
+                  : game.tripReadySlot(e.key);
+              if (slot != null) {
+                widget.onTripClaim!(slot);
+              } else {
+                _tapFriend(e.key, p - Offset(0, sz));
+              }
+            },
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.center,
-              children: inWater
-                  ? [
-                      // 물결 뒤쪽 반: 몸 뒤
-                      _splash(sz, wk, walking, front: false),
-                      // 물에 잠긴 모습: 몸 아래 28%를 수면에서 자른다
-                      SizedBox(
-                        width: sz,
-                        height: sz,
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: ClipRect(
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: 0.72,
-                              child: image,
+              children: [
+                ...inWater
+                    ? [
+                        // 물결 뒤쪽 반: 몸 뒤
+                        _splash(sz, wk, walking, front: false),
+                        // 물에 잠긴 모습: 몸 아래 28%를 수면에서 자른다
+                        SizedBox(
+                          width: sz,
+                          height: sz,
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ClipRect(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                heightFactor: 0.72,
+                                child: image,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      // 물결 앞쪽 반 + 물방울: 몸 앞
-                      _splash(sz, wk, walking, front: true),
-                    ]
-                  : [
-                      Positioned(
-                        // 그림자는 발 밑에 (그림 아래 여백 · 칸 여백만큼 올림)
-                        bottom: sz * 0.12,
-                        child: _Shadow(width: sz * 0.62),
-                      ),
-                      image,
-                    ],
+                        // 물결 앞쪽 반 + 물방울: 몸 앞
+                        _splash(sz, wk, walking, front: true),
+                      ]
+                    : [
+                        Positioned(
+                          // 그림자는 발 밑에 (그림 아래 여백 · 칸 여백만큼 올림)
+                          bottom: sz * 0.12,
+                          child: _Shadow(width: sz * 0.62),
+                        ),
+                        image,
+                      ],
+                if (widget.onTripClaim != null &&
+                    game.tripReadySlot(e.key) != null)
+                  Positioned(
+                    top: -sz * 0.42 + sin(_t * 3) * sz * 0.04,
+                    child: _TripGift(size: sz * 0.5),
+                  ),
+              ],
             ),
           ),
         ),
       ));
     }
+
+    final sign = _tripSign(px, unit);
+    if (sign != null) layers.add(sign);
 
     if (game.visitorVisible && _vPos != null) {
       final p = px(_vPos!.dx, _vPos!.dy);
@@ -998,6 +1033,103 @@ class _GardenSceneState extends State<GardenScene>
 
     layers.sort((a, b) => a.y.compareTo(b.y));
     return [for (final l in layers) l.child];
+  }
+
+  /// 여행 표지판이 서는 자리 (정원 좌표): 걸을 수 있는 땅 중 가장 오른쪽 위 (랜드마크는 피한다).
+  Offset _signSpot() {
+    final zones = _def.walk;
+    var z = zones.first;
+    for (final w in zones) {
+      if (w.x1 > z.x1) z = w;
+    }
+    for (final f in const [0.55, 0.35, 0.8]) {
+      final p = Offset(z.x1 - 0.05, z.y0 + (z.y1 - z.y0) * f);
+      if (!_inLandmark(p)) return p;
+    }
+    return Offset(z.x1 - 0.05, z.y0 + (z.y1 - z.y0) * 0.55);
+  }
+
+  /// 여행 표지판 (D-309): 여행 간 친구 얼굴 · 가장 먼저 돌아오는 시간. 누르면 여행 화면.
+  ({double y, Widget child})? _tripSign(
+    Offset Function(double, double) px,
+    double unit,
+  ) {
+    if (widget.onTripSign == null) return null;
+    final out = game.tripsOut;
+    if (out.isEmpty) return null;
+    final spot = _signSpot();
+    final p = px(spot.dx, spot.dy);
+    final sz = unit * GardenScene.friendK;
+    final face = sz * 0.42;
+    final shown = out.take(3).toList();
+    final left = out.first.end.difference(game.now);
+    final w = max(sz * 1.3, face * shown.length + 8);
+    return (
+      y: p.dy,
+      child: Positioned(
+        key: const ValueKey('trip-sign'),
+        left: p.dx - w / 2,
+        top: p.dy - sz * 1.45,
+        width: w,
+        height: sz * 1.45 + max(16.0, sz * 0.22),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTripSign,
+          child: Semantics(
+            button: true,
+            label: tr('menu.trip'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final t in shown)
+                      Container(
+                        width: face,
+                        height: face,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFFAF0),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFA06A22),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: ClipOval(
+                          child: Transform.scale(
+                            scale: 1.5,
+                            alignment: const Alignment(0, -0.55),
+                            child: ArtImage(
+                              Art.friend(
+                                Friends.byId(t.friend),
+                                outfit: t.look.isEmpty ? null : t.look,
+                              ),
+                              size: face,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                ArtImage(Art.icon('trip_sign'), size: sz * 0.95),
+                _SignPill(
+                  text: _hmmLeft(left),
+                  extra: out.length > 3 ? out.length - 3 : 0,
+                  font: max(10.0, sz * 0.15),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _hmmLeft(Duration d) {
+    final m = max(1, (d.inSeconds / 60).ceil());
+    return '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
   }
 
   /// 수면 물결: 뒤쪽 반은 캐릭터 뒤, 앞쪽 반은 캐릭터 앞에 그려 물속에 선 것처럼 보이게 한다.
@@ -1183,6 +1315,8 @@ class _GardenSceneState extends State<GardenScene>
     // 1) 친구 머리 위 자리
     final items = <({int i, double fx, double cx, double top, bool below})>[];
     for (var i = 0; i < game.orders.length; i++) {
+      // 여행 다녀온 친구는 선물만 (부탁은 곧 다른 친구에게 넘어간다, D-309)
+      if (game.tripAway(game.orders[i].friendId)) continue;
       final wk = _walkers[game.orders[i].friendId];
       if (wk == null) continue;
       final p = Offset(gx(wk.pos.dx, s.width), wk.pos.dy * s.height);
@@ -2156,4 +2290,55 @@ class _SeasonPainter extends CustomPainter {
       o.season != season ||
       o.intense != intense ||
       o.night != night;
+}
+
+/// 다녀온 친구 머리 위 선물 (D-309).
+class _TripGift extends StatelessWidget {
+  const _TripGift({required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    padding: EdgeInsets.all(size * 0.12),
+    decoration: BoxDecoration(
+      color: const Color(0xF2FFFFFF),
+      shape: BoxShape.circle,
+      border: Border.all(color: const Color(0xFF6AB04C), width: 2),
+      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
+    ),
+    child: ArtImage(Art.gift, size: size * 0.76),
+  );
+}
+
+/// 여행 표지판 밑 남은 시간 캡슐.
+class _SignPill extends StatelessWidget {
+  const _SignPill({
+    required this.text,
+    required this.extra,
+    required this.font,
+  });
+  final String text;
+  final int extra;
+  final double font;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(
+      color: const Color(0xF2FFFAF0),
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: const Color(0xFFA06A22), width: 1),
+    ),
+    child: Text(
+      extra > 0 ? '$text  +$extra' : text,
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: font,
+        height: 1.15,
+        color: const Color(0xFF5A3A1A),
+      ),
+    ),
+  );
 }

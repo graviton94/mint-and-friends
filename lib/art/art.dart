@@ -323,7 +323,7 @@ class Art {
       return const ArtRef('assets/art/brand/google_g.png', '');
     final r = ArtRef('assets/art/icons/$id.webp', iconFallback[id] ?? '•');
     // 발주 중인 아이콘: 들어오기 전까지 비슷한 그림으로 (D-233)
-    final alias = const {'order_book': 'star_jar'}[id];
+    final alias = const {'order_book': 'star_jar', 'trip_sign': 'trip'}[id];
     if (alias != null && !r.available) return icon(alias);
     // 구역 엠블럼이 아직 없으면 그 구역의 첫 장식 그림으로
     if (!r.available && id.startsWith('area_')) {
