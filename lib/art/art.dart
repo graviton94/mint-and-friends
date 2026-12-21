@@ -61,6 +61,12 @@ class Art {
         if (friend(f).available)
           f.id: ['', for (final o in outfitsFor(f)) o.id],
     };
+    PhotoCards.poses = (f, look) => [
+      for (final p in PhotoCards.allPoses)
+        if (p.isEmpty ||
+            has('assets/art/friends/$f${look.isEmpty ? '' : '_$look'}_$p.webp'))
+          p,
+    ];
     PhotoCards.backgrounds = () => [
       for (final a in Garden.areas)
         if (Garden.ready(a) &&

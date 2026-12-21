@@ -52,6 +52,8 @@ import 'ui/notice_ui.dart';
 import 'ui/event_garden_ui.dart';
 import 'game/photo_cards.dart';
 import 'ui/update_ui.dart';
+import 'ui/trip_ui.dart';
+import 'game/trips.dart';
 import 'services/update_service.dart';
 import 'dart:typed_data';
 import 'dart:js_interop';
@@ -604,6 +606,27 @@ Future<void> main() async {
           else { showFieldEditor(ctx, game); }
         }
         if (scenario == 'storage') showStorageSheet(ctx, game, onMessage: (_) {});
+        // 친구 여행 (D-298): trip 여행 창 · tripsend 보내기 · triprepeat 이번 주 또 · tripback 돌아옴 · tripcard 엽서 4장 카드 · triprecall 지금 부르기 · tripnotice 1.2.0 알림 · tripnotice0 (아직 잠김)
+        if (scenario.startsWith('trip')) {
+          final open = scenario != 'tripnotice0';
+          game.renewCount = open ? 4 : 1; game.level = 24; game.areaBest = 5; game.currentArea = 2; game.coins = 3.2e11;
+          game.friends.addAll(['bori', 'dubu', 'kwak', 'nabi', 'dotori', 'mochi']);
+          game.ownedOutfits.addAll({'bori:winter', 'kwak:summer', 'nabi:pajama'});
+          final ds = game.tripDests; final pop = ds.firstWhere((a) => game.tripPopular(a.id), orElse: () => ds.first).id; final other = ds.firstWhere((a) => a.id != pop).id;
+          Trip mk(String f, String d, Duration ago, TripReward r, {bool first = false}) => Trip(friend: f, look: game.outfitOf(f) ?? '', dest: d, start: game.now.subtract(ago), cost: game.tripCost, reward: r, first: first, popular: game.tripPopular(d));
+          game.tripSlotsList;
+          game.postcards[pop] = [const Postcard('kwak', 'summer', true), const Postcard('nabi', '', true)];
+          game.postcards[other] = [const Postcard('dubu', '', false)];
+          game.tripBook.addAll({'dubu||$other', 'kwak|summer|$pop'});
+          game.tripRest['dotori'] = game.now.add(const Duration(hours: 2, minutes: 10));
+          if (scenario == 'trip') { game.trips[0] = mk('bori', pop, const Duration(hours: 2, minutes: 40), TripReward(coins: game.tripCost * 1.5)); game.trips[1] = mk('kwak', other, const Duration(hours: 7), const TripReward(gems: 5)); showTripSheet(ctx, game); }
+          if (scenario == 'tripsend') { game.trips[0] = mk('kwak', other, const Duration(hours: 1), const TripReward(gems: 5)); showTripSend(ctx, game, 1); }
+          if (scenario == 'triprepeat') { game.tripRepeat('bori', pop); game.tripWeekCount['bori|$pop'] = 1; confirmTripSend(ctx, game, 0, 'bori', pop); }
+          if (scenario == 'tripback') { game.trips[0] = mk('nabi', other, const Duration(hours: 6, minutes: 1), const TripReward(energy: 40), first: true); final r = game.claimTrip(0); if (r != null) showTripResult(ctx, game, r); }
+          if (scenario == 'tripcard') { game.postcards[pop] = [const Postcard('kwak', 'summer', true), const Postcard('nabi', 'pajama', true), const Postcard('dubu', '', true)]; game.trips[0] = mk('bori', pop, const Duration(hours: 6, minutes: 1), const TripReward(postcards: 2)); final r = game.claimTrip(0); if (r != null) showTripResult(ctx, game, r); }
+          if (scenario == 'triprecall') { game.trips[0] = mk('bori', pop, const Duration(hours: 2, minutes: 40), TripReward(coins: game.tripCost * 3)); showTripRecall(ctx, game, 0); }
+          if (scenario == 'tripnotice' || scenario == 'tripnotice0') showTripNotice(ctx, game, onGo: open ? () => showTripSheet(ctx, game) : null);
+        }
         if (scenario == 'levelup') { game.friends.addAll(['bori', 'kwak', 'nabi', 'dubu']); game.ownedOutfits.addAll({'bori:winter', 'kwak:summer', 'nabi:pajama'}); game.xp = game.xpToNext - 1; game.orders[0] = Order(77, 'dubu', Chain.flower, 2, 1); game.board[8] = Item(500, Chain.flower, 2); game.deliver(0); }
       });
       return HomeScreen(game: game, ads: ads, billing: billing, openSettings: (_) {}, openFriends: (c) => showFriendsSheet(c, social, game));

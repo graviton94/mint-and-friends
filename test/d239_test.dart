@@ -32,7 +32,7 @@ void main() {
     expect(PhotoCard.parse('a|b|c|9|0'), isNull);
   });
 
-  test('같은 카드는 ×n, 효과는 n배로 쌓이고 상한이 없다', () {
+  test('같은 카드는 ×n, 효과는 쌓이지만 효과마다 천장에 점점 가까워진다 (D-298)', () {
     final g = make();
     final base = g.gardenMultiplier;
     const c = PhotoCard(
@@ -46,8 +46,10 @@ void main() {
       g.addCard(c, 'card.src.pack');
     }
     expect(g.cards[c.key], 20);
-    expect(g.cardFx(CardEffect.coins), closeTo(c.value * 20, 1e-9));
-    expect(g.gardenMultiplier, closeTo(base + c.value * 20, 1e-9));
+    final want = PhotoCards.effective(CardEffect.coins, c.value * 20);
+    expect(g.cardFx(CardEffect.coins), closeTo(want, 1e-9));
+    expect(want, lessThan(PhotoCards.caps[CardEffect.coins]!));
+    expect(g.gardenMultiplier, closeTo(base + want, 1e-9));
   });
 
   test('카드 효과가 기존 효과 자리에 더해진다', () {
@@ -74,7 +76,8 @@ void main() {
       ),
       'x',
     );
-    expect(g.energyCap, cap0 + 10);
+    // 무지개 +10 → 천장 80 에 맞춘 실제 값 (+9)
+    expect(g.energyCap - cap0, inInclusiveRange(9, 10));
     expect(g.energyRegenSeconds, lessThan(regen0));
   });
 

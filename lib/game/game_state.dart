@@ -9,6 +9,7 @@ import 'config.dart';
 import 'event_pass.dart';
 import 'event_garden.dart';
 import 'photo_cards.dart';
+import 'trips.dart';
 import 'tuning.dart';
 import 'meta.dart';
 
@@ -746,7 +747,7 @@ class GameState extends ChangeNotifier {
 
   /// 남은 코인으로 더 받는 씨앗 (D-277).
   int get renewSavingsSeeds =>
-      Renewal.savingsSeeds(renewSeedsPreview, coins, runCoins);
+      Renewal.savingsSeeds(renewSeedsPreview, coins + tripCoinsOut, runCoins);
 
   /// 재단장에 필요한 누적 코인 (씨앗 [Renewal.minSeeds]개가 나오는 지점, D-251).
   double get renewCoinsTarget =>
@@ -900,6 +901,7 @@ class GameState extends ChangeNotifier {
     final got =
         (withAd ? (base * Renewal.adBonus).round() : base) + renewSavingsSeeds;
     final lastRun = runCoins;
+    _recallTripsForRenew();
     seedsClaimed += base;
     seedsTotal += got;
     seeds += got;
@@ -4306,6 +4308,12 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 1.2.0 친구 여행 소개 (D-298): 첫 재단장을 했거나 Lv8 이상인 기존 유저에게 한 번.
+  bool get tripNoticeDue =>
+      Tuning.tripOpen &&
+      !eventStorySeen.contains('trip:notice') &&
+      (renewCount >= Trips.openRenewCount || level >= 8);
+
   /// 이달 이벤트 끝나기 하루 전 알림 (그달 마지막 날, 한 번).
   bool get eventLastDayDue {
     final def = currentEvent;
@@ -5184,6 +5192,390 @@ class GameState extends ChangeNotifier {
     if (newCards.isEmpty) return;
     newCards.clear();
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- 친구 여행 (D-298)
+
+  /// 자리마다 여행 중인 친구 (null = 빈 자리).
+  List<Trip?> trips = [];
+
+  /// 다녀온 친구가 쉬는 끝 시각.
+  final Map<String, DateTime> tripRest = {};
+
+  /// 여행지마다 다음 선물 순서 ([Trips.cycle] 의 위치).
+  final Map<String, int> tripGiftIx = {};
+
+  /// 이번 주 (친구|여행지) 보낸 횟수 · 그 주 번호.
+  int tripWeek = -1;
+  final Map<String, int> tripWeekCount = {};
+
+  /// 여행 수첩: 다녀온 (친구|옷|여행지).
+  final Set<String> tripBook = {};
+
+  /// 여행지마다 모인 엽서.
+  final Map<String, List<Postcard>> postcards = {};
+
+  /// 오늘 받은 다이아 선물 (하루 [Trips.gemGiftsPerDay] 번).
+  String tripGemDay = '';
+  int tripGemCount = 0;
+
+  /// 지금까지 여행으로 만든 사진 카드 수 (자세 · 효과 순서).
+  int tripCardsMade = 0;
+
+  bool get tripsOpen => Tuning.tripOpen && tripSlots > 0;
+  int get tripSlots => Trips.slotsFor(renewCount);
+
+  /// 자리 수에 맞춘 여행 목록 (회차가 올라 자리가 늘면 빈 자리를 붙인다).
+  List<Trip?> get tripSlotsList {
+    while (trips.length < tripSlots) {
+      trips.add(null);
+    }
+    return trips;
+  }
+
+  /// 여행지: 한 번이라도 가 본 스테이지 (회차와 상관없이), 스테이지 순서.
+  List<AreaDef> get tripDests {
+    final seen = {...Garden.sequence(areaTop)};
+    return [
+      for (final a in Garden.areas)
+        if (seen.contains(a.id)) a,
+    ];
+  }
+
+  int tripStage(String dest) => Garden.areas.indexWhere((a) => a.id == dest);
+  int get tripWeekNow => Trips.weekOf(now);
+  bool tripPopular(String dest) => Trips.popular(tripStage(dest), tripWeekNow);
+
+  /// 보내는 값: 지금 시간당 수입 × [Tuning.tripCostHours].
+  double get tripCost => hourlyIncome * Tuning.tripCostHours;
+
+  bool tripAway(String friend) =>
+      tripSlotsList.any((t) => t != null && t.friend == friend);
+  DateTime? tripRestUntil(String friend) {
+    final r = tripRest[friend];
+    return r != null && now.isBefore(r) ? r : null;
+  }
+
+  bool tripFree(String friend) =>
+      friends.contains(friend) &&
+      !tripAway(friend) &&
+      tripRestUntil(friend) == null;
+
+  String _tripPair(String friend, String dest) => '$friend|$dest';
+  void _rollTripWeek() {
+    final w = tripWeekNow;
+    if (w == tripWeek) return;
+    tripWeek = w;
+    tripWeekCount.clear();
+  }
+
+  TripRepeat tripRepeat(String friend, String dest) {
+    _rollTripWeek();
+    final n = tripWeekCount[_tripPair(friend, dest)] ?? 0;
+    return n == 0
+        ? TripRepeat.fresh
+        : n == 1
+        ? TripRepeat.half
+        : TripRepeat.swapped;
+  }
+
+  bool tripFirst(String friend, String dest) =>
+      !tripBook.contains('$friend|${outfitOf(friend) ?? ''}|$dest');
+
+  int get tripGemsLeftToday => tripGemDay == _dayKey(now)
+      ? max(0, Trips.gemGiftsPerDay - tripGemCount)
+      : Trips.gemGiftsPerDay;
+
+  /// 이 여행지가 이번에 들고 올 선물 종류 (다이아는 하루 한도가 차면 별로).
+  TripGift tripGiftKind(String dest) {
+    final i = tripGiftIx[dest] ?? Trips.startIndex(dest);
+    final g = Trips.cycle[i % Trips.cycle.length];
+    if (g == TripGift.gems && tripGemsLeftToday <= 0) return TripGift.stars;
+    return g;
+  }
+
+  int get _tripStars =>
+      Trips.starOrders *
+      Garden.orderStars(max(1, orderCenter.round() - spawnLevel + 1));
+  int get _tripXp => max(1, (xpToNext * Trips.xpShare).round());
+
+  /// 보내기 전에 보여 주는 선물 (이번 주 횟수 · 인기 여행지까지 반영).
+  TripReward tripPreview(String friend, String dest) {
+    final rep = tripRepeat(friend, dest);
+    final k = tripPopular(dest) ? 2 : 1;
+    if (rep == TripRepeat.swapped) {
+      return TripReward(stars: _tripStars ~/ 2 * k, xp: _tripXp ~/ 2 * k);
+    }
+    final half = rep == TripRepeat.half;
+    final m = (half ? 0.5 : 1.0) * k;
+    switch (tripGiftKind(dest)) {
+      case TripGift.postcard:
+        // 엽서는 반으로 나눌 수 없어 두 번째부터는 별 · 경험치로
+        return half
+            ? TripReward(stars: _tripStars ~/ 2 * k, xp: _tripXp ~/ 2 * k)
+            : TripReward(postcards: k);
+      case TripGift.coins:
+        return TripReward(coins: tripCost * Tuning.tripCoinReturn * m);
+      case TripGift.stars:
+        return TripReward(stars: (_tripStars * m).round());
+      case TripGift.energy:
+        return TripReward(energy: (Trips.energyGift * m).round());
+      case TripGift.gems:
+        return TripReward(gems: (Trips.gemGift * m).round());
+      case TripGift.xp:
+        return TripReward(xp: (_tripXp * m).round());
+    }
+  }
+
+  bool canSendTrip(int slot, String friend, String dest) =>
+      tripsOpen &&
+      slot >= 0 &&
+      slot < tripSlots &&
+      tripSlotsList[slot] == null &&
+      tripFree(friend) &&
+      tripDests.any((a) => a.id == dest) &&
+      coins >= tripCost;
+
+  bool sendTrip(int slot, String friend, String dest) {
+    if (!canSendTrip(slot, friend, dest)) return false;
+    final cost = tripCost;
+    final reward = tripPreview(friend, dest);
+    coins -= cost;
+    if (reward.gems > 0) {
+      final d = _dayKey(now);
+      if (tripGemDay != d) {
+        tripGemDay = d;
+        tripGemCount = 0;
+      }
+      tripGemCount++;
+    }
+    // 선물 순서는 보낼 때 넘긴다 (다음 친구는 다음 선물을 본다)
+    tripGiftIx[dest] =
+        ((tripGiftIx[dest] ?? Trips.startIndex(dest)) + 1) % Trips.cycle.length;
+    _rollTripWeek();
+    final pair = _tripPair(friend, dest);
+    tripWeekCount[pair] = (tripWeekCount[pair] ?? 0) + 1;
+    trips[slot] = Trip(
+      friend: friend,
+      look: outfitOf(friend) ?? '',
+      dest: dest,
+      start: now,
+      cost: cost,
+      reward: reward,
+      first: tripFirst(friend, dest),
+      popular: tripPopular(dest),
+    );
+    _events.add(
+      TrackEvent('trip_send', {
+        'dest': dest,
+        'gift': reward.toJson().keys.join(','),
+      }),
+    );
+    _trace('trip', 'send $slot $friend $dest ${cost.round()}');
+    notifyListeners();
+    return true;
+  }
+
+  int get tripsReady =>
+      tripSlotsList.where((t) => t != null && t.done(now)).length;
+  bool get tripDot => tripsOpen && tripsReady > 0;
+
+  /// 다녀온 여행 받기 (끝나지 않았으면 null).
+  TripResult? claimTrip(int slot) {
+    final t = slot < tripSlotsList.length ? trips[slot] : null;
+    if (t == null || !t.done(now)) return null;
+    return _endTrip(slot, t, 1);
+  }
+
+  /// 지금 부르기: 다녀온 만큼 비례해서 (엽서 · 첫 여행 기록 · 하트는 끝까지 다녀와야).
+  TripResult? recallTrip(int slot) {
+    final t = slot < tripSlotsList.length ? trips[slot] : null;
+    if (t == null) return null;
+    final p = t.progress(now);
+    if (p >= 1) return _endTrip(slot, t, 1);
+    return _endTrip(slot, t, p);
+  }
+
+  /// 코인 선물은 돌아온 때 수입으로 다시 잰다 (보낸 뒤 수입이 올라도 값이 줄지 않게, 사용자 요청).
+  /// 보낼 때 비용 대비 배율은 그대로, 보낼 때 값보다 적어지지는 않는다.
+  TripReward _tripCoinsNow(Trip t, TripReward r) {
+    if (r.coins <= 0 || t.cost <= 0) return r;
+    final c = max(r.coins, r.coins / t.cost * tripCost);
+    return TripReward(
+      coins: c,
+      stars: r.stars,
+      energy: r.energy,
+      gems: r.gems,
+      xp: r.xp,
+      postcards: r.postcards,
+    );
+  }
+
+  /// 지금 받는 코인 (화면 표시용, 돌아온 때 기준).
+  TripReward tripRewardNow(Trip t) =>
+      _tripCoinsNow(t, t.progress(now) >= 1 ? t.reward : recallPreview(t));
+
+  /// 지금 부르면 받는 것.
+  TripReward recallPreview(Trip t) {
+    final p = t.progress(now);
+    if (p >= 1) return t.reward;
+    if (t.reward.postcards > 0) {
+      return TripReward(stars: _tripStars ~/ 2, xp: _tripXp ~/ 2).scaled(p);
+    }
+    return t.reward.scaled(p);
+  }
+
+  TripResult _endTrip(int slot, Trip t, double p) {
+    final full = p >= 1;
+    final got = _tripCoinsNow(t, full ? t.reward : recallPreview(t));
+    trips[slot] = null;
+    // 쉬는 시간도 다녀온 만큼
+    tripRest[t.friend] = now.add(
+      Duration(seconds: (Trips.rest.inSeconds * p).round()),
+    );
+    if (got.coins > 0) _earn(got.coins, live: false);
+    stars += got.stars;
+    energy += got.energy;
+    gems += got.gems;
+    if (got.xp > 0) _gainXp(got.xp);
+    var firstRecorded = false;
+    if (full) {
+      // 하트 반 칸 (부탁 하나만큼)
+      deliveries[t.friend] = (deliveries[t.friend] ?? 0) + 1;
+      if (t.first)
+        firstRecorded = tripBook.add('${t.friend}|${t.look}|${t.dest}');
+    }
+    PhotoCard? card;
+    var used = <Postcard>[];
+    final list = postcards.putIfAbsent(t.dest, () => []);
+    for (var i = 0; i < got.postcards; i++) {
+      list.add(Postcard(t.friend, t.look, t.popular));
+      if (list.length >= Trips.postcardsPerCard) {
+        used = List.of(list);
+        list.clear();
+        card = _postcardCard(t.dest, used);
+      }
+    }
+    _events.add(
+      TrackEvent('trip_back', {
+        'dest': t.dest,
+        'full': full ? 1 : 0,
+        if (card != null) 'card': card.grade.name,
+      }),
+    );
+    _trace('trip', 'back $slot ${t.friend} ${t.dest} ${p.toStringAsFixed(2)}');
+    notifyListeners();
+    return TripResult(
+      trip: t,
+      got: got,
+      recalled: !full,
+      firstRecorded: firstRecorded,
+      postcardsNow: list.length,
+      card: card,
+      used: used,
+    );
+  }
+
+  /// 엽서 4장 → 사진 카드 (등급 = 추억 점수, 황금까지). 친구 · 옷 = 마지막 엽서, 배경 = 여행지.
+  PhotoCard _postcardCard(String dest, List<Postcard> used) {
+    final g = Postcard.gradeIndex(Postcard.score(used));
+    final last = used.last;
+    final ps = PhotoCards.poses(last.friend, last.look);
+    final n = tripCardsMade++;
+    final pose = ps.isEmpty ? '' : ps[n % ps.length];
+    final e =
+        CardEffect.values[(n * 3 + tripStage(dest)) % CardEffect.values.length];
+    return addCard(
+      PhotoCard(
+        last.friend,
+        last.look,
+        dest,
+        CardGrade.values[g],
+        e,
+        pose: pose,
+      ),
+      'card.src.trip',
+    );
+  }
+
+  /// 재단장: 여행 간 친구는 선물 없이 바로 돌아온다 (보낸 코인은 남은 코인으로 쳐 씨앗에, D-298).
+  double get tripCoinsOut =>
+      tripSlotsList.fold(0.0, (a, t) => a + (t?.cost ?? 0));
+  void _recallTripsForRenew() {
+    for (var i = 0; i < trips.length; i++) {
+      trips[i] = null;
+    }
+  }
+
+  Map<String, dynamic> _tripsJson() => {
+    if (trips.any((t) => t != null))
+      'trips': [for (final t in trips) t?.toJson()],
+    if (tripRest.isNotEmpty)
+      'tripRest': {
+        for (final e in tripRest.entries) e.key: e.value.millisecondsSinceEpoch,
+      },
+    if (tripGiftIx.isNotEmpty) 'tripGift': tripGiftIx,
+    if (tripWeekCount.isNotEmpty) 'tripWeek': tripWeek,
+    if (tripWeekCount.isNotEmpty) 'tripWeekCount': tripWeekCount,
+    if (tripBook.isNotEmpty) 'tripBook': tripBook.toList(),
+    if (postcards.values.any((l) => l.isNotEmpty))
+      'postcards': {
+        for (final e in postcards.entries)
+          if (e.value.isNotEmpty) e.key: [for (final p in e.value) p.key],
+      },
+    if (tripGemDay.isNotEmpty) 'tripGemDay': tripGemDay,
+    if (tripGemCount > 0) 'tripGemCount': tripGemCount,
+    if (tripCardsMade > 0) 'tripCards': tripCardsMade,
+  };
+
+  void _tripsFromJson(Map<String, dynamic> j) {
+    final t = j['trips'];
+    trips = t is List ? [for (final x in t) Trip.fromJson(x)] : [];
+    tripRest.clear();
+    final r = j['tripRest'];
+    if (r is Map) {
+      r.forEach((k, v) {
+        if (k is String && v is num) {
+          tripRest[k] = DateTime.fromMillisecondsSinceEpoch(v.toInt());
+        }
+      });
+    }
+    tripGiftIx.clear();
+    final g = j['tripGift'];
+    if (g is Map) {
+      g.forEach((k, v) {
+        if (k is String && v is num) tripGiftIx[k] = v.toInt();
+      });
+    }
+    tripWeek = (j['tripWeek'] as num?)?.toInt() ?? -1;
+    tripWeekCount.clear();
+    final w = j['tripWeekCount'];
+    if (w is Map) {
+      w.forEach((k, v) {
+        if (k is String && v is num) tripWeekCount[k] = v.toInt();
+      });
+    }
+    tripBook
+      ..clear()
+      ..addAll([
+        for (final x in (j['tripBook'] as List? ?? const []))
+          if (x is String) x,
+      ]);
+    postcards.clear();
+    final pc = j['postcards'];
+    if (pc is Map) {
+      pc.forEach((k, v) {
+        if (k is String && v is List) {
+          postcards[k] = [
+            for (final x in v)
+              if (x is String) ?Postcard.parse(x),
+          ];
+        }
+      });
+    }
+    tripGemDay = j['tripGemDay'] as String? ?? '';
+    tripGemCount = (j['tripGemCount'] as num?)?.toInt() ?? 0;
+    tripCardsMade = (j['tripCards'] as num?)?.toInt() ?? 0;
   }
 
   // ---------------------------------------------------------------- 회차 기념품 · 졸업 정원 (D-265)
@@ -6700,6 +7092,7 @@ class GameState extends ChangeNotifier {
       if (stampDays.isNotEmpty) 'stamps': stampDays,
       if (album.isNotEmpty) 'album': album,
       if (cards.isNotEmpty) 'cards': cards,
+      ..._tripsJson(),
       if (newCards.isNotEmpty) 'newCards': newCards.toList(),
       if (cardStreak > 0) 'cardStreak': cardStreak,
       if (starDays.isNotEmpty) 'starDays': starDays,
@@ -6996,6 +7389,7 @@ class GameState extends ChangeNotifier {
         cards[c.key] = (cards[c.key] ?? 0) + 1;
       }
     }
+    _tripsFromJson(j);
     _cardTotals = null;
     newCards
       ..clear()

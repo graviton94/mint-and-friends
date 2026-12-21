@@ -63,6 +63,20 @@ String cardFxShort(CardEffect e, double v) =>
 String cardFxLong(CardEffect e, double v) =>
     '[[${cardFxIcon[e]}]] ${tr('card.fx.${e.name}', {'v': cardFxValue(e, v)})}';
 
+/// 카드 속 친구 그림 (D-298 자세: 그림이 없으면 예전처럼 기쁨 · 기본).
+ArtRef cardFriendArt(FriendDef def, PhotoCard card, {bool big = true}) {
+  if (card.pose.isNotEmpty) {
+    final p =
+        'assets/art/friends/${def.id}${card.look.isEmpty ? '' : '_${card.look}'}_${card.pose}.webp';
+    if (Art.has(p)) return ArtRef(p, def.emoji);
+  }
+  return Art.friend(
+    def,
+    happy: big,
+    outfit: card.look.isEmpty ? null : card.look,
+  );
+}
+
 /// 카드 한 장: 정원 배경 + 친구(옷) + 등급 테두리 + 아래 효과 띠 + 겹친 장 수.
 class PhotoCardView extends StatelessWidget {
   const PhotoCardView({
@@ -113,11 +127,7 @@ class PhotoCardView extends StatelessWidget {
               Align(
                 alignment: const Alignment(0, 1.15),
                 child: ArtImage(
-                  Art.friend(
-                    def,
-                    happy: big,
-                    outfit: card.look.isEmpty ? null : card.look,
-                  ),
+                  cardFriendArt(def, card, big: big),
                   size: 70 * k,
                 ),
               ),

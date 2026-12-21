@@ -15,6 +15,8 @@ import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/renew_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mint_and_friends/game/trips.dart';
+import 'package:mint_and_friends/ui/trip_ui.dart';
 
 /// 출시 전 화면 점검: 지원 언어 × 작은 폰 · 큰 폰에서 주요 화면을 그려
 /// 글자 넘침(RenderFlex overflow 등) 오류가 하나도 없어야 한다.
@@ -111,6 +113,30 @@ void main() {
           ),
         ),
         'outfitBori': (c, g, b) => showOutfitSheet(c, g, Friends.byId('bori')),
+        // 친구 여행 (D-298)
+        'trip': (c, g, b) {
+          _tripSetup(g);
+          showTripSheet(c, g);
+        },
+        'tripSend': (c, g, b) {
+          _tripSetup(g);
+          showTripSend(c, g, 1);
+        },
+        'tripRepeat': (c, g, b) {
+          _tripSetup(g);
+          final d = g.tripDests.first.id;
+          g.tripRepeat('dubu', d);
+          g.tripWeekCount['dubu|$d'] = 1;
+          confirmTripSend(c, g, 1, 'dubu', d);
+        },
+        'tripRecall': (c, g, b) {
+          _tripSetup(g);
+          showTripRecall(c, g, 0);
+        },
+        'tripNotice': (c, g, b) {
+          _tripSetup(g);
+          showTripNotice(c, g);
+        },
       };
 
   for (final lang in L10n.supported.keys) {
@@ -181,4 +207,14 @@ void main() {
       );
     }
   }
+}
+
+/// 여행 열린 상태 (재단장 3번, 앞마당 · 연못 · 텃밭, 한 자리 여행 중).
+void _tripSetup(GameState g) {
+  g.renewCount = 4;
+  g.areaBest = 2;
+  g.coins = 1e15;
+  g.tripSlotsList;
+  g.sendTrip(0, g.friends.first, g.tripDests.last.id);
+  g.postcards[g.tripDests.first.id] = [const Postcard('dubu', '', true)];
 }

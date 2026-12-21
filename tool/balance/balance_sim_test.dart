@@ -7,6 +7,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/photo_cards.dart';
+import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/game/tuning.dart';
 
 class Profile {
@@ -354,6 +356,62 @@ class Sim {
     track('mail', () => g.claimAllMail());
     track('achievement', () => g.claimAllAchievements());
     g.claimAllBookRows(); // 도감 줄 보상 (D-158)
+    trips();
+  }
+
+  // ---- 친구 여행 (D-298): 접속할 때마다 받고, 빈 자리에 보낸다
+  int tripSends = 0, tripRecalls = 0;
+  double tripCostSum = 0, tripCoinBack = 0;
+  final List<String> tripCards = [];
+  final Map<int, double> tripCostByDay = {};
+  final Map<int, double> tripRatio = {}, tripHourly = {};
+  void trips() {
+    if (!g.tripsOpen) return;
+    tripRatio[curDay] = max(tripRatio[curDay] ?? 0, g.coins / max(1, g.tripCost));
+    tripHourly[curDay] = g.incomePerHour;
+    for (var i = 0; i < g.tripSlotsList.length; i++) {
+      final t = g.trips[i];
+      if (t != null && t.done(g.now)) {
+        final r = g.claimTrip(i)!;
+        tripCoinBack += r.got.coins;
+        if (r.card case final c?) tripCards.add('D${curDay + 1}:${(c as PhotoCard).grade.index}:${Postcard.score(r.used)}');
+      }
+    }
+    // 계획형: 이번 주 처음인 (친구, 여행지) 중 엽서 차례 > 인기 > 그 밖. 친구는 돌아가며
+    for (var i = 0; i < g.tripSlotsList.length; i++) {
+      if (g.trips[i] != null) continue;
+      if (g.coins < g.tripCost * 1.2) return;
+      final fs = [
+        for (final f in g.friends.toList()..sort())
+          if (g.tripFree(f)) f,
+      ];
+      if (fs.isEmpty) return;
+      String? bf, bd;
+      var best = -1;
+      for (final f in fs) {
+        for (final a in g.tripDests) {
+          if (g.tripRepeat(f, a.id) != TripRepeat.fresh) continue;
+          var sc = 0;
+          if (g.tripGiftKind(a.id) == TripGift.postcard) sc += 10;
+          if (g.tripPopular(a.id)) sc += 4;
+          final have = g.postcards[a.id] ?? const [];
+          if (!have.any((p) => p.friend == f)) sc += 3;
+          if (g.tripGiftKind(a.id) == TripGift.gems) sc += 2;
+          if (sc > best) {
+            best = sc;
+            bf = f;
+            bd = a.id;
+          }
+        }
+      }
+      if (bf == null) return;
+      final c = g.tripCost;
+      if (g.sendTrip(i, bf, bd!)) {
+        tripSends++;
+        tripCostSum += c;
+        tripCostByDay[curDay] = (tripCostByDay[curDay] ?? 0) + c;
+      }
+    }
   }
 
   /// 매 초 · 수시로 하는 광고 · 보너스.
@@ -747,6 +805,9 @@ class Sim {
       'pathWaitMin: $pathWaits',
       'maxDay: ${maxDay.map((k, v) => MapEntry(k.name, v))}',
       'renews(${renews.length}): ${renews.join(' ')}',
+      'trips: sends=$tripSends cost=${tripCostSum.toStringAsExponential(2)} coinBack=${tripCoinBack.toStringAsExponential(2)} cards(${tripCards.length})=${tripCards.join(' ')}',
+      'tripRatio(coins/cost, hourly): ${[for (final e in tripRatio.entries) 'D${e.key + 1}:${e.value.toStringAsFixed(2)}/${tripHourly[e.key]!.toStringAsExponential(1)}'].join(' ')}',
+      'tripCostByDay: ${[for (final e in tripCostByDay.entries) 'D${e.key + 1}:${e.value.toStringAsExponential(1)}'].join(' ')}',
       'runs:',
       ...runLog,
       'landmarks: ${[for (var a = 0; a < Landmarks.ids.length; a++) g.landmarkLevel(a)]} charm=${g.landmarkCharm.toStringAsFixed(2)}',

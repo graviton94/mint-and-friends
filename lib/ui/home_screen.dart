@@ -29,6 +29,7 @@ import 'prompts_ui.dart';
 import '../services/prompt_service.dart';
 import 'cards_ui.dart';
 import 'notice_ui.dart';
+import 'trip_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
@@ -2920,6 +2921,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       return;
     }
     if (!game.bigNoticeFree) return;
+    // 1.2.0 새 기능 (D-298): 친구 여행 소개 한 번
+    if (game.tripNoticeDue) {
+      game.markBigNotice('trip:notice');
+      showTripNotice(
+        context,
+        game,
+        onGo: game.tripsOpen ? () => showTripSheet(context, game) : null,
+      );
+      return;
+    }
     final ev = game.currentEvent;
     void openEvent() =>
         showEventSheet(context, widget.billing, game, watchAd: _rewardedCapped);
@@ -3574,7 +3585,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             dim: _narrowHud ? 38 : 42,
             icon: 'menu',
             fallback: Icons.menu_rounded,
-            badge: game.upgradeDot || game.bookDot || widget.socialBadge()
+            badge:
+                game.upgradeDot ||
+                    game.bookDot ||
+                    game.tripDot ||
+                    widget.socialBadge()
                 ? -1
                 : 0,
             onTap: _openMenu,
@@ -4279,6 +4294,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             Art.icon('diary').available ? 'diary' : 'letter',
             tr('menu.diary'),
             () => showDiarySheet(context, game),
+          ),
+        // 친구 여행 (D-298): 첫 재단장 뒤
+        if (game.tripsOpen)
+          MenuEntry(
+            'stamp',
+            tr('menu.trip'),
+            () => showTripSheet(context, game),
+            badge: game.tripDot ? -1 : 0,
           ),
         MenuEntry('book', tr('menu.book'), () {
           // 열기 전에 본 단계를 기억해 두고 '새로 발견'을 보여 준다 (D-095)

@@ -20,6 +20,7 @@ import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/top_toast.dart';
+import 'trip_ui.dart';
 
 /// 재단장 조건 한 줄: 글 + 얇은 막대, 다 되면 체크 (D-251).
 class _CondRow extends StatelessWidget {
@@ -557,7 +558,12 @@ Future<void> showRenewGuide(
         ),
         _Sec(
           title: tr('renew.gainTitle'),
-          child: RenewGains(tiles: RenewGains.next(game)),
+          child: Column(
+            children: [
+              RenewGains(tiles: RenewGains.next(game)),
+              TripRenewNote(game: game),
+            ],
+          ),
         ),
         _Sec(
           title: tr('keep.title'),
@@ -705,6 +711,7 @@ Future<bool?> showRenewConfirm(
               ),
             const SizedBox(height: 6),
             RenewGains(tiles: RenewGains.next(game)),
+            TripRenewNote(game: game),
             const SizedBox(height: 8),
             // 졸업 선물 미리 보기 (D-252) + 이번 회차 기념품 (D-265)
             IconText(

@@ -26,14 +26,25 @@ class PhotoCard {
   final String bg; // 구역 id (또는 이벤트 정원 id)
   final CardGrade grade;
   final CardEffect effect;
-  const PhotoCard(this.friend, this.look, this.bg, this.grade, this.effect);
 
-  /// 저장 · 겹침 판단 키. 다섯 가지가 모두 같아야 같은 카드 (×n).
-  String get key => '$friend|$look|$bg|${grade.index}|${effect.index}';
+  /// 자세 (D-298): '' = 예전 그대로(기쁨), 'wave' · 'idle' · 'sleep'.
+  final String pose;
+  const PhotoCard(
+    this.friend,
+    this.look,
+    this.bg,
+    this.grade,
+    this.effect, {
+    this.pose = '',
+  });
+
+  /// 저장 · 겹침 판단 키. 모두 같아야 같은 카드 (×n). 자세가 있으면 여섯째 칸 (예전 키는 그대로).
+  String get key =>
+      '$friend|$look|$bg|${grade.index}|${effect.index}${pose.isEmpty ? '' : '|$pose'}';
 
   static PhotoCard? parse(String k) {
     final p = k.split('|');
-    if (p.length != 5) return null;
+    if (p.length != 5 && p.length != 6) return null;
     final g = int.tryParse(p[3]) ?? -1;
     final e = int.tryParse(p[4]) ?? -1;
     if (g < 0 || g >= CardGrade.values.length) return null;
@@ -44,11 +55,12 @@ class PhotoCard {
       p[2],
       CardGrade.values[g],
       CardEffect.values[e],
+      pose: p.length == 6 ? p[5] : '',
     );
   }
 
-  /// 같은 장면(친구 · 옷 · 배경)인지: 도감에서 '모은 장면' 수를 셀 때.
-  String get scene => '$friend|$look|$bg';
+  /// 도감 한 칸 (D-298): 친구 · 옷 · 배경 · 자세 · 등급 (효과만 다른 카드는 같은 칸).
+  String get scene => '$friend|$look|$bg|$pose|${grade.index}';
 
   double get value => PhotoCards.amount(effect, grade);
 }
@@ -87,9 +99,21 @@ class PhotoCards {
       f.id: ['', for (final o in Outfits.all) o.id],
   };
 
-  /// 모을 수 있는 장면 수 (친구 × 옷 × 배경).
-  static int get sceneCount =>
-      looks().values.fold(0, (a, l) => a + l.length) * backgrounds().length;
+  /// 자세 (D-298). '' = 기쁨(예전 카드). Art.init 이 친구 · 옷마다 그림이 있는 것만으로 바꿔 낀다.
+  static const List<String> allPoses = ['', 'wave', 'idle', 'sleep'];
+  static List<String> Function(String friend, String look) poses = (_, _) =>
+      allPoses;
+
+  /// 모을 수 있는 도감 칸 수 (친구 × 옷 × 자세 × 배경 × 등급).
+  static int get sceneCount {
+    var n = 0;
+    looks().forEach((f, ls) {
+      for (final l in ls) {
+        n += poses(f, l).length;
+      }
+    });
+    return n * backgrounds().length * CardGrade.values.length;
+  }
 
   /// 예전 앨범 사진 ('친구:계절:구역번호') → 일반 카드 (효과는 사진마다 정해진 것).
   static PhotoCard fromAlbum(String entry, int index) {
@@ -187,7 +211,9 @@ class PhotoCards {
     var g = _pick(rng, gradeWeights);
     if (normalStreak >= pity - 1 && g == 0) g = 1;
     final e = CardEffect.values[rng.nextInt(CardEffect.values.length)];
-    return PhotoCard(f, look, bg, CardGrade.values[g], e);
+    final ps = poses(f, look);
+    final pose = ps.isEmpty ? '' : ps[rng.nextInt(ps.length)];
+    return PhotoCard(f, look, bg, CardGrade.values[g], e, pose: pose);
   }
 
   static int _pick(Random rng, List<int> w) {
@@ -199,8 +225,31 @@ class PhotoCards {
     return 0;
   }
 
-  /// 모은 카드(키 → 장 수)의 효과 합계 (상한 없음: 모을수록 계속 쌓인다).
-  static Map<CardEffect, double> totals(Map<String, int> owned) {
+  /// 효과 천장 (D-298): 여행으로 카드가 끝없이 나오므로, 모을수록 오르되 점점 천천히
+  /// (실제 = 천장 × (1 − e^(−합/천장))). 합이 천장의 10% 일 때 실제는 합의 95%.
+  static const Map<CardEffect, double> caps = {
+    CardEffect.coins: 0.6,
+    CardEffect.energyRegen: 0.5,
+    CardEffect.energyCap: 80,
+    CardEffect.offline: 480,
+    CardEffect.lucky: 0.12,
+    CardEffect.orderStars: 0.6,
+    CardEffect.visitorCoins: 1.2,
+    CardEffect.sparkle: 0.12,
+  };
+
+  static double effective(CardEffect e, double raw) {
+    final c = caps[e]!;
+    return raw <= 0 ? 0 : c * (1 - exp(-raw / c));
+  }
+
+  /// 모은 카드(키 → 장 수)의 효과 실제 값 (천장으로 눌린 값).
+  static Map<CardEffect, double> totals(Map<String, int> owned) => {
+    for (final e in rawTotals(owned).entries) e.key: effective(e.key, e.value),
+  };
+
+  /// 모은 카드(키 → 장 수)의 효과 단순 합계.
+  static Map<CardEffect, double> rawTotals(Map<String, int> owned) {
     final t = <CardEffect, double>{};
     for (final e in owned.entries) {
       final c = PhotoCard.parse(e.key);

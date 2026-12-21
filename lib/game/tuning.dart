@@ -80,6 +80,15 @@ class Tuning {
   static bool cloudOpen = false;
   static bool cloudInvite = false;
 
+  /// 친구 여행 (D-298): 켜기 · 비용(시간당 수입 × 시간) · 코인 선물 배율 · 인기 여행지 덮어쓰기.
+  /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298) → 21분치 (시뮬 순 소모 하루 수입의 9~17%, 0.5 는 보내는 횟수만 반으로 줄었다).
+  /// [tripPopularMask] 0 = 자동 (1·5·9 / 2·6·10 / 3·7·11 / 4·8·12 주마다), 아니면 스테이지 비트.
+  static bool tripOpen = true;
+  static double tripCostHours = 0.35;
+  static double tripCoinReturn = 1.0;
+  static int tripPopularMask = 0;
+  static int tripPopularShift = 0;
+
   /// 서버 키 → (최소, 최대, 적용).
   static final Map<String, (num, num, void Function(num))> keys = {
     'energy_regen_seconds': (60, 600, (v) => energyRegenSeconds = v.toDouble()),
@@ -111,6 +120,11 @@ class Tuning {
     'area_mushroom_forest_invite': (0, 1, (v) => forestInvite = v >= 1),
     'area_cloud_garden_open': (0, 1, (v) => cloudOpen = v >= 1),
     'area_cloud_garden_invite': (0, 1, (v) => cloudInvite = v >= 1),
+    'trip_open': (0, 1, (v) => tripOpen = v >= 1),
+    'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
+    'trip_coin_return': (0, 5, (v) => tripCoinReturn = v.toDouble()),
+    'trip_popular_mask': (0, 4095, (v) => tripPopularMask = v.toInt()),
+    'trip_popular_shift': (0, 3, (v) => tripPopularShift = v.toInt()),
   };
 
   /// 기본값 표 (Remote Config 콘솔에 넣을 값과 같다).
@@ -144,6 +158,11 @@ class Tuning {
     'area_mushroom_forest_invite': 0,
     'area_cloud_garden_open': 0,
     'area_cloud_garden_invite': 0,
+    'trip_open': 1,
+    'trip_cost_hours': 0.35,
+    'trip_coin_return': 1.0,
+    'trip_popular_mask': 0,
+    'trip_popular_shift': 0,
   };
 
   /// 서버 값 하나 적용. 범위 밖이면 false.

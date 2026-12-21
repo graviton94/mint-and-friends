@@ -23,6 +23,8 @@ import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mint_and_friends/ui/prompts_ui.dart';
 import 'package:mint_and_friends/services/update_service.dart';
+import 'package:mint_and_friends/game/trips.dart';
+import 'package:mint_and_friends/ui/trip_ui.dart';
 
 /// 줄바꿈 점검 (D-106): 4개 언어 × 작은 폰에서 주요 화면의 모든 글자를 실제 글꼴로 그려
 /// 낱말 중간 줄바꿈(영어 · 스페인어 · 한국어 낱말, 일본어 말 덩어리)과 한 글자만 넘어간 줄을 찾는다.
@@ -162,6 +164,30 @@ void main() {
           );
         },
         'pass': (c, g, b) => showPassSheet(c, g),
+        // 친구 여행 (D-298)
+        'trip': (c, g, b) {
+          _tripSetup(g);
+          showTripSheet(c, g);
+        },
+        'tripSend': (c, g, b) {
+          _tripSetup(g);
+          showTripSend(c, g, 1);
+        },
+        'tripRepeat': (c, g, b) {
+          _tripSetup(g);
+          final d = g.tripDests.first.id;
+          g.tripRepeat('dubu', d);
+          g.tripWeekCount['dubu|$d'] = 1;
+          confirmTripSend(c, g, 1, 'dubu', d);
+        },
+        'tripRecall': (c, g, b) {
+          _tripSetup(g);
+          showTripRecall(c, g, 0);
+        },
+        'tripNotice': (c, g, b) {
+          _tripSetup(g);
+          showTripNotice(c, g);
+        },
         'seeds': (c, g, b) => showSeedSheet(c, g),
         'diary': (c, g, b) => showDiarySheet(c, g),
         'event': (c, g, b) {
@@ -481,4 +507,14 @@ void main() {
       });
     }
   }
+}
+
+/// 여행 열린 상태 (재단장 3번, 앞마당 · 연못 · 텃밭, 한 자리 여행 중).
+void _tripSetup(GameState g) {
+  g.renewCount = 4;
+  g.areaBest = 2;
+  g.coins = 1e15;
+  g.tripSlotsList;
+  g.sendTrip(0, g.friends.first, g.tripDests.last.id);
+  g.postcards[g.tripDests.first.id] = [const Postcard('dubu', '', true)];
 }
