@@ -1251,7 +1251,11 @@ Future<void> showUpgradeAmount(
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.1,
-                            color: on ? Colors.white : const Color(0xFF7A6A52),
+                            color: on
+                                ? Colors.white
+                                : p.afford
+                                ? const Color(0xFF7A6A52)
+                                : const Color(0xFFC0504D),
                           ),
                         ),
                     ],
@@ -1296,12 +1300,19 @@ Future<void> showUpgradeAmount(
                         style: const TextStyle(fontSize: 20),
                       ),
                       const SizedBox(height: 2),
-                      FitLine(
+                      // 지금 효과는 흐리게, 올린 뒤 효과는 아래 줄에 (한 줄에 다 넣으면 어색하게 꺾여서)
+                      if (n > 0)
+                        FitLine.oneLine(
+                          upgradeValue(t, lv),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF8A7A62),
+                          ),
+                        ),
+                      FitLine.oneLine(
                         n > 0
-                            ? '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + n)}'
+                            ? '→ ${upgradeValue(t, lv + n)}'
                             : upgradeValue(t, lv),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
                         style: _kEffect.copyWith(fontSize: 15),
                       ),
                     ],
