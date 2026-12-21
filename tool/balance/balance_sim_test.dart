@@ -885,6 +885,12 @@ void main() {
     // D-305: SIM_TRIP_COST 여행 비용(시간당 수입 × 시간)
     final tc = double.tryParse(Platform.environment['SIM_TRIP_COST'] ?? '');
     if (tc != null) Tuning.tripCostHours = tc;
+    // D-306: SIM_PC_EVERY · SIM_PC_POP · SIM_CARD_WEEK · SIM_PC_PER
+    int? ei(String k) => int.tryParse(Platform.environment[k] ?? '');
+    if (ei('SIM_PC_EVERY') case final v?) Tuning.tripPostcardEvery = v;
+    if (ei('SIM_PC_POP') case final v?) Tuning.tripPopularPostcards = v;
+    if (ei('SIM_CARD_WEEK') case final v?) Tuning.tripCardsPerWeek = v;
+    if (ei('SIM_PC_PER') case final v?) Tuning.tripPostcardsPerCard = v;
     final ez = double.tryParse(Platform.environment['SIM_EASY'] ?? '');
     if (ez != null) Tuning.easyOrderChance = ez;
   });

@@ -5269,6 +5269,13 @@ class GameState extends ChangeNotifier {
     tripWeekCount.clear();
   }
 
+  /// 이번 주에 만든 여행 사진 카드 수 (주간 횟수 표에 함께 저장).
+  static const _tripCardKey = '*card';
+  int get tripCardsThisWeek {
+    _rollTripWeek();
+    return tripWeekCount[_tripCardKey] ?? 0;
+  }
+
   TripRepeat tripRepeat(String friend, String dest) {
     _rollTripWeek();
     final n = tripWeekCount[_tripPair(friend, dest)] ?? 0;
@@ -5291,6 +5298,16 @@ class GameState extends ChangeNotifier {
     final i = tripGiftIx[dest] ?? Trips.startIndex(dest);
     final g = Trips.cycle[i % Trips.cycle.length];
     if (g == TripGift.gems && tripGemsLeftToday <= 0) return TripGift.stars;
+    if (g == TripGift.postcard) {
+      // 사진 카드 희소성 (D-306): 두 번째 엽서 칸 끄기 · 이번 주 카드가 다 찼으면 별로
+      if (Tuning.tripPostcardEvery < 2 && i % Trips.cycle.length == 5) {
+        return TripGift.stars;
+      }
+      if (Tuning.tripCardsPerWeek > 0 &&
+          tripCardsThisWeek >= Tuning.tripCardsPerWeek) {
+        return TripGift.stars;
+      }
+    }
     return g;
   }
 
@@ -5313,7 +5330,9 @@ class GameState extends ChangeNotifier {
         // 엽서는 반으로 나눌 수 없어 두 번째부터는 별 · 경험치로
         return half
             ? TripReward(stars: _tripStars ~/ 2 * k, xp: _tripXp ~/ 2 * k)
-            : TripReward(postcards: k);
+            : TripReward(
+                postcards: tripPopular(dest) ? Tuning.tripPopularPostcards : 1,
+              );
       case TripGift.coins:
         return TripReward(coins: tripCost * Tuning.tripCoinReturn * m);
       case TripGift.stars:
@@ -5454,6 +5473,8 @@ class GameState extends ChangeNotifier {
         used = List.of(list);
         list.clear();
         card = _postcardCard(t.dest, used);
+        _rollTripWeek();
+        tripWeekCount[_tripCardKey] = tripCardsThisWeek + 1;
       }
     }
     _events.add(

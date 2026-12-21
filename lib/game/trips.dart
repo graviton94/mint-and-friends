@@ -53,7 +53,7 @@ class Trips {
   static const double xpShare = 0.12;
 
   /// 엽서 이만큼 모이면 사진 카드 한 장.
-  static const int postcardsPerCard = 4;
+  static int get postcardsPerCard => Tuning.tripPostcardsPerCard;
 
   /// 추억 점수 (다른 친구 − 1) + (다른 옷 − 1) + 인기 주간 엽서 수, 0~10.
   /// 이 점수 이상이면 반짝 · 황금. 여행 카드는 황금까지 (무지개는 출석 · 재단장만).

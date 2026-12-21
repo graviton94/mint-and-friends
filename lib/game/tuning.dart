@@ -90,6 +90,13 @@ class Tuning {
   static int tripPopularMask = 0;
   static int tripPopularShift = 0;
 
+  /// 사진 카드 희소성 (D-306): 선물 순서 10칸에 엽서 몇 번(1 · 2) · 인기 주간 엽서 수(1 · 2) ·
+  /// 한 주에 여행 사진 카드 최대(0 = 제한 없음, 다 차면 그 주 엽서 차례는 별로) · 카드 하나에 엽서 수.
+  static int tripPostcardEvery = 2;
+  static int tripPopularPostcards = 2;
+  static int tripCardsPerWeek = 0;
+  static int tripPostcardsPerCard = 4;
+
   /// 서버 키 → (최소, 최대, 적용).
   static final Map<String, (num, num, void Function(num))> keys = {
     'energy_regen_seconds': (60, 600, (v) => energyRegenSeconds = v.toDouble()),
@@ -126,6 +133,10 @@ class Tuning {
     'trip_coin_return': (0, 5, (v) => tripCoinReturn = v.toDouble()),
     'trip_popular_mask': (0, 4095, (v) => tripPopularMask = v.toInt()),
     'trip_popular_shift': (0, 3, (v) => tripPopularShift = v.toInt()),
+    'trip_postcard_every': (1, 2, (v) => tripPostcardEvery = v.toInt()),
+    'trip_popular_postcards': (1, 2, (v) => tripPopularPostcards = v.toInt()),
+    'trip_cards_per_week': (0, 20, (v) => tripCardsPerWeek = v.toInt()),
+    'trip_postcards_per_card': (2, 10, (v) => tripPostcardsPerCard = v.toInt()),
   };
 
   /// 기본값 표 (Remote Config 콘솔에 넣을 값과 같다).
