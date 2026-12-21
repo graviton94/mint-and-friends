@@ -35,7 +35,7 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
       final left = Trips.untilNextWeek(game.now);
       return SheetFrame(
         title: tr('trip.title'),
-        icon: 'stamp',
+        icon: tripIcon,
         wallet: ['[[coin]]${fmt(game.coins)}'],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,7 +79,7 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
             ),
             _Head(
               tr('trip.postcards', {'n': Trips.postcardsPerCard}),
-              icon: 'album',
+              icon: postcardIcon,
             ),
             for (final a in dests) _PostcardRow(game: game, area: a),
             const SizedBox(height: 6),
@@ -90,7 +90,7 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
                     tr('trip.book', {
                       'n': game.tripBook.length,
                       'm': tripBookTotal(game),
-                    }),
+                    }).replaceAll('[[stamp]]', '[[$tripBookIcon]]'),
                     style: const TextStyle(fontSize: 13, color: _soft),
                   ),
                 ),
@@ -116,6 +116,13 @@ int tripBookTotal(GameState g) {
   }
   return looks * g.tripDests.length;
 }
+
+/// 여행 아이콘 (발주 중: 들어오기 전엔 출석 도장 · 앨범).
+String get tripIcon => Art.icon('trip').available ? 'trip' : 'stamp';
+String get postcardIcon =>
+    Art.icon('postcard').available ? 'postcard' : 'album';
+String get tripBookIcon =>
+    Art.icon('trip_book').available ? 'trip_book' : 'stamp';
 
 ArtRef tripFriendArt(String friend, String look, {String pose = 'happy'}) {
   final def = Friends.all.where((f) => f.id == friend).firstOrNull;
@@ -482,7 +489,7 @@ class _PostcardSlot extends StatelessWidget {
             ? const [BoxShadow(color: Color(0x55000000), blurRadius: 2)]
             : null,
       ),
-      child: filled ? ArtImage(Art.icon('album'), size: 16) : null,
+      child: filled ? ArtImage(Art.icon(postcardIcon), size: 16) : null,
     ),
   );
 }
@@ -510,7 +517,7 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
             game.canSendTrip(slot, friend!, dest!);
         return SheetFrame(
           title: tr('trip.sendTitle'),
-          icon: 'stamp',
+          icon: tripIcon,
           wallet: ['[[coin]]${fmt(game.coins)}'],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -709,7 +716,7 @@ class _FriendPick extends StatelessWidget {
 
 /// 선물 하나만 작게 (여행지 칸 오른쪽 위).
 String _giftLabel(TripReward r) {
-  if (r.postcards > 0) return '[[album]]+${r.postcards}';
+  if (r.postcards > 0) return '[[$postcardIcon]]+${r.postcards}';
   if (r.coins > 0) return '[[coin]]${fmtShort(r.coins)}';
   if (r.gems > 0) return '[[diamond]]${r.gems}';
   if (r.energy > 0) return '[[energy]]${r.energy}';
@@ -1041,7 +1048,8 @@ class _Chips extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = reward;
     final items = [
-      if (r.postcards > 0) '[[album]]${tr('trip.postcard')} +${r.postcards}',
+      if (r.postcards > 0)
+        '[[$postcardIcon]]${tr('trip.postcard')} +${r.postcards}',
       if (r.coins > 0) '[[coin]]${fmt(r.coins)}',
       if (r.stars > 0) '[[star]]${r.stars}',
       if (r.xp > 0) '[[xp]]${r.xp}',
@@ -1129,7 +1137,7 @@ Future<void> showTripRecall(BuildContext context, GameState game, int slot) {
               label: tr('trip.recallFull'),
               reward: t.reward,
               extra: [
-                if (t.first) '[[stamp]]${tr('trip.bookPlus')}',
+                if (t.first) '[[$tripBookIcon]]${tr('trip.bookPlus')}',
                 '[[heart]]+',
               ],
               dim: true,
@@ -1335,8 +1343,8 @@ Future<void> showTripResult(
             ),
             extra: [
               if (r.got.postcards > 0)
-                '[[album]]${tr('trip.postcardN', {'n': r.card != null ? Trips.postcardsPerCard : r.postcardsNow, 'm': Trips.postcardsPerCard})}',
-              if (r.firstRecorded) '[[stamp]]${tr('trip.bookPlus')}',
+                '[[$postcardIcon]]${tr('trip.postcardN', {'n': r.card != null ? Trips.postcardsPerCard : r.postcardsNow, 'm': Trips.postcardsPerCard})}',
+              if (r.firstRecorded) '[[$tripBookIcon]]${tr('trip.bookPlus')}',
               if (!r.recalled) '[[heart]]+',
             ],
           ),
@@ -1450,6 +1458,10 @@ Future<void> showTripCard(
 
 /// 재단장 창 한 줄: 여행이 열림 · 자리 +1 · 여행 간 친구가 돌아옴.
 List<String> tripRenewLines(GameState g) => [
+  for (final l in _tripRenewLines(g))
+    l.replaceAll('[[stamp]]', '[[$tripIcon]]'),
+];
+List<String> _tripRenewLines(GameState g) => [
   if (Trips.slotsFor(g.renewCount + 1) > g.tripSlots)
     g.tripSlots == 0 ? tr('trip.renewOpen') : tr('trip.renewSlot'),
   if (g.tripSlotsList.any((t) => t != null))
@@ -1498,8 +1510,8 @@ Future<void> showTripNotice(
     title: tr('trip.noticeTitle'),
     period: game.tripsOpen ? tr('trip.noticeOpen') : tr('trip.noticeLocked'),
     rewards: [
-      (Art.icon('stamp'), tr('trip.noticeR1')),
-      (Art.icon('album'), tr('trip.noticeR2')),
+      (Art.icon(tripIcon), tr('trip.noticeR1')),
+      (Art.icon(postcardIcon), tr('trip.noticeR2')),
       (Art.icon('garden_album'), tr('trip.noticeR3')),
     ],
     cta: game.tripsOpen ? tr('trip.noticeGo') : tr('levelUp.ok'),

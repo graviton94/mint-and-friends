@@ -4298,7 +4298,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 친구 여행 (D-298): 첫 재단장 뒤
         if (game.tripsOpen)
           MenuEntry(
-            'stamp',
+            tripIcon,
             tr('menu.trip'),
             () => showTripSheet(context, game),
             badge: game.tripDot ? -1 : 0,
