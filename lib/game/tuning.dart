@@ -81,10 +81,11 @@ class Tuning {
   static bool cloudInvite = false;
 
   /// 친구 여행 (D-298): 켜기 · 비용(시간당 수입 × 시간) · 코인 선물 배율 · 인기 여행지 덮어쓰기.
-  /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298) → 21분치 (시뮬 순 소모 하루 수입의 9~17%, 0.5 는 보내는 횟수만 반으로 줄었다).
+  /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298).
+  /// 0.35(21분치)는 지갑에 1.5~2번치밖에 없어 너무 비쌌다 (가벼운 유저는 한 번도 못 보내는 날도) → 0.2(12분치), D-305.
   /// [tripPopularMask] 0 = 자동 (1·5·9 / 2·6·10 / 3·7·11 / 4·8·12 주마다), 아니면 스테이지 비트.
   static bool tripOpen = true;
-  static double tripCostHours = 0.35;
+  static double tripCostHours = 0.2;
   static double tripCoinReturn = 1.0;
   static int tripPopularMask = 0;
   static int tripPopularShift = 0;

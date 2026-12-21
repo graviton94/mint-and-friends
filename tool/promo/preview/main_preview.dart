@@ -621,6 +621,7 @@ Future<void> main() async {
           game.tripRest['dotori'] = game.now.add(const Duration(hours: 2, minutes: 10));
           if (scenario == 'trip') { game.trips[0] = mk('bori', pop, const Duration(hours: 2, minutes: 40), TripReward(coins: game.tripCost * 1.5)); game.trips[1] = mk('kwak', other, const Duration(hours: 7), const TripReward(gems: 5)); showTripSheet(ctx, game); }
           if (scenario == 'tripsend') { game.trips[0] = mk('kwak', other, const Duration(hours: 1), const TripReward(gems: 5)); showTripSend(ctx, game, 1); }
+          if (scenario == 'tripgo') confirmTripSend(ctx, game, 0, 'bori', other);
           if (scenario == 'triprepeat') { game.tripRepeat('bori', pop); game.tripWeekCount['bori|$pop'] = 1; confirmTripSend(ctx, game, 0, 'bori', pop); }
           if (scenario == 'tripback') { game.trips[0] = mk('nabi', other, const Duration(hours: 6, minutes: 1), const TripReward(energy: 40), first: true); final r = game.claimTrip(0); if (r != null) showTripResult(ctx, game, r); }
           if (scenario == 'tripcard') { game.postcards[pop] = [const Postcard('kwak', 'summer', true), const Postcard('nabi', 'pajama', true), const Postcard('dubu', '', true)]; game.trips[0] = mk('bori', pop, const Duration(hours: 6, minutes: 1), const TripReward(postcards: 2)); final r = game.claimTrip(0); if (r != null) showTripResult(ctx, game, r); }

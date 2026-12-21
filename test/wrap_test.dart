@@ -173,6 +173,10 @@ void main() {
           _tripSetup(g);
           showTripSend(c, g, 1);
         },
+        'tripGo': (c, g, b) {
+          _tripSetup(g);
+          confirmTripSend(c, g, 1, 'dubu', g.tripDests.first.id);
+        },
         'tripRepeat': (c, g, b) {
           _tripSetup(g);
           final d = g.tripDests.first.id;

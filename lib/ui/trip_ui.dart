@@ -598,52 +598,62 @@ Future<void> confirmTripSend(
   String dest,
 ) async {
   final rep = game.tripRepeat(friend, dest);
-  if (rep != TripRepeat.fresh) {
-    // 이번 주에 또 가면: 미리 표시하지 않고 친구가 말로 알려 준다 (사용자 결정)
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => GameDialog(
-        title: IconText(
-          tr('trip.goTitle', {'place': areaName(Garden.byId(dest))}),
-          textAlign: TextAlign.center,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _TripScene(
-              trip: (
-                friend: friend,
-                look: game.outfitOf(friend) ?? '',
-                dest: dest,
-              ),
-              text: tripLine(TripLines.again(friend, rep == TripRepeat.half), {
-                'place': areaName(Garden.byId(dest)),
+  final place = areaName(Garden.byId(dest));
+  final back = game.now.add(Trips.length);
+  // 코인 · 시간이 드니 늘 한 번 묻는다 (사용자 요청). 이번 주에 또 가면 친구가 말로 알려 준다
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => GameDialog(
+      title: IconText(tr('trip.startTitle'), textAlign: TextAlign.center),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _TripScene(
+            trip: (
+              friend: friend,
+              look: game.outfitOf(friend) ?? '',
+              dest: dest,
+            ),
+            text: rep == TripRepeat.fresh
+                ? null
+                : tripLine(TripLines.again(friend, rep == TripRepeat.half), {
+                    'place': place,
+                  }),
+          ),
+          _giftPanel([
+            _GiftRow(
+              label: tr('trip.gifts'),
+              reward: game.tripPreview(friend, dest),
+            ),
+            _InfoRow(
+              label: tr('trip.costLabel'),
+              value: '[[coin]]${fmt(game.tripCost)}',
+            ),
+            _InfoRow(
+              label: tr('trip.backLabel'),
+              value: tr('trip.backAt', {
+                't': clockText(back),
+                'h': Trips.length.inHours,
               }),
             ),
-            _giftPanel([
-              _GiftRow(
-                label: tr('trip.gifts'),
-                reward: game.tripPreview(friend, dest),
-              ),
-            ]),
-          ],
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        stackActions: true,
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: IconText(tr('trip.go', {'cost': fmt(game.tripCost)})),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: IconText(tr('trip.other')),
-          ),
+          ]),
         ],
       ),
-    );
-    if (ok != true) return;
-  }
+      actionsAlignment: MainAxisAlignment.center,
+      stackActions: true,
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: IconText(tr('trip.go', {'cost': fmt(game.tripCost)})),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: IconText(tr('trip.other')),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
   if (game.sendTrip(slot, friend, dest)) {
     sfx(Sfx.unlock);
     if (context.mounted) Navigator.of(context).pop();
@@ -840,9 +850,11 @@ class _DestPick extends StatelessWidget {
 /// 여행지 그림 위에 친구 + 말풍선 (보내기 확인 · 지금 부르기).
 /// 말풍선은 위에 넓게, 꼬리는 아래 오른쪽 친구 머리를 가리킨다. 줄은 문장마다 (ProseText).
 class _TripScene extends StatelessWidget {
-  const _TripScene({required this.trip, required this.text});
+  const _TripScene({required this.trip, this.text});
   final ({String friend, String look, String dest}) trip;
-  final String text;
+
+  /// 없으면 말풍선 없이 친구 · 여행지만.
+  final String? text;
 
   static const _bubbleLine = Color(0xFFE6CC98);
   @override
@@ -867,40 +879,42 @@ class _TripScene extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: small ? 7 : 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _bubbleLine, width: 1.5),
-                    ),
-                    child: ProseText(
-                      text,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: small ? 14 : 15,
-                        color: _ink,
-                        height: 1.35,
+                  if (text case final text?) ...[
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: small ? 7 : 9,
                       ),
-                    ),
-                  ),
-                  // 꼬리: 친구 머리 위 (친구 가운데에 맞춤)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: EdgeInsets.only(right: friendSize / 2 - 9),
-                      child: Transform.translate(
-                        offset: const Offset(0, -1.5),
-                        child: const CustomPaint(
-                          size: Size(18, 11),
-                          painter: _TailPainter(_bubbleLine),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: _bubbleLine, width: 1.5),
+                      ),
+                      child: ProseText(
+                        text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: small ? 14 : 15,
+                          color: _ink,
+                          height: 1.35,
                         ),
                       ),
                     ),
-                  ),
+                    // 꼬리: 친구 머리 위 (친구 가운데에 맞춤)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: friendSize / 2 - 9),
+                        child: Transform.translate(
+                          offset: const Offset(0, -1.5),
+                          child: const CustomPaint(
+                            size: Size(18, 11),
+                            painter: _TailPainter(_bubbleLine),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -1013,6 +1027,48 @@ class _GiftRow extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// 선물 칸 안 글 한 줄 (비용 · 돌아오는 때).
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      SizedBox(
+        width: 74,
+        child: FitLine(
+          label,
+          maxLines: 2,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.15,
+            color: Color(0xFF5AA52A),
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: FitLine.oneLine(
+          value,
+          style: const TextStyle(fontSize: 14, color: _ink),
+        ),
+      ),
+    ],
+  );
+}
+
+/// 시계 시각 ('오후 3:20', '3:20 PM', '15:20').
+String clockText(DateTime t) {
+  final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return tr('time.clock', {
+    'ap': tr(t.hour < 12 ? 'time.am' : 'time.pm'),
+    'h': h12,
+    'H': t.hour,
+    'm': t.minute.toString().padLeft(2, '0'),
+  });
 }
 
 /// 선물 칸 (연한 종이 바탕).

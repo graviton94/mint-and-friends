@@ -882,6 +882,9 @@ void main() {
     if (qe != null) Tuning.quotaAdEnergy = qe;
     final sh = double.tryParse(Platform.environment['SIM_SHIFT'] ?? '');
     if (sh != null) Tuning.orderLevelShift = sh;
+    // D-305: SIM_TRIP_COST 여행 비용(시간당 수입 × 시간)
+    final tc = double.tryParse(Platform.environment['SIM_TRIP_COST'] ?? '');
+    if (tc != null) Tuning.tripCostHours = tc;
     final ez = double.tryParse(Platform.environment['SIM_EASY'] ?? '');
     if (ez != null) Tuning.easyOrderChance = ez;
   });
