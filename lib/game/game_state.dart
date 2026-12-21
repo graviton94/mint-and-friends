@@ -5249,6 +5249,14 @@ class GameState extends ChangeNotifier {
   /// 보내는 값: 지금 시간당 수입 × [Tuning.tripCostHours].
   double get tripCost => hourlyIncome * Tuning.tripCostHours;
 
+  /// 여행 간 친구가 돌아오는 때.
+  DateTime? tripEndOf(String friend) {
+    for (final t in tripSlotsList) {
+      if (t != null && t.friend == friend) return t.end;
+    }
+    return null;
+  }
+
   bool tripAway(String friend) =>
       tripSlotsList.any((t) => t != null && t.friend == friend);
   DateTime? tripRestUntil(String friend) {

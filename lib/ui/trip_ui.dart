@@ -752,18 +752,34 @@ class _FriendPick extends StatelessWidget {
             ),
             if (recommended && !dim)
               Positioned(top: 3, right: 3, child: _RecTag()),
+            // 양끝 둥근 캡슐 둘: 위에 남은 시간, 아래에 여행 중 / 쉬는 중 (D-306)
             if (dim)
               Positioned(
+                top: 3,
                 left: 0,
                 right: 0,
-                bottom: 0,
-                child: Container(
-                  color: const Color(0xCC6D5A44),
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: FitLine.oneLine(
+                child: Center(
+                  child: _Pill(
+                    _hmm(
+                      (away ? game.tripEndOf(friend) : rest)?.difference(
+                        game.now,
+                      ),
+                    ),
+                    const Color(0xF2FFFAF0),
+                    _ink,
+                  ),
+                ),
+              ),
+            if (dim)
+              Positioned(
+                left: 3,
+                right: 3,
+                bottom: 3,
+                child: Center(
+                  child: _Pill(
                     away ? tr('trip.away') : tr('trip.resting'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Colors.white),
+                    away ? const Color(0xE65A8FD8) : const Color(0xE68A6AD8),
+                    Colors.white,
                   ),
                 ),
               ),
@@ -772,6 +788,34 @@ class _FriendPick extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 양끝 둥근 작은 캡슐 (친구 칸 아래).
+class _Pill extends StatelessWidget {
+  const _Pill(this.text, this.bg, this.fg);
+  final String text;
+  final Color bg;
+  final Color fg;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: FitLine.oneLine(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 10, height: 1.2, color: fg),
+    ),
+  );
+}
+
+/// 남은 시간 짧게 '2:05' (캡슐 안).
+String _hmm(Duration? d) {
+  if (d == null) return '';
+  final m = max(0, (d.inSeconds / 60).ceil());
+  return '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
 }
 
 /// 선물 하나만 작게 (여행지 칸 오른쪽 위).
