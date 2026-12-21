@@ -1563,10 +1563,15 @@ class GameState extends ChangeNotifier {
 
   int lv(UpgradeType t) => upgrades[t] ?? 0;
 
-  int affection(String friendId) => min(
-    Friends.maxAffection,
-    (deliveries[friendId] ?? 0) ~/ Friends.deliveriesPerAffection,
-  );
+  int affection(String friendId) {
+    final d = deliveries[friendId] ?? 0;
+    const early = 30 * Friends.deliveriesPerAffection;
+    // 31부터는 하트 하나에 부탁 [Tuning.friendLateHeart] 번 (D-312)
+    final h = d <= early
+        ? d ~/ Friends.deliveriesPerAffection
+        : 30 + (d - early) ~/ Tuning.friendLateHeart;
+    return min(Friends.maxAffection, h);
+  }
 
   /// 다음 하트까지 남은 부탁 수 (강화 창 안내용, D-216).
   int deliveriesToNextHeart(String friendId) =>
@@ -6792,29 +6797,51 @@ class GameState extends ChangeNotifier {
     return n;
   }
 
-  /// 한 번에 올리기 (D-310): [cap] 단계까지 지금 살 수 있는 수와 그 합계 가격. 못 사면 n = 0.
-  ({int n, double cost}) upgradeBulkPlan(UpgradeType t, int cap) {
-    if (!canBuyUpgrade(t)) return (n: 0, cost: upgradeCost(t));
-    if (t == UpgradeType.basketTier) {
-      final c0 = coins;
-      final n = _affordableBasket(cap, keep: true);
-      final spent = c0 - coins;
-      _affordableBasket(0, restore: true);
-      return (n: n, cost: spent);
+  /// 한 번에 올리기 (D-310): [cap] 단계까지의 단계 수와 합계 가격.
+  /// [exact] 면 코인과 상관없이 레벨 · 최고 단계까지만 세고 ([afford] 로 살 수 있는지), 아니면 지금 코인으로 살 수 있는 만큼.
+  ({int n, double cost, bool afford}) upgradeBulkPlan(
+    UpgradeType t,
+    int cap, {
+    bool exact = false,
+  }) {
+    if (upgradeFeatureLocked(t) || upgradeMaxed(t) || upgradeCapped(t)) {
+      return (n: 0, cost: upgradeCost(t), afford: false);
     }
-    final d = Upgrades.of(t);
-    final endless = d.maxLevel == Upgrades.endless;
-    var c = coins, l = lv(t), n = 0;
     var sum = 0.0;
-    while (n < cap && l < d.maxLevel && level >= d.levelFor(l)) {
-      final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
-      if (c < cost) break;
-      c -= cost;
-      sum += cost;
-      l++;
-      n++;
+    var n = 0;
+    if (t == UpgradeType.basketTier) {
+      final c0 = coins, l0 = lv(t), s0 = basketStep;
+      coins = exact ? double.maxFinite : coins;
+      while (n < cap && canBuyUpgrade(t)) {
+        final cost = upgradeCost(t);
+        sum += cost;
+        coins -= cost;
+        if (basketStep < Upgrades.tierSteps - 1) {
+          basketStep++;
+        } else {
+          basketStep = 0;
+          upgrades[t] = lv(t) + 1;
+        }
+        n++;
+      }
+      coins = c0;
+      upgrades[t] = l0;
+      basketStep = s0;
+    } else {
+      final d = Upgrades.of(t);
+      final endless = d.maxLevel == Upgrades.endless;
+      var c = coins, l = lv(t);
+      while (n < cap && l < d.maxLevel && level >= d.levelFor(l)) {
+        final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
+        if (!exact && c < cost) break;
+        c -= cost;
+        sum += cost;
+        l++;
+        n++;
+      }
     }
-    return (n: n, cost: sum);
+    if (n == 0) return (n: 0, cost: upgradeCost(t), afford: false);
+    return (n: n, cost: sum, afford: coins >= sum);
   }
 
   /// [cap] 단계까지 한 번에 산다 (D-310). 산 단계 수.

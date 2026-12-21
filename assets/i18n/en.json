@@ -2239,6 +2239,7 @@
   "trip.startTitle": "Start the trip?",
   "trip.costLabel": "Cost",
   "trip.backLabel": "Back at",
+  "trip.slotBack": "Back!",
   "trip.backAt": "{t} (in {h}h)",
   "trip.recommend": "Best",
   "trip.nextCard": "Next card in {d}d",

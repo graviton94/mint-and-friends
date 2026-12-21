@@ -2239,6 +2239,7 @@
   "trip.startTitle": "Mulai jalan-jalan?",
   "trip.costLabel": "Biaya",
   "trip.backLabel": "Pulang",
+  "trip.slotBack": "Pulang!",
   "trip.backAt": "{t} ({h} jam lagi)",
   "trip.recommend": "Saran",
   "trip.nextCard": "Kartu baru {d} hari lagi",

@@ -195,171 +195,83 @@ Future<void> _upgradesSheet(
           game.friendLevel(f.id) < Friends.maxAffection)
         game.friendLevelCost(f.id),
   ]);
-  return ValueListenableBuilder<int>(
-    valueListenable: upgradeBulk,
-    builder: (context, _, _) => SheetFrame(
-      title: tr('upgrade.title'),
-      wallet: ['[[coin]]${fmt(game.coins)}'],
-      pinned: const _BulkSwitch(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (onRenew != null && RenewCard.visible(game))
-            RenewCard(game: game, onOpen: onRenew),
-          // 강화 카드 (D-182): 바구니 등급 · 사슬 카드 · 안 연 사슬 · 편의 타일
-          _BasketTierCard(
-            key: focus == UpgradeType.basketTier ? focusKey : null,
-            game: game,
-            unit: unit,
-            focused: focus == UpgradeType.basketTier,
-          ),
-          for (final c in Chain.values)
-            if (!game.upgradeHidden(Upgrades.powerOf(c)))
-              if (game.lv(Upgrades.powerOf(c)) == 0 &&
-                  Upgrades.of(Upgrades.powerOf(c)).unlockCost > 0)
-                _ClosedChainRow(
-                  key: focus == Upgrades.powerOf(c) ? focusKey : null,
-                  game: game,
-                  chain: c,
-                  unit: unit,
-                  focused: focus == Upgrades.powerOf(c),
-                )
-              else
-                _ChainCard(
-                  key:
-                      focus == Upgrades.powerOf(c) ||
-                          focus == Upgrades.sparkOf(c)
-                      ? focusKey
-                      : null,
-                  game: game,
-                  chain: c,
-                  unit: unit,
-                  focus: focus,
-                ),
-          const SizedBox(height: 8),
+  return SheetFrame(
+    title: tr('upgrade.title'),
+    wallet: ['[[coin]]${fmt(game.coins)}'],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (onRenew != null && RenewCard.visible(game))
+          RenewCard(game: game, onOpen: onRenew),
+        // 강화 카드 (D-182): 바구니 등급 · 사슬 카드 · 안 연 사슬 · 편의 타일
+        _BasketTierCard(
+          key: focus == UpgradeType.basketTier ? focusKey : null,
+          game: game,
+          unit: unit,
+          focused: focus == UpgradeType.basketTier,
+        ),
+        for (final c in Chain.values)
+          if (!game.upgradeHidden(Upgrades.powerOf(c)))
+            if (game.lv(Upgrades.powerOf(c)) == 0 &&
+                Upgrades.of(Upgrades.powerOf(c)).unlockCost > 0)
+              _ClosedChainRow(
+                key: focus == Upgrades.powerOf(c) ? focusKey : null,
+                game: game,
+                chain: c,
+                unit: unit,
+                focused: focus == Upgrades.powerOf(c),
+              )
+            else
+              _ChainCard(
+                key:
+                    focus == Upgrades.powerOf(c) || focus == Upgrades.sparkOf(c)
+                    ? focusKey
+                    : null,
+                game: game,
+                chain: c,
+                unit: unit,
+                focus: focus,
+              ),
+        const SizedBox(height: 8),
+        IconText(
+          tr('upgrade.utility'),
+          style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
+        ),
+        const SizedBox(height: 2),
+        _UtilityCard(game: game, unit: unit, focus: focus, focusKey: focusKey),
+        // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
+        if (landmarkAreas(game).isNotEmpty) ...[
+          const SizedBox(height: 12),
           IconText(
-            tr('upgrade.utility'),
-            style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
+            tr('landmark.section'),
+            style: const TextStyle(fontSize: 18),
           ),
-          const SizedBox(height: 2),
-          _UtilityCard(
-            game: game,
-            unit: unit,
-            focus: focus,
-            focusKey: focusKey,
+          IconText(
+            tr('landmark.sectionNote'),
+            style: const TextStyle(fontSize: 13, color: Colors.black54),
           ),
-          // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
-          if (landmarkAreas(game).isNotEmpty) ...[
-            const SizedBox(height: 12),
-            IconText(
-              tr('landmark.section'),
-              style: const TextStyle(fontSize: 18),
-            ),
-            IconText(
-              tr('landmark.sectionNote'),
-              style: const TextStyle(fontSize: 13, color: Colors.black54),
-            ),
-            const SizedBox(height: 4),
-            for (final a in landmarkAreas(game))
-              LandmarkRow(game: game, area: a),
-          ],
-          if (game.friends.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            IconText(
-              tr('upgrade.friends'),
-              style: const TextStyle(fontSize: 18),
-            ),
-            IconText(
-              tr('upgrade.friendsNote', {
-                'd': Friends.deliveriesPerAffection,
-                'm': Friends.starMilestone,
-              }),
-              style: const TextStyle(fontSize: 13, color: Colors.black54),
-            ),
-            const SizedBox(height: 4),
-            for (final f in Friends.all)
-              if (game.friends.contains(f.id))
-                _FriendLevelRow(game: game, def: f, unit: unit),
-          ],
+          const SizedBox(height: 4),
+          for (final a in landmarkAreas(game)) LandmarkRow(game: game, area: a),
         ],
-      ),
+        if (game.friends.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          IconText(tr('upgrade.friends'), style: const TextStyle(fontSize: 18)),
+          IconText(
+            tr('upgrade.friendsNote', {
+              'd': Friends.deliveriesPerAffection,
+              'm': Friends.starMilestone,
+            }),
+            style: const TextStyle(fontSize: 13, color: Colors.black54),
+          ),
+          const SizedBox(height: 4),
+          for (final f in Friends.all)
+            if (game.friends.contains(f.id))
+              _FriendLevelRow(game: game, def: f, unit: unit),
+        ],
+      ],
     ),
   );
 });
-
-/// 강화 창 한 번에 올리기 단위 (D-310): 1 · 10 · 0(최대). 앱을 켜 둔 동안 기억한다.
-final upgradeBulk = ValueNotifier<int>(1);
-
-/// 강화 창 위 '한 번에' 전환: ×1 · ×10 · 최대.
-class _BulkSwitch extends StatelessWidget {
-  const _BulkSwitch();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget chip(int v, String text) {
-      final on = upgradeBulk.value == v;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () {
-            sfx(Sfx.tap);
-            upgradeBulk.value = v;
-          },
-          child: Semantics(
-            button: true,
-            selected: on,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              height: 32,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? const Color(0xFF6AB04C) : Colors.transparent,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: FitLine.oneLine(
-                text,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: on ? Colors.white : const Color(0xFF6B5638),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        Flexible(
-          child: FitLine.oneLine(
-            tr('upgrade.bulk'),
-            style: const TextStyle(fontSize: 15, color: Color(0xFF6B5638)),
-          ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 200,
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3E6CC),
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: const Color(0xFFD9C3A0)),
-            ),
-            child: Row(
-              children: [
-                chip(1, '×1'),
-                chip(10, '×10'),
-                chip(0, tr('common.max')),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// 랜드마크를 세울 수 있고 그림이 있는 구역들.
 List<int> landmarkAreas(GameState game) => [
@@ -1182,47 +1094,6 @@ class _UpgradeBuy extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = type;
     final every = Upgrades.milestoneEvery(t);
-    // 한 번에 올리기 (D-310): ×10 · 최대면 누르면 그만큼 한 번에
-    final bulk = upgradeBulk.value;
-    if (bulk != 1) {
-      final plan = game.upgradeBulkPlan(t, bulk == 0 ? 999 : bulk);
-      return CostButton(
-        width: _kBuyW,
-        height: 40,
-        frame: plan.n >= 2 ? 'button_gold' : 'button_green',
-        label: plan.n >= 1
-            ? '×${plan.n} [[coin]]${unit(plan.cost)}'
-            : _upgradeButtonLabel(game, t, unit),
-        onPressed: plan.n >= 1
-            ? () {
-                final from = game.lv(t);
-                final n = game.buyUpgradeN(t, plan.n);
-                if (n <= 0) return;
-                sfx(n >= 2 ? Sfx.unlock : Sfx.tap);
-                if (n < 2) return;
-                TopToast.celebrate(
-                  context,
-                  art: ArtImage(
-                    IconText.resolve(Upgrades.of(t).icon),
-                    size: 52,
-                  ),
-                  title: tr('upgrade.maxDone', {
-                    'name': upgradeTitle(t),
-                    'from': from,
-                    'to': game.lv(t),
-                  }),
-                  sub: t == UpgradeType.basketTier
-                      ? tr('upgrade.stepCount', {
-                          'n': game.basketStep,
-                          'm': Upgrades.tierSteps,
-                        })
-                      : upgradeLine(t, game.lv(t), maxed: game.upgradeMaxed(t)),
-                  group: 'upgrade',
-                );
-              }
-            : null,
-      );
-    }
     // 처음 두 번 이상 살 수 있게 되면 한 번만 알려 준다 (D-182)
     final tip = _holdTipType(game) == t;
     final button = HoldBuyButton(
@@ -1255,6 +1126,232 @@ class _UpgradeBuy extends StatelessWidget {
       children: [button, const SizedBox(height: 2), const _HoldTip()],
     );
   }
+}
+
+/// 강화 줄 이름 + 작은 화살표 (누르면 수량 팝업, D-310).
+class _NameChevron extends StatelessWidget {
+  const _NameChevron(this.text, {required this.on});
+  final String text;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Flexible(
+        child: FitLine.oneLine(text, style: const TextStyle(fontSize: 15)),
+      ),
+      if (on) ...[
+        const SizedBox(width: 2),
+        ArtImage(Art.icon('chevron'), size: 14),
+      ],
+    ],
+  );
+}
+
+/// 강화 줄 왼쪽(이름 · 효과)을 누르면 수량 팝업 (D-310). 목록 화면은 그대로.
+class _AmountTap extends StatelessWidget {
+  const _AmountTap({
+    required this.game,
+    required this.type,
+    required this.child,
+  });
+  final GameState game;
+  final UpgradeType type;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = type;
+    final can = !game.upgradeFeatureLocked(t) && !game.upgradeMaxed(t);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: can
+          ? () {
+              sfx(Sfx.tap);
+              showUpgradeAmount(context, game, t);
+            }
+          : null,
+      child: child,
+    );
+  }
+}
+
+/// 강화 수량 팝업 (D-310): +1 · +10 · 최대 중 고르고, 오를 레벨 · 효과를 미리 본 뒤 한 번에 올린다.
+Future<void> showUpgradeAmount(
+  BuildContext context,
+  GameState game,
+  UpgradeType t,
+) {
+  var pick = -1; // -1: 처음 (살 수 있으면 최대, 아니면 +1)
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => ListenableBuilder(
+      listenable: game,
+      builder: (ctx, _) => StatefulBuilder(
+        builder: (ctx, setS) {
+          final lv = game.lv(t);
+          final maxed = game.upgradeMaxed(t);
+          final p1 = game.upgradeBulkPlan(t, 1, exact: true);
+          final p10 = game.upgradeBulkPlan(t, 10, exact: true);
+          final pm = game.upgradeBulkPlan(t, 999);
+          if (pick == -1) pick = pm.n >= 2 ? 0 : 1;
+          final plan = pick == 1 ? p1 : (pick == 10 ? p10 : pm);
+          final unit = UnitFmt.of([p1.cost, p10.cost, pm.cost]);
+          final n = maxed ? 0 : plan.n;
+          Widget opt(
+            int v,
+            String label,
+            ({int n, double cost, bool afford}) p,
+          ) {
+            final on = pick == v;
+            final ok = p.n > 0;
+            return Expanded(
+              child: GestureDetector(
+                onTap: ok
+                    ? () {
+                        sfx(Sfx.tap);
+                        setS(() => pick = v);
+                      }
+                    : null,
+                child: Container(
+                  height: 54,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: on
+                        ? const Color(0xFF6AB04C)
+                        : ok
+                        ? Colors.white
+                        : const Color(0xFFEDE7DA),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: on
+                          ? const Color(0xFF3E7A2A)
+                          : const Color(0xFFD9C3A0),
+                      width: 2,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FitLine.oneLine(
+                        label,
+                        style: TextStyle(
+                          fontSize: 18,
+                          height: 1.1,
+                          color: on
+                              ? Colors.white
+                              : ok
+                              ? Palette.text
+                              : Colors.black38,
+                        ),
+                      ),
+                      if (ok)
+                        FitLine.oneLine(
+                          'Lv.${lv + p.n}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.1,
+                            color: on ? Colors.white : const Color(0xFF7A6A52),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return GameDialog(
+            title: IconText(upgradeTitle(t), textAlign: TextAlign.center),
+            onClose: () => Navigator.pop(ctx),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: ArtImage(
+                    IconText.resolve(Upgrades.of(t).icon),
+                    size: 64,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    opt(1, '+1', p1),
+                    opt(10, '+10', p10),
+                    opt(0, tr('common.max'), pm),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF6DE),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    children: [
+                      FitLine.oneLine(
+                        n > 0 ? 'Lv.$lv → Lv.${lv + n}' : 'Lv.$lv',
+                        style: const TextStyle(fontSize: 20),
+                      ),
+                      const SizedBox(height: 2),
+                      FitLine(
+                        n > 0
+                            ? '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + n)}'
+                            : upgradeValue(t, lv),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: _kEffect.copyWith(fontSize: 15),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CostButton(
+                  width: double.infinity,
+                  height: 50,
+                  label: n > 0
+                      ? '[[coin]] ${unit(plan.cost)}'
+                      : _upgradeButtonLabel(game, t, unit),
+                  onPressed: n > 0 && plan.afford
+                      ? () {
+                          final from = game.lv(t);
+                          final got = game.buyUpgradeN(t, n);
+                          if (got <= 0) return;
+                          sfx(got >= 2 ? Sfx.unlock : Sfx.levelup);
+                          HapticFeedback.selectionClick();
+                          if (got >= 2) {
+                            TopToast.celebrate(
+                              context,
+                              art: ArtImage(
+                                IconText.resolve(Upgrades.of(t).icon),
+                                size: 52,
+                              ),
+                              title: tr('upgrade.maxDone', {
+                                'name': upgradeTitle(t),
+                                'from': from,
+                                'to': game.lv(t),
+                              }),
+                              sub: upgradeLine(
+                                t,
+                                game.lv(t),
+                                maxed: game.upgradeMaxed(t),
+                              ),
+                              group: 'upgrade',
+                            );
+                          }
+                          setS(() => pick = -1);
+                        }
+                      : null,
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// 강화 창 차례(바구니 → 사슬 → 편의)로 처음 두 번 이상 살 수 있는 줄 하나에만 말풍선.
@@ -1449,8 +1546,7 @@ class _BasketTierCard extends StatelessWidget {
                 ],
               ),
               // 한 번에 올리기 (D-259): 지금 코인 · 레벨로 오를 수 있는 계단을 모두 (등급을 넘어가며)
-              if (upgradeBulk.value == 1 &&
-                  game.affordableUpgrades(t) >= 2) ...[
+              if (game.affordableUpgrades(t) >= 2) ...[
                 const SizedBox(height: 6),
                 CostButton(
                   width: double.infinity,
@@ -1528,28 +1624,28 @@ class _ChainCard extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FitLine.oneLine(
-                    '$name  Lv.$lv',
-
-                    style: const TextStyle(fontSize: 15),
-                  ),
-                  FitLine.oneLine(effect, style: _kEffect),
-                  if (every != null && !locked && !maxed) ...[
-                    const SizedBox(height: 3),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: (lv % every) / every,
-                        minHeight: 4,
-                        backgroundColor: const Color(0xFFEDE3CC),
-                        color: const Color(0xFFF2B53A),
+              child: _AmountTap(
+                game: game,
+                type: t,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _NameChevron('$name  Lv.$lv', on: !locked && !maxed),
+                    FitLine.oneLine(effect, style: _kEffect),
+                    if (every != null && !locked && !maxed) ...[
+                      const SizedBox(height: 3),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: (lv % every) / every,
+                          minHeight: 4,
+                          backgroundColor: const Color(0xFFEDE3CC),
+                          color: const Color(0xFFF2B53A),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -1688,30 +1784,34 @@ class _UtilityCard extends StatelessWidget {
             ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 30),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FitLine.oneLine(title, style: const TextStyle(fontSize: 15)),
-                  FitLine.oneLine(
-                    maxed
-                        ? upgradeValue(t, lv)
-                        : '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + 1)}',
+              child: _AmountTap(
+                game: game,
+                type: t,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _NameChevron(title, on: !maxed),
+                    FitLine.oneLine(
+                      maxed
+                          ? upgradeValue(t, lv)
+                          : '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + 1)}',
 
-                    style: _kEffect,
-                  ),
-                  if (every != null && !maxed) ...[
-                    const SizedBox(height: 3),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: (lv % every) / every,
-                        minHeight: 4,
-                        backgroundColor: const Color(0xFFEDE3CC),
-                        color: const Color(0xFFF2B53A),
-                      ),
+                      style: _kEffect,
                     ),
+                    if (every != null && !maxed) ...[
+                      const SizedBox(height: 3),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: (lv % every) / every,
+                          minHeight: 4,
+                          backgroundColor: const Color(0xFFEDE3CC),
+                          color: const Color(0xFFF2B53A),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             // 자동 놓기 켜기/끄기 (에너지를 아끼고 싶을 때)
@@ -6046,9 +6146,13 @@ class SheetFrame extends StatelessWidget {
     this.wallet = const [],
     this.pinned,
     this.icon,
+    this.lead,
   });
   final String title;
   final Widget child;
+
+  /// 제목 왼쪽에 두는 작은 버튼 (강화 창 구매 수량, D-310). 재화 캡슐이 있는 창에서만.
+  final Widget? lead;
 
   /// 제목 앞 그림 (제목 글에 그림이 없을 때). 모든 창 머리를 '그림 + 제목' 가운데로 맞춘다 (D-201).
   final String? icon;
@@ -6102,7 +6206,11 @@ class SheetFrame extends StatelessWidget {
                     // 재화를 쓰는 화면: 제목은 왼쪽, 보유 재화는 오른쪽에 고정 (스크롤해도 보인다).
                     // 좁은 폰(320)에서는 제목을 한 줄 통째로 쓰고 재화는 아래 줄 오른쪽에
                     // (D-200: 재화 캡슐 때문에 제목이 한 낱말씩 쌓이고 잘렸다)
-                    : _titleCrowded(context, title, wallet.length)
+                    : _titleCrowded(
+                        context,
+                        title,
+                        wallet.length + (lead != null ? 1 : 0),
+                      )
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -6117,6 +6225,7 @@ class SheetFrame extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
+                              if (lead != null) ...[lead!, const Spacer()],
                               for (final (i, w) in wallet.indexed) ...[
                                 if (i > 0) const SizedBox(width: 6),
                                 _WalletPill(w),
@@ -6127,6 +6236,10 @@ class SheetFrame extends StatelessWidget {
                       )
                     : Row(
                         children: [
+                          if (lead != null) ...[
+                            lead!,
+                            const SizedBox(width: 6),
+                          ],
                           Expanded(
                             child: FitLine(
                               title,

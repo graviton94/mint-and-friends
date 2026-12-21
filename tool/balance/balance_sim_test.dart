@@ -887,6 +887,17 @@ void main() {
     // D-306: SIM_PC_EVERY · SIM_PC_POP · SIM_CARD_WEEK · SIM_PC_PER
     int? ei(String k) => int.tryParse(Platform.environment[k] ?? '');
     if (ei('SIM_PC_EVERY') case final v?) Tuning.tripPostcardEvery = v;
+    // D-312: SIM_FRIEND_MAX · SIM_FRIEND_LATE · SIM_SPARK_GATE · SIM_BASKET_GATE · SIM_BASKET_GROW
+    double? ed(String k) => double.tryParse(Platform.environment[k] ?? '');
+    if (ei('SIM_FRIEND_MAX') case final v?) Tuning.friendMaxLevel = v;
+    if (ed('SIM_FRIEND_LATE') case final v?) Tuning.friendLateGrowth = v;
+    if (ed('SIM_SPARK_GATE') case final v?) Tuning.sparkGateStep = v;
+    if (ed('SIM_BASKET_GATE') case final v?) Tuning.basketLateGateStep = v;
+    if (ed('SIM_BASKET_GROW') case final v?) Tuning.basketLateGrowth = v;
+    if (ei('SIM_FRIEND_HEART') case final v?) Tuning.friendLateHeart = v;
+    if (ed('SIM_FRIEND_M40') case final v?) Tuning.friendM40 = v;
+    if (ed('SIM_FRIEND_M50') case final v?) Tuning.friendM50 = v;
+    if (ei('SIM_SPARK_SPLIT') case final v?) Tuning.sparkSplit = v;
     if (ei('SIM_PC_POP') case final v?) Tuning.tripPopularPostcards = v;
     if (ei('SIM_CARD_WEEK') case final v?) Tuning.tripCardsPerWeek = v;
     if (ei('SIM_PC_PER') case final v?) Tuning.tripPostcardsPerCard = v;

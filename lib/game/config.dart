@@ -659,7 +659,12 @@ enum UpgradeType {
 class UpgradeDef {
   final UpgradeType type;
   final String icon;
-  final int maxLevel;
+  final int _maxLevel;
+
+  /// 반짝 줄은 쪼갠 만큼 단계가 늘어난다 (D-312).
+  int get maxLevel => Upgrades.sparkLines.contains(type)
+      ? _maxLevel * Tuning.sparkSplit
+      : _maxLevel;
   final double baseCost;
   final double costGrowth;
   final Feature? feature; // 이 기능이 해금돼야 살 수 있음
@@ -677,7 +682,7 @@ class UpgradeDef {
   const UpgradeDef(
     this.type,
     this.icon,
-    this.maxLevel,
+    this._maxLevel,
     this.baseCost,
     this.costGrowth, {
     this.feature,
@@ -700,19 +705,53 @@ class UpgradeDef {
   final int endFrom;
   final double endGrowth;
 
-  double costAt(int level) =>
+  double costAt(int level) {
+    final k = Tuning.sparkSplit;
+    if (k > 1 && Upgrades.sparkLines.contains(type)) {
+      // 쪼갠 반짝: 단계당 가격 1/k, 성장률은 k제곱근 (k 단계 합이 예전 한 단계와 비슷)
+      if (level == 0 && unlockCost > 0) return unlockCost * Tuning.coinScale;
+      return baseCost /
+          k *
+          pow(pow(costGrowth, 1 / k), level).toDouble() *
+          Tuning.coinScale;
+    }
+    return _costAt(level);
+  }
+
+  double _costAt(int level) =>
       (level == 0 && unlockCost > 0
           ? unlockCost
           : baseCost *
                 pow(costGrowth, level) *
-                pow(lateGrowth / costGrowth, max(0, level - lateFrom)) *
-                pow(endGrowth / lateGrowth, max(0, level - endFrom))) *
+                pow(
+                  (type == UpgradeType.basketTier
+                          ? Tuning.basketLateGrowth
+                          : lateGrowth) /
+                      costGrowth,
+                  max(0, level - lateFrom),
+                ) *
+                pow(
+                  endGrowth /
+                      (type == UpgradeType.basketTier
+                          ? Tuning.basketLateGrowth
+                          : lateGrowth),
+                  max(0, level - endFrom),
+                )) *
       Tuning.coinScale;
-  int levelFor(int nextLevel) =>
-      gateStart +
-      (gateStep * min(nextLevel, gateLateFrom) +
-              gateLateStep * max(0, nextLevel - gateLateFrom))
-          .floor();
+  int levelFor(int nextLevel) {
+    // 시뮬 조절 (D-312): 반짝 줄 · 바구니 늦은 계단
+    final step = Upgrades.sparkLines.contains(type)
+        ? Tuning.sparkGateStep / Tuning.sparkSplit
+        : gateStep;
+    final late = type == UpgradeType.basketTier
+        ? Tuning.basketLateGateStep
+        : gateLateStep;
+    return gateStart +
+        (step * min(nextLevel, gateLateFrom) +
+                late * max(0, nextLevel - gateLateFrom))
+            .floor();
+  }
+
   String get key => 'upgrade.${type.name}';
 }
 
@@ -919,6 +958,14 @@ class Upgrades {
   ];
 
   /// 사과 상자가 열려야 보이는 강화 (D-170).
+  static const Set<UpgradeType> sparkLines = {
+    UpgradeType.flowerSpark,
+    UpgradeType.snackSpark,
+    UpgradeType.teaSpark,
+    UpgradeType.stardustSpark,
+    UpgradeType.fruitSpark,
+  };
+
   static const Set<UpgradeType> fruitLines = {
     UpgradeType.fruitPower,
     UpgradeType.fruitSpark,
@@ -957,9 +1004,9 @@ class Upgrades {
     Chain.stardust => UpgradeType.stardustSpark,
     Chain.fruit => UpgradeType.fruitSpark,
   };
-  static double sparkGift(int lv) => 0.0004 * lv;
-  static double sparkRainbow(int lv) => 0.0002 * lv;
-  static double sparkSize(int lv) => 1 + 0.03 * lv;
+  static double sparkGift(int lv) => 0.0004 * lv / Tuning.sparkSplit;
+  static double sparkRainbow(int lv) => 0.0002 * lv / Tuning.sparkSplit;
+  static double sparkSize(int lv) => 1 + 0.03 * lv / Tuning.sparkSplit;
 
   /// 자동 줄 (에너지 충전 · 자동 놓기 · 자동 합치기, D-059). 재단장하면 Lv.1 부터 (D-261),
   /// 회차 상한은 없앴다 (D-262): 플레이어 레벨 조건 · 값만으로 막는다.
@@ -996,12 +1043,13 @@ class Upgrades {
     UpgradeType.snackPower ||
     UpgradeType.teaPower ||
     UpgradeType.stardustPower ||
+    UpgradeType.fruitPower => 10,
+    // 반짝은 쪼갠 만큼 계단 간격도 (D-312)
     UpgradeType.flowerSpark ||
     UpgradeType.snackSpark ||
     UpgradeType.teaSpark ||
     UpgradeType.stardustSpark ||
-    UpgradeType.fruitPower ||
-    UpgradeType.fruitSpark => 10,
+    UpgradeType.fruitSpark => 10 * Tuning.sparkSplit,
     UpgradeType.offlineCap => 8,
     _ => null,
   };
@@ -1389,14 +1437,23 @@ class Friends {
   static const int starMilestone = 10;
   static const int boostMilestone = 20;
   static const int maxMilestone = 30;
-  static double effectiveLevel(int lv) => lv >= maxMilestone
+
+  /// 한도를 올리면 (D-312) 40 · 50 에 계단 하나씩 더.
+  static double effectiveLevel(int lv) => lv >= 50
+      ? lv * Tuning.friendM50
+      : lv >= 40
+      ? lv * Tuning.friendM40
+      : lv >= maxMilestone
       ? lv * 1.5
       : lv >= boostMilestone
       ? lv * 1.25
       : lv.toDouble();
 
   static double levelCost(int current) =>
-      600 * pow(1.3, current).toDouble() * Tuning.coinScale;
+      600 *
+      pow(1.3, min(current, 30)).toDouble() *
+      pow(Tuning.friendLateGrowth, max(0, current - 30)).toDouble() *
+      Tuning.coinScale;
 
   static const List<FriendDef> all = [
     // 친구 레벨 1당 효과 (D-029: 최대 30 · 하트만큼, 단계당 작게)
@@ -1425,7 +1482,7 @@ class Friends {
   static FriendDef byId(String id) => all.firstWhere((f) => f.id == id);
 
   static const String starter = 'bori';
-  static const int maxAffection = 30;
+  static int get maxAffection => Tuning.friendMaxLevel;
 
   /// 부탁 N번 들어줄 때마다 호감도 1.
   static const int deliveriesPerAffection = 2;

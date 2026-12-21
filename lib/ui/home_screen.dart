@@ -14,6 +14,7 @@ import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/photo_cards.dart';
 import '../game/reward_hold.dart';
+import '../game/trips.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/ads_service.dart';
@@ -3629,8 +3630,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
         onOrderTap: _onOrderTap,
         orderTopInset: 50,
-        // 여행 표지판 · 다녀온 친구 선물 (D-309)
-        onTripSign: game.tripsOpen ? () => showTripSheet(context, game) : null,
+        // 다녀온 친구 선물 (D-309)
         onTripClaim: (slot) {
           sfx(Sfx.tap);
           final r = game.claimTrip(slot);
@@ -3750,11 +3750,46 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final firstDay = game.quotaTotal && game.firstPlayDay && game.quotaReached;
     final showQuota =
         game.quotaTotal && game.quotaActive || game.ordersDoneToday || firstDay;
-    if (!showQuota) return ev;
-    if (ev.$1 == null || (beat ~/ 2).isOdd) {
-      return firstDay ? _firstDaySlot() : _quotaSlot(beat);
+    // 여행 (D-309): 다녀온 친구가 있으면 그 칸에 고정 + 빨간 점, 여행 중이면 함께 돌아가며
+    final trip = _tripSlot(beat);
+    if (trip.$1 != null && game.tripsReady > 0) return trip;
+    final all = [
+      if (ev.$1 != null) ev,
+      if (showQuota) firstDay ? _firstDaySlot() : _quotaSlot(beat),
+      if (trip.$1 != null) trip,
+    ];
+    if (all.isEmpty) return ev;
+    return all[(beat ~/ 2) % all.length];
+  }
+
+  /// 여행 칸 (D-309): 가장 먼저 돌아올 친구 얼굴 + 남은 시간. 돌아왔으면 '도착!' + 빨간 점. 누르면 여행 창.
+  (Widget?, String) _tripSlot(int beat) {
+    if (!game.tripsOpen) return (null, '');
+    Trip? ready;
+    for (final t in game.tripSlotsList) {
+      if (t != null && t.done(game.now)) ready = t;
     }
-    return ev;
+    final out = game.tripsOut;
+    final t = ready ?? (out.isEmpty ? null : out.first);
+    if (t == null) return (null, '');
+    final c = ready != null
+        ? tr('trip.slotBack')
+        : '[[trip]]${_clock(t.end.difference(game.now))}';
+    return (
+      _OfferSlot(
+        track: 'trip',
+        beat: ready != null ? beat : 0,
+        art: Art.friend(
+          Friends.byId(t.friend),
+          outfit: t.look.isEmpty ? null : t.look,
+        ),
+        caption: c,
+        hot: ready != null,
+        dot: ready != null,
+        onTap: () => showTripSheet(context, game),
+      ),
+      'tr${t.friend}$c',
+    );
   }
 
   /// 설치한 날의 별 칸: '오늘 별 n/40'. 누르면 첫날 상한 안내.
@@ -5200,43 +5235,57 @@ class _OfferSlotState extends State<_OfferSlot>
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: hot
-                      ? const Color(0xFFFFF3C4)
-                      : Colors.white.withValues(alpha: 0.94),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: edge, width: 2),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 4,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: AnimatedBuilder(
-                  animation: _c,
-                  builder: (context, child) {
-                    final t = _c.value;
-                    final hop = sin(t * pi);
-                    final wob = sin(t * pi * 4) * (1 - t);
-                    return Transform.translate(
-                      offset: Offset(0, -5 * hop),
-                      child: Transform.rotate(
-                        angle: 0.16 * wob,
-                        child: Transform.scale(
-                          scale: 1 + 0.08 * hop,
-                          child: child,
+              // 빨간 점 · 광고 표시는 동그라미에 붙인다 (D-313: 아래 글 캡슐이 넓으면 칸 오른쪽 위에 떨어져 보였다)
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: hot
+                          ? const Color(0xFFFFF3C4)
+                          : Colors.white.withValues(alpha: 0.94),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: edge, width: 2),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
                         ),
-                      ),
-                    );
-                  },
-                  child: ArtImage(art, size: 36),
-                ),
+                      ],
+                    ),
+                    child: AnimatedBuilder(
+                      animation: _c,
+                      builder: (context, child) {
+                        final t = _c.value;
+                        final hop = sin(t * pi);
+                        final wob = sin(t * pi * 4) * (1 - t);
+                        return Transform.translate(
+                          offset: Offset(0, -5 * hop),
+                          child: Transform.rotate(
+                            angle: 0.16 * wob,
+                            child: Transform.scale(
+                              scale: 1 + 0.08 * hop,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: ArtImage(art, size: 36),
+                    ),
+                  ),
+                  if (ad)
+                    Positioned(
+                      right: -5,
+                      top: -4,
+                      child: ArtImage(Art.icon('ad'), size: 18),
+                    ),
+                  if (dot)
+                    const Positioned(right: -5, top: -3, child: RedDot()),
+                ],
               ),
               Transform.translate(
                 offset: const Offset(0, -6),
@@ -5284,13 +5333,6 @@ class _OfferSlotState extends State<_OfferSlot>
               ),
             ],
           ),
-          if (ad)
-            Positioned(
-              right: -2,
-              top: -4,
-              child: ArtImage(Art.icon('ad'), size: 18),
-            ),
-          if (dot) const Positioned(right: -6, top: -6, child: RedDot()),
         ],
       ),
     );

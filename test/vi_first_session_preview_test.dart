@@ -23,8 +23,6 @@ import 'package:mint_and_friends/ui/tutorial.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final width in [320.0, 360.0, 412.0]) {
-    // 좁은 폰은 360 폭으로 그려 줄인다 (D-311): 안내 손가락 좌표를 화면 좌표로
-    final k = width < 360 ? width / 360 : 1.0;
     testWidgets('Vietnamese preview guest at ${width.toInt()}dp', (t) async {
       SharedPreferences.setMockInitialValues({});
       final messenger =
@@ -139,6 +137,9 @@ void main() {
 
       Finder coach() => find.byType(CoachOverlay);
       CoachOverlay overlay() => t.widget<CoachOverlay>(coach().first);
+      // 안내 손가락 좌표는 안내 화면 기준 (상대좌표): 화면 좌표로 바꿔 누른다 (D-311 기준 폭 축소에도 맞게)
+      Offset onScreen(Offset p) =>
+          t.renderObject<RenderBox>(coach().first).localToGlobal(p);
       Finder coachButton() => find
           .descendant(of: coach().first, matching: find.byType(FilledButton))
           .last;
@@ -194,14 +195,15 @@ void main() {
       await press(coachButton());
       snapshot();
       for (int i = 0; i < 6 && g.tutorial == 1; i++) {
-        final offset = overlay().pointAt! * k;
+        final offset = onScreen(overlay().pointAt!);
         await t.tapAt(offset);
         await settle();
       }
       expect(g.tutorial, 2);
       snapshot();
       await capture('02-merge');
-      final start = overlay().pointAt! * k, dest = overlay().dragTo! * k;
+      final start = onScreen(overlay().pointAt!),
+          dest = onScreen(overlay().dragTo!);
 
       final drag = await t.startGesture(start);
       for (int i = 1; i <= 12; i++) {
@@ -244,7 +246,7 @@ void main() {
         expect(g.stars, 3);
         snapshot();
       }
-      final decor = overlay().pointAt! * k;
+      final decor = onScreen(overlay().pointAt!);
 
       await t.tapAt(decor);
       await settle(18);

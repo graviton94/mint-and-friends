@@ -2239,6 +2239,7 @@
   "trip.startTitle": "旅に出る？",
   "trip.costLabel": "旅費",
   "trip.backLabel": "帰る時間",
+  "trip.slotBack": "おかえり!",
   "trip.backAt": "{t}（{h}時間後）",
   "trip.recommend": "おすすめ",
   "trip.nextCard": "次のカードまで{d}日",

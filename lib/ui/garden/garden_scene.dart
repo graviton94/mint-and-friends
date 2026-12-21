@@ -48,14 +48,10 @@ class GardenScene extends StatefulWidget {
     this.orderTopInset = 0,
     this.onLandmarkTap,
     this.onTripClaim,
-    this.onTripSign,
   });
 
   /// 다녀온 친구를 누르면 그 여행 자리 번호로 부른다 (홈 화면, D-309). null 이면 선물을 띄우지 않는다.
   final void Function(int slot)? onTripClaim;
-
-  /// 여행 표지판을 누르면 (홈 화면). null 이면 표지판을 세우지 않는다.
-  final VoidCallback? onTripSign;
 
   /// 랜드마크를 누르면 (D-048). null 이면 보기만.
   final void Function(int area)? onLandmarkTap;
@@ -993,9 +989,6 @@ class _GardenSceneState extends State<GardenScene>
       ));
     }
 
-    final sign = _tripSign(px, unit);
-    if (sign != null) layers.add(sign);
-
     if (game.visitorVisible && _vPos != null) {
       final p = px(_vPos!.dx, _vPos!.dy);
       final sz = unit * GardenScene.friendK;
@@ -1033,131 +1026,6 @@ class _GardenSceneState extends State<GardenScene>
 
     layers.sort((a, b) => a.y.compareTo(b.y));
     return [for (final l in layers) l.child];
-  }
-
-  /// 여행 표지판이 서는 자리 (정원 좌표): 걸을 수 있는 땅 중 장식 · 랜드마크 · 물에서 가장 먼 곳.
-  /// 구역마다 한 번 정해 두고 같은 자리에 선다.
-  Offset _signSpot() {
-    final cached = _signAt;
-    if (cached != null && cached.$1 == widget.area) return cached.$2;
-    final a = _def;
-    final others = [
-      for (final d in a.decor) Offset(d.x, d.y),
-      Offset(a.landmarkX, a.landmarkY),
-    ];
-    Offset? best;
-    var bestD = -1.0;
-    for (final z in a.walk) {
-      for (var i = 0; i <= 6; i++) {
-        for (var j = 0; j <= 3; j++) {
-          final p = Offset(
-            z.x0 + (z.x1 - z.x0) * (0.08 + 0.84 * i / 6),
-            z.y0 + (z.y1 - z.y0) * (0.25 + 0.6 * j / 3),
-          );
-          // 창 가장자리(왼쪽 위 구역 이름표 · 오른쪽 크게 보기 버튼)는 피한다
-          if (p.dx < 0.12 || p.dx > 0.9 || p.dy < 0.35) continue;
-          if (a.water.any((w) => w.contains(p.dx, p.dy))) continue;
-          var d = double.infinity;
-          for (final o in others) {
-            final dx = (p.dx - o.dx) * 1.5, dy = p.dy - o.dy;
-            d = min(d, dx * dx + dy * dy);
-          }
-          if (d > bestD) {
-            bestD = d;
-            best = p;
-          }
-        }
-      }
-    }
-    final z = a.walk.first;
-    final r = best ?? Offset((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2);
-    _signAt = (widget.area, r);
-    return r;
-  }
-
-  (int, Offset)? _signAt;
-
-  /// 여행 표지판 (D-309): 여행 간 친구 얼굴 · 가장 먼저 돌아오는 시간. 누르면 여행 화면.
-  ({double y, Widget child})? _tripSign(
-    Offset Function(double, double) px,
-    double unit,
-  ) {
-    if (widget.onTripSign == null) return null;
-    final out = game.tripsOut;
-    if (out.isEmpty) return null;
-    final spot = _signSpot();
-    final p = px(spot.dx, spot.dy);
-    final sz = unit * GardenScene.friendK;
-    final face = sz * 0.5;
-    final shown = out.take(3).toList();
-    final left = out.first.end.difference(game.now);
-    final w = max(sz * 1.6, face * shown.length + 8);
-    return (
-      y: p.dy,
-      child: Positioned(
-        key: const ValueKey('trip-sign'),
-        left: p.dx - w / 2,
-        top: p.dy - sz * 1.9,
-        width: w,
-        height: sz * 1.9 + max(18.0, sz * 0.26),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTripSign,
-          child: Semantics(
-            button: true,
-            label: tr('menu.trip'),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final t in shown)
-                      Container(
-                        width: face,
-                        height: face,
-                        margin: const EdgeInsets.symmetric(horizontal: 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFAF0),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFA06A22),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: ClipOval(
-                          child: Transform.scale(
-                            scale: 1.5,
-                            alignment: const Alignment(0, -0.55),
-                            child: ArtImage(
-                              Art.friend(
-                                Friends.byId(t.friend),
-                                outfit: t.look.isEmpty ? null : t.look,
-                              ),
-                              size: face,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                ArtImage(Art.icon('trip_sign'), size: sz * 1.3),
-                _SignPill(
-                  text: _hmmLeft(left),
-                  extra: out.length > 3 ? out.length - 3 : 0,
-                  font: max(11.0, sz * 0.17),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static String _hmmLeft(Duration d) {
-    final m = max(1, (d.inSeconds / 60).ceil());
-    return '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
   }
 
   /// 수면 물결: 뒤쪽 반은 캐릭터 뒤, 앞쪽 반은 캐릭터 앞에 그려 물속에 선 것처럼 보이게 한다.
@@ -2337,36 +2205,5 @@ class _TripGift extends StatelessWidget {
       boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
     ),
     child: ArtImage(Art.gift, size: size * 0.76),
-  );
-}
-
-/// 여행 표지판 밑 남은 시간 캡슐.
-class _SignPill extends StatelessWidget {
-  const _SignPill({
-    required this.text,
-    required this.extra,
-    required this.font,
-  });
-  final String text;
-  final int extra;
-  final double font;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-    decoration: BoxDecoration(
-      color: const Color(0xF2FFFAF0),
-      borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: const Color(0xFFA06A22), width: 1),
-    ),
-    child: Text(
-      extra > 0 ? '$text  +$extra' : text,
-      maxLines: 1,
-      style: TextStyle(
-        fontSize: font,
-        height: 1.15,
-        color: const Color(0xFF5A3A1A),
-      ),
-    ),
   );
 }

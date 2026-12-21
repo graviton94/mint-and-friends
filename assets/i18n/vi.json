@@ -2239,6 +2239,7 @@
   "trip.startTitle": "Lên đường nhé?",
   "trip.costLabel": "Chi phí",
   "trip.backLabel": "Về lúc",
+  "trip.slotBack": "Đã về!",
   "trip.backAt": "{t} (sau {h} giờ)",
   "trip.recommend": "Gợi ý",
   "trip.nextCard": "Thẻ mới sau {d} ngày",

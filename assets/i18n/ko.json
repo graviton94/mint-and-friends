@@ -2240,6 +2240,7 @@
   "trip.startTitle": "여행 출발할까요?",
   "trip.costLabel": "여행 비용",
   "trip.backLabel": "돌아올 때",
+  "trip.slotBack": "도착!",
   "trip.backAt": "{t} ({h}시간 뒤)",
   "trip.recommend": "추천",
   "trip.nextCard": "다음 카드 {d}일 뒤",

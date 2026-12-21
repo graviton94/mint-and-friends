@@ -86,6 +86,30 @@ class Tuning {
   /// [tripPopularMask] 0 = 자동 (1·5·9 / 2·6·10 / 3·7·11 / 4·8·12 주마다), 아니면 스테이지 비트.
   static bool tripOpen = true;
   static double tripCostHours = 0.2;
+
+  /// 친구 레벨 · 하트 한도 (D-312 시뮬 중, 기본 30).
+  static int friendMaxLevel = 30;
+
+  /// 친구 레벨 31부터 단계마다 가격 배율 (30까지는 ×1.3).
+  static double friendLateGrowth = 1.3;
+
+  /// 친구 하트 31부터 하트 하나에 드는 부탁 수 (30까지는 2).
+  static int friendLateHeart = 2;
+
+  /// 친구 레벨 40 · 50 계단 효과 배율.
+  static double friendM40 = 1.75, friendM50 = 2.0;
+
+  /// 반짝 강화 쪼개기 (D-312): k 배 단계 · 단계당 효과와 가격은 1/k · 레벨 문턱도 1/k.
+  static int sparkSplit = 1;
+
+  /// 반짝 강화 단계마다 필요한 플레이어 레벨 (D-312 시뮬 중, 기본 1.5).
+  static double sparkGateStep = 1.5;
+
+  /// 바구니 등급 12 뒤 등급마다 필요한 플레이어 레벨 (D-312 시뮬 중, 기본 5).
+  static double basketLateGateStep = 5.0;
+
+  /// 바구니 등급 12 뒤 등급마다 가격 배율 (기본 5).
+  static double basketLateGrowth = 5.0;
   static double tripCoinReturn = 1.0;
   static int tripPopularMask = 0;
   static int tripPopularShift = 0;
