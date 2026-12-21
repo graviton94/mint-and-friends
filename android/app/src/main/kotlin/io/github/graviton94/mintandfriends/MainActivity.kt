@@ -34,6 +34,12 @@ class MainActivity : FlutterActivity() {
     // 왼쪽 위 75% 구석 그리기(1089)가 났다. 창 안에서 그리면 창과 같은 비율로 함께 늘고 준다.
     override fun getRenderMode(): RenderMode = RenderMode.texture
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        // 앱 안에서 볼륨 버튼은 언제나 미디어 볼륨 (소리가 안 나는 순간에도 벨소리 볼륨으로 바뀌지 않게)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         configureUpdates(flutterEngine)
