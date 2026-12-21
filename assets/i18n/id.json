@@ -1041,6 +1041,7 @@
   "upgrade.nextX2": "{n} lagi ke bonus",
   "upgrade.max": "Maks ×{n}",
   "upgrade.maxDone": "{name} Lv.{from} → {to}!",
+  "upgrade.bulk": "Naikkan sekaligus",
   "upgrade.milestoneHit": "Bonus {name} {x}!",
   "upgrade.milestoneSub": "Mencapai Lv.{lv}!",
   "landmark.section": "Ikon Kebun",

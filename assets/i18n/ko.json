@@ -1042,6 +1042,7 @@
   "upgrade.nextX2": "보너스까지 {n}",
   "upgrade.max": "최대 ×{n}",
   "upgrade.maxDone": "{name} Lv.{from} → {to}!",
+  "upgrade.bulk": "한 번에 올리기",
   "upgrade.milestoneHit": "{name} 보너스 {x}!",
   "upgrade.milestoneSub": "Lv.{lv} 달성!",
   "landmark.section": "정원 랜드마크",

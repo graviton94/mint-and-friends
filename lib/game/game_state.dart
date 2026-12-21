@@ -6792,6 +6792,44 @@ class GameState extends ChangeNotifier {
     return n;
   }
 
+  /// 한 번에 올리기 (D-310): [cap] 단계까지 지금 살 수 있는 수와 그 합계 가격. 못 사면 n = 0.
+  ({int n, double cost}) upgradeBulkPlan(UpgradeType t, int cap) {
+    if (!canBuyUpgrade(t)) return (n: 0, cost: upgradeCost(t));
+    if (t == UpgradeType.basketTier) {
+      final c0 = coins;
+      final n = _affordableBasket(cap, keep: true);
+      final spent = c0 - coins;
+      _affordableBasket(0, restore: true);
+      return (n: n, cost: spent);
+    }
+    final d = Upgrades.of(t);
+    final endless = d.maxLevel == Upgrades.endless;
+    var c = coins, l = lv(t), n = 0;
+    var sum = 0.0;
+    while (n < cap && l < d.maxLevel && level >= d.levelFor(l)) {
+      final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
+      if (c < cost) break;
+      c -= cost;
+      sum += cost;
+      l++;
+      n++;
+    }
+    return (n: n, cost: sum);
+  }
+
+  /// [cap] 단계까지 한 번에 산다 (D-310). 산 단계 수.
+  int buyUpgradeN(UpgradeType t, int cap) {
+    var n = 0;
+    while (n < cap && _buyUpgradeOnce(t)) {
+      n++;
+    }
+    if (n > 0) {
+      _trace('upgradeN', '${t.name},$n');
+      notifyListeners();
+    }
+    return n;
+  }
+
   /// 일괄 강화 (D-048): 살 수 있는 만큼 한 번에. 산 단계 수.
   int buyUpgradeMax(UpgradeType t) {
     if (!bulkUpgradable(t)) return buyUpgrade(t) ? 1 : 0;

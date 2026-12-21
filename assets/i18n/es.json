@@ -1041,6 +1041,7 @@
   "upgrade.nextX2": "{n} para bono",
   "upgrade.max": "Máx. ×{n}",
   "upgrade.maxDone": "¡{name} Nv.{from} → {to}!",
+  "upgrade.bulk": "Mejorar de a",
   "upgrade.milestoneHit": "¡Bono de {name} {x}!",
   "upgrade.milestoneSub": "¡Nv.{lv} alcanzado!",
   "landmark.section": "Monumentos del jardín",

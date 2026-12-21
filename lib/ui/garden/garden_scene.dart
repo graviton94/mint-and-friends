@@ -1035,19 +1035,47 @@ class _GardenSceneState extends State<GardenScene>
     return [for (final l in layers) l.child];
   }
 
-  /// 여행 표지판이 서는 자리 (정원 좌표): 걸을 수 있는 땅 중 가장 오른쪽 위 (랜드마크는 피한다).
+  /// 여행 표지판이 서는 자리 (정원 좌표): 걸을 수 있는 땅 중 장식 · 랜드마크 · 물에서 가장 먼 곳.
+  /// 구역마다 한 번 정해 두고 같은 자리에 선다.
   Offset _signSpot() {
-    final zones = _def.walk;
-    var z = zones.first;
-    for (final w in zones) {
-      if (w.x1 > z.x1) z = w;
+    final cached = _signAt;
+    if (cached != null && cached.$1 == widget.area) return cached.$2;
+    final a = _def;
+    final others = [
+      for (final d in a.decor) Offset(d.x, d.y),
+      Offset(a.landmarkX, a.landmarkY),
+    ];
+    Offset? best;
+    var bestD = -1.0;
+    for (final z in a.walk) {
+      for (var i = 0; i <= 6; i++) {
+        for (var j = 0; j <= 3; j++) {
+          final p = Offset(
+            z.x0 + (z.x1 - z.x0) * (0.08 + 0.84 * i / 6),
+            z.y0 + (z.y1 - z.y0) * (0.25 + 0.6 * j / 3),
+          );
+          // 창 가장자리(왼쪽 위 구역 이름표 · 오른쪽 크게 보기 버튼)는 피한다
+          if (p.dx < 0.12 || p.dx > 0.9 || p.dy < 0.35) continue;
+          if (a.water.any((w) => w.contains(p.dx, p.dy))) continue;
+          var d = double.infinity;
+          for (final o in others) {
+            final dx = (p.dx - o.dx) * 1.5, dy = p.dy - o.dy;
+            d = min(d, dx * dx + dy * dy);
+          }
+          if (d > bestD) {
+            bestD = d;
+            best = p;
+          }
+        }
+      }
     }
-    for (final f in const [0.55, 0.35, 0.8]) {
-      final p = Offset(z.x1 - 0.05, z.y0 + (z.y1 - z.y0) * f);
-      if (!_inLandmark(p)) return p;
-    }
-    return Offset(z.x1 - 0.05, z.y0 + (z.y1 - z.y0) * 0.55);
+    final z = a.walk.first;
+    final r = best ?? Offset((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2);
+    _signAt = (widget.area, r);
+    return r;
   }
+
+  (int, Offset)? _signAt;
 
   /// 여행 표지판 (D-309): 여행 간 친구 얼굴 · 가장 먼저 돌아오는 시간. 누르면 여행 화면.
   ({double y, Widget child})? _tripSign(
@@ -1060,18 +1088,18 @@ class _GardenSceneState extends State<GardenScene>
     final spot = _signSpot();
     final p = px(spot.dx, spot.dy);
     final sz = unit * GardenScene.friendK;
-    final face = sz * 0.42;
+    final face = sz * 0.5;
     final shown = out.take(3).toList();
     final left = out.first.end.difference(game.now);
-    final w = max(sz * 1.3, face * shown.length + 8);
+    final w = max(sz * 1.6, face * shown.length + 8);
     return (
       y: p.dy,
       child: Positioned(
         key: const ValueKey('trip-sign'),
         left: p.dx - w / 2,
-        top: p.dy - sz * 1.45,
+        top: p.dy - sz * 1.9,
         width: w,
-        height: sz * 1.45 + max(16.0, sz * 0.22),
+        height: sz * 1.9 + max(18.0, sz * 0.26),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTripSign,
@@ -1113,11 +1141,11 @@ class _GardenSceneState extends State<GardenScene>
                       ),
                   ],
                 ),
-                ArtImage(Art.icon('trip_sign'), size: sz * 0.95),
+                ArtImage(Art.icon('trip_sign'), size: sz * 1.3),
                 _SignPill(
                   text: _hmmLeft(left),
                   extra: out.length > 3 ? out.length - 3 : 0,
-                  font: max(10.0, sz * 0.15),
+                  font: max(11.0, sz * 0.17),
                 ),
               ],
             ),

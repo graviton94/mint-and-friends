@@ -1041,6 +1041,7 @@
   "upgrade.nextX2": "{n} to bonus",
   "upgrade.max": "Max ×{n}",
   "upgrade.maxDone": "{name} Lv.{from} → {to}!",
+  "upgrade.bulk": "Upgrade by",
   "upgrade.milestoneHit": "{name} bonus {x}!",
   "upgrade.milestoneSub": "Reached Lv.{lv}!",
   "landmark.section": "Garden landmarks",

@@ -1041,6 +1041,7 @@
   "upgrade.nextX2": "Còn {n} cấp đến thưởng",
   "upgrade.max": "Tối đa ×{n}",
   "upgrade.maxDone": "{name} cấp {from} → {to}!",
+  "upgrade.bulk": "Nâng mỗi lần",
   "upgrade.milestoneHit": "{name} nhận thưởng {x}!",
   "upgrade.milestoneSub": "Đã lên cấp {lv}!",
   "landmark.section": "Công trình trong vườn",

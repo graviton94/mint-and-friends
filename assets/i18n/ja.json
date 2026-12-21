@@ -1041,6 +1041,7 @@
   "upgrade.nextX2": "ボーナスまで{n}",
   "upgrade.max": "最大 ×{n}",
   "upgrade.maxDone": "{name} Lv.{from} → {to}!",
+  "upgrade.bulk": "まとめて強化",
   "upgrade.milestoneHit": "{name} ボーナス{x}!",
   "upgrade.milestoneSub": "Lv.{lv} 達成！",
   "landmark.section": "お庭のランドマーク",

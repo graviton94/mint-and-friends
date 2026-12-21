@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'art/art.dart';
 import 'ui/widgets/reward_popup.dart';
+import 'ui/widgets/design_width.dart';
 import 'game/config.dart'
     show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy, Friends, Gems;
 import 'game/format.dart';
@@ -988,29 +989,32 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // 업데이트 받는 중 · 다 받음 알약 (모든 화면 위)
         // 아무 곳이나 만지면 '손대는 중' (자동 정원 보너스는 1분 동안 안 만질 때만, D-059)
-        builder: (context, child) => MediaQuery.withClampedTextScaling(
-          // 휴대폰 글자 크기를 아주 크게 해도 게임 화면이 겹치지 않게 1.15배까지만 (D-077)
-          maxScaleFactor: 1.15,
-          // 일본어 글꼴(Mochiy Pop)은 글자 폭이 넓어 같은 칸에서 줄이 더 자주 바뀐다: 조금 작게 (D-105)
-          child: _JaTextScale(
-            child: Stack(
-              children: [
-                if (child != null)
-                  Listener(
-                    behavior: HitTestBehavior.translucent,
-                    onPointerDown: (d) {
-                      game.noteInput();
-                      SpendFloat.lastTap = d.position;
+        // 좁은 폰은 360 폭 기준으로 그려 줄인다 (D-311)
+        builder: (context, child) => DesignWidth(
+          child: MediaQuery.withClampedTextScaling(
+            // 휴대폰 글자 크기를 아주 크게 해도 게임 화면이 겹치지 않게 1.15배까지만 (D-077)
+            maxScaleFactor: 1.15,
+            // 일본어 글꼴(Mochiy Pop)은 글자 폭이 넓어 같은 칸에서 줄이 더 자주 바뀐다: 조금 작게 (D-105)
+            child: _JaTextScale(
+              child: Stack(
+                children: [
+                  if (child != null)
+                    Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: (d) {
+                        game.noteInput();
+                        SpendFloat.lastTap = d.localPosition;
+                      },
+                      child: child,
+                    ),
+                  UpdatePill(
+                    onReadyTap: () {
+                      final ctx = _navKey.currentContext;
+                      if (ctx != null) showUpdateReady(ctx);
                     },
-                    child: child,
                   ),
-                UpdatePill(
-                  onReadyTap: () {
-                    final ctx = _navKey.currentContext;
-                    if (ctx != null) showUpdateReady(ctx);
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
