@@ -1060,13 +1060,13 @@ class _InfoRow extends StatelessWidget {
   );
 }
 
-/// 시계 시각 ('오후 3:20', '3:20 PM', '15:20').
+/// 시계 시각 ('오후 3:20', '3:20 PM', '15:20'). 오전 · 오후 글이 비어 있는 언어는 24시간.
 String clockText(DateTime t) {
-  final h12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final ap = tr(t.hour < 12 ? 'time.am' : 'time.pm');
+  final h = ap.isEmpty ? t.hour : (t.hour % 12 == 0 ? 12 : t.hour % 12);
   return tr('time.clock', {
-    'ap': tr(t.hour < 12 ? 'time.am' : 'time.pm'),
-    'h': h12,
-    'H': t.hour,
+    'ap': ap,
+    'h': h,
     'm': t.minute.toString().padLeft(2, '0'),
   });
 }
