@@ -618,7 +618,7 @@ Future<void> main() async {
           game.postcards[pop] = [const Postcard('kwak', 'summer', true), const Postcard('nabi', '', true)];
           game.postcards[other] = [const Postcard('dubu', '', false)];
           game.tripBook.addAll({'dubu||$other', 'kwak|summer|$pop'});
-          game.tripRest['dotori'] = game.now.add(const Duration(hours: 2, minutes: 10));
+          game.tripRest['dotori'] = game.now.add(const Duration(hours: 2, minutes: 10)); if (scenario == 'tripcap') game.tripRest['dubu'] = game.now.add(const Duration(hours: 1, minutes: 25));
           if (scenario == 'trip') { game.trips[0] = mk('bori', pop, const Duration(hours: 2, minutes: 40), TripReward(coins: game.tripCost * 1.5)); game.trips[1] = mk('kwak', other, const Duration(hours: 7), const TripReward(gems: 5)); showTripSheet(ctx, game); }
           if (scenario == 'tripsend') { game.trips[0] = mk('kwak', other, const Duration(hours: 1), const TripReward(gems: 5)); showTripSend(ctx, game, 1); }
           if (scenario == 'tripgo') confirmTripSend(ctx, game, 0, 'bori', other);

@@ -81,6 +81,20 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
               tr('trip.postcards', {'n': Trips.postcardsPerCard}),
               icon: postcardIcon,
             ),
+            // 여행 사진 카드는 한 주 [Tuning.tripCardsPerWeek]장까지 (D-306). 제목 옆에 두면 긴 언어에서 두 줄이 돼 따로 한 줄
+            if (Tuning.tripCardsPerWeek > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 0, 2, 7),
+                child: IconText(
+                  game.tripCardsThisWeek >= Tuning.tripCardsPerWeek
+                      ? tr('trip.nextCard', {'d': max(1, left.inDays + 1)})
+                      : tr('trip.cardWeek', {
+                          'n': game.tripCardsThisWeek,
+                          'm': Tuning.tripCardsPerWeek,
+                        }),
+                  style: const TextStyle(fontSize: 13, color: _soft),
+                ),
+              ),
             for (final a in dests) _PostcardRow(game: game, area: a),
             const SizedBox(height: 6),
             Row(
@@ -777,7 +791,7 @@ class _FriendPick extends StatelessWidget {
                 bottom: 3,
                 child: Center(
                   child: _Pill(
-                    away ? tr('trip.away') : tr('trip.resting'),
+                    away ? tr('trip.awayShort') : tr('trip.restShort'),
                     away ? const Color(0xE65A8FD8) : const Color(0xE68A6AD8),
                     Colors.white,
                   ),
@@ -798,7 +812,7 @@ class _Pill extends StatelessWidget {
   final Color fg;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
     decoration: BoxDecoration(
       color: bg,
       borderRadius: BorderRadius.circular(99),
