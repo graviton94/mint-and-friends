@@ -67,7 +67,8 @@ class IconText extends StatelessWidget {
   /// 한국어는 낱말 사이(띄어쓰기)에서만 줄을 바꾼다: 붙어 있는 글자 사이에
   /// 줄바꿈 금지 문자(U+2060)를 넣는다. 한글이 섞인 낱말에만 적용 (영어 · 일본어는 그대로).
   static String keepWords(String s) {
-    bool space(int x) => x == 0x20 || x == 0x0A || x == 0x2060;
+    // U+00A0(줄바꿈 없는 빈칸, 여행 대사 낱말 묶음 D-303)도 빈칸으로 본다: 옆에 U+2060 을 붙이지 않는다
+    bool space(int x) => x == 0x20 || x == 0x0A || x == 0x2060 || x == 0xA0;
     bool hangul(int c) =>
         (c >= 0xAC00 && c <= 0xD7A3) || (c >= 0x3131 && c <= 0x318E);
     final b = StringBuffer();

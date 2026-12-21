@@ -1,6 +1,7 @@
 # 스토리 바이블 (11-28 확정, D-124)
 
 시안: https://claude.ai/artifact/2DUtbiLVF5pwuzKWK7KeFY (같은 내용)
+친구 성격 · 말투 · 언어별 말버릇 정본: [personas.md](personas.md)
 
 ## 큰 줄기
 정원사 캐모마일이 남긴 씨앗 상자를 따라, 민트와 친구들이 열두 개의 정원을 피워 내고 마지막 씨앗으로 '모두의 꽃'을 피우는 이야기.

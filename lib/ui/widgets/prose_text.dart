@@ -189,8 +189,9 @@ List<String> _balance(
 
   // 줄 수 = 위에서부터 채울 때의 줄 수 (가장 적은 줄 수). 그 줄 수로 꾸미는 말이 줄 끝에 남거나
   // 마지막 줄이 낱말 하나뿐이면 한 줄 더 써서 다시 나눈다 (D-138: '당신은 이 / 정원을').
+  // 줄바꿈 없는 빈칸(U+00A0)으로 묶은 말('챙겨 올게!')은 낱말 둘로 본다
   bool bad(List<String> ls) =>
-      (n > 2 && !ls.last.contains(' ')) ||
+      (n > 2 && !ls.last.contains(RegExp('[ \u00a0]'))) ||
       ls.take(ls.length - 1).any((l) => _dangles(l.split(' ').last));
   final lines = _greedy(words, w, space, limit).length;
   final first = _solve(words, w, space, limit, lines, span);

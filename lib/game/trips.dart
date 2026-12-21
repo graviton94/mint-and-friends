@@ -247,3 +247,62 @@ class TripResult {
     this.used = const [],
   });
 }
+
+/// 여행 대사 (D-303): 친구 성격 × 여행지 × 상황 × 옷. 문장은 assets/i18n 의 trip.d/s/o 키,
+/// 원본은 tool/trip_lines/lines_ko.py, 성격 정본은 docs/plan/personas.md.
+class TripLines {
+  /// 옷이 어울리는 여행지: 여기서만 옷 대사가 나온다.
+  static const Map<String, List<String>> outfitFits = {
+    'picnic': ['yard', 'orchard'],
+    'summer': ['seaside', 'pond'],
+    'autumn': ['mushroom_forest', 'orchard', 'bamboo_garden'],
+    'winter': ['snow_village'],
+    'pajama': ['starry_hill', 'cloud_garden', 'hot_spring'],
+    'chef': ['greenhouse', 'orchard', 'candy_village'],
+    'ocean': ['seaside', 'pond'],
+    'starlight': ['starry_hill', 'cloud_garden'],
+    'stargazer': ['starry_hill', 'cloud_garden'],
+    'onsen': ['snow_village', 'hot_spring'],
+    'cocoa': ['snow_village', 'candy_village'],
+    'bloom': ['yard', 'greenhouse'],
+    'sprout': ['greenhouse', 'yard'],
+    'bee': ['greenhouse', 'orchard'],
+    'golden': ['yard', 'greenhouse', 'orchard'],
+    'royal': ['yard', 'cloud_garden'],
+  };
+
+  static bool fits(String look, String dest) =>
+      outfitFits[look]?.contains(dest) ?? false;
+
+  /// 돌아왔을 때 한 줄: 앞에서부터 문장이 있는 첫 키를 쓴다.
+  /// 첫 여행 > 어울리는 옷 > 인기 여행지(끝까지 다녀왔을 때 두 번에 한 번) > 친구 × 여행지 2개 중 하나 > 예전 공통.
+  static List<String> back(
+    Trip t, {
+    bool first = false,
+    bool recalled = false,
+  }) {
+    final f = t.friend, d = t.dest;
+    final seed = t.start.millisecondsSinceEpoch ~/ 1000 + f.length;
+    return [
+      if (first) 'trip.s.$f.first',
+      if (t.look.isNotEmpty && fits(t.look, d)) 'trip.o.$f.${t.look}',
+      if (t.popular && !recalled && seed.isEven) 'trip.s.$f.popular',
+      'trip.d.$f.$d.${seed % 2}',
+      'trip.d.$f.$d.${(seed + 1) % 2}',
+      'trip.diary.$d.${seed % 2}',
+      'trip.diary.any.${seed % 3}',
+    ];
+  }
+
+  /// 이번 주에 또 갈 때 (half = 선물 절반, 아니면 별 · 경험치로).
+  static List<String> again(String friend, bool half) => [
+    'trip.s.$friend.${half ? 'half' : 'swap'}',
+    half ? 'trip.again.half' : 'trip.again.swap',
+  ];
+
+  /// 일찍 부를 때.
+  static List<String> recall(String friend) => [
+    'trip.s.$friend.recall',
+    'trip.recallSay',
+  ];
+}

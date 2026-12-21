@@ -616,9 +616,9 @@ Future<void> confirmTripSend(
                 look: game.outfitOf(friend) ?? '',
                 dest: dest,
               ),
-              text: tr(
-                rep == TripRepeat.half ? 'trip.again.half' : 'trip.again.swap',
-              ),
+              text: tripLine(TripLines.again(friend, rep == TripRepeat.half), {
+                'place': areaName(Garden.byId(dest)),
+              }),
             ),
             _giftPanel([
               _GiftRow(
@@ -1096,7 +1096,7 @@ Future<void> showTripRecall(BuildContext context, GameState game, int slot) {
         children: [
           _TripScene(
             trip: (friend: t.friend, look: t.look, dest: t.dest),
-            text: tr('trip.recallSay', {
+            text: tripLine(TripLines.recall(t.friend), {
               'place': areaName(Garden.byId(t.dest)),
             }),
           ),
@@ -1270,20 +1270,26 @@ class TripPostcard extends StatelessWidget {
   }
 }
 
-/// 여행 일기 한 줄 (꾸밈: 그림 · 일기만 무작위, 선물과 상관없음).
-String tripDiary(Trip t) {
-  final keys = ['trip.diary.${t.dest}.0', 'trip.diary.${t.dest}.1'];
-  final have = [
-    for (final k in keys)
-      if (L10n.instance.has(k)) k,
-  ];
-  final pool = have.isEmpty
-      ? ['trip.diary.any.0', 'trip.diary.any.1', 'trip.diary.any.2']
-      : have;
-  final i =
-      (t.start.millisecondsSinceEpoch ~/ 1000 + t.friend.length) % pool.length;
-  return tr(pool[i]);
+/// 여행 대사: 후보 키 중 문장이 있는 첫 것 (D-303).
+/// 한국어는 여행지 이름('파도 모래사장')이 줄 끝에서 둘로 갈리지 않게 묶는다.
+String tripLine(List<String> keys, [Map<String, Object> args = const {}]) {
+  if (L10n.instance.lang == 'ko' && args['place'] is String) {
+    args = {
+      ...args,
+      'place': (args['place'] as String).replaceAll(' ', '\u00a0'),
+    };
+  }
+  for (final k in keys) {
+    if (L10n.instance.has(k)) return tr(k, args);
+  }
+  return tr(keys.last, args);
 }
+
+/// 돌아왔을 때 친구가 하는 말 (성격 × 여행지 × 옷 × 첫 여행 · 인기 여행지).
+String tripDiary(TripResult r) => tripLine(
+  TripLines.back(r.trip, first: r.firstRecorded, recalled: r.recalled),
+  {'place': areaName(Garden.byId(r.trip.dest))},
+);
 
 /// 다녀왔어요 → (엽서 4장이면) 사진 카드.
 Future<void> showTripResult(
@@ -1320,8 +1326,8 @@ Future<void> showTripResult(
                 ArtImage(tripFriendArt(r.trip.friend, r.trip.look), size: 46),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: IconText(
-                    tripDiary(r.trip),
+                  child: ProseText(
+                    tripDiary(r),
                     style: const TextStyle(
                       fontSize: 15,
                       color: _ink,

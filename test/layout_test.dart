@@ -133,6 +133,22 @@ void main() {
           _tripSetup(g);
           showTripRecall(c, g, 0);
         },
+        'tripBack': (c, g, b) {
+          _tripSetup(g);
+          final t = g.trips[0]!;
+          g.trips[0] = Trip(
+            friend: t.friend,
+            look: t.look,
+            dest: t.dest,
+            start: t.start.subtract(const Duration(hours: 7)),
+            cost: t.cost,
+            reward: t.reward,
+            first: t.first,
+            popular: t.popular,
+          );
+          final r = g.claimTrip(0);
+          if (r != null) showTripResult(c, g, r);
+        },
         'tripNotice': (c, g, b) {
           _tripSetup(g);
           showTripNotice(c, g);
