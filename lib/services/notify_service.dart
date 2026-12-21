@@ -13,6 +13,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../game/config.dart';
 import '../game/event_pass.dart';
 import '../game/game_state.dart';
+import '../game/trips.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import 'prompt_service.dart';
@@ -319,6 +320,36 @@ class NotifyService extends ChangeNotifier {
     return kept;
   }
 
+  /// 여행 복귀 알림 (D-301). 먼저 돌아오는 여행부터 90분 안에 돌아오는 것끼리 묶어
+  /// 마지막 친구가 돌아오는 때에 하나만 울린다 (알림 사이 최소 간격 때문에 따로 걸면 뒤엣것이 버려진다).
+  static List<(DateTime, String, String)> tripEvents(List<Trip> trips) {
+    final ts = [...trips]..sort((a, b) => a.end.compareTo(b.end));
+    final out = <(DateTime, String, String)>[];
+    var i = 0;
+    while (i < ts.length) {
+      final first = ts[i];
+      var j = i + 1;
+      while (j < ts.length && ts[j].end.difference(first.end) < minGap) {
+        j++;
+      }
+      final group = ts.sublist(i, j);
+      final last = group.last;
+      final name = friendName(last.friend);
+      out.add((
+        last.end,
+        group.length > 1
+            ? trPlain('notify.tripMany.title', {'n': group.length})
+            : trPlain('notify.trip.title', {'name': name}),
+        trPlain('notify.trip.body', {
+          'name': name,
+          'place': areaName(Garden.byId(last.dest)),
+        }),
+      ));
+      i = j;
+    }
+    return out;
+  }
+
   /// 앱을 내릴 때: 지금 상태로 다음 알림들을 예약한다.
   Future<void> schedule(GameState g) async {
     if (!_ready) return;
@@ -368,6 +399,8 @@ class NotifyService extends ChangeNotifier {
         trPlain('notify.gift.body', {'name': friendName(g.nextGiftFriend)}),
       ));
     }
+    // 3-1) 친구 여행 복귀 (D-301): 90분 안에 돌아오는 여행은 한 알림으로 묶는다
+    events.addAll(tripEvents(g.tripSlotsList.whereType<Trip>().toList()));
     // 4) 안 읽은 편지 (3시간 뒤): 친구 편지면 그 친구 이름으로, 여럿이면 개수로
     final unread = g.mail.where((m) => !m.claimed).toList();
     if (unread.isNotEmpty) {

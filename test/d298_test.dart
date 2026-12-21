@@ -5,6 +5,7 @@ import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/game/tuning.dart';
+import 'package:mint_and_friends/services/notify_service.dart';
 
 /// D-298 친구 여행: 자리 · 비용 · 정해진 선물 순서 · 주간 반복 · 지금 부르기 · 재단장 · 저장 · 엽서 카드.
 void main() {
@@ -299,5 +300,24 @@ void main() {
     g.earnRate = 10; // 재단장 등으로 떨어져도
     now = now.add(Trips.length);
     expect(g.claimTrip(0)!.got.coins, sent2);
+  });
+
+  test('여행 복귀 알림: 90분 안에 돌아오는 여행은 하나로 묶는다 (D-301)', () {
+    final g = make()..renewCount = 4;
+    final dest = g.tripDests.first.id;
+    g.sendTrip(0, 'bori', dest);
+    now = now.add(const Duration(minutes: 30));
+    g.sendTrip(1, 'dubu', dest);
+    now = now.add(const Duration(hours: 3));
+    g.sendTrip(2, 'kwak', dest);
+    final ev = NotifyService.tripEvents(
+      g.tripSlotsList.whereType<Trip>().toList(),
+    );
+    expect(ev.length, 2);
+    // 둘째 친구가 돌아오는 때에, 여럿 문구로
+    expect(ev[0].$1, g.trips[1]!.end);
+    expect(ev[0].$2, contains('tripMany'));
+    expect(ev[1].$1, g.trips[2]!.end);
+    expect(ev[1].$2, isNot(contains('tripMany')));
   });
 }
