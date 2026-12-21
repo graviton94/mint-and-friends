@@ -25,6 +25,7 @@ import 'package:mint_and_friends/ui/prompts_ui.dart';
 import 'package:mint_and_friends/services/update_service.dart';
 import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/ui/trip_ui.dart';
+import 'package:mint_and_friends/ui/widgets/design_width.dart';
 
 /// 줄바꿈 점검 (D-106): 4개 언어 × 작은 폰에서 주요 화면의 모든 글자를 실제 글꼴로 그려
 /// 낱말 중간 줄바꿈(영어 · 스페인어 · 한국어 낱말, 일본어 말 덩어리)과 한 글자만 넘어간 줄을 찾는다.
@@ -455,6 +456,8 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: buildTheme(),
+            // 실제 앱처럼 360dp보다 좁은 폰은 360으로 그려 줄인다 (D-311)
+            builder: (c, child) => DesignWidth(child: child!),
             home: Builder(
               builder: (c) {
                 ctx = c;
