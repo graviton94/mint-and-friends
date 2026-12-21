@@ -5385,13 +5385,17 @@ class GameState extends ChangeNotifier {
     if (tripPopular(dest)) s += 4;
     if (tripFirst(friend, dest)) s += 3;
     if (kind == TripGift.gems) s += 2;
+    // 성격: 좋아하는 곳 +2, 입은 옷이 어울리는 곳 +1 (옷 대사도 나온다). 보상보다 약하게
+    if (TripLines.favorite(friend, dest)) s += 2;
+    if (TripLines.fits(outfitOf(friend) ?? '', dest)) s += 1;
     return s;
   }
 
-  /// 지금 가장 좋은 (친구, 여행지). 좋을 게 없으면 null.
+  /// 지금 보낼 수 있는 친구(여행 중 · 쉬는 중 빼고) 중 가장 좋은 (친구, 여행지).
+  /// 다 이번 주에 간 곳이어도 그중 나은 짝을 고른다. 보낼 친구가 없으면 null.
   ({String friend, String dest})? tripRecommend([String? onlyFriend]) {
     ({String friend, String dest})? best;
-    var top = 0.0;
+    var top = double.negativeInfinity;
     for (final f in [
       for (final d in Friends.all)
         if (friends.contains(d.id)) d.id,

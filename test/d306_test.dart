@@ -61,4 +61,45 @@ void main() {
     final r = g.tripRecommend('dubu');
     expect(r?.dest, target);
   });
+
+  test('추천: 여행 중 · 쉬는 친구는 빼고 차선을 고른다, 다 간 곳이어도 하나는 고른다', () {
+    final g = make();
+    g.tripRest['dubu'] = now.add(const Duration(hours: 2));
+    g.tripRest['kwak'] = now.add(const Duration(hours: 2));
+    final r = g.tripRecommend();
+    expect(r, isNotNull);
+    expect(r!.friend, isNot(anyOf('dubu', 'kwak')));
+    for (final a in g.tripDests) {
+      for (final f in g.friends) {
+        g.tripWeekCount['$f|${a.id}'] = 2;
+      }
+    }
+    expect(g.tripRecommend(), isNotNull);
+    g.tripRest
+      ..['nabi'] = now.add(const Duration(hours: 2))
+      ..['bori'] = now.add(const Duration(hours: 2));
+    expect(g.tripRecommend(), isNull);
+  });
+
+  test('좋아하는 곳: 16명 모두 두 곳, 실제 여행지 id', () {
+    expect(TripLines.favorites.length, 16);
+    const areas = {
+      'yard',
+      'pond',
+      'greenhouse',
+      'starry_hill',
+      'seaside',
+      'snow_village',
+      'orchard',
+      'mushroom_forest',
+      'cloud_garden',
+      'bamboo_garden',
+      'candy_village',
+      'hot_spring',
+    };
+    for (final e in TripLines.favorites.entries) {
+      expect(e.value.length, 2, reason: e.key);
+      expect(areas.containsAll(e.value), isTrue, reason: e.key);
+    }
+  });
 }

@@ -271,6 +271,28 @@ class TripLines {
     'royal': ['yard', 'cloud_garden'],
   };
 
+  /// 친구마다 좋아하는 여행지 두 곳 (성격표 docs/plan/personas.md, D-306). 추천에서 같은 값이면 여기로.
+  static const Map<String, List<String>> favorites = {
+    'bori': ['yard', 'greenhouse'],
+    'dubu': ['orchard', 'yard'],
+    'kwak': ['pond', 'seaside'],
+    'nabi': ['yard', 'hot_spring'],
+    'dotori': ['mushroom_forest', 'orchard'],
+    'mochi': ['bamboo_garden', 'greenhouse'],
+    'danpung': ['starry_hill', 'mushroom_forest'],
+    'kongtteok': ['greenhouse', 'candy_village'],
+    'bogeul': ['seaside', 'pond'],
+    'pposong': ['snow_village', 'candy_village'],
+    'monggeul': ['orchard', 'cloud_garden'],
+    'bangul': ['mushroom_forest', 'starry_hill'],
+    'porong': ['cloud_garden', 'starry_hill'],
+    'danbi': ['bamboo_garden', 'hot_spring'],
+    'malang': ['candy_village', 'orchard'],
+    'dalong': ['hot_spring', 'bamboo_garden'],
+  };
+  static bool favorite(String friend, String dest) =>
+      favorites[friend]?.contains(dest) ?? false;
+
   static bool fits(String look, String dest) =>
       outfitFits[look]?.contains(dest) ?? false;
 
