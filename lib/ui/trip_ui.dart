@@ -751,7 +751,7 @@ class _FriendPick extends StatelessWidget {
               ),
             ),
             if (recommended && !dim)
-              Positioned(top: 3, left: 3, child: _RecTag()),
+              Positioned(top: 3, right: 3, child: _RecTag()),
             if (dim)
               Positioned(
                 left: 0,
