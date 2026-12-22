@@ -28,7 +28,11 @@ class CoachOverlay extends StatefulWidget {
     this.skipLabel,
     this.pointAt,
     this.dragTo,
+    this.onHole,
   });
+
+  /// 설명 단계에서 밝은 곳을 직접 누르면 (밑의 진짜 버튼도 함께 눌린다).
+  final VoidCallback? onHole;
 
   /// 손장갑이 가리킬 곳 (덮개 좌표). [dragTo] 가 있으면 그쪽으로 끌어 가는 모습을 되풀이한다.
   final Offset? pointAt;
@@ -90,7 +94,7 @@ class _CoachOverlayState extends State<CoachOverlay>
           ),
         ];
         // 터치 막기: 구멍이 있는 행동 단계면 구멍 바깥 네 조각만, 아니면 전체.
-        if (hole != null && widget.action) {
+        if (hole != null && (widget.action || widget.onHole != null)) {
           children.addAll([
             _block(0, 0, size.width, max(0, hole.top)),
             _block(
@@ -107,6 +111,17 @@ class _CoachOverlayState extends State<CoachOverlay>
               hole.height,
             ),
           ]);
+          if (widget.onHole case final f?) {
+            children.add(
+              Positioned.fromRect(
+                rect: hole,
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerUp: (_) => f(),
+                ),
+              ),
+            );
+          }
         } else {
           children.add(_block(0, 0, size.width, size.height));
         }
@@ -143,7 +158,7 @@ class _CoachOverlayState extends State<CoachOverlay>
                         _pulse.value,
                         flip: flip,
                       ),
-                      child: _Glove(
+                      child: CoachGlove(
                         down: flip,
                         pressed: widget.dragTo == null
                             ? _pulse.value > 0.5
@@ -330,16 +345,18 @@ class _DimPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final all = Path()..addRect(Offset.zero & size);
-    final path = hole == null
-        ? all
-        : Path.combine(
-            PathOperation.difference,
-            all,
-            Path()..addRRect(
-              RRect.fromRectAndRadius(hole!, const Radius.circular(16)),
-            ),
-          );
+    // 구멍은 짝홀 채우기로 (D-323): 도형 빼기(Path.combine)는 그리는 기계에 따라 구멍이 안 뚫렸다
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size);
+    if (hole != null) {
+      path.addRRect(
+        RRect.fromRectAndRadius(
+          hole!.intersect(Offset.zero & size),
+          const Radius.circular(16),
+        ),
+      );
+    }
     canvas.drawPath(path, Paint()..color = const Color(0xA6000000));
   }
 
@@ -397,7 +414,7 @@ class _GloveLayout extends SingleChildLayoutDelegate {
       tip = Offset.lerp(from, to!, e)!;
     }
     // 손가락 끝: 위를 가리키는 손(hand_point)은 그림 위쪽, 아래로 누르는 손(hand_press)은 아래쪽.
-    final f = _Glove.tip(flip);
+    final f = CoachGlove.tip(flip);
     return Offset(tip.dx - size * f.dx, tip.dy - size * f.dy);
   }
 
@@ -408,10 +425,12 @@ class _GloveLayout extends SingleChildLayoutDelegate {
 
 /// 흰 손장갑. 목표 아래에서는 위를 가리키는 손(hand_point), 화면 아래 끝이라 위에서
 /// 가리켜야 하면 아래로 누르는 손(hand_press)을 쓴다. 누르는 순간은 살짝 작아진다.
-class _Glove extends StatelessWidget {
-  const _Glove({required this.pressed, this.down = false});
+class CoachGlove extends StatelessWidget {
+  const CoachGlove({super.key, required this.pressed, this.down = false});
   final bool pressed;
   final bool down;
+
+  static const double size = _GloveLayout.size;
 
   /// 그림 안 손가락 끝의 비율 위치 (그림 크기 대비).
   static Offset tip(bool down) {

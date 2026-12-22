@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
@@ -394,6 +395,9 @@ class _BoardViewState extends State<BoardView> {
             onPointerCancel: (e) => _pointerUp(e, cancel: true),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // 손가락이 처음 닿은 칸을 집는다 (D-323). 기본값은 조금 움직인 뒤의 위치라
+              // 빠르게 끌면 옆 칸을 집거나 아무것도 안 집혔다
+              dragStartBehavior: DragStartBehavior.down,
               onTapUp: (d) => _onTap(cellAt(d.localPosition)),
               onPanStart: (d) {
                 final i = cellAt(d.localPosition);
@@ -953,7 +957,9 @@ class ItemTile extends StatelessWidget {
             // 레벨 숫자는 10px 이상, 두 자리도 한 줄 (D-201)
             child: Text(
               bubble && now != null
-                  ? '${max(0, item.bubbleUntil!.difference(now!).inSeconds)}s'
+                  ? tr('unit.sec', {
+                      'n': max(0, item.bubbleUntil!.difference(now!).inSeconds),
+                    })
                   : '${item.level}',
               maxLines: 1,
               softWrap: false,

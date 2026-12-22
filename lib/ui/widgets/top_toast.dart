@@ -90,6 +90,10 @@ class TopToast {
     required String sub,
     String? note,
     String? group,
+    // 새 기능 안내 (D-323): 설명이 두 줄이라 글씨는 보통, 읽을 시간은 넉넉히
+    bool tip = false,
+    // 자주 뜨는 카드(새 단계 발견): 부탁 말풍선을 오래 가리지 않게 짧게
+    bool brief = false,
   }) {
     final overlay =
         Overlay.maybeOf(context, rootOverlay: true) ??
@@ -104,13 +108,16 @@ class TopToast {
     }
     _cardQueue.add((
       group,
-      () => _celebrateNow(overlay, art, title, sub, note, group),
+      () => _celebrateNow(overlay, art, title, sub, note, group, tip, brief),
     ));
     if (!celebrating.value) _nextCard();
   }
 
   static String? _showingGroup;
   static VoidCallback? _finishNow;
+
+  /// 큰 창이 뜰 때 지금 카드는 바로 치운다 (D-323: 발견 카드가 레벨업 숫자를 가렸다).
+  static void finishCard() => _finishNow?.call();
 
   /// 축하 카드가 떠 있는 동안 true (홈 화면의 한 줄 알림이 카드 아래로 비켜선다).
   static final ValueNotifier<bool> celebrating = ValueNotifier(false);
@@ -132,6 +139,8 @@ class TopToast {
     String sub,
     String? note,
     String? group,
+    bool tip,
+    bool brief,
   ) {
     if (!overlay.mounted) {
       _nextCard();
@@ -189,16 +198,17 @@ class TopToast {
                           children: [
                             IconText(
                               title,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: Color(0xFFB07A1C),
+                              style: TextStyle(
+                                fontSize: tip ? 17 : 14,
+                                color: const Color(0xFFB07A1C),
                               ),
                             ),
                             IconText(
                               sub,
-                              style: const TextStyle(
-                                fontSize: 19,
-                                color: Color(0xFF3A2E22),
+                              style: TextStyle(
+                                fontSize: tip ? 14 : 19,
+                                height: tip ? 1.3 : null,
+                                color: const Color(0xFF3A2E22),
                               ),
                             ),
                             // 셋째 줄: 짧은 보충 (반짝 아이템 설명 등)
@@ -238,7 +248,11 @@ class TopToast {
     _showingGroup = group;
     _finishNow = finish;
     // 기다리는 카드가 있으면 조금 짧게
-    final ms = _cardQueue.isEmpty ? 2800 : 1900;
+    final ms = tip
+        ? 4200
+        : brief
+        ? 1600
+        : (_cardQueue.isEmpty ? 2800 : 1900);
     Future.delayed(Duration(milliseconds: ms), finish);
   }
 }

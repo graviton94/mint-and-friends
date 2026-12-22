@@ -29,6 +29,23 @@ class ShareInfo {
   static String? Function() name = () => null;
 }
 
+/// 자랑 카드 그림.
+Future<Uint8List> renderShareCard(
+  GameState game,
+  ShareKind kind, {
+  int? area,
+  Chain? chain,
+  int seeds = 0,
+}) => ShareCard.render(
+  kind: kind,
+  game: game,
+  area: area,
+  chain: chain,
+  seeds: seeds,
+  code: ShareInfo.code(),
+  name: ShareInfo.name(),
+);
+
 /// 자랑 카드 미리보기 + '자랑하기' (휴대폰 공유창). 하루 한 번 에너지.
 Future<void> showShareDialog(
   BuildContext context,
@@ -37,17 +54,13 @@ Future<void> showShareDialog(
   int? area,
   Chain? chain,
   int seeds = 0,
+  // 미리 그려 둔 그림 (D-323: 구역 완성 축하 동안 그려 둬 빈 창으로 기다리지 않게)
+  Future<Uint8List>? image,
 }) async {
   Analytics.instance.shareOpen(kind.name);
-  final png = ShareCard.render(
-    kind: kind,
-    game: game,
-    area: area,
-    chain: chain,
-    seeds: seeds,
-    code: ShareInfo.code(),
-    name: ShareInfo.name(),
-  );
+  final png =
+      image ??
+      renderShareCard(game, kind, area: area, chain: chain, seeds: seeds);
   var busy = false;
   await showDialog<void>(
     context: context,

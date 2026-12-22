@@ -102,7 +102,7 @@ void main() {
 
   test('부탁이 하나도 없어도 쉬는 시간이 지나야 새 부탁이 온다', () {
     final g = make();
-    g.areaBest = 1; // 첫 앞마당은 쉬는 시간이 짧다 (D-315)
+    g.areaBest = 2; // 첫 앞마당 · 연못은 쉬는 시간이 짧다 (D-315 · D-323)
     final [a, ...] = free(g);
     g.board[a] = Item(901, Chain.flower, 4);
     g.orders
@@ -134,5 +134,19 @@ void main() {
     // 둘째 날부터는 상한 없음
     g.stats[Stat.daysPlayed] = 2;
     expect(g.firstDayStarsDone, isFalse);
+  });
+
+  test('부탁 쉬는 시간은 앞마당에서 연못까지 천천히 길어진다 (D-323)', () {
+    final g = make();
+    final n = Garden.areaAt(0).decor.length;
+    expect(g.inFirstYard, isTrue);
+    expect(g.restNow, GameState.firstYardRest);
+    g.placed.addAll([for (var i = 0; i < n; i++) i]);
+    expect(g.restNow, const Duration(seconds: 15));
+    g.placed.clear();
+    g.currentArea = g.areaBest = 1;
+    expect(g.restNow, const Duration(seconds: 30));
+    g.currentArea = g.areaBest = 2;
+    expect(g.restNow, GameState.orderRest);
   });
 }

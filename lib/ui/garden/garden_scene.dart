@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
 import '../../game/config.dart';
+import '../../game/event_garden.dart';
 import '../../game/format.dart';
 import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
@@ -15,6 +16,7 @@ import '../../i18n/names.dart';
 import '../widgets/icon_text.dart';
 import '../widgets/prose_text.dart';
 import '../../game/sky.dart';
+import '../tutorial.dart' show CoachGlove;
 import 'sky_layer.dart';
 
 /// 위쪽 정원 씬.
@@ -48,7 +50,11 @@ class GardenScene extends StatefulWidget {
     this.orderTopInset = 0,
     this.onLandmarkTap,
     this.onTripClaim,
+    this.coachOrder = false,
   });
+
+  /// 첫 안내 중: 전달할 수 있는 말풍선을 손장갑이 가리킨다 (D-323).
+  final bool coachOrder;
 
   /// 다녀온 친구를 누르면 그 여행 자리 번호로 부른다 (홈 화면, D-309). null 이면 선물을 띄우지 않는다.
   final void Function(int slot)? onTripClaim;
@@ -132,6 +138,10 @@ class _GardenSceneState extends State<GardenScene>
   final _rng = Random();
   final Map<String, _Walker> _walkers = {};
   final List<_Float> _floats = [];
+
+  /// 방금 놓은 장식 (D-323): 그 자리에 반짝임과 이름표를 잠깐. 값은 놓은 시각.
+  final Map<int, double> _justPlaced = {};
+  static const double placedShow = 2.0;
   StreamSubscription<GameEvent>? _sub;
   Duration _last = Duration.zero;
   double _t = 0;
@@ -252,6 +262,8 @@ class _GardenSceneState extends State<GardenScene>
       widget.showEmptySlots &&
       widget.onLandmarkTap != null &&
       game.landmarkOpen(widget.area) &&
+      // 첫 구역은 장식을 다 놓은 다음에 (D-323: 꾸미다 말고 풍차에 별을 썼다)
+      (widget.area < game.areaTop || widget.area > 0 || game.areaFull) &&
       game.landmarkLevel(widget.area) == 0 &&
       Art.landmark(widget.area, 1).available;
 
@@ -465,6 +477,7 @@ class _GardenSceneState extends State<GardenScene>
       f.age += dt;
     }
     _floats.removeWhere((f) => f.age > 1.2);
+    _justPlaced.removeWhere((_, at) => _t - at > placedShow);
 
     _updateVisitor(dt);
     setState(() {});
@@ -582,6 +595,21 @@ class _GardenSceneState extends State<GardenScene>
   void _onGameEvent(GameEvent e) {
     if (e is OrderDeliveredEvent && mounted) {
       _speak(e.friendId, pick('line.thanks', 2), hop: true);
+    }
+    final placed = switch (e) {
+      DecorPlacedEvent(:final area, :final slot) => (area, [slot]),
+      EventDecorEvent(:final garden, :final slot) => (garden.view, [slot]),
+      DecorBulkEvent(:final area, :final slots) => (area, slots),
+      _ => null,
+    };
+    if (placed != null && mounted) {
+      // 정원 창이 다른 구역을 보고 있다가 넘어오는 중일 수도 있어 다음 프레임에 확인
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || widget.area != placed.$1) return;
+        for (final i in placed.$2) {
+          _justPlaced[i] = _t;
+        }
+      });
     }
   }
 
@@ -1103,6 +1131,7 @@ class _GardenSceneState extends State<GardenScene>
                   affordable: ok,
                   cost: game.landmarkBuildStars(widget.area),
                   size: ls.w * 0.18,
+                  art: Art.landmark(widget.area, 1),
                 ),
               ),
             ],
@@ -1157,7 +1186,7 @@ class _GardenSceneState extends State<GardenScene>
   List<Widget> _markerHits(AreaDef area, Size s) {
     final ls = _landmarkSlot(area, s);
     return [
-      // 랜드마크 빈자리: 별이 있으면 바로 세우고, 모자라면 랜드마크 창 (별 · 설명)
+      // 랜드마크 빈자리: 누르면 랜드마크 창 (그림 · 효과 · 별 값)
       if (ls != null)
         Positioned(
           left: ls.c.dx - ls.w / 2,
@@ -1167,9 +1196,8 @@ class _GardenSceneState extends State<GardenScene>
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () {
-              if (!game.buildLandmark(widget.area)) {
-                widget.onLandmarkTap?.call(widget.area);
-              }
+              // 바로 세우지 않고 무엇인지 먼저 보여 준다 (D-323: 이름도 모른 채 별 7개를 썼다)
+              widget.onLandmarkTap?.call(widget.area);
             },
           ),
         ),
@@ -1272,6 +1300,23 @@ class _GardenSceneState extends State<GardenScene>
         ),
       );
     }
+    // 첫 안내: 전달할 말풍선을 손장갑이 톡톡 (D-323). 말풍선 한가운데 아래를 가리킨다
+    final hand = widget.coachOrder
+        ? items.indexWhere((it) => game.canDeliver(it.i))
+        : -1;
+    if (hand >= 0) {
+      final bob = (sin(_t * 5) + 1) / 2;
+      final tip = CoachGlove.tip(false);
+      out.add(
+        Positioned(
+          left: cx[hand] + bw * 0.4 - CoachGlove.size * tip.dx,
+          top: top[hand] + bh * 0.6 + 8 * bob - CoachGlove.size * tip.dy,
+          width: CoachGlove.size,
+          height: CoachGlove.size,
+          child: IgnorePointer(child: CoachGlove(pressed: bob < 0.3)),
+        ),
+      );
+    }
     return out;
   }
 
@@ -1321,6 +1366,64 @@ class _GardenSceneState extends State<GardenScene>
                 width: 180,
                 child: bubble,
               ),
+      );
+    }
+    final one = _justPlaced.length == 1;
+    for (final MapEntry(key: i, value: at) in _justPlaced.entries) {
+      if (i >= _def.decor.length) continue;
+      final d = _def.decor[i];
+      final sz = unit * GardenScene.decorK;
+      final c = Offset(gx(d.x, s.width), d.y * s.height);
+      final k = ((_t - at) / placedShow).clamp(0.0, 1.0);
+      out.add(
+        Positioned(
+          left: c.dx - sz,
+          top: c.dy - sz,
+          width: sz * 2,
+          height: sz * 2,
+          child: CustomPaint(painter: _PlacedPainter(k)),
+        ),
+      );
+      if (!one) continue;
+      // 이름표: 장식 아래 (화면 밖으로 나가지 않게)
+      const w = 170.0;
+      out.add(
+        Positioned(
+          left: (c.dx - w / 2)
+              .clamp(
+                visible.left + 8,
+                max(visible.left + 8, visible.right - w - 8),
+              )
+              .toDouble(),
+          top: min(c.dy + sz * 0.5, visible.bottom - 54),
+          width: w,
+          child: Opacity(
+            opacity: (k < 0.12 ? k / 0.12 : (1 - k) / 0.15).clamp(0.0, 1.0),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF2B33D), width: 2),
+                ),
+                child: IconText(
+                  tr('decorDone.sub', {
+                    'name': decorName(d),
+                    'n': EventGardens.isView(widget.area)
+                        ? '${EventGardens.charm * 100}'
+                        : (GameConfig.decorIncomeBonus * 100).round(),
+                  }),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13, height: 1.3),
+                ),
+              ),
+            ),
+          ),
+        ),
       );
     }
     for (final f in _floats) {
@@ -1650,7 +1753,11 @@ class _CostTag extends StatelessWidget {
     required this.affordable,
     required this.cost,
     required this.size,
+    this.art,
   });
+
+  /// 망치 대신 보여 줄 그림 (랜드마크: 장식이 아니라 풍차 자리라는 표시).
+  final ArtRef? art;
   final bool locked;
   final bool affordable;
   final int cost;
@@ -1675,14 +1782,23 @@ class _CostTag extends StatelessWidget {
       ),
       child: locked
           ? ArtImage(Art.lock, size: size * 0.9)
-          : IconText(
-              '[[decorate]][[star]]$cost',
-              iconScale: 1.0,
-              style: TextStyle(
-                fontSize: size * 0.8,
-                height: 1.0,
-                color: const Color(0xFF4A5A3A),
-              ),
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (art != null) ...[
+                  ArtImage(art!, size: size * 1.25),
+                  const SizedBox(width: 2),
+                ],
+                IconText(
+                  art == null ? '[[decorate]][[star]]$cost' : '[[star]]$cost',
+                  iconScale: 1.0,
+                  style: TextStyle(
+                    fontSize: size * 0.8,
+                    height: 1.0,
+                    color: const Color(0xFF4A5A3A),
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -1865,6 +1981,46 @@ class _BubblePainter extends CustomPainter {
       o.tailX != tailX ||
       o.glow != glow ||
       o.up != up;
+}
+
+/// 방금 놓은 장식 둘레로 퍼지는 고리와 반짝임 (D-323). [k] 0 → 1.
+class _PlacedPainter extends CustomPainter {
+  const _PlacedPainter(this.k);
+  final double k;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final e = Curves.easeOutCubic.transform((k / 0.6).clamp(0.0, 1.0));
+    final a = (1 - k / 0.7).clamp(0.0, 1.0);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: c + Offset(0, r * 0.4),
+        width: r * 1.9 * e,
+        height: r * 0.8 * e,
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4 * a
+        ..color = const Color(0xFFFFE066).withValues(alpha: a),
+    );
+    for (var i = 0; i < 8; i++) {
+      final th = i * pi / 4 + 0.3;
+      final p = c + Offset(cos(th), sin(th) * 0.85) * r * (0.35 + 0.6 * e);
+      final z = r * (i.isEven ? 0.26 : 0.18) * (0.4 + 0.6 * a);
+      if (!FxSprites.draw(canvas, 'sun_sparkle', p, z, opacity: a)) {
+        canvas.drawCircle(
+          p,
+          z * 0.3,
+          Paint()..color = const Color(0xFFFFE066).withValues(alpha: a),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlacedPainter old) => old.k != k;
 }
 
 /// 정원 효과 입자 그림 (assets/art/fx). 없으면 코드로 그린 도형을 쓴다.

@@ -2431,6 +2431,15 @@ class GameState extends ChangeNotifier {
   /// 첫 앞마당에서는 친구가 한둘뿐이라 60초면 부탁이 아예 없는 시간이 된다 (D-315).
   static const Duration firstYardRest = Duration(seconds: 6);
 
+  /// 지금 쉬는 시간 (D-323): 앞마당 6초 → 연못 길 놓기 전 15초 → 첫 연못 30초 → 60초.
+  /// 앞마당이 끝나자마자 6초가 60초로 늘어, 친구 둘뿐인 화면에 부탁이 없는 시간이 길었다.
+  Duration get restNow {
+    if (inFirstYard) return firstYardRest;
+    if (areaBest == 0) return const Duration(seconds: 15);
+    if (areaBest == 1 && !areaFull) return const Duration(seconds: 30);
+    return orderRest;
+  }
+
   /// 처음 하는 앞마당을 꾸미는 중 (재단장 뒤에는 아님).
   bool get inFirstYard => areaBest == 0 && currentArea == 0 && !areaFull;
 
@@ -3910,7 +3919,7 @@ class GameState extends ChangeNotifier {
     _recentOrders.add('${o.chain.index}-${o.level}');
     if (_recentOrders.length > 3) _recentOrders.removeAt(0);
     orders.removeAt(orderIndex);
-    _restUntil[o.friendId] = now.add(inFirstYard ? firstYardRest : orderRest);
+    _restUntil[o.friendId] = now.add(restNow);
     _fillOrders();
     if (ordersDoneToday && _doneDay != _dayKey(now)) {
       _doneDay = _dayKey(now);

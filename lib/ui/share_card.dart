@@ -398,8 +398,8 @@ class ShareCard {
     _text(
       c,
       sub,
-      const Offset(w / 2, 1018),
-      34,
+      const Offset(w / 2, 1020),
+      44,
       const Color(0xFF8A6A4C),
       maxW: 900,
     );
@@ -501,10 +501,10 @@ class ShareCard {
     _text(
       c,
       tr('share.store'),
-      Offset(w / 2, hasCode ? 1294 : 1210),
-      30,
+      Offset(w / 2, hasCode ? 1294 : 1230),
+      42,
       const Color(0xFF8A6A4C),
-      maxW: 560,
+      maxW: 620,
     );
 
     // 아래 양쪽 모서리에 친구 둘 (카드 안쪽을 바라본다)

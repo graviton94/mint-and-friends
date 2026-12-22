@@ -337,6 +337,69 @@ Future<void> main() async {
     runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g5, ads: ads, billing: billing, openSettings: (_) {})));
     return;
   }
+  // 처음부터 진짜로 해 보기 (D-323): 저장 · 튜토리얼 · 안내가 모두 새것. 시계는 __skip(분) 으로 앞당긴다.
+  // __st() 는 화면 밖에서 판 · 재화 · 부탁을 읽는 창구 (손으로 누르는 점검 도구용).
+  if (scenario == 'play') {
+    SharedPreferences.setMockInitialValues({});
+    var skip = Duration.zero;
+    final play = GameState(random: Random(int.tryParse(Uri.base.queryParameters['seed'] ?? '') ?? 11), clock: () => DateTime.now().add(skip));
+    Timer.periodic(const Duration(milliseconds: 100), (_) => play.tick(0.1));
+    globalContext['__skip'] = ((JSNumber m) { skip += Duration(minutes: m.toDartInt); play.tick(0.1); }).toJS;
+    // __auto(n): 사람이 하는 순서대로 (전달 → 합치기 → 꺼내기) n 번. 별이 든 부탁부터
+    globalContext['__auto'] = ((JSNumber n) {
+      for (var k = 0; k < n.toDartInt; k++) {
+        final d = play.orders.indexWhere((o) => play.canDeliverOrder(o));
+        if (d >= 0) { play.deliver(d); continue; }
+        var merged = false;
+        for (var i = 0; i < play.board.length && !merged; i++) {
+          final x = play.board[i]; if (x == null || x.isBubble) continue;
+          for (var j = i + 1; j < play.board.length; j++) {
+            final y = play.board[j];
+            if (y != null && !y.isBubble && y.chain == x.chain && y.level == x.level) { play.move(j, i); merged = true; break; }
+          }
+        }
+        if (merged) continue;
+        play.tapSpawner();
+      }
+    }).toJS;
+    globalContext['__st'] = (() => [
+      'lv=${play.level} xp=${play.xp}/${play.xpToNext} en=${play.energy}/${play.energyCap} c=${play.coins.round()} s=${play.stars} g=${play.gems} area=${play.currentArea} placed=${play.placed.length} tut=${play.tutorial} orders=${play.starOrdersUsedToday}/${play.starOrdersCapToday} fds=${play.firstDayStarsGot}',
+      'O:${[for (final (i, o) in play.orders.indexed) '${o.friendId},${o.chain.name[0]},${o.level},${play.canDeliver(i) ? 1 : 0}'].join(';')}',
+      'B:${[for (var i = 0; i < play.board.length; i++) if (play.isCellOpen(i)) '$i=${play.board[i] == null ? '' : '${play.board[i]!.chain.name[0]}${play.board[i]!.level}${play.board[i]!.isBubble ? '*' : ''}'}'].join(' ')}',
+    ].join('\n').toJS).toJS;
+    // __find('글자'): 그 글자가 있는 버튼 · 글의 가운데 (맨 위 창 것). 점검 도구가 글자로 누를 수 있게.
+    globalContext['__find'] = ((JSString q) {
+      final want = q.toDart; String hit = '';
+      final cost = want == '#cost'; // 살 수 있는 첫 값 버튼
+      void walk(Element e) {
+        if (e.widget is Offstage && (e.widget as Offstage).offstage) return;
+        final r = e.renderObject;
+        if (want == '#btn' && e.widget is FilledButton && (e.widget as FilledButton).onPressed != null && r is RenderBox && r.attached && r.hasSize) {
+          final c = r.localToGlobal(r.size.center(Offset.zero)); hit = '${c.dx.round()},${c.dy.round()}';
+        }
+        if ((cost ? hit.isEmpty && e.widget is CostButton && (e.widget as CostButton).onPressed != null && (e.widget as CostButton).label.contains('star') : e.widget is RichText) && r is RenderBox && r.attached && r.hasSize && (cost || (e.widget as RichText).text.toPlainText().replaceAll(RegExp(r'[\s\u2060\u200b\u00a0]'), '').contains(want.replaceAll(' ', '')))) {
+          final c = r.localToGlobal(r.size.center(Offset.zero)); final v = WidgetsBinding.instance.platformDispatcher.views.first; final z = v.physicalSize / v.devicePixelRatio;
+          if (c.dx > 0 && c.dy > 0 && c.dx < z.width && c.dy < z.height) hit = '${c.dx.round()},${c.dy.round()}';
+        }
+        e.visitChildren(walk);
+      }
+      WidgetsBinding.instance.rootElement?.visitChildren(walk);
+      return hit.toJS;
+    }).toJS;
+    billing.adFree = false; // 무과금 (광고는 바로 본 것으로)
+    // __win(): 홈 위에 떠 있는 창 수, __pop(): 맨 위 창 닫기, __need(): 다음 장식 값
+    final wins = _Wins();
+    globalContext['__win'] = (() => wins.up.toJS).toJS;
+    globalContext['__pop'] = (() { wins.navigator?.maybePop(); }).toJS;
+    globalContext['__need'] = (() => (play.nextDecorCost ?? 999).toJS).toJS;
+    globalContext['__give'] = ((JSNumber n) { play.energy += n.toDartInt; }).toJS;
+    runApp(ListenableBuilder(listenable: L10n.instance, builder: (_, _) => StartApp(version: '1.2.2', boot: (report) async {
+      for (var i = 1; i <= 10; i++) { await Future.delayed(const Duration(milliseconds: 60)); report(i / 10); }
+      return MaterialApp(debugShowCheckedModeBanner: false, navigatorObservers: [wins], theme: buildTheme(), builder: (c, child) => DesignWidth(child: child!),
+        home: Builder(builder: (ctx) => HomeScreen(game: play, ads: ads, billing: billing, openSettings: (c) => showSettingsSheet(c, listen: play, accountSection: () => const SizedBox.shrink(), version: '1.2.2', game: play), openFriends: (c) => showFriendsSheet(c, social, play))));
+    })));
+    return;
+  }
   if (scenario == 'fresh') {
     CoachOverlay.promo = Uri.base.queryParameters['promo'] == '1';
     final fresh = GameState(random: Random(11));
@@ -690,3 +753,13 @@ class _FakeAuth extends AuthService {
 }
 
 
+
+class _Wins extends NavigatorObserver {
+  int up = -1;
+  @override
+  void didPush(Route route, Route? previousRoute) => up++;
+  @override
+  void didPop(Route route, Route? previousRoute) => up--;
+  @override
+  void didRemove(Route route, Route? previousRoute) => up--;
+}

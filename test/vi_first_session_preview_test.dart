@@ -270,15 +270,12 @@ void main() {
       await press(cost.first);
       expect(g.placed, contains(0));
       expect(g.stars, 0);
+      // 놓인 모습을 정원에서 보여 준 다음에 다음 안내로 (D-323)
+      await t.pump(const Duration(milliseconds: 2600));
+      await settle();
       expect(g.tutorial, 5);
-      final panel = t.getRect(
-        find.byKey(const ValueKey('inline-reward-panel')),
-      );
-      final heading = t.getRect(
-        find.byKey(const ValueKey('inline-reward-title')),
-      );
-      expect(heading.top, greaterThanOrEqualTo(panel.top + 12));
-      expect(heading.bottom, lessThan(panel.bottom));
+      // 첫 장식은 창 없이 정원에서 바로 보여 준다 (D-323)
+      expect(find.byKey(const ValueKey('inline-reward-panel')), findsNothing);
       snapshot();
       await capture('04-first-decoration');
       expect(t.takeException(), isNull);

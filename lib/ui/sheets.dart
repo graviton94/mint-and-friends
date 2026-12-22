@@ -154,6 +154,24 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
 
 // ---------------------------------------------------------------- 강화
 
+/// 이미 열렸거나 곧(두 레벨 안에) 열리는 강화만 보여 준다 (D-323: 레벨 2 에 잠긴 줄이 절반이었다).
+bool _soon(GameState game, UpgradeType t) =>
+    game.lv(t) > 0 || game.upgradeLevelNeeded(t) <= game.level + 2;
+
+/// 아직 바구니가 없는 사슬은 바로 다음 것 하나만, 두 번째 구역쯤부터.
+bool _chainShown(GameState game, Chain c) {
+  final t = Upgrades.powerOf(c);
+  if (game.upgradeHidden(t)) return false;
+  if (!game.upgradeBasketLocked(t)) return _soon(game, t);
+  if (game.currentArea < 1 && game.level < 5) return false;
+  return c ==
+      Chain.values.firstWhere(
+        (x) =>
+            !game.upgradeHidden(Upgrades.powerOf(x)) &&
+            game.upgradeBasketLocked(Upgrades.powerOf(x)),
+      );
+}
+
 Future<void> showUpgradesSheet(
   BuildContext context,
   GameState game, {
@@ -212,7 +230,7 @@ Future<void> _upgradesSheet(
           focused: focus == UpgradeType.basketTier,
         ),
         for (final c in Chain.values)
-          if (!game.upgradeHidden(Upgrades.powerOf(c)))
+          if (_chainShown(game, c))
             if (game.lv(Upgrades.powerOf(c)) == 0 &&
                 Upgrades.of(Upgrades.powerOf(c)).unlockCost > 0)
               _ClosedChainRow(
@@ -241,7 +259,10 @@ Future<void> _upgradesSheet(
         const SizedBox(height: 2),
         _UtilityCard(game: game, unit: unit, focus: focus, focusKey: focusKey),
         // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
-        if (landmarkAreas(game).isNotEmpty) ...[
+        if (landmarkAreas(game).isNotEmpty &&
+            (game.currentArea > 0 ||
+                game.areaFull ||
+                game.landmarks.isNotEmpty)) ...[
           const SizedBox(height: 12),
           IconText(
             tr('landmark.section'),
@@ -254,7 +275,9 @@ Future<void> _upgradesSheet(
           const SizedBox(height: 4),
           for (final a in landmarkAreas(game)) LandmarkRow(game: game, area: a),
         ],
-        if (game.friends.isNotEmpty) ...[
+        if (game.friends.isNotEmpty &&
+            (game.level >= 4 ||
+                game.friends.any((f) => game.friendLevel(f) > 0))) ...[
           const SizedBox(height: 12),
           IconText(tr('upgrade.friends'), style: const TextStyle(fontSize: 18)),
           IconText(
@@ -318,6 +341,10 @@ class LandmarkRow extends StatelessWidget {
               IconText(
                 maxed
                     ? tr('landmark.charmMax', {'pct': (now * 100).round()})
+                    : lv == 0
+                    ? tr('landmark.charmMax', {
+                        'pct': (next * 100).toStringAsFixed(1),
+                      })
                     // 반올림해 '+15% → +15%' 로 보이면 소수 한 자리까지 (D-322)
                     : tr('landmark.charm', {
                         'a': (now * 100).toStringAsFixed(same ? 1 : 0),
@@ -325,7 +352,7 @@ class LandmarkRow extends StatelessWidget {
                       }),
                 style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
               ),
-              if (nextStage != null)
+              if (nextStage != null && lv > 0)
                 FitLine(
                   tr('landmark.nextLook', {'n': nextStage}),
                   style: const TextStyle(
@@ -792,8 +819,9 @@ class _FriendLevelRow extends StatelessWidget {
         : lv >= hearts
         ? tr('upgrade.needHeart')
         : '[[coin]] ${unit(game.friendLevelCost(def.id))}';
-    final buffLine =
-        '${lv == 0 ? tr('book.noEffect') : buffText(def, lv)} → ${buffText(def, lv + 1)}';
+    final buffLine = lv == 0
+        ? buffText(def, 1)
+        : '${buffText(def, lv)} → ${buffText(def, lv + 1)}';
     final hearts2 = lv < hearts || hearts >= Friends.maxAffection
         ? tr('upgrade.canLevel', {'n': hearts})
         : tr('upgrade.needMore', {
@@ -1835,7 +1863,7 @@ class _ChainCard extends StatelessWidget {
             ],
           ),
           _line(power, tr('upgrade.powerShort')),
-          if (!game.upgradeHidden(spark)) ...[
+          if (!game.upgradeHidden(spark) && _soon(game, spark)) ...[
             const Divider(height: 4, color: Color(0xFFF3EAD6)),
             _line(spark, tr('upgrade.sparkShort')),
           ],
@@ -2010,7 +2038,7 @@ class _UtilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = [
-      for (final t in types)
+      for (final t in types.where((t) => _soon(game, t)))
         if (!game.upgradeHidden(t)) t,
     ];
     return _upgradeCard(
@@ -2215,7 +2243,6 @@ Future<void> showDecorSheet(
       );
     }
     final area = Garden.areaAt(at);
-    final event = EventGardens.isView(at);
     final done = [
       for (var i = 0; i < area.decor.length; i++)
         if (game.isPlaced(at, i)) i,
@@ -2226,10 +2253,8 @@ Future<void> showDecorSheet(
       title: list.length > 1
           ? '[[decorate]] ${tr('menu.decorate')}'
           : tr('decor.title', {'name': areaName(area)}),
-      wallet: [
-        '[[decorate]]$done/${area.decor.length}',
-        '[[star]]${fmt(game.stars.toDouble())}',
-      ],
+      // 몇 개 놓았는지는 아래 막대가 말해 준다 (D-323: 같은 숫자가 두 번이었다)
+      wallet: ['[[star]]${fmt(game.stars.toDouble())}'],
       pinned: list.length > 1
           ? _GardenSwitch(
               game: game,
@@ -2257,17 +2282,16 @@ Future<void> showDecorSheet(
             borderRadius: BorderRadius.circular(5),
           ),
           const SizedBox(height: 6),
-          if (!event)
-            IconText(
-              tr('decor.progress', {
-                'done': done,
-                'total': Garden.slotsPerArea,
-                'stars': game.stars,
-                'mult': game.gardenMultiplier.toStringAsFixed(1),
-              }),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15),
-            ),
+          IconText(
+            tr('decor.progress', {
+              'done': done,
+              'total': area.decor.length,
+              'stars': game.stars,
+              'mult': game.gardenMultiplier.toStringAsFixed(1),
+            }),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15),
+          ),
           const SizedBox(height: 8),
           if (at == game.currentArea) _DecorBulkButton(game: game),
           for (var i = 0; i < area.decor.length; i++)
@@ -2493,8 +2517,16 @@ class _DecorRow extends StatelessWidget {
                   why: game.lockedAt(at)
                       ? whyLevel(game, game.areaRequiredLevel)
                       : whyStars(game, game.slotCost(at, slot)),
+                  // 창을 닫고 정원에 솟아오르는 모습을 보여 준다 (D-323: 창 뒤에서 혼자 나타났다)
                   onPressed: game.canPlaceAt(at, slot)
-                      ? () => game.placeAt(at, slot)
+                      ? () {
+                          sfx(Sfx.tap);
+                          Navigator.of(context).pop();
+                          Future.delayed(
+                            const Duration(milliseconds: 280),
+                            () => game.placeAt(at, slot),
+                          );
+                        }
                       : null,
                 ),
         ),
@@ -2679,6 +2711,7 @@ class _EffectCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 16, color: Colors.white),
               ),
             );
+            if (value.isEmpty) return head; // 아직 받는 효과가 없으면 +0 을 쓰지 않는다
             if (c.maxWidth < 300) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2804,21 +2837,27 @@ class _SetEffectBox extends StatelessWidget {
               ? tr('set.trackDone', {
                   'b': v(DecorSets.setPart(e, special: special)),
                 })
+              // 다 모았을 때의 값만 (D-323: '하나마다 +0.13' 은 무슨 뜻인지 알 수 없었다)
               : tr('set.each', {
-                  'v': v(DecorSets.piece(e, special: special)),
-                  'b': v(DecorSets.setPart(e, special: special)),
+                  'v': setEffectText(
+                    e,
+                    DecorSets.piece(e, special: special) * Garden.slotsPerArea +
+                        DecorSets.setPart(e, special: special),
+                  ),
                 }),
         );
     return _EffectCard(
       title: tr('set.title', {'area': areaName(Garden.areaAt(area))}),
-      value: setEffectText(e, game.setBonus(e)),
+      value: game.setBonus(e) > 0 ? setEffectText(e, game.setBonus(e)) : '',
       tint: const Color(0xFFCFE3B8),
       ink: Palette.primary,
-      footer: tr('set.scoreShort', {
-        'score': game.decorScore.toStringAsFixed(1),
-        'pct': (game.decorScore * DecorSets.incomePerPoint * 100)
-            .toStringAsFixed(1),
-      }),
+      footer: game.decorScore <= 0
+          ? null
+          : tr('set.scoreShort', {
+              'score': game.decorScore.toStringAsFixed(1),
+              'pct': (game.decorScore * DecorSets.incomePerPoint * 100)
+                  .toStringAsFixed(1),
+            }),
       children: [
         track(tr('set.premium'), false, p.premium, tier >= 1),
         track(tr('set.special'), true, p.special, tier == 2),
@@ -2849,7 +2888,7 @@ class _SeasonBox extends StatelessWidget {
         (done ? Garden.seasonCompleteBonus : 0);
     return _EffectCard(
       title: tr('season.box', {'season': tr('style.$style')}),
-      value: tr('season.pill', {'v': pct(now)}),
+      value: now > 0 ? tr('season.pill', {'v': pct(now)}) : '',
       tint: const Color(0xFFDCC8EE),
       ink: const Color(0xFF8A5CC0),
       children: [
@@ -2861,8 +2900,10 @@ class _SeasonBox extends StatelessWidget {
           note: done
               ? tr(on ? 'season.boxOn' : 'season.boxPlace')
               : tr('season.each', {
-                  'p': pct(Garden.seasonPieceBonus),
-                  'v': pct(Garden.seasonCompleteBonus),
+                  'v': pct(
+                    Garden.seasonPieceBonus * Garden.slotsPerArea +
+                        Garden.seasonCompleteBonus,
+                  ),
                 }),
         ),
       ],
@@ -2903,14 +2944,18 @@ class _StyleCard extends StatelessWidget {
                   (Garden.isSeasonStyle(style)
                       ? Garden.seasonGems
                       : game.styleGemsAt(area)));
-    // 이 디자인 하나가 주는 효과 (D-063): 고급 · 특별 = 구역 세트 효과 조각, 시즌 = 정원 매력
-    final e = game.setEffectAt(area);
+    // 이 디자인이 속한 세트를 몇 개 모았는지 (효과는 아래 세트 칸에서 한 번만, D-323)
+    final have = Garden.isSeasonStyle(style)
+        ? game.seasonSetOwned(area, style)
+        : game.setEffectAt(area) == null
+        ? 0
+        : style == 1
+        ? game.setProgress(area).premium
+        : game.setProgress(area).special;
     final String? effect = Garden.isSeasonStyle(style)
-        ? tr('style.pieceCharm', {
-            'v': (Garden.seasonPieceBonus * 100).toStringAsFixed(1),
-          })
-        : (style == 1 || style == 2) && e != null
-        ? setEffectText(e, DecorSets.piece(e, special: style == 2))
+        ? '${tr('season.track', {'season': tr('style.$style')})} $have/${Garden.slotsPerArea}'
+        : (style == 1 || style == 2) && game.setEffectAt(area) != null
+        ? '${tr(style == 1 ? 'set.premium' : 'set.special')} ${min(have, Garden.slotsPerArea)}/${Garden.slotsPerArea}'
         : null;
     final card = Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),

@@ -1011,6 +1011,8 @@ Future<void> showCheckInSheet(
                     final r = game.claimCheckIn();
                     if (r != null && rewardText(r).isNotEmpty) {
                       RewardPopup.show(context, r, title: tr('reward.checkIn'));
+                      // 받으면 할 일이 끝났으니 창도 닫힌다 (D-323)
+                      Navigator.of(context).pop();
                     }
                   }
                 }
