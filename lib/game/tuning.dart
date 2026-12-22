@@ -97,10 +97,10 @@ class Tuning {
   static int powerSplit = 2;
 
   /// 생산력 10단계 계단 배율.
-  static double powerMilestone = 1.10;
+  static double powerMilestone = 1.12;
 
   /// 생산력 · 수익 · 반짝 가격이 오르는 속도 (1 = 지금, 클수록 어렵게).
-  static double costSteep = 1.1;
+  static double costSteep = 1.0;
 
   /// 반짝 강화 단계마다 필요한 플레이어 레벨 (D-312 시뮬 중, 기본 1.5).
   static double sparkGateStep = 1.5;

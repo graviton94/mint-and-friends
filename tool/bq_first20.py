@@ -1,0 +1,143 @@
+"""첫 20분 이탈 분석 (CI 전용, 읽기만): GA BigQuery 내보내기 원본 이벤트로 새 기기마다 첫날 흐름을 본다.
+사용: python3 tool/bq_first20.py [일수=45]
+- 진짜 새 기기 = funnel_login_view 를 남긴 기기 (출시 전 보고서 봇은 자체 이벤트를 끈다, D-068)
+- 기기 id 는 찍지 않는다. 나라는 한국 / 그 외로만 나눈다.
+"""
+import collections, os, sys, time
+import google.auth
+from google.auth.transport.requests import AuthorizedSession
+
+DAYS = int(sys.argv[1]) if len(sys.argv) > 1 else 45
+cred, project = google.auth.default(scopes=['https://www.googleapis.com/auth/cloud-platform',
+                                            'https://www.googleapis.com/auth/analytics.readonly'])
+s = AuthorizedSession(cred)
+project = os.environ.get('PROJECT') or project
+r = s.get(f'https://firebase.googleapis.com/v1beta1/projects/{project}/analyticsDetails')
+if not r.ok:
+    print('analyticsDetails', r.status_code, r.text[:300]); sys.exit(1)
+prop = r.json()['analyticsProperty']['id']
+DS = f'{project}.analytics_{prop}'
+
+# 자동 이벤트(사람 행동이 아님)는 '마지막 행동' 에서 뺀다
+AUTO = ('user_engagement', 'screen_view', 'session_start', 'first_open', 'app_remove', 'os_update',
+        'app_update', 'app_clear_data', 'app_exception', 'firebase_campaign', 'update_check', 'daily_snapshot',
+        'ad_impression', 'notification_receive', 'notification_dismiss')
+
+SQL = f"""
+WITH ev AS (
+  SELECT user_pseudo_id u, geo.country c, event_name e, event_timestamp t,
+    (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_number') sn,
+    (SELECT COALESCE(value.int_value, CAST(value.double_value AS INT64)) FROM UNNEST(event_params) WHERE key = 'level') lv,
+    (SELECT COALESCE(value.int_value, SAFE_CAST(value.string_value AS INT64)) FROM UNNEST(event_params) WHERE key = 'step') step,
+    (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'firebase_screen') scr,
+    app_info.version ver
+  FROM `{DS}.events_*`
+  WHERE _TABLE_SUFFIX >= FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE(), INTERVAL {DAYS} DAY))
+),
+real AS (SELECT u, MIN(t) t0 FROM ev WHERE e = 'funnel_login_view' GROUP BY u),
+x AS (SELECT ev.*, real.t0 FROM ev JOIN real USING (u))
+SELECT u, ANY_VALUE(c) c, MIN(t0) t0, ANY_VALUE(ver) ver,
+  ARRAY_AGG(STRUCT(e, t, sn, lv, step, scr) ORDER BY t LIMIT 4000) evs
+FROM x GROUP BY u
+"""
+
+
+def query(sql):
+    r = s.post(f'https://bigquery.googleapis.com/bigquery/v2/projects/{project}/queries',
+               json={'query': sql, 'useLegacySql': False, 'timeoutMs': 60000, 'maxResults': 100000})
+    if not r.ok:
+        print('query', r.status_code, r.text[:500]); sys.exit(1)
+    j = r.json()
+    job = j['jobReference']['jobId']
+    loc = j['jobReference'].get('location')
+    while not j.get('jobComplete'):
+        time.sleep(2)
+        j = s.get(f'https://bigquery.googleapis.com/bigquery/v2/projects/{project}/queries/{job}',
+                  params={'location': loc, 'maxResults': 100000}).json()
+    rows = list(j.get('rows', []))
+    tok = j.get('pageToken')
+    while tok:
+        j = s.get(f'https://bigquery.googleapis.com/bigquery/v2/projects/{project}/queries/{job}',
+                  params={'location': loc, 'pageToken': tok, 'maxResults': 100000}).json()
+        rows += j.get('rows', [])
+        tok = j.get('pageToken')
+    return j['schema'], rows
+
+
+schema, rows = query(SQL)
+print(f'BigQuery {DS}, last {DAYS} days, real new devices {len(rows)}')
+
+
+def val(v):
+    return v.get('v') if isinstance(v, dict) else v
+
+
+users = []
+for row in rows:
+    f = row['f']
+    c, t0, ver = val(f[1]), int(val(f[2])), val(f[3])
+    evs = []
+    for item in val(f[4]) or []:
+        g = val(item)['f']
+        evs.append(dict(e=val(g[0]), t=int(val(g[1])), sn=int(val(g[2]) or 0) if val(g[2]) else None,
+                        lv=int(val(g[3])) if val(g[3]) else None, step=int(val(g[4])) if val(g[4]) else None,
+                        scr=val(g[5])))
+    users.append(dict(kr=c == 'South Korea', c=c or '?', t0=t0, ver=ver, evs=evs))
+
+DAY = 86400e6
+
+
+def summarize(u):
+    evs = [e for e in u['evs'] if e['t'] >= u['t0']]
+    d0 = [e for e in evs if e['t'] < u['t0'] + DAY]
+    # 첫 세션: 로그인 화면 뒤 30분 넘게 비면 끝
+    first = []
+    for e in d0:
+        if first and e['t'] - first[-1]['t'] > 30 * 60e6:
+            break
+        first.append(e)
+    mins = (first[-1]['t'] - u['t0']) / 60e6 if first else 0
+    acts = [e for e in first if e['e'] not in AUTO]
+    marks = [int(e['e'][12:-1]) for e in evs if e['e'].startswith('funnel_play_')]
+    tut = max([int(e['e'][11:]) for e in evs if e['e'].startswith('funnel_tut_') and e['e'][11:].isdigit()], default=0)
+    lv0 = max([e['lv'] or 0 for e in d0 if e['e'] == 'level_up'], default=1)
+    empty = [e for e in first if e['e'] == 'energy_empty']
+    back = any(DAY <= e['t'] - u['t0'] < 2 * DAY for e in evs)
+    ever = any(e['t'] - u['t0'] >= DAY for e in evs)
+    last = acts[-1]['e'] if acts else '-'
+    last3 = ' > '.join(e['e'] for e in acts[-3:])
+    scr = next((e['scr'] for e in reversed(first) if e['scr']), '-')
+    return dict(mins=mins, play=max(marks, default=0), tut=tut, lv0=lv0, empty=len(empty),
+                empty_at=(empty[0]['t'] - u['t0']) / 60e6 if empty else None, d1=back, ever=ever,
+                last=last, last3=last3, scr=scr, n=len(acts), ver=u['ver'],
+                merge=any(e['e'] == 'funnel_first_merge' for e in first),
+                order=any(e['e'] == 'funnel_first_order' for e in first),
+                shop=sum(e['e'] in ('shop_open', 'starter_view', 'offer_view') for e in first),
+                ads=sum(e['e'] == 'ad_reward' for e in first))
+
+
+for name, grp in (('한국', [u for u in users if u['kr']]), ('그 외', [u for u in users if not u['kr']])):
+    ss = [summarize(u) for u in grp]
+    if not ss:
+        continue
+    n = len(ss)
+    print(f'\n==== {name}: 새 기기 {n}')
+    print('  누적 플레이 분포 (funnel_play 최고):', dict(sorted(collections.Counter(x['play'] for x in ss).items())))
+    print(f"  첫 합치기 {sum(x['merge'] for x in ss)} · 첫 부탁 {sum(x['order'] for x in ss)} · 튜토리얼 끝 {sum(x['tut'] == 99 for x in ss)}")
+    print(f"  다음 날 돌아옴 {sum(x['d1'] for x in ss)} · 하루 뒤 언제든 {sum(x['ever'] for x in ss)}")
+    em = [x for x in ss if x['empty']]
+    print(f"  첫 세션 에너지 바닥 {len(em)}명, 바닥난 시각(분) 중앙값 "
+          f"{sorted(x['empty_at'] for x in em)[len(em) // 2]:.1f}" if em else '  첫 세션 에너지 바닥 0명')
+    print('  첫 세션 길이(분) 분포:', dict(sorted(collections.Counter(
+        '<1' if x['mins'] < 1 else '1-5' if x['mins'] < 5 else '5-10' if x['mins'] < 10 else '10-20' if x['mins'] < 20
+        else '20-40' if x['mins'] < 40 else '40+' for x in ss).items())))
+    print('  튜토리얼 최고 단계:', dict(sorted(collections.Counter(x['tut'] for x in ss).items())))
+    print('  첫날 최고 레벨:', dict(sorted(collections.Counter(x['lv0'] for x in ss).items())))
+    print('  첫 세션 마지막 행동 (많은 순):')
+    for k, v in collections.Counter(x['last'] for x in ss).most_common(15):
+        print(f'    {v:>3}  {k}')
+    mid = [x for x in ss if 5 <= x['mins'] < 30 and not x['ever']]
+    print(f'  -- 5~30분 하고 다시 안 온 {len(mid)}명: 마지막 행동 3개 · 레벨 · 에너지 바닥 · 상점 · 광고 · 마지막 화면')
+    for x in sorted(mid, key=lambda x: x['mins']):
+        print(f"    {x['mins']:5.1f}분 Lv{x['lv0']} tut{x['tut']} 바닥{x['empty']} 상점{x['shop']} 광고{x['ads']} "
+              f"v{x['ver']} | {x['last3']} | {x['scr']}")
