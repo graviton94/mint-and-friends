@@ -200,3 +200,30 @@ for name, grp in (('한국', [u for u in humans if u['kr']]), ('그 외', [u for
           f"{sum(has(u, 'starter_view') for u in grp)} · 묶음 봄 {sum(has(u, 'offer_view') for u in grp)} · "
           f"결제 시작 {sum(has(u, 'iap_begin') for u in grp)} · 취소 {sum(has(u, 'iap_cancel') for u in grp)} · "
           f"오류 {sum(has(u, 'iap_error') for u in grp)} · 결제 {sum(has(u, 'iap_purchase') for u in grp)}")
+
+
+# ---- 약점 찾기 (봇 제외): 처음부터 어디서 줄어드나 · 며칠이나 하나 · 어떤 기능을 쓰나
+print('\n==== 단계별 남은 사람 (봇 제외, 모든 날)')
+STEPS = [('로그인 화면', 'funnel_login_view'), ('로그인', 'funnel_login_ok'), ('홈', 'funnel_home_view'),
+         ('첫 바구니', 'funnel_first_spawn'), ('첫 합치기', 'funnel_first_merge'), ('첫 부탁', 'funnel_first_order'),
+         ('튜토리얼 끝', 'funnel_tut_99'), ('첫 장식', 'decor_place'), ('친구 합류', 'friend_joined'),
+         ('일기 한 장(앞마당 완성)', 'diary_page'), ('구역 완성', 'area_complete'), ('길 놓기', 'path_built')]
+PLAY = [(f'{m}분', f'funnel_play_{m}m') for m in (1, 3, 5, 10, 20, 30, 60)]
+USE = [('강화', 'upgrade_buy'), ('상점', 'shop_open'), ('광고 보상', 'ad_reward'), ('출석', 'checkin'), ('편지', 'friend_letter'),
+       ('여행', 'trip_send'), ('이벤트', 'event_step'), ('이벤트 정원', 'event_decor'), ('공유 열기', 'share_open'),
+       ('공유 끝', 'share_done'), ('초대 적용', 'invite_applied'), ('재단장', 'renew'), ('광고 없음', 'ad_unavailable'),
+       ('에너지 바닥', 'energy_empty'), ('로그인 실패', 'login_fail'), ('앱 삭제', 'app_remove')]
+for name, grp in (('전체', humans), ('한국', [u for u in humans if u['kr']]), ('그 외', [u for u in humans if not u['kr']])):
+    sets = [{e['e'] for e in u['evs']} for u in grp]
+    line = lambda xs: ' · '.join(f'{k} {sum(ev in s for s in sets)}' for k, ev in xs)
+    print(f'  -- {name} {len(grp)}\n    {line(STEPS)}\n    플레이: {line(PLAY)}\n    기능: {line(USE)}')
+    days = [len({int((e['t'] / 1e6 + 9 * 3600) // 86400) for e in u['evs'] if e['e'] not in AUTO}) for u in grp]
+    print('    플레이한 날 수:', dict(sorted(collections.Counter(days).items())))
+    print('    최고 레벨:', dict(sorted(collections.Counter(
+        max([e['lv'] or 0 for e in u['evs']], default=0) for u in grp).items())))
+    pop = [sum(e['e'] in ('starter_view', 'offer_view', 'milestone_open', 'shop_open') and e['t'] - u['t0'] < 600e6
+               for e in u['evs']) for u in grp if 'funnel_first_merge' in {e['e'] for e in u['evs']}]
+    print('    첫 10분 상점 · 상품 화면 수 (합치기까지 한 사람):', sorted(pop))
+print('  -- 앱을 지운 사람: 설치 뒤 시간')
+print('    ', sorted(round((next(e['t'] for e in u['evs'] if e['e'] == 'app_remove') - u['t0']) / 3600e6, 1)
+                   for u in humans if any(e['e'] == 'app_remove' for e in u['evs'])))
