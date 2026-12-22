@@ -25,9 +25,9 @@ String languageFont(String language) => switch (language) {
 };
 
 List<String> languageFontFallback(String language) => switch (language) {
-  'ja' => const ['Jua'],
+  'ja' => const ['Jua', 'NunitoVi'],
   'vi' => const ['Jua', 'MochiyPop'],
-  _ => const ['MochiyPop'],
+  _ => const ['MochiyPop', 'NunitoVi'], // ₩ ∞ 는 NunitoVi 에만 있다
 };
 
 /// 앱 글꼴을 붙인다 (언어별: 일본어 Mochiy Pop, 그 밖 Jua). 이미 정해져 있으면 그대로.

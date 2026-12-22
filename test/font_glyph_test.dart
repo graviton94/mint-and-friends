@@ -60,4 +60,25 @@ void main() {
       expect(miss, isEmpty, reason: l);
     }
   });
+
+  test('기호도 앱에 든 글꼴 어딘가에 있다 (폰마다 다른 모양 · 네모로 보이지 않게)', () {
+    final all = _chars('Jua.ttf')
+      ..addAll(_chars('MochiyPopOne-ja.ttf'))
+      ..addAll(_chars('Nunito-Vietnamese.ttf'));
+    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id']) {
+      final text = (jsonDecode(
+        File('assets/i18n/$l.json').readAsStringSync(),
+      ) as Map<String, dynamic>).values.whereType<String>().join();
+      expect(
+        {
+          for (final c in text.runes)
+            // 이모지 자리는 그림으로 바뀐다
+            if (c > 0x20 && c < 0x1F000 && !all.contains(c))
+              String.fromCharCode(c),
+        },
+        isEmpty,
+        reason: l,
+      );
+    }
+  });
 }

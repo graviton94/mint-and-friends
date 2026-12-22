@@ -275,6 +275,7 @@ class TalkScene {
           ),
         ],
       ],
+      sounds: {0: Sfx.splash},
       goKey: 'story.pondEnd.go',
     ),
   ];
@@ -1106,12 +1107,23 @@ class _TalkBox extends StatelessWidget {
                           horizontal: 8,
                           vertical: 6,
                         ),
-                        child: Text(
-                          '${tr('story.skip')} ▸▸',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFFA0825C),
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              tr('story.skip'),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFFA0825C),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.fast_forward_rounded,
+                              size: 17,
+                              color: Color(0xFFA0825C),
+                            ),
+                          ],
                         ),
                       ),
                     ),

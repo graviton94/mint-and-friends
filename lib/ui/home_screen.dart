@@ -4327,9 +4327,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       return card(
         GestureDetector(
           onTap: game.undoSell,
-          child: IconText(
-            tr('board.undo'),
-            style: const TextStyle(fontSize: 16),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.undo_rounded, size: 19, color: Palette.text),
+              const SizedBox(width: 4),
+              Flexible(
+                child: IconText(
+                  tr('board.undo'),
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+            ],
           ),
         ),
       );
