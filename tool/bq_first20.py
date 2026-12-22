@@ -30,13 +30,13 @@ WITH ev AS (
     (SELECT COALESCE(value.int_value, CAST(value.double_value AS INT64)) FROM UNNEST(event_params) WHERE key = 'level') lv,
     (SELECT COALESCE(value.int_value, SAFE_CAST(value.string_value AS INT64)) FROM UNNEST(event_params) WHERE key = 'step') step,
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'firebase_screen') scr,
-    app_info.version ver
+    app_info.version ver, app_info.install_source src, device.mobile_model_name model, device.language lang
   FROM `{DS}.events_*`
   WHERE _TABLE_SUFFIX >= FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE(), INTERVAL {DAYS} DAY))
 ),
 real AS (SELECT u, MIN(t) t0 FROM ev WHERE e = 'funnel_login_view' GROUP BY u),
 x AS (SELECT ev.*, real.t0 FROM ev JOIN real USING (u))
-SELECT u, ANY_VALUE(c) c, MIN(t0) t0, ANY_VALUE(ver) ver,
+SELECT u, ANY_VALUE(c) c, MIN(t0) t0, ANY_VALUE(ver) ver, ANY_VALUE(src) src, ANY_VALUE(model) model, ANY_VALUE(lang) lang,
   ARRAY_AGG(STRUCT(e, t, sn, lv, step, scr) ORDER BY t LIMIT 4000) evs
 FROM x GROUP BY u
 """
@@ -75,14 +75,15 @@ def val(v):
 users = []
 for row in rows:
     f = row['f']
-    c, t0, ver = val(f[1]), int(val(f[2])), val(f[3])
+    c, t0, ver, src, model, lang = val(f[1]), int(val(f[2])), val(f[3]), val(f[4]), val(f[5]), val(f[6])
     evs = []
-    for item in val(f[4]) or []:
+    for item in val(f[7]) or []:
         g = val(item)['f']
         evs.append(dict(e=val(g[0]), t=int(val(g[1])), sn=int(val(g[2]) or 0) if val(g[2]) else None,
                         lv=int(val(g[3])) if val(g[3]) else None, step=int(val(g[4])) if val(g[4]) else None,
                         scr=val(g[5])))
-    users.append(dict(kr=c == 'South Korea', c=c or '?', t0=t0, ver=ver, evs=evs))
+    users.append(dict(kr=c == 'South Korea', c=c or '?', t0=t0, ver=ver, src=src or '-', model=model or '-',
+                      lang=lang or '-', evs=evs))
 
 DAY = 86400e6
 
@@ -109,7 +110,9 @@ def summarize(u):
     scr = next((e['scr'] for e in reversed(first) if e['scr']), '-')
     return dict(mins=mins, play=max(marks, default=0), tut=tut, lv0=lv0, empty=len(empty),
                 empty_at=(empty[0]['t'] - u['t0']) / 60e6 if empty else None, d1=back, ever=ever,
-                last=last, last3=last3, scr=scr, n=len(acts), ver=u['ver'],
+                last=last, last3=last3, scr=scr, n=len(acts), ver=u['ver'], src=u['src'], model=u['model'],
+                lang=u['lang'], c=u['c'],
+                human=lv0 > 1 or any(e['t'] - u['t0'] >= DAY for e in evs),
                 merge=any(e['e'] == 'funnel_first_merge' for e in first),
                 order=any(e['e'] == 'funnel_first_order' for e in first),
                 shop=sum(e['e'] in ('shop_open', 'starter_view', 'offer_view') for e in first),
@@ -140,4 +143,12 @@ for name, grp in (('한국', [u for u in users if u['kr']]), ('그 외', [u for 
     print(f'  -- 5~30분 하고 다시 안 온 {len(mid)}명: 마지막 행동 3개 · 레벨 · 에너지 바닥 · 상점 · 광고 · 마지막 화면')
     for x in sorted(mid, key=lambda x: x['mins']):
         print(f"    {x['mins']:5.1f}분 Lv{x['lv0']} tut{x['tut']} 바닥{x['empty']} 상점{x['shop']} 광고{x['ads']} "
-              f"v{x['ver']} | {x['last3']} | {x['scr']}")
+              f"v{x['ver']} {x['src']} {x['model']} {x['lang']} {x['c']} | {x['last3']}")
+    print('  설치 경로:', dict(collections.Counter(x['src'] for x in ss).most_common()))
+    print('  기기 모델 (많은 순):', collections.Counter(x['model'] for x in ss).most_common(12))
+    hs = [x for x in ss if x['human']]
+    print(f"  -- 사람으로 보이는 기기 (첫날 Lv2 이상 또는 다음 날 이후 다시 옴) {len(hs)}명: D1 {sum(x['d1'] for x in hs)}, "
+          f"하루 뒤 언제든 {sum(x['ever'] for x in hs)}, 첫 세션 에너지 바닥 {sum(x['empty'] > 0 for x in hs)}")
+    for x in sorted(hs, key=lambda x: x['mins']):
+        print(f"    {x['mins']:5.1f}분 Lv{x['lv0']} tut{x['tut']} 바닥{x['empty']}(@{x['empty_at'] or 0:.0f}분) 상점{x['shop']} "
+              f"광고{x['ads']} D1{'O' if x['d1'] else 'x'} v{x['ver']} {x['src']} {x['c']} | {x['last3']}")
