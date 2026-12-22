@@ -11,6 +11,18 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // 문의 글 문서 이름: 오늘(UTC) 세 개. 폰 시계가 자정에 걸려도 되게 어제 · 내일도 받는다.
+    function utcDay(shift) {
+      return string(int(math.floor(request.time.toMillis() / 86400000)) + shift);
+    }
+    function feedbackIds(uid) {
+      return [
+        uid + '_' + utcDay(-1) + '_0', uid + '_' + utcDay(-1) + '_1', uid + '_' + utcDay(-1) + '_2',
+        uid + '_' + utcDay(0) + '_0', uid + '_' + utcDay(0) + '_1', uid + '_' + utcDay(0) + '_2',
+        uid + '_' + utcDay(1) + '_0', uid + '_' + utcDay(1) + '_1', uid + '_' + utcDay(1) + '_2'
+      ];
+    }
+
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null
@@ -28,10 +40,12 @@ service cloud.firestore {
       allow delete: if false;
 
       // 재단장 직전 저장 사본 (D-260): 본인이 회차마다 한 번 만들고 바꾸지 못한다. 되돌리기는 관리자 도구로.
+      // 회차는 99까지 (D-324: 네 자리까지 받으면 계정 하나로 수 GB 를 쌓을 수 있었다). 저장이 있는 계정만.
       match /backups/{bid} {
         allow read: if isMe(uid);
         allow create: if isMe(uid)
-          && bid.matches('^renew[0-9]{1,4}$')
+          && bid.matches('^renew[0-9]{1,2}$')
+          && exists(/databases/$(database)/documents/users/$(uid))
           && request.resource.data.keys().hasOnly(['data', 'createdAt'])
           && request.resource.data.data is string
           && request.resource.data.data.size() < 500000
@@ -116,8 +130,10 @@ service cloud.firestore {
     }
 
     // 친구 코드 → uid. 만들기만 (이미 있는 코드는 덮어쓸 수 없다).
+    // 아는 코드 하나만 읽는다: 목록을 통째로 읽지 못하게 (D-324).
     match /codes/{code} {
-      allow read: if signedIn();
+      allow get: if signedIn();
+      allow list: if false;
       allow create: if signedIn()
         && resource == null
         && code.matches('^[A-HJKMNP-Z2-9]{8}$')
@@ -151,7 +167,11 @@ service cloud.firestore {
     // 신고: 로그인한 사용자가 남기기만 한다 (읽기 · 고치기 · 지우기는 운영자가 콘솔에서).
     // 게임 안 '문제 알리기' (사용자가 쓴 글 + 진단). 쓰기만, 읽기는 운영 도구(서비스 계정)만.
     match /feedback/{id} {
+      // 1.2.3 부터 문서 이름 = uid_날_번호 (번호 0~2: 하루 세 번까지, D-324).
+      // 예전 앱은 임의 이름 20글자. 1.2.3 이 거의 퍼지면 둘째 줄을 지워 도배를 완전히 막는다.
       allow create: if signedIn()
+        && (id in feedbackIds(request.auth.uid)
+            || id.matches('^[A-Za-z0-9]{20}$'))
         && request.resource.data.keys().hasOnly(['from', 'text', 'diag', 'at'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.text is string
@@ -194,10 +214,11 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // 환불 회수 표시 (D-066): tool/refunds.py 가 만들고, 본인이 읽고 반영한 뒤 지운다.
+    // 환불 회수 표시 (D-066): tool/refunds.py 가 만들고 본인은 읽기만 (D-324: 반영하지 않고 지울 수 있었다).
+    // 앱은 반영한 주문번호를 저장에 기억해 두 번 빼지 않는다.
     match /revocations/{uid}/items/{orderId} {
-      allow read, delete: if isMe(uid);
-      allow create, update: if false;
+      allow read: if isMe(uid);
+      allow write: if false;
     }
 
     // 운영 공지: 읽기만 (쓰기는 tool/post_notice.py, 관리자 권한).

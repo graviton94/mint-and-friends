@@ -56,6 +56,13 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/renew_audit.py
+      - name: Orphan backups (지운 계정의 남은 백업, orphans 세기만 · orphans:apply 지우기, D-324)
+        if: startsWith(inputs.values, 'orphans')
+        env:
+          VALUES: ${{ inputs.values }}
+        run: |
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          if [ "$VALUES" = "orphans:apply" ]; then python3 tool/orphan_backups.py apply; else python3 tool/orphan_backups.py; fi
       - name: Renew restore (재단장 되돌리기, probe 읽기만 · apply 되돌림)
         if: startsWith(inputs.values, 'restore:')
         env:
@@ -76,7 +83,7 @@ jobs:
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           python3 tool/remote_config_set.py show
       - name: Set values
-        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'restore:') && !startsWith(inputs.values, 'op:') && !startsWith(inputs.values, 'appcheck')
+        if: inputs.values != 'show' && inputs.values != 'stats' && inputs.values != 'whoami' && inputs.values != 'feedback' && inputs.values != 'renewaudit' && !startsWith(inputs.values, 'restore:') && !startsWith(inputs.values, 'op:') && !startsWith(inputs.values, 'appcheck') && !startsWith(inputs.values, 'orphans')
         env:
           VALUES: ${{ inputs.values }}
         run: |

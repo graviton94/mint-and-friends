@@ -3,6 +3,7 @@
 - login(provider, token): 카카오 액세스 토큰을 카카오 서버에서 확인하고 Firebase 커스텀 토큰을 돌려준다.
     uid = "kakao:<카카오 회원번호>". KAKAO_APP_ID 가 설정돼 있으면 다른 카카오 앱이 받은 토큰은 거부한다.
 - deleteAccount(): 로그인한 사용자의 게임 저장(users/{uid}) · 친구 데이터와 Firebase 계정을 지운다 (Play 정책: 앱 안 계정 삭제).
+- verifyPurchase(product, token): 소모형 결제가 진짜인지 Play 에 물어본다 (D-324). ok · invalid · unknown.
 - sendGift(to, day): 친구에게 하루 한 번 선물 (에너지 5). 친구 관계 · 쌍마다 하루 한 번 · 보내는 사람 하루 3개 ·
     받는 사람 하루 10개를 트랜잭션으로 확인하고 받는 사람의 inbox/{to}/items 에 넣는다.
     '하루'는 서버 시계로 센 한국 날짜다 (자정 기준). day(보내는 기기의 날짜 'YYYY-MM-DD')는 형식 · 서버 날짜 ±1일만 확인하고 친구 목록 표시(lastGiftSentDay)에만 쓴다.
@@ -12,6 +13,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from firebase_admin import auth, firestore, initialize_app
@@ -100,9 +102,17 @@ def deleteAccount(req: https_fn.CallableRequest) -> dict:  # noqa: N802 (앱에�
         _delete_social(db, uid)
     except Exception as e:  # 친구 데이터 정리가 실패해도 계정 삭제는 진행한다
         print(f'deleteAccount: social cleanup failed: {type(e).__name__}')
+    # 재단장 백업 (D-260)도 진행 데이터다: 문서를 지워도 하위 컬렉션은 남아서 따로 지운다 (D-324).
+    # 여기서 실패하면 계정을 지우지 않고 오류를 돌려준다 (다시 누르면 이어서 지운다).
+    _delete_backups(db, uid)
     db.collection('users').document(uid).delete()
     auth.delete_user(uid)
     return {'ok': True}
+
+
+def _delete_backups(db, uid: str) -> None:
+    for doc in db.collection('users').document(uid).collection('backups').list_documents(page_size=100):
+        doc.delete()
 
 
 def _delete_social(db, uid: str) -> None:
@@ -219,3 +229,63 @@ def sendGift(req: https_fn.CallableRequest) -> dict:  # noqa: N802 (앱에서 �
     sday = _server_day()
     _gift_txn(db.transaction(), db, sender, to, day, sday, from_name)
     return {'ok': True, 'day': day, 'serverDay': sday, 'reward': GIFT_REWARD}
+
+
+# ---------------------------------------------------------------- 결제 확인 (D-324)
+
+PACKAGE = 'io.github.graviton94.mintandfriends'
+_PRODUCT = re.compile(r'^[a-z0-9_.]{1,64}$')
+_play_session = None
+
+
+def _play_get(product: str, token: str):
+    """Play 의 소모형 결제 상태. (HTTP 상태, 본문) — 함수가 도는 서비스 계정에 Play Console 권한이 있어야 한다."""
+    global _play_session
+    if _play_session is None:
+        import google.auth
+        from google.auth.transport.requests import AuthorizedSession
+        cred, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/androidpublisher'])
+        _play_session = AuthorizedSession(cred)
+    url = (f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}'
+           f'/purchases/products/{product}/tokens/{urllib.parse.quote(token, safe="")}')
+    r = _play_session.get(url, timeout=6)
+    try:
+        return r.status_code, r.json()
+    except ValueError:
+        return r.status_code, {}
+
+
+def judge_purchase(status: int, body: dict) -> str:
+    """'ok' 지급 · 'invalid' 진짜 결제가 아님 · 'unknown' 확인 못 함 (앱은 산 사람이 손해 보지 않게 지급한다).
+
+    invalid 는 Play 가 분명히 아니라고 한 것만: 없는 토큰(400 · 404 · 410), 취소된 결제, 이미 쓴 결제.
+    권한이 없거나(401 · 403) Play 가 잠깐 안 될 때(5xx)는 unknown.
+    """
+    if status == 200:
+        if body.get('purchaseState', 0) == 1 or body.get('consumptionState', 0) == 1:
+            return 'invalid'
+        # 2 = 결제 대기: 돈이 아직 안 들어왔다. 앱은 끝난 결제만 물어보므로 보통 오지 않는다
+        return 'ok' if body.get('purchaseState', 0) == 0 else 'unknown'
+    if status in (400, 404, 410):
+        return 'invalid'
+    return 'unknown'
+
+
+@https_fn.on_call(region=REGION, max_instances=5)
+def verifyPurchase(req: https_fn.CallableRequest) -> dict:  # noqa: N802 (앱에서 부르는 이름)
+    if req.auth is None:
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.UNAUTHENTICATED, 'login required')
+    data = req.data if isinstance(req.data, dict) else {}
+    product, token = data.get('product'), data.get('token')
+    if (not isinstance(product, str) or not _PRODUCT.match(product)
+            or not isinstance(token, str) or not token or len(token) > 2048):
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, 'product and token required')
+    try:
+        status, body = _play_get(product, token)
+    except Exception as e:
+        print(f'verifyPurchase: play check failed: {type(e).__name__}')
+        return {'result': 'unknown'}
+    result = judge_purchase(status, body)
+    # 토큰 · 주문번호 · uid 는 찍지 않는다
+    print(f'verifyPurchase: {product} play={status} -> {result}')
+    return {'result': result}

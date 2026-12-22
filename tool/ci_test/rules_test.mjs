@@ -1,0 +1,35 @@
+// 서버 규칙 테스트 (D-324). 빈 폴더에 firestore.rules 와 함께 두고:
+// npm i @firebase/rules-unit-testing firebase firebase-tools@13 && npx firebase emulators:exec --only firestore --project demo-x "node rules_test.mjs" (포트 8085)
+import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
+import {doc,setDoc,getDoc,getDocs,deleteDoc,addDoc,collection,query,limit,serverTimestamp} from 'firebase/firestore';
+import fs from 'fs';
+const env=await initializeTestEnvironment({projectId:'demo-x',firestore:{host:'127.0.0.1',port:8085,rules:fs.readFileSync('firestore.rules','utf8')}});
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await setDoc(doc(d,'codes/ABCD2345'),{uid:'b'});await setDoc(doc(d,'revocations/kakao:1/items/o1'),{product:'x'});await setDoc(doc(d,'profiles/b'),{name:'b'});});
+const U='kakao:1',a=env.authenticatedContext(U).firestore(),n=env.authenticatedContext('nosave').firestore();
+let ok=0,bad=0;const T=async(name,p)=>{try{await p;ok++;console.log('ok  ',name)}catch(e){bad++;console.log('FAIL',name,String(e).slice(0,160))}};
+const save=()=>({data:'{}',level:1,updatedAt:serverTimestamp()});
+await T('save',assertSucceeds(setDoc(doc(a,'users/'+U),save())));
+const bk=()=>({data:'{}',createdAt:serverTimestamp()});
+await T('backup renew1',assertSucceeds(setDoc(doc(a,`users/${U}/backups/renew1`),bk())));
+await T('backup renew99',assertSucceeds(setDoc(doc(a,`users/${U}/backups/renew99`),bk())));
+await T('backup renew100 denied',assertFails(setDoc(doc(a,`users/${U}/backups/renew100`),bk())));
+await T('backup overwrite denied',assertFails(setDoc(doc(a,`users/${U}/backups/renew1`),bk())));
+await T('backup without save denied',assertFails(setDoc(doc(n,`users/nosave/backups/renew1`),bk())));
+await T('code get',assertSucceeds(getDoc(doc(a,'codes/ABCD2345'))));
+await T('code missing get',assertSucceeds(getDoc(doc(a,'codes/ZZZZ2345'))));
+await T('code list denied',assertFails(getDocs(query(collection(a,'codes'),limit(5)))));
+await T('code create',assertSucceeds(setDoc(doc(a,'codes/QQQQ2345'),{uid:U,at:serverTimestamp()})));
+const fb=()=>({from:U,text:'hi',diag:'v',at:serverTimestamp()});
+const day=Math.floor(Date.now()/864e5);
+await T('feedback old app',assertSucceeds(addDoc(collection(a,'feedback'),fb())));
+for(const i of[0,2])await T('feedback slot '+i,assertSucceeds(setDoc(doc(a,`feedback/${U}_${day}_${i}`),fb())));
+await T('feedback yesterday',assertSucceeds(setDoc(doc(a,`feedback/${U}_${day-1}_0`),fb())));
+await T('feedback same slot denied',assertFails(setDoc(doc(a,`feedback/${U}_${day}_0`),fb())));
+await T('feedback slot 3 denied',assertFails(setDoc(doc(a,`feedback/${U}_${day}_3`),fb())));
+await T('feedback far day denied',assertFails(setDoc(doc(a,`feedback/${U}_${day+5}_0`),fb())));
+await T('feedback other uid denied',assertFails(setDoc(doc(a,`feedback/b_${day}_0`),fb())));
+await T('revocation read',assertSucceeds(getDocs(query(collection(a,`revocations/${U}/items`),limit(50)))));
+await T('revocation delete denied',assertFails(deleteDoc(doc(a,`revocations/${U}/items/o1`))));
+await T('profiles list 30',assertSucceeds(getDocs(query(collection(a,'profiles'),limit(30)))));
+await T('profiles list 31 denied',assertFails(getDocs(query(collection(a,'profiles'),limit(31)))));
+console.log({ok,bad});await env.cleanup();process.exit(bad?1:0);
