@@ -324,6 +324,19 @@ Future<void> main() async {
     runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g4, ads: ads, billing: billing, openSettings: (_) {})));
     return;
   }
+  if (scenario == 'chap') {
+    // 장 이야기 흐름 (D-318): a = 구역 번호(1 ~ 8), n = 그 번째 장식 직전, miss=1 이면 중간 이야기를 못 본 저장(업데이트한 사람)
+    final q = Uri.base.queryParameters; final a = int.parse(q['a'] ?? '2'), n = int.parse(q['n'] ?? '3');
+    Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true;
+    final id = Garden.areaAt(a).id; final g5 = GameState(random: Random(5));
+    g5.tutorial = 99; g5.storyIntroSeen = true; g5.stars = 90000; g5.coins = 2140; g5.level = 40;
+    g5.currentArea = a; g5.areaBest = a; g5.diaryFound.addAll([for (var i = 0; i < a; i++) i]);
+    g5.placed = {for (var i = 0; i < n - 1; i++) i};
+    for (var i = 0; i <= a; i++) { for (final (k, d) in Garden.areaAt(i).decor.indexed) { if (d.bringsFriend != null && (i < a || k < n - 1)) g5.friends.add(d.bringsFriend!); } }
+    g5.eventStorySeen.addAll(['scrap', ...GameState.chapterScenes.values, if (q['miss'] != '1') for (final (at, k) in GameState.midScenes[id]!) if (n > at) k]);
+    runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g5, ads: ads, billing: billing, openSettings: (_) {})));
+    return;
+  }
   if (scenario == 'fresh') {
     CoachOverlay.promo = Uri.base.queryParameters['promo'] == '1';
     final fresh = GameState(random: Random(11));
