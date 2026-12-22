@@ -133,10 +133,14 @@ void main() {
       for (final it in [...?s.stage?.expand((x) => x)]) {
         if (it.id.startsWith('*')) continue;
         final i = it.id.indexOf(':');
-        final path = i < 0
-            ? 'friends/${it.id}_${it.pose}.webp'
-            : '${{'d': 'decor', 'i': 'items', 'k': 'icons', 'u': 'ui'}[it.id[0]]}/${it.id.substring(2)}.webp';
-        expect(art(path), isTrue, reason: '${s.key} $path');
+        final paths = i < 0
+            ? [for (final p in it.poses) 'friends/${it.id}_$p.webp']
+            : [
+                '${{'d': 'decor', 'i': 'items', 'k': 'icons', 'u': 'ui'}[it.id[0]]}/${it.id.substring(2)}.webp',
+              ];
+        for (final path in paths) {
+          expect(art(path), isTrue, reason: '${s.key} $path');
+        }
       }
     }
   });
