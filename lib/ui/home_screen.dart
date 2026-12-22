@@ -224,6 +224,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           if (game.scrapDue) showScrapScene(context, game);
         });
       }
+      if (game.midDue != null) _whenIdle(_playMid);
     });
   }
 
@@ -532,6 +533,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _storyNext(() async {
           if (game.scrapDue) await showScrapScene(context, game);
         });
+      case MidSceneEvent():
+        _storyNext(_playMid);
       case FriendBackEvent(:final friendId):
         _toast(
           tr('toast.friendBack', {
@@ -658,11 +661,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case DiaryEvent(:final page):
         // 새 구역 축하 흐름이 끝난 뒤 (창이 겹치지 않게)
-        _whenIdle(
-          () => page == 0
-              ? showFirstDiary(context, game)
-              : showDiaryPage(context, page, found: true),
-        );
+        _whenIdle(() => showChapterEnd(context, game, page));
       case MilestoneOfferEvent():
         // 레벨업 · 새 구역 창이 다 닫힌 뒤에 (창이 겹치지 않게)
         _whenIdle(() => showMilestoneOffer(context, widget.billing, game));
@@ -685,6 +684,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           // 완성 자랑 카드: n회차에 다시 꾸민 구역도 띄운다 (D-277, 예전 D-178 은 첫 번만)
           await showShareDialog(context, game, ShareKind.area, area: area);
           if (!mounted) return;
+          // 마무리 이야기가 있는 구역은 꾸미기 창을 닫아 장면이 바로 이어지게 (D-317)
+          final def = Garden.areaAt(area);
+          if (def.round == 1 &&
+              (area == 0 || GameState.endScenes.containsKey(def.id))) {
+            Navigator.of(context).popUntil((r) => r.isFirst);
+          }
           // 완성한 구역에 머문다: 다음 구역은 길을 놓은 뒤 (D-223)
           setState(() => _viewArea = game.currentArea);
           _areaFlow = false;
@@ -852,6 +857,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       await Future<void>.delayed(const Duration(milliseconds: 350));
       if (mounted) await scene();
     });
+  }
+
+  /// 볼 차례인 중간 이야기를 차례로 (D-317). 그 구역의 첫 만남을 아직 못 봤으면 그것이 먼저.
+  bool _midOpen = false;
+  Future<void> _playMid() async {
+    if (_midOpen || game.needsReunion) return;
+    _midOpen = true;
+    while (mounted) {
+      final key = game.midDue;
+      if (key == null) break;
+      await showMidScene(context, game, key);
+      if (game.midDue == key) break; // 끝까지 안 봤으면 다음에 다시
+    }
+    _midOpen = false;
   }
 
   /// 좋은 순간(구역 완성 · 10레벨마다) 직후, 다른 창이 다 닫히면 리뷰 요청 (D-171).

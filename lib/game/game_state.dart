@@ -218,6 +218,9 @@ class DecorPlacedEvent extends GameEvent {
 /// 앞마당 세 번째 장식 뒤: 찢어진 일기 위 조각 (D-315).
 class ScrapFoundEvent extends GameEvent {}
 
+/// 구역 중간 이야기를 볼 차례 (D-317).
+class MidSceneEvent extends GameEvent {}
+
 class FriendJoinedEvent extends GameEvent {
   final String friendId;
   FriendJoinedEvent(this.friendId);
@@ -1473,6 +1476,28 @@ class GameState extends ChangeNotifier {
       friends.contains('dubu') &&
       !diaryFound.contains(0) &&
       !eventStorySeen.contains('scrap');
+
+  /// 구역 중간 이야기 (D-317): 구역 id → (놓은 장식 수, 장면 키). 글 · 그림은 TalkScene.mids.
+  static const Map<String, List<(int, String)>> midScenes = {
+    'pond': [(3, 'mid:pond:1'), (5, 'mid:pond:2')],
+  };
+
+  /// 구역을 다 꾸미면 일기 창 대신 나오는 마무리 장면.
+  static const Map<String, String> endScenes = {'pond': 'end:pond'};
+
+  /// 지금 볼 차례인 중간 이야기 (없으면 null). 앱을 껐다 켜거나 한꺼번에 놓아도 앞 장면부터.
+  String? get midDue {
+    final a = Garden.areaAt(currentArea);
+    final list = midScenes[a.id];
+    if (list == null || a.round != 1) return null;
+    final page = diaryPageOf(currentArea);
+    if (page == null || diaryFound.contains(page)) return null;
+    for (final (n, key) in list) {
+      if (placed.length >= n && !eventStorySeen.contains(key)) return key;
+    }
+    return null;
+  }
+
   int get xpToNext => Leveling.xpToNext(level);
 
   List<Chain> get availableChains => [
@@ -4010,6 +4035,7 @@ class GameState extends ChangeNotifier {
       _emitDecor(FriendBackEvent(f));
     }
     if (scrapDue && placed.length == scrapDecor) _events.add(ScrapFoundEvent());
+    if (midDue != null) _events.add(MidSceneEvent());
     if (areaFull) {
       // 다 꾸민 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223)
       _findDiary(area);

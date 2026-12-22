@@ -26,6 +26,9 @@ class TalkScene {
     this.pictures,
     this.props,
     this.replay,
+    this.stage,
+    this.camera,
+    this.calm = const {},
   });
 
   /// 본 표시 키 (eventStorySeen).
@@ -58,7 +61,125 @@ class TalkScene {
   /// 그 장을 일기장에서 다시 볼 때 이어 보여 줄 장면들 (없으면 이 장면만).
   final List<String>? replay;
 
+  /// 줄마다 그림 위에 세우는 것들 (떠 있는 종이 · 친구, D-317). 없으면 없음.
+  final List<List<StageItem>>? stage;
+
+  /// 줄마다 그림의 가로 위치 (0 ~ 1). 없으면 [focus].
+  final List<double>? camera;
+
+  /// 얼굴이 웃지 않는 줄 (망설이거나 놀랄 때).
+  final Set<int> calm;
+
   static const String garden = '*garden';
+
+  static const StageItem _farPage = StageItem(
+    StageArt.page,
+    .60,
+    .52,
+    .25,
+    move: StageMove.float,
+    ripple: true,
+  );
+
+  /// 구역 중간 이야기 (D-317): 장식 3개째 사건 → 5개째 단서 → 완성에 일기를 찾는다.
+  /// 언제 나오는지는 [GameState.midScenes] · [GameState.endScenes].
+  static const List<TalkScene> mids = [
+    TalkScene(
+      key: 'mid:pond:1',
+      prefix: 'story.pond1',
+      picture: garden,
+      area: 'pond',
+      speakers: ['bori', 'kwak', 'nabi', 'bori'],
+      focus: {},
+      pictures: [garden, 'meet_2', garden, garden],
+      camera: [.36, .46, .36, .36],
+      calm: {2, 3},
+      stage: [
+        [
+          StageItem(
+            StageArt.leaf,
+            .28,
+            .51,
+            .15,
+            move: StageMove.float,
+            ripple: true,
+          ),
+          StageItem(
+            StageArt.leaf,
+            .63,
+            .44,
+            .12,
+            move: StageMove.float,
+            ripple: true,
+          ),
+          StageItem(
+            StageArt.leaf,
+            .53,
+            .60,
+            .165,
+            move: StageMove.float,
+            ripple: true,
+          ),
+        ],
+        [],
+        [
+          _farPage,
+          StageItem(StageArt.leaf, .28, .57, .12, move: StageMove.float),
+        ],
+        [
+          _farPage,
+          StageItem(StageArt.leaf, .28, .57, .12, move: StageMove.float),
+        ],
+      ],
+      goKey: 'story.pond1.go',
+    ),
+    TalkScene(
+      key: 'mid:pond:2',
+      prefix: 'story.pond2',
+      picture: garden,
+      area: 'pond',
+      speakers: ['bori', 'kwak', 'nabi', 'kwak'],
+      focus: {},
+      camera: [.36, .04, .04, .04],
+      calm: {1, 2},
+      stage: [
+        [_farPage],
+        [StageItem('kwak', .52, .69, .45, move: StageMove.shy)],
+        [
+          StageItem('kwak', .30, .69, .41, move: StageMove.shy),
+          StageItem('nabi', .72, .69, .41),
+        ],
+        [StageItem('kwak', .52, .69, .45, pose: 'wave')],
+      ],
+      goKey: 'story.pond2.go',
+    ),
+    TalkScene(
+      key: 'end:pond',
+      prefix: 'story.pondEnd',
+      picture: 'ch2',
+      area: 'pond',
+      speakers: ['kwak', '', '', '', 'kwak', 'bori'],
+      focus: {},
+      pictures: [garden, 'ch2', 'ch2', 'ch2', 'meet_2', garden],
+      camera: [.04, .20, .45, .78, .46, .92],
+      stage: [
+        [
+          StageItem('kwak', .43, .68, .47, pose: 'happy', move: StageMove.hop),
+          StageItem(StageArt.page, .75, .54, .25, move: StageMove.hop),
+        ],
+        [],
+        [],
+        [],
+        [],
+        [
+          StageItem(StageArt.leaf, .26, .28, .12, move: StageMove.float),
+          StageItem(StageArt.leaf, .53, .21, .11, move: StageMove.float),
+          StageItem(StageArt.leaf, .76, .31, .13, move: StageMove.float),
+        ],
+      ],
+      goKey: 'story.pondEnd.go',
+    ),
+  ];
 
   /// 첫날 이야기 (D-315): 여는 이야기 → 세이지 만남(meet:1) → 찢어진 종이 → 조각 맞추기.
   static const TalkScene opening = TalkScene(
@@ -111,6 +232,7 @@ class TalkScene {
       area: 'pond',
       speakers: ['bori', 'kwak', 'nabi', 'kwak'],
       focus: {'bori': .18, 'kwak': .47, 'nabi': .82},
+      replay: ['meet:2', 'mid:pond:1', 'mid:pond:2', 'end:pond'],
       goKey: 'story.meet2.go',
     ),
     TalkScene(
@@ -176,7 +298,7 @@ class TalkScene {
   ];
 
   static TalkScene? byKey(String key) {
-    for (final s in [opening, scrap, join, ...all]) {
+    for (final s in [opening, scrap, join, ...mids, ...all]) {
       if (s.key == key) return s;
     }
     return null;
@@ -189,6 +311,46 @@ class TalkScene {
 
 /// 장면 그림 위에 놓는 일기 소품 (D-315).
 enum TalkProp { none, page, peek, torn, joined }
+
+/// 장면에 세우는 것의 움직임: 가만히 · 물에 둥실 · 덜덜 · 폴짝.
+enum StageMove { still, float, shy, hop }
+
+/// 친구가 아닌 것들의 [StageItem.id].
+abstract final class StageArt {
+  static const String page = '*page', leaf = '*leaf';
+}
+
+/// 장면 그림 위에 세우는 것 하나 (D-317). 자리 · 크기는 그림 영역에 대한 비율, [x] · [y] 는 가운데.
+class StageItem {
+  const StageItem(
+    this.id,
+    this.x,
+    this.y,
+    this.w, {
+    this.pose = 'idle',
+    this.move = StageMove.still,
+    this.ripple = false,
+  });
+
+  /// 친구 id 또는 [StageArt].
+  final String id;
+  final double x, y, w;
+
+  /// 친구 표정: idle · happy · wave.
+  final String pose;
+  final StageMove move;
+
+  /// 아래에 물결 고리를 그린다.
+  final bool ripple;
+
+  ArtRef get art => switch (id) {
+    StageArt.page => Art.icon('diary_page'),
+    StageArt.leaf => Art.item(Chain.flower, 4),
+    _ =>
+      (pose == 'happy' ? null : Art.friendPose(Friends.byId(id), pose)) ??
+          Art.friend(Friends.byId(id), happy: pose == 'happy'),
+  };
+}
 
 /// 친구 이름표 색.
 const Map<String, Color> _nameColors = {
@@ -243,6 +405,10 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
+  late final AnimationController _move = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 5200),
+  )..repeat();
 
   TalkScene get s => widget.scene;
   int get _n => s.speakers.length;
@@ -255,6 +421,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   void dispose() {
     _drift.dispose();
     _bob.dispose();
+    _move.dispose();
     super.dispose();
   }
 
@@ -269,6 +436,62 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     setState(() => _i = _n - 1);
   }
 
+  /// 배경 [back] 위에 이번 줄의 [items] 를 세운다 (배경과 같이 천천히 커진다).
+  Widget _onStage(List<StageItem> items, double w, double h, Widget back) {
+    if (items.isEmpty) return back;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        back,
+        for (final (k, it) in items.indexed) ...[
+          if (it.ripple)
+            Positioned(
+              left: w * (it.x - it.w * .6),
+              top: h * it.y + w * it.w * .2,
+              width: w * it.w * 1.2,
+              height: w * it.w * .42,
+              child: const DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: OvalBorder(
+                    side: BorderSide(color: Color(0xB3FFFFFF), width: 3),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            key: ValueKey('$_i:$k'),
+            left: w * (it.x - it.w / 2),
+            top: h * it.y - w * it.w / 2,
+            width: w * it.w,
+            height: w * it.w,
+            child: AnimatedBuilder(
+              animation: _move,
+              builder: (_, child) =>
+                  _moved(it.move, _move.value + k * .27, child!),
+              child: ArtImage(it.art, size: w * it.w),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static Widget _moved(StageMove m, double v, Widget child) => switch (m) {
+    StageMove.still => child,
+    StageMove.float => Transform.translate(
+      offset: Offset(0, 4.5 * sin(v * 2 * pi)),
+      child: Transform.rotate(angle: .08 * sin(v * 2 * pi + .7), child: child),
+    ),
+    StageMove.shy => Transform.translate(
+      offset: Offset(1.6 * sin(v * 24 * pi), 0),
+      child: child,
+    ),
+    StageMove.hop => Transform.translate(
+      offset: Offset(0, -10 * sin(v * 10 * pi).abs()),
+      child: child,
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -278,6 +501,9 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
         ? Art.areaBackground(Garden.byId(s.area))
         : Art.story(_picture);
     final artH = size.height * .7;
+    final stage = s.stage?[_i] ?? const <StageItem>[];
+    // 1부 일기 그림은 정원사의 지난 기억: 살짝 바랜 색 (D-129)
+    final memory = _who.isEmpty && s.key.startsWith('end:');
     return PopScope(
       canPop: _last,
       onPopInvokedWithResult: (didPop, _) {
@@ -304,29 +530,49 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                           1.02 + .06 * Curves.easeInOut.transform(_drift.value),
                       child: child,
                     ),
-                    child: pic.available || bare
-                        ? TweenAnimationBuilder<double>(
-                            key: ValueKey(_picture),
-                            tween: Tween(
-                              // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
-                              begin: _who.isEmpty && !bare ? .66 : null,
-                              end:
-                                  s.focus[_who] ??
-                                  (_who.isEmpty && !bare ? .12 : .45),
-                            ),
-                            duration: Duration(
-                              milliseconds: _who.isEmpty ? 4500 : 1000,
-                            ),
-                            curve: Curves.easeInOutCubic,
-                            builder: (_, x, _) => Image.asset(
-                              pic.path,
-                              fit: BoxFit.cover,
-                              alignment: Alignment(x * 2 - 1, 0),
-                              width: size.width,
-                              height: artH,
-                            ),
-                          )
-                        : _CastLayer(scene: s, who: _who, height: artH),
+                    child: _onStage(
+                      stage,
+                      size.width,
+                      artH,
+                      pic.available || bare
+                          ? TweenAnimationBuilder<double>(
+                              key: ValueKey(_picture),
+                              tween: Tween(
+                                // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
+                                begin: _who.isEmpty && !bare && s.camera == null
+                                    ? .66
+                                    : null,
+                                end:
+                                    s.camera?[_i] ??
+                                    s.focus[_who] ??
+                                    (_who.isEmpty && !bare ? .12 : .45),
+                              ),
+                              duration: Duration(
+                                milliseconds: _who.isEmpty
+                                    ? (s.camera == null ? 4500 : 2200)
+                                    : 1000,
+                              ),
+                              curve: Curves.easeInOutCubic,
+                              builder: (_, x, _) {
+                                final image = Image.asset(
+                                  pic.path,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment(x * 2 - 1, 0),
+                                  width: size.width,
+                                  height: artH,
+                                );
+                                return memory
+                                    ? ColorFiltered(
+                                        colorFilter: const ColorFilter.matrix(
+                                          StoryTone.faded,
+                                        ),
+                                        child: image,
+                                      )
+                                    : image;
+                              },
+                            )
+                          : _CastLayer(scene: s, who: _who, height: artH),
+                    ),
                   ),
                 ),
               ),
@@ -391,6 +637,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                   key: ValueKey(_i),
                   who: _who,
                   text: tr('${s.prefix}.$_i'),
+                  happy: !s.calm.contains(_i),
                   index: _i,
                   count: _n,
                   bob: _bob,
@@ -405,6 +652,16 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// 지난 기억의 색: 따뜻하게 살짝 바랜 색 (원본 70% + 세피아 30%).
+abstract final class StoryTone {
+  static const List<double> faded = [
+    0.82, 0.20, 0.05, 0, 0, //
+    0.10, 0.84, 0.05, 0, 0, //
+    0.08, 0.15, 0.62, 0, 8, //
+    0, 0, 0, 1, 0,
+  ];
 }
 
 /// 그림이 없을 때: 정원 배경 위에 친구들을 세운다. 말하는 친구는 크게, 나머지는 살짝 작고 어둡게.
@@ -663,6 +920,7 @@ class _TalkBox extends StatelessWidget {
     super.key,
     required this.who,
     required this.text,
+    this.happy = true,
     required this.index,
     required this.count,
     required this.bob,
@@ -672,6 +930,7 @@ class _TalkBox extends StatelessWidget {
   });
   final String who;
   final String text;
+  final bool happy;
   final int index;
   final int count;
   final Animation<double> bob;
@@ -831,7 +1090,7 @@ class _TalkBox extends StatelessWidget {
                     maxHeight: 96,
                     alignment: const Alignment(0, -.2),
                     child: ArtImage(
-                      Art.friend(Friends.byId(who), happy: true),
+                      Art.friend(Friends.byId(who), happy: happy),
                       size: 96,
                     ),
                   ),

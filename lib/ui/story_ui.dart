@@ -232,14 +232,6 @@ class StoryPicture extends StatelessWidget {
   final ArtRef art;
   final bool memory;
 
-  // 따뜻하게 살짝 바랜 색 (원본 70% + 세피아 30%)
-  static const List<double> _faded = [
-    0.82, 0.20, 0.05, 0, 0, //
-    0.10, 0.84, 0.05, 0, 0, //
-    0.08, 0.15, 0.62, 0, 8, //
-    0, 0, 0, 1, 0,
-  ];
-
   @override
   Widget build(BuildContext context) {
     // 키 작은 폰(<720)은 그림을 납작하게 잘라 글 자리를 넓힌다 (D-202)
@@ -269,7 +261,7 @@ class StoryPicture extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: ColorFiltered(
-            colorFilter: const ColorFilter.matrix(_faded),
+            colorFilter: const ColorFilter.matrix(StoryTone.faded),
             child: pic,
           ),
         ),
@@ -508,6 +500,39 @@ Future<void> showFirstDiary(BuildContext context, GameState game) async {
   RewardPopup.show(
     context,
     GameState.diaryReward(0),
+    title: tr('diary.reward'),
+  );
+}
+
+/// 구역 중간 이야기 (D-317). 끝까지 본 뒤에 표시한다.
+Future<void> showMidScene(
+  BuildContext context,
+  GameState game,
+  String key,
+) async {
+  final scene = TalkScene.byKey(key);
+  if (scene == null) return;
+  final done = await showTalkScene(context, scene);
+  if (done) game.markEventStorySeen(key);
+}
+
+/// 구역을 다 꾸며 일기를 찾았을 때: 마무리 장면이 있으면 장면 → 선물, 없으면 일기 창 (D-317).
+Future<void> showChapterEnd(
+  BuildContext context,
+  GameState game,
+  int page,
+) async {
+  if (page == 0) return showFirstDiary(context, game);
+  final scene = TalkScene.byKey(
+    GameState.endScenes[GameState.diaryAreas[page]] ?? '',
+  );
+  if (scene == null) return showDiaryPage(context, page, found: true);
+  await showTalkScene(context, scene);
+  game.markEventStorySeen(scene.key);
+  if (!context.mounted) return;
+  RewardPopup.show(
+    context,
+    GameState.diaryReward(page),
     title: tr('diary.reward'),
   );
 }

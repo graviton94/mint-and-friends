@@ -312,6 +312,18 @@ Future<void> main() async {
     runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g3, ads: ads, billing: billing, openSettings: (_) {})));
     return;
   }
+  if (scenario.startsWith('pond') && scenario.length == 5) {
+    // 연못 중간 이야기 (D-317): pond3 · pond5 · pond8 = 그 번째 장식 직전
+    final n = int.parse(scenario[4]);
+    final g4 = GameState(random: Random(5));
+    g4.tutorial = 99; g4.storyIntroSeen = true; g4.stars = 400; g4.coins = 2140; g4.level = 7;
+    g4.currentArea = 1; g4.areaBest = 1; g4.diaryFound.add(0);
+    g4.placed = {for (var i = 0; i < n - 1; i++) i};
+    g4.friends.addAll(['dubu', 'kwak', if (n > 6) 'nabi']);
+    g4.eventStorySeen.addAll(['meet:1', 'scrap', 'meet:2', if (n > 3) 'mid:pond:1', if (n > 5) 'mid:pond:2']);
+    runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g4, ads: ads, billing: billing, openSettings: (_) {})));
+    return;
+  }
   if (scenario == 'fresh') {
     CoachOverlay.promo = Uri.base.queryParameters['promo'] == '1';
     final fresh = GameState(random: Random(11));
