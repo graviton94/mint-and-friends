@@ -1,0 +1,144 @@
+{
+  "id": "KR02-Story-A",
+  "record": [
+    {
+      "id": "basil",
+      "url": "s=talk&k=mid:pond:2",
+      "dur": 19,
+      "actions": [
+        {
+          "t": 5,
+          "tap": [
+            208,
+            640
+          ]
+        },
+        {
+          "t": 10,
+          "tap": [
+            208,
+            640
+          ]
+        },
+        {
+          "t": 15,
+          "tap": [
+            208,
+            640
+          ]
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "hook",
+      "min": 2,
+      "trans": "cut",
+      "bg": {
+        "rec": "basil",
+        "from": 0
+      },
+      "layers": [
+        {
+          "x": 510,
+          "y": 275,
+          "w": 920,
+          "t0": 0,
+          "t1": 2,
+          "in": "static",
+          "text": {
+            "ko": "오리가 물 앞에서 멈췄다",
+            "size": 77,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 915
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask",
+      "min": 2.5,
+      "trans": "cut",
+      "bg": {
+        "rec": "basil",
+        "from": 2
+      }
+    },
+    {
+      "id": "excuse",
+      "min": 4,
+      "trans": "cut",
+      "bg": {
+        "rec": "basil",
+        "from": 5
+      },
+      "sfx": [
+        [
+          0,
+          "tap"
+        ],
+        [
+          0.15,
+          "bubble"
+        ]
+      ]
+    },
+    {
+      "id": "clue",
+      "min": 4,
+      "trans": "cut",
+      "bg": {
+        "rec": "basil",
+        "from": 10
+      },
+      "sfx": [
+        [
+          0,
+          "tap"
+        ]
+      ]
+    },
+    {
+      "id": "cliff",
+      "min": 4,
+      "trans": "cut",
+      "bg": {
+        "rec": "basil",
+        "from": 15
+      },
+      "layers": [
+        {
+          "x": 510,
+          "y": 280,
+          "w": 920,
+          "t0": 0.6,
+          "t1": 4,
+          "in": "static",
+          "text": {
+            "ko": "민트앤프렌즈 Google Play",
+            "size": 57,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 915
+          }
+        }
+      ],
+      "sfx": [
+        [
+          0,
+          "tap"
+        ]
+      ]
+    }
+  ]
+}
