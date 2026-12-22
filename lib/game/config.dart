@@ -1439,10 +1439,8 @@ class Friends {
   static const int maxMilestone = 30;
 
   /// 한도를 올리면 (D-312) 40 · 50 에 계단 하나씩 더.
-  static double effectiveLevel(int lv) => lv >= 50
-      ? lv * Tuning.friendM50
-      : lv >= 40
-      ? lv * Tuning.friendM40
+  static double effectiveLevel(int lv) => lv > maxMilestone
+      ? maxMilestone * 1.5 + (lv - maxMilestone) * 1.5 * Tuning.friendLateStep
       : lv >= maxMilestone
       ? lv * 1.5
       : lv >= boostMilestone

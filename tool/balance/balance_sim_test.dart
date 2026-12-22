@@ -895,8 +895,7 @@ void main() {
     if (ed('SIM_BASKET_GATE') case final v?) Tuning.basketLateGateStep = v;
     if (ed('SIM_BASKET_GROW') case final v?) Tuning.basketLateGrowth = v;
     if (ei('SIM_FRIEND_HEART') case final v?) Tuning.friendLateHeart = v;
-    if (ed('SIM_FRIEND_M40') case final v?) Tuning.friendM40 = v;
-    if (ed('SIM_FRIEND_M50') case final v?) Tuning.friendM50 = v;
+    if (ed('SIM_FRIEND_STEP') case final v?) Tuning.friendLateStep = v;
     if (ei('SIM_SPARK_SPLIT') case final v?) Tuning.sparkSplit = v;
     if (ei('SIM_PC_POP') case final v?) Tuning.tripPopularPostcards = v;
     if (ei('SIM_CARD_WEEK') case final v?) Tuning.tripCardsPerWeek = v;
