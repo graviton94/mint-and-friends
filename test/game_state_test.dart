@@ -184,10 +184,11 @@ void main() {
     expect(g.canPlace(friendSlot), isFalse);
     g.stars = 1000;
     expect(g.placeDecor(friendSlot), isTrue);
-    expect(g.friends, contains(friendId));
+    expect(g.friends, isNot(contains(friendId))); // 앞마당은 두 번째 장식에 (D-315)
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       g.placeDecor(s);
     }
+    expect(g.friends, contains(friendId));
     // 다 꾸민 구역에 머물다 길을 놓아야 다음 구역 (D-223)
     expect(g.currentArea, 0);
     expect(g.areaFull, isTrue);

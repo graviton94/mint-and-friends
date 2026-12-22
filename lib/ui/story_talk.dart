@@ -7,6 +7,7 @@ import '../game/config.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
@@ -22,6 +23,9 @@ class TalkScene {
     required this.speakers,
     required this.focus,
     this.goKey,
+    this.pictures,
+    this.props,
+    this.replay,
   });
 
   /// 본 표시 키 (eventStorySeen).
@@ -35,6 +39,8 @@ class TalkScene {
 
   /// 그림이 없을 때 쓸 배경 구역.
   final String area;
+
+  /// 줄마다 말하는 친구. 빈 글자면 해설 (얼굴 · 이름표 없음).
   final List<String> speakers;
 
   /// 그림 안에서 친구가 서 있는 가로 위치 (0 왼쪽 ~ 1 오른쪽).
@@ -43,14 +49,59 @@ class TalkScene {
   /// 마지막 버튼 글 키 (없으면 '확인').
   final String? goKey;
 
+  /// 줄마다 다른 그림 (없으면 [picture]). [garden] 은 그 정원 배경만.
+  final List<String>? pictures;
+
+  /// 줄마다 그림 위에 놓는 일기 소품 (없으면 없음).
+  final List<TalkProp>? props;
+
+  /// 그 장을 일기장에서 다시 볼 때 이어 보여 줄 장면들 (없으면 이 장면만).
+  final List<String>? replay;
+
+  static const String garden = '*garden';
+
+  /// 첫날 이야기 (D-315): 여는 이야기 → 세이지 만남(meet:1) → 찢어진 종이 → 조각 맞추기.
+  static const TalkScene opening = TalkScene(
+    key: 'open',
+    prefix: 'story.open',
+    picture: 'meet_1',
+    area: 'yard',
+    speakers: ['', '', 'bori', 'bori'],
+    focus: {'bori': .14},
+    pictures: ['ch1', garden, 'meet_1', 'meet_1'],
+    props: [TalkProp.none, TalkProp.page, TalkProp.none, TalkProp.none],
+    goKey: 'story.open.go',
+  );
+  static const TalkScene scrap = TalkScene(
+    key: 'scrap',
+    prefix: 'story.scrap',
+    picture: garden,
+    area: 'yard',
+    speakers: ['bori', 'bori', 'dubu', 'bori'],
+    focus: {'bori': .2, 'dubu': .2},
+    props: [TalkProp.peek, TalkProp.torn, TalkProp.torn, TalkProp.torn],
+    goKey: 'story.scrap.go',
+  );
+  static const TalkScene join = TalkScene(
+    key: 'join',
+    prefix: 'story.join',
+    picture: garden,
+    area: 'yard',
+    speakers: ['bori'],
+    focus: {'bori': .45},
+    props: [TalkProp.joined],
+    goKey: 'story.join.go',
+  );
+
   static const List<TalkScene> all = [
     TalkScene(
       key: 'meet:1',
       prefix: 'story.meet1',
       picture: 'meet_1',
       area: 'yard',
-      speakers: ['bori', 'bori', 'dubu', 'bori'],
+      speakers: ['dubu', 'bori', 'dubu'],
       focus: {'bori': .27, 'dubu': .7},
+      replay: ['open', 'meet:1'],
       goKey: 'story.meet1.go',
     ),
     TalkScene(
@@ -125,7 +176,7 @@ class TalkScene {
   ];
 
   static TalkScene? byKey(String key) {
-    for (final s in all) {
+    for (final s in [opening, scrap, join, ...all]) {
       if (s.key == key) return s;
     }
     return null;
@@ -135,6 +186,9 @@ class TalkScene {
   static TalkScene? forDiaryPage(int page) =>
       page >= 0 && page < all.length ? all[page] : null;
 }
+
+/// 장면 그림 위에 놓는 일기 소품 (D-315).
+enum TalkProp { none, page, peek, torn, joined }
 
 /// 친구 이름표 색.
 const Map<String, Color> _nameColors = {
@@ -194,6 +248,8 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   int get _n => s.speakers.length;
   bool get _last => _i == _n - 1;
   String get _who => s.speakers[_i];
+  String get _picture => s.pictures?[_i] ?? s.picture;
+  TalkProp get _prop => s.props?[_i] ?? TalkProp.none;
 
   @override
   void dispose() {
@@ -217,7 +273,10 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
-    final pic = Art.story(s.picture);
+    final bare = _picture == TalkScene.garden;
+    final pic = bare
+        ? Art.areaBackground(Garden.byId(s.area))
+        : Art.story(_picture);
     final artH = size.height * .7;
     return PopScope(
       canPop: _last,
@@ -245,10 +304,19 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                           1.02 + .06 * Curves.easeInOut.transform(_drift.value),
                       child: child,
                     ),
-                    child: pic.available
+                    child: pic.available || bare
                         ? TweenAnimationBuilder<double>(
-                            tween: Tween(end: s.focus[_who] ?? .5),
-                            duration: const Duration(milliseconds: 1000),
+                            key: ValueKey(_picture),
+                            tween: Tween(
+                              // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
+                              begin: _who.isEmpty && !bare ? .66 : null,
+                              end:
+                                  s.focus[_who] ??
+                                  (_who.isEmpty && !bare ? .12 : .45),
+                            ),
+                            duration: Duration(
+                              milliseconds: _who.isEmpty ? 4500 : 1000,
+                            ),
                             curve: Curves.easeInOutCubic,
                             builder: (_, x, _) => Image.asset(
                               pic.path,
@@ -293,6 +361,15 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                   ),
                 ),
               ),
+              // 일기 소품: 리본 아래 ~ 대화창 위에 맞춘다
+              if (_prop != TalkProp.none)
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  top: pad.top + 74,
+                  bottom: pad.bottom + 18 + 246,
+                  child: _PropLayer(prop: _prop),
+                ),
               // 제목 리본
               Positioned(
                 left: 0,
@@ -394,6 +471,193 @@ class _CastLayer extends StatelessWidget {
   }
 }
 
+/// 일기 소품 (D-315): 떨어지는 일기 한 장 · 풀숲에 삐죽 나온 종이 · 찢어진 위 조각 · 맞춰진 두 조각.
+class _PropLayer extends StatelessWidget {
+  const _PropLayer({required this.prop});
+  final TalkProp prop;
+
+  @override
+  Widget build(BuildContext context) => switch (prop) {
+    TalkProp.none => const SizedBox.shrink(),
+    TalkProp.page => Align(
+      alignment: const Alignment(0, .5),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 1500),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, child) => Opacity(
+          opacity: min(1, v * 3),
+          child: Transform.translate(
+            offset: Offset(46 * sin(v * pi * 2) * (1 - v), -220 * (1 - v)),
+            child: Transform.rotate(
+              angle: -.16 + .5 * sin(v * pi * 2) * (1 - v),
+              child: child,
+            ),
+          ),
+        ),
+        child: ArtImage(Art.icon('diary_page'), size: 150),
+      ),
+    ),
+    TalkProp.peek => Align(
+      alignment: const Alignment(.1, .75),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 1400),
+        builder: (_, v, child) => Transform.rotate(
+          angle: .24 + .1 * sin(v * pi * 6) * (1 - v),
+          child: child,
+        ),
+        child: SizedBox(
+          width: 150,
+          child: Image.asset(Art.story('diary_top').path),
+        ),
+      ),
+    ),
+    TalkProp.torn || TalkProp.joined => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: TornDiary(
+        key: const ValueKey('torn'),
+        joined: prop == TalkProp.joined,
+      ),
+    ),
+  };
+}
+
+/// 찢어진 첫 일기 (D-315). [joined] 면 아래 조각이 올라와 찢긴 선이 맞물린다.
+class TornDiary extends StatelessWidget {
+  const TornDiary({super.key, required this.joined, this.animate = true});
+  final bool joined;
+  final bool animate;
+
+  // 그림 크기 760 기준 (위 470 · 아래 566, 아래 조각은 404 에서 테두리가 겹친다)
+  static const double width = 300;
+  static const double _k = width / 760;
+  static const double topH = 470 * _k;
+  static const double bottomH = 566 * _k;
+  static const double bottomAt = 404 * _k;
+
+  static Widget _text(String s, {double size = 17}) => LayoutBuilder(
+    builder: (_, c) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        width: c.maxWidth,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ProseText(
+              s,
+              style: TextStyle(
+                fontSize: size,
+                height: 1.55,
+                color: const Color(0xFF5B412A),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final top = Stack(
+      children: [
+        Positioned.fill(child: Image.asset(Art.story('diary_top').path)),
+        Positioned(
+          left: 34,
+          right: 22,
+          top: 20,
+          bottom: 34,
+          child: _text(tr('story.scrap.top'), size: 19),
+        ),
+      ],
+    );
+    final bottom = Stack(
+      children: [
+        Positioned.fill(child: Image.asset(Art.story('diary_bottom').path)),
+        Positioned(
+          left: 34,
+          right: 22,
+          top: 32,
+          bottom: 60,
+          child: _text(tr('story.scrap.bottom')),
+        ),
+        Positioned(
+          left: 66,
+          right: 24,
+          bottom: 26,
+          child: FitLine(
+            tr('diary.sign'),
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF8A6A48)),
+          ),
+        ),
+      ],
+    );
+    return SizedBox(
+      width: width,
+      height: joined ? bottomAt + bottomH : topH,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (joined)
+            Positioned(
+              left: 0,
+              top: bottomAt,
+              width: width,
+              height: bottomH,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: animate ? 0 : 1, end: 1),
+                duration: const Duration(milliseconds: 1500),
+                curve: const Interval(.4, 1, curve: Curves.easeOutBack),
+                builder: (_, v, child) => Opacity(
+                  opacity: v.clamp(0, 1),
+                  child: Transform.translate(
+                    offset: Offset(0, 90 * (1 - v)),
+                    child: Transform.rotate(angle: .09 * (1 - v), child: child),
+                  ),
+                ),
+                child: bottom,
+              ),
+            ),
+          Positioned(
+            left: 0,
+            top: 0,
+            width: width,
+            height: topH,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: animate ? 0 : 1, end: 1),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOut,
+              builder: (_, v, child) => Opacity(
+                opacity: v,
+                child: Transform.translate(
+                  offset: Offset(0, 20 * (1 - v)),
+                  child: child,
+                ),
+              ),
+              child: top,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 줄을 직접 나눈 글('\n')은 짧은 문장끼리 붙여 둔다 ('하암…' 이 혼자 한 줄이 되지 않게, D-315).
+/// 문장 사이 빈칸을 안 끊기는 빈칸으로 바꾸고, 빈칸 없는 일본어에는 이음 글자를 넣는다.
+String keepBreaks(String s) => !s.contains('\n')
+    ? s
+    : s
+          .replaceAllMapped(RegExp(r'([.!?…]+)[ \t]+'), (m) => '${m[1]}\u00A0')
+          .replaceAllMapped(
+            RegExp(r'([。！？]+)(?=[^\s」』）。！？])'),
+            (m) => '${m[1]}\uFEFF',
+          );
+
 class _TalkBox extends StatelessWidget {
   const _TalkBox({
     super.key,
@@ -421,12 +685,13 @@ class _TalkBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _nameColors[who] ?? const Color(0xFF8A6A48);
+    final narrator = who.isEmpty;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
           margin: const EdgeInsets.only(top: 52),
-          padding: const EdgeInsets.fromLTRB(18, 36, 18, 14),
+          padding: EdgeInsets.fromLTRB(18, narrator ? 22 : 36, 18, 14),
           constraints: const BoxConstraints(minHeight: 178),
           decoration: BoxDecoration(
             color: const Color(0xFFFFF8E6),
@@ -458,7 +723,8 @@ class _TalkBox extends StatelessWidget {
                     ),
                   ),
                   child: ProseText(
-                    text,
+                    keepBreaks(text),
+                    textAlign: narrator ? TextAlign.center : TextAlign.start,
                     style: const TextStyle(
                       fontSize: 17,
                       height: 1.6,
@@ -531,67 +797,69 @@ class _TalkBox extends StatelessWidget {
           ),
         ),
         // 얼굴 동그라미
-        Positioned(
-          left: 14,
-          top: 0,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: .3, end: 1),
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutBack,
-            builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const RadialGradient(
-                  center: Alignment(0, -.3),
-                  colors: [Color(0xFFFFFDF5), Color(0xFFFFE7B3)],
-                ),
-                border: Border.all(color: Colors.white, width: 4),
-                boxShadow: const [
-                  BoxShadow(color: _brown, spreadRadius: 3),
-                  BoxShadow(
-                    color: Color(0xFF7A5530),
-                    spreadRadius: 3,
-                    offset: Offset(0, 4),
+        if (!narrator)
+          Positioned(
+            left: 14,
+            top: 0,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: .3, end: 1),
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeOutBack,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(
+                    center: Alignment(0, -.3),
+                    colors: [Color(0xFFFFFDF5), Color(0xFFFFE7B3)],
                   ),
+                  border: Border.all(color: Colors.white, width: 4),
+                  boxShadow: const [
+                    BoxShadow(color: _brown, spreadRadius: 3),
+                    BoxShadow(
+                      color: Color(0xFF7A5530),
+                      spreadRadius: 3,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipOval(
+                  child: OverflowBox(
+                    maxWidth: 96,
+                    maxHeight: 96,
+                    alignment: const Alignment(0, -.2),
+                    child: ArtImage(
+                      Art.friend(Friends.byId(who), happy: true),
+                      size: 96,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        // 이름표
+        if (!narrator)
+          Positioned(
+            left: 104,
+            top: 36,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 3, 16, 4),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x40000000), offset: Offset(0, 3)),
                 ],
               ),
-              child: ClipOval(
-                child: OverflowBox(
-                  maxWidth: 96,
-                  maxHeight: 96,
-                  alignment: const Alignment(0, -.2),
-                  child: ArtImage(
-                    Art.friend(Friends.byId(who), happy: true),
-                    size: 96,
-                  ),
-                ),
+              child: Text(
+                friendName(who),
+                style: const TextStyle(fontSize: 17, color: Colors.white),
               ),
             ),
           ),
-        ),
-        // 이름표
-        Positioned(
-          left: 104,
-          top: 36,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 3, 16, 4),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [
-                BoxShadow(color: Color(0x40000000), offset: Offset(0, 3)),
-              ],
-            ),
-            child: Text(
-              friendName(who),
-              style: const TextStyle(fontSize: 17, color: Colors.white),
-            ),
-          ),
-        ),
       ],
     );
   }

@@ -123,9 +123,6 @@ void main() {
 
       Finder coach() => find.byType(CoachOverlay);
       CoachOverlay overlay() => t.widget<CoachOverlay>(coach().first);
-      Finder coachButton() => find
-          .descendant(of: coach().first, matching: find.byType(FilledButton))
-          .last;
       Future<void> press(Finder f) async {
         await t.tap(f);
         await settle();
@@ -175,7 +172,15 @@ void main() {
       await settle();
       expect(find.byType(HomeScreen), findsOneWidget);
       snapshot();
-      await press(coachButton());
+      // 여는 이야기 (D-315): 네 컷을 눌러 넘기고 마지막 버튼으로 튜토리얼에
+      for (var i = 0; i < 3; i++) {
+        expect(find.textContaining('Lewati'), findsOneWidget);
+        await t.tapAt(const Offset(180, 200));
+        await settle();
+        snapshot();
+      }
+      await press(find.text('Ayo cari!', findRichText: true));
+      await settle(12);
       snapshot();
       for (int i = 0; i < 6 && g.tutorial == 1; i++) {
         final offset = overlay().pointAt!;

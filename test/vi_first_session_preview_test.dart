@@ -140,9 +140,6 @@ void main() {
       // 안내 손가락 좌표는 안내 화면 기준 (상대좌표): 화면 좌표로 바꿔 누른다 (D-311 기준 폭 축소에도 맞게)
       Offset onScreen(Offset p) =>
           t.renderObject<RenderBox>(coach().first).localToGlobal(p);
-      Finder coachButton() => find
-          .descendant(of: coach().first, matching: find.byType(FilledButton))
-          .last;
       Future<void> press(Finder f) async {
         await t.tap(f);
         await settle();
@@ -192,7 +189,15 @@ void main() {
       await settle();
       expect(find.byType(HomeScreen), findsOneWidget);
       snapshot();
-      await press(coachButton());
+      // 여는 이야기 (D-315): 네 컷을 눌러 넘기고 마지막 버튼으로 튜토리얼에
+      for (var i = 0; i < 3; i++) {
+        expect(find.textContaining('Bỏ qua'), findsOneWidget);
+        await t.tapAt(const Offset(180, 200));
+        await settle();
+        snapshot();
+      }
+      await press(find.text('Cùng đi tìm nào!', findRichText: true));
+      await settle(12);
       snapshot();
       for (int i = 0; i < 6 && g.tutorial == 1; i++) {
         final offset = onScreen(overlay().pointAt!);

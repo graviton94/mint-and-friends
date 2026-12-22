@@ -86,7 +86,7 @@ void main() {
     final after = fresh(10)..loadJson(before.toJson());
     expect(after.firstOrderBonus, isFalse);
     expect(after.stars, GameState.tutorialOrderStars);
-    // 다음 부탁은 평소 별
+    // 두 번째 부탁은 아직 별이 넉넉해 평소 별 (D-315 는 장식 값이 모자랄 때만 맞춘다)
     after.tutorial = 99;
     after.orders.clear();
     now = now.add(const Duration(minutes: 5));

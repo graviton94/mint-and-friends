@@ -102,6 +102,7 @@ void main() {
 
   test('부탁이 하나도 없어도 쉬는 시간이 지나야 새 부탁이 온다', () {
     final g = make();
+    g.areaBest = 1; // 첫 앞마당은 쉬는 시간이 짧다 (D-315)
     final [a, ...] = free(g);
     g.board[a] = Item(901, Chain.flower, 4);
     g.orders

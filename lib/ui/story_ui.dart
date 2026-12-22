@@ -10,6 +10,7 @@ import '../services/audio_service.dart';
 import 'sheets.dart';
 import 'story_talk.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/reward_popup.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
@@ -109,9 +110,12 @@ Future<void> showDiaryPage(
                 FilledButton.styleFrom(minimumSize: const Size(170, 46)),
                 'button_green',
               ),
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(ctx);
-                showTalkScene(context, scene);
+                for (final k in scene.replay ?? [scene.key]) {
+                  if (!context.mounted) return;
+                  await showTalkScene(context, TalkScene.byKey(k)!);
+                }
               },
               child: IconText(
                 tr('story.replay'),
@@ -476,11 +480,36 @@ Future<void> showStoryScene(
   ),
 );
 
-/// 첫 만남 (D-122 → D-283): 튜토리얼이 끝나면 민트와 세이지의 1장 첫 만남 장면.
+/// 여는 이야기 (D-122 → D-283 → D-315): 튜토리얼 앞에서 정원사와 일기 이야기를 먼저.
 Future<void> showStoryIntro(BuildContext context, GameState game) async {
   game.markIntroSeen();
+  await showTalkScene(context, TalkScene.opening);
+}
+
+/// 앞마당에서 세이지를 만난다 (D-315).
+Future<void> showSageScene(BuildContext context, GameState game) async {
   game.markReunionSeen('meet:1');
   await showTalkScene(context, TalkScene.byKey('meet:1')!);
+}
+
+/// 찢어진 일기의 위 조각을 찾는다 (D-315).
+Future<void> showScrapScene(BuildContext context, GameState game) async {
+  game.markReunionSeen('scrap');
+  await showTalkScene(context, TalkScene.scrap);
+}
+
+/// 앞마당을 다 꾸며 두 조각을 맞춘다. 위 조각을 못 봤으면(예전 저장) 원래 일기 창.
+Future<void> showFirstDiary(BuildContext context, GameState game) async {
+  if (!game.eventStorySeen.contains('scrap')) {
+    return showDiaryPage(context, 0, found: true);
+  }
+  await showTalkScene(context, TalkScene.join);
+  if (!context.mounted) return;
+  RewardPopup.show(
+    context,
+    GameState.diaryReward(0),
+    title: tr('diary.reward'),
+  );
 }
 
 /// 새 친구 환영 창 (장식을 놓아 친구가 합류할 때, D-206).

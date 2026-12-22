@@ -2250,8 +2250,14 @@ class _DecorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = area.decor[slot];
     final placed = game.isPlaced(at, slot);
-    final fid = d.bringsFriend;
-    final newFriend = fid != null && !game.friends.contains(fid);
+    // 앞마당은 두 번째 장식이면 어느 것이든 세이지가 온다 (D-315): 맨 위 빈 장식에만 적는다
+    final yardFirst =
+        at != 0 ||
+        !List.generate(slot, (i) => i).any((i) => !game.isPlaced(at, i));
+    final fid = EventGardens.byView(at) != null || at != game.currentArea
+        ? null
+        : game.friendFor(at, slot);
+    final newFriend = fid != null && !placed && yardFirst;
     return Card(
       color: placed ? const Color(0xFFE3F1DD) : Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 4),

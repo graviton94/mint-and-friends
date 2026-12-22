@@ -219,6 +219,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _catchUpEventStory();
       _catchUpReunion();
       _catchUpFieldIntro();
+      if (game.scrapDue) {
+        _whenIdle(() {
+          if (game.scrapDue) showScrapScene(context, game);
+        });
+      }
     });
   }
 
@@ -517,7 +522,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case FriendJoinedEvent(:final friendId):
         // 새 친구는 알림 한 줄로 지나가지 않게 환영 창으로 소개한다 (D-206)
         haptic(Haptic.big);
-        _whenIdle(() => showFriendJoined(context, friendId));
+        // 세이지는 이야기 장면으로 만난다 (D-315)
+        if (friendId == 'dubu' && !game.eventStorySeen.contains('meet:1')) {
+          _storyNext(() => showSageScene(context, game));
+        } else {
+          _whenIdle(() => showFriendJoined(context, friendId));
+        }
+      case ScrapFoundEvent():
+        _storyNext(() async {
+          if (game.scrapDue) await showScrapScene(context, game);
+        });
       case FriendBackEvent(:final friendId):
         _toast(
           tr('toast.friendBack', {
@@ -644,7 +658,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case DiaryEvent(:final page):
         // 새 구역 축하 흐름이 끝난 뒤 (창이 겹치지 않게)
-        _whenIdle(() => showDiaryPage(context, page, found: true));
+        _whenIdle(
+          () => page == 0
+              ? showFirstDiary(context, game)
+              : showDiaryPage(context, page, found: true),
+        );
       case MilestoneOfferEvent():
         // 레벨업 · 새 구역 창이 다 닫힌 뒤에 (창이 겹치지 않게)
         _whenIdle(() => showMilestoneOffer(context, widget.billing, game));
@@ -810,6 +828,29 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           (ModalRoute.of(context)?.isCurrent == false);
       if (busy) return _whenIdle(f, delay: const Duration(milliseconds: 400));
       f();
+    });
+  }
+
+  /// 첫날 이야기 (D-315): 장식 축하가 끝나면 꾸미기 창을 닫고 바로 장면으로. 여러 장면은 차례로.
+  Future<void> _storyQueue = Future.value();
+  void _storyNext(Future<void> Function() scene) {
+    _storyQueue = _storyQueue.then((_) async {
+      do {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (!mounted) return;
+      } while (RewardPopup.showing ||
+          _areaFlow ||
+          _levelDialogOpen ||
+          _levelUps.isNotEmpty);
+      if (!mounted) return;
+      // 앞마당을 한 번에 다 꾸몄으면 완성 창들을 닫지 않고 기다린다
+      if (game.areaFull) {
+        _whenIdle(scene);
+        return;
+      }
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (mounted) await scene();
     });
   }
 
@@ -3208,6 +3249,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
+  bool _opening = false;
+  void _openStory() {
+    if (_opening) return;
+    _opening = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted && _tut == 0 && !CoachOverlay.promo) {
+        await showStoryIntro(context, game);
+      }
+      _opening = false;
+      if (mounted && _tut == 0) _setTutorial(1);
+    });
+  }
+
   Widget? get _tutorial {
     if (_tut == _tutDone) return null;
     // 1단계: 판에 아이템이 3개 이상이고 합칠 짝이 있으면 다음으로
@@ -3231,11 +3285,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 건너뛰기는 첫 합치기를 해 본 뒤부터 (첫 화면에서 건너뛰고 바로 나가는 사람이 많았다, 1.0.9)
     final skip = _tut >= 3 ? () => _setTutorial(_tutDone) : null;
     return switch (_tut) {
-      0 => CoachOverlay(
-        text: tr('tut.hello'),
-        buttonLabel: tr('tut.next'),
-        onNext: next,
-      ),
+      // 여는 이야기를 다 보면 바구니 단계로 (D-315). 그동안 뒤 화면은 눌리지 않게
+      0 => () {
+        _openStory();
+        return const AbsorbPointer(child: SizedBox.expand());
+      }(),
       1 => CoachOverlay(
         text: tr('tut.spawner', {'n': GameConfig.energyPerTap}),
         hole: _rectOf(_kSpawner),

@@ -303,6 +303,15 @@ Future<void> main() async {
     runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g2, ads: ads, billing: billing, openSettings: (_) {})));
     return;
   }
+  if (scenario == 'yard2' || scenario == 'yard3') {
+    // 첫 5분 (D-315): yard2 = 두 번째 장식 직전, yard3 = 세 번째 장식 직전
+    final g3 = GameState(random: Random(5));
+    g3.tutorial = 99; g3.storyIntroSeen = true; g3.stars = 9; g3.coins = 140;
+    g3.placed = {0, if (scenario == 'yard3') 1};
+    if (scenario == 'yard3') { g3.friends.add('dubu'); g3.eventStorySeen.add('meet:1'); }
+    runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g3, ads: ads, billing: billing, openSettings: (_) {})));
+    return;
+  }
   if (scenario == 'fresh') {
     CoachOverlay.promo = Uri.base.queryParameters['promo'] == '1';
     final fresh = GameState(random: Random(11));

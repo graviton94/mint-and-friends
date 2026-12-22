@@ -215,6 +215,9 @@ class DecorPlacedEvent extends GameEvent {
   DecorPlacedEvent(this.area, this.slot);
 }
 
+/// 앞마당 세 번째 장식 뒤: 찢어진 일기 위 조각 (D-315).
+class ScrapFoundEvent extends GameEvent {}
+
 class FriendJoinedEvent extends GameEvent {
   final String friendId;
   FriendJoinedEvent(this.friendId);
@@ -1434,7 +1437,39 @@ class GameState extends ChangeNotifier {
   /// 하루 초기화에 쓴 가장 늦은 날 (yyyymmdd). 날짜는 이보다 앞으로 돌아가지 않는다.
   int _maxDay = 0;
 
-  bool isUnlocked(Feature f) => level >= (Leveling.unlockLevel[f] ?? 1);
+  bool isUnlocked(Feature f) =>
+      level >= (Leveling.unlockLevel[f] ?? 1) ||
+      (f == Feature.snack && _firstDecorDone);
+
+  /// 간식은 첫 장식을 놓으면 바로 열린다 (D-315: 첫 5분에 꽃만 나오지 않게). Lv3 은 그대로 안전판.
+  bool get _firstDecorDone =>
+      placed.isNotEmpty || currentArea > 0 || renewCount > 1;
+
+  void _openSnackOrder() {
+    if (orders.isEmpty) return;
+    orders[0] = _placeholder;
+    orders[0] = _newOrder(preferChain: Chain.snack);
+  }
+
+  /// 앞마당에서 세이지가 오는 장식 수 · 일기 위 조각이 나오는 장식 수 (어느 장식이든, D-315).
+  static const int sageDecor = 2;
+  static const int scrapDecor = 3;
+
+  /// 이 장식을 놓으면 올 새 친구 (없으면 null). 앞마당은 자리가 아니라 놓은 수로 정한다.
+  String? friendFor(int area, int slot) {
+    final f = Garden.areaAt(area).decor[slot].bringsFriend;
+    if (area != 0) return f != null && !friends.contains(f) ? f : null;
+    if (area != currentArea || friends.contains('dubu')) return null;
+    return placed.length >= sageDecor - 1 ? 'dubu' : null;
+  }
+
+  /// 일기 위 조각 장면을 볼 차례 (앱을 껐다 켜도 놓치지 않게).
+  bool get scrapDue =>
+      currentArea == 0 &&
+      placed.length >= scrapDecor &&
+      friends.contains('dubu') &&
+      !diaryFound.contains(0) &&
+      !eventStorySeen.contains('scrap');
   int get xpToNext => Leveling.xpToNext(level);
 
   List<Chain> get availableChains => [
@@ -2311,7 +2346,11 @@ class GameState extends ChangeNotifier {
       gems += gotGems;
       final gotEnergy = Leveling.levelUpEnergy(level, energy);
       energy += gotEnergy;
-      final opened = Leveling.unlockedAt(level);
+      final snackWasOpen = _firstDecorDone;
+      final opened = [
+        for (final f in Leveling.unlockedAt(level))
+          if (f != Feature.snack || !snackWasOpen) f,
+      ];
       if (MilestoneBundle.levels.contains(level)) _openMilestone('lv:$level');
       _events.add(
         LevelUpEvent(
@@ -2324,10 +2363,7 @@ class GameState extends ChangeNotifier {
         ),
       );
       // 간식이 열리면 첫 부탁을 간식으로 바꿔 바로 체감되게 한다
-      if (opened.contains(Feature.snack) && orders.isNotEmpty) {
-        orders[0] = _placeholder;
-        orders[0] = _newOrder(preferChain: Chain.snack);
-      }
+      if (opened.contains(Feature.snack)) _openSnackOrder();
     }
   }
 
@@ -2339,6 +2375,27 @@ class GameState extends ChangeNotifier {
   /// 다른 친구들은 각자 시계대로 (쉬는 시간이 겹치면 잠깐 아무 부탁도 없을 수 있다). 튜토리얼 중에는 없음.
   static const Duration orderRest = Duration(seconds: 60);
   static const Duration orderGap = orderRest;
+
+  /// 첫 앞마당에서는 친구가 한둘뿐이라 60초면 부탁이 아예 없는 시간이 된다 (D-315).
+  static const Duration firstYardRest = Duration(seconds: 6);
+
+  /// 처음 하는 앞마당을 꾸미는 중 (재단장 뒤에는 아님).
+  bool get inFirstYard => areaBest == 0 && currentArea == 0 && !areaFull;
+
+  /// 두 번째 · 세 번째 부탁 (D-315): 간식 3단계 → 꽃 3단계. 하나 전달하면 장식 하나를 살 수 있다.
+  bool get _earlyOrder =>
+      inFirstYard &&
+      (stat(Stat.orders) == 1 || stat(Stat.orders) == 2) &&
+      placed.length < scrapDecor;
+
+  /// 이른 부탁의 별을 다음 장식 값에 맞춘다 (말풍선에도 그대로 보이게).
+  void _applyEarlyStars() {
+    if (!_earlyOrder || orders.isEmpty) return;
+    final need = (nextDecorCost ?? 0) - stars;
+    if (orders.first.stars < need) {
+      orders[0] = orders.first.withStars(need);
+    }
+  }
 
   /// 새 부탁끼리 최소 간격 (D-211: 여러 친구 부탁이 한꺼번에 켜지지 않게).
   static const Duration orderStagger = Duration(seconds: 6);
@@ -3472,6 +3529,7 @@ class GameState extends ChangeNotifier {
       if (!inTutorial) break; // 한 번에 하나씩
     }
     _applyFirstOrderBonus();
+    _applyEarlyStars();
   }
 
   bool canDeliverOrder(Order o) => _findItem(o.chain, o.level) >= 0;
@@ -3563,6 +3621,26 @@ class GameState extends ChangeNotifier {
         ? home
         : (friends.toList()..sort());
     final chains = availableChains;
+    if (_earlyOrder) {
+      final chain =
+          preferChain ??
+          (stat(Stat.orders) == 1 && chains.contains(Chain.snack)
+              ? Chain.snack
+              : Chain.flower);
+      var lvl = spawnLevelOf(chain) + 2;
+      while ((_findItem(chain, lvl) >= 0 ||
+              _recentOrders.contains('${chain.index}-$lvl')) &&
+          lvl < spawnLevelOf(chain) + 4) {
+        lvl++;
+      }
+      return Order(
+        _nextId++,
+        _pickFriend(pool),
+        chain,
+        lvl,
+        orderStarsFor(chain, lvl),
+      );
+    }
     final center = orderCenter;
     // 구조 부탁: 막힌 고단계 아이템을 가끔(1/4, 10분에 한 번까지) 원한다. 별 · 코인은 에너지 비례라 공정하다.
     final stuck = preferChain == null ? stuckItem : null;
@@ -3780,7 +3858,7 @@ class GameState extends ChangeNotifier {
     _recentOrders.add('${o.chain.index}-${o.level}');
     if (_recentOrders.length > 3) _recentOrders.removeAt(0);
     orders.removeAt(orderIndex);
-    _restUntil[o.friendId] = now.add(orderRest);
+    _restUntil[o.friendId] = now.add(inFirstYard ? firstYardRest : orderRest);
     _fillOrders();
     if (ordersDoneToday && _doneDay != _dayKey(now)) {
       _doneDay = _dayKey(now);
@@ -3900,10 +3978,14 @@ class GameState extends ChangeNotifier {
   bool placeDecor(int slot) {
     if (!canPlace(slot)) return false;
     final cost = decorCost(slot);
+    final area = currentArea;
+    final joins = friendFor(area, slot);
+    final snackWasOpen = isUnlocked(Feature.snack);
     stars -= cost;
     placed.add(slot);
     _bump(Stat.decor);
-    final area = currentArea;
+    if (!snackWasOpen) _openSnackOrder();
+    _applyEarlyStars();
     final def = Garden.areaAt(area).decor[slot];
     // 이 구역이 모두 같은 계절 디자인을 입고 있고 이 장식의 것도 가졌으면 그대로 입혀 놓는다 (D-065)
     final others = [
@@ -3918,12 +4000,13 @@ class GameState extends ChangeNotifier {
     }
     _emitDecor(DecorPlacedEvent(area, slot));
     final f = def.bringsFriend;
-    if (f != null && !friends.contains(f)) {
-      friends.add(f);
-      _events.add(FriendJoinedEvent(f));
-    } else if (f != null && area < areaBest) {
+    if (joins != null) {
+      friends.add(joins);
+      _events.add(FriendJoinedEvent(joins));
+    } else if (f != null && friends.contains(f) && area < areaBest) {
       _emitDecor(FriendBackEvent(f));
     }
+    if (scrapDue && placed.length == scrapDecor) _events.add(ScrapFoundEvent());
     if (areaFull) {
       // 다 꾸민 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223)
       _findDiary(area);

@@ -44,6 +44,9 @@ List<Goods> goodsOf(Reward r, {ArtRef? gemArt}) => [
 class RewardPopup {
   static OverlayEntry? _live;
 
+  /// 축하 창이 떠 있는지 (이야기 장면이 그 뒤에 오게, D-315).
+  static bool get showing => _live?.mounted ?? false;
+
   static void show(
     BuildContext context,
     Reward r, {

@@ -296,7 +296,8 @@ class OrderQuota {
 
   /// 설치한 날(플레이 1일째) 부탁으로 받는 별 상한 (D-208): 첫날 2구역 초중반까지.
   /// 다 받으면 부탁은 코인만 주고 계속 온다 (D-187 처럼 부탁이 사라지지 않게).
-  static int firstDayStars = 40;
+  /// D-315: 앞마당이 첫 접속에 끝나므로 40 → 70 (앞마당 약 40 + 길 9 + 연못 첫 장식 18).
+  static int firstDayStars = 70;
   static const int perAd = 2;
   static const int pass = 2;
 
@@ -406,7 +407,13 @@ class Leveling {
   };
 
   /// 구역별 입장 레벨. 별이 있어도 레벨이 낮으면 다음 구역을 꾸밀 수 없다.
-  static const List<int> _areaLevels = [1, 5, 10, 15, 20];
+  static const List<int> _areaLevels = [
+    1,
+    4,
+    10,
+    15,
+    20,
+  ]; // 연못 5 → 4 (D-315: 첫날 앞마당 뒤 막히지 않게)
   static int areaLevel(int area) => area < _areaLevels.length
       ? _areaLevels[area]
       : _areaLevels.last + (area - _areaLevels.length + 1) * 4;
