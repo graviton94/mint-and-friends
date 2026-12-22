@@ -1165,6 +1165,8 @@
   "toast.rerollAd": "새 부탁이 왔어요!",
   "notify.morning.title": "좋은 아침이에요!",
   "notify.morning.body": "오늘도 정원을 가꿔 볼까요?\n친구들이 기다리고 있어요.",
+  "notify.beginner.title": "민트가 선물을 준비했어요",
+  "notify.beginner.body": "에너지랑 다이아를 챙겨 놨어. 정원에 들러 줘!",
   "unit.secF": "{n}초",
   "upgrade.autoSpawn": "자동 놓기",
   "upgrade.autoSpawn.short": "간격",

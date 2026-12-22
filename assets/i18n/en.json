@@ -1164,6 +1164,8 @@
   "toast.rerollAd": "A new request arrived!",
   "notify.morning.title": "Good morning!",
   "notify.morning.body": "Shall we tend the garden today?\nYour friends are waiting.",
+  "notify.beginner.title": "Mint has a gift for you",
+  "notify.beginner.body": "I saved some energy and diamonds. Come visit the garden!",
   "unit.secF": "{n}s",
   "upgrade.autoSpawn": "Auto Place",
   "upgrade.autoSpawn.short": "Every",

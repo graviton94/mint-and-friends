@@ -1164,6 +1164,8 @@
   "toast.rerollAd": "新しいお願いが来ました!",
   "notify.morning.title": "おはようございます!",
   "notify.morning.body": "今日もお庭のお手入れをしましょうか?\nお友だちが待っています。",
+  "notify.beginner.title": "ミントがプレゼントを用意したよ",
+  "notify.beginner.body": "エネルギーとダイヤを用意したよ。お庭に来てね！",
   "unit.secF": "{n}秒",
   "upgrade.autoSpawn": "自動で置く",
   "upgrade.autoSpawn.short": "間隔",

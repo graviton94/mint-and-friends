@@ -1164,6 +1164,8 @@
   "toast.rerollAd": "¡Llegó un pedido nuevo!",
   "notify.morning.title": "¡Buenos días!",
   "notify.morning.body": "¿Cuidamos el jardín hoy?\nTus amigos te esperan.",
+  "notify.beginner.title": "Mint te preparó un regalo",
+  "notify.beginner.body": "Te guardé energía y diamantes. ¡Ven al jardín!",
   "unit.secF": "{n}s",
   "upgrade.autoSpawn": "Colocar auto",
   "upgrade.autoSpawn.short": "Cada",

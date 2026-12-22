@@ -6640,6 +6640,12 @@ class GameState extends ChangeNotifier {
     );
   }
 
+  /// 내일 처음 열면 환영 선물 쪽지가 온다 (1 · 2일째, 바구니 5번 이상).
+  bool get beginnerGiftTomorrow {
+    final d = stats[Stat.daysPlayed] ?? 0;
+    return (d == 1 || d == 2) && (stats[Stat.spawns] ?? 0) >= 5;
+  }
+
   /// 첫날 에너지 선물을 받은 횟수 (D-314).
   int firstDayRefills = 0;
 

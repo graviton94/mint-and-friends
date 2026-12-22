@@ -1164,6 +1164,8 @@
   "toast.rerollAd": "Ada permintaan baru!",
   "notify.morning.title": "Selamat pagi!",
   "notify.morning.body": "Yuk, rawat kebun hari ini!\nTeman-temanmu sudah menunggu.",
+  "notify.beginner.title": "Mint punya hadiah untukmu",
+  "notify.beginner.body": "Aku simpan energi dan berlian. Mampir ke taman, ya!",
   "unit.secF": "{n} dtk",
   "upgrade.autoSpawn": "Isi otomatis",
   "upgrade.autoSpawn.short": "Tiap",

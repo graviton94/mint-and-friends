@@ -152,3 +152,40 @@ for name, grp in (('한국', [u for u in users if u['kr']]), ('그 외', [u for 
     for x in sorted(hs, key=lambda x: x['mins']):
         print(f"    {x['mins']:5.1f}분 Lv{x['lv0']} tut{x['tut']} 바닥{x['empty']}(@{x['empty_at'] or 0:.0f}분) 상점{x['shop']} "
               f"광고{x['ads']} D1{'O' if x['d1'] else 'x'} v{x['ver']} {x['src']} {x['c']} | {x['last3']}")
+
+
+# ---- 코호트 리텐션 (봇 제외): 설치 주 · 버전별 D1 / D3 / D7
+# 심사 봇 표시: 모델 이름이 비었거나 Play 사전 출시 보고서 기기(IN2025). 실제 데이터에서 Lv1 로 18분 메뉴만 누르던 기기들.
+BOT_MODELS = {'', '-', None, 'IN2025'}
+import datetime
+now_us = max(e['t'] for u in users for e in u['evs']) if users else 0
+
+
+def ret(u, n):
+    return any(n * DAY <= e['t'] - u['t0'] < (n + 1) * DAY for e in u['evs'])
+
+
+def row(label, grp):
+    out = [f'{label:>12} n={len(grp):3d}']
+    for n in (1, 3, 7):
+        ok = [u for u in grp if now_us - u['t0'] >= (n + 1) * DAY]
+        out.append(f'D{n} ' + (f'{sum(ret(u, n) for u in ok)}/{len(ok)}' if ok else '-'))
+    return '  '.join(out)
+
+
+print('\n==== 코호트 리텐션 (봇 제외, 실제 새 기기)')
+humans = [u for u in users if u['model'] not in BOT_MODELS]
+print(f'  봇으로 뺀 기기: {len(users) - len(humans)} / {len(users)}')
+for name, grp in (('한국', [u for u in humans if u['kr']]), ('그 외', [u for u in humans if not u['kr']])):
+    print(f'  -- {name}')
+    print('   ', row('전체', grp))
+    weeks = collections.defaultdict(list)
+    vers = collections.defaultdict(list)
+    for u in grp:
+        d = datetime.datetime.utcfromtimestamp(u['t0'] / 1e6).date()
+        weeks[(d - datetime.timedelta(days=d.weekday())).isoformat()].append(u)
+        vers[u['ver']].append(u)
+    for k in sorted(weeks):
+        print('   ', row('주 ' + k[5:], weeks[k]))
+    for k in sorted(vers, key=lambda v: [int(x) for x in v.split('.') if x.isdigit()]):
+        print('   ', row('v' + k, vers[k]))

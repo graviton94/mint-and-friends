@@ -434,8 +434,12 @@ class NotifyService extends ChangeNotifier {
     }
     // 아침 알림: 첫날은 출석 선물(Lv3+) 또는 아침 인사, 이튿날은 친구가 보고 싶대요, 사흗날은 친구들이 기다려요
     final n1 = friend();
+    // 첫날 · 둘째 날: 다음 날 환영 선물이 있으면 첫 아침 알림은 선물 안내 (D-314)
+    final begin = g.beginnerGiftTomorrow;
     final morning = <(String, String)>[
-      g.level >= 3
+      begin
+          ? (trPlain('notify.beginner.title'), trPlain('notify.beginner.body'))
+          : g.level >= 3
           ? (trPlain('notify.checkIn.title'), trPlain('notify.checkIn.body'))
           : (trPlain('notify.morning.title'), trPlain('notify.morning.body')),
       (

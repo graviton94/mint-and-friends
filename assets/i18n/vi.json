@@ -1164,6 +1164,8 @@
   "toast.rerollAd": "Có yêu cầu mới!",
   "notify.morning.title": "Chào buổi sáng!",
   "notify.morning.body": "Hôm nay mình cùng chăm vườn nhé?\nCác bạn thú đang đợi.",
+  "notify.beginner.title": "Mint có quà cho bạn",
+  "notify.beginner.body": "Mình để dành năng lượng và kim cương. Ghé vườn nhé!",
   "unit.secF": "{n} giây",
   "upgrade.autoSpawn": "Tự động đặt",
   "upgrade.autoSpawn.short": "Mỗi",

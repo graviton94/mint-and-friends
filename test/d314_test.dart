@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
-import 'package:mint_and_friends/game/meta.dart';
 
 /// D-314 첫날 에너지 선물 · 2일째 · 3일째 환영 쪽지.
 void main() {
