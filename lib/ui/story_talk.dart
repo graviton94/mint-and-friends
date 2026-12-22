@@ -238,7 +238,7 @@ class TalkScene {
       area: 'yard',
       speakers: ['dubu', 'bori', 'dubu'],
       focus: {'bori': .27, 'dubu': .7},
-      replay: ['open', 'meet:1'],
+      replay: ['open', 'meet:1', 'scrap', 'join'],
       goKey: 'story.meet1.go',
     ),
     TalkScene(

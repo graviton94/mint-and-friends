@@ -96,7 +96,12 @@ void main() {
       'mid:greenhouse:2',
       'end:greenhouse',
     ]);
-    expect(TalkScene.forDiaryPage(0)!.chapter, ['open', 'meet:1']);
+    expect(TalkScene.forDiaryPage(0)!.chapter, [
+      'open',
+      'meet:1',
+      'scrap',
+      'join',
+    ]);
     expect(TalkScene.forDiaryPage(11)!.chapter, [
       'meet:12',
       'mid:hot_spring:1',
