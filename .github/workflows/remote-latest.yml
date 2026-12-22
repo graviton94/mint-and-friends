@@ -1,19 +1,23 @@
 name: Remote latest
 
-# 새 버전을 올리고 6시간쯤 지나 Play 가 처리를 마친 뒤 원격 설정 latest_version_code 를 쓴다 (D-153).
-# 12시간마다 확인해서, 가장 최근 출시 태그(store-<버전>-<코드>)가 6~24시간 전에 만들어졌으면 쓴다 (D-292: 실행이 늦어도 빠지지 않게 창을 넓힘, 같은 값을 두 번 써도 무해).
+# 정식 트랙에 실제로 공개된 버전을 Play 에 물어봐서 원격 설정 latest_version_code 를 맞춘다 (D-153, D-321).
+# 심사 중이거나 단계 출시 중인 버전은 쓰지 않는다. 값이 같으면 게시하지 않고, 비었거나 더 낮으면 오류로 멈춘다.
 on:
   schedule:
     - cron: "23 */12 * * *"
   workflow_dispatch:
     inputs:
-      force:
-        description: "true 면 시간과 상관없이 지금 가장 최근 출시 버전으로 쓴다"
+      apply:
+        description: "true 면 실제로 게시, false 면 검사만"
         required: true
         default: "false"
 
 permissions:
   contents: read
+
+env:
+  # 예약 실행이 실제로 게시할지. 운영 반영을 승인받기 전에는 false (검사만).
+  SCHEDULE_APPLY: "false"
 
 jobs:
   set:
@@ -21,34 +25,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - name: Latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          J=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=10" --jq '[.[] | select(.tag_name | startswith("store-"))][0] | [.tag_name, .created_at] | @tsv')
-          TAG=$(echo "$J" | cut -f1); AT=$(echo "$J" | cut -f2)
-          CODE=$(echo "$TAG" | sed -E 's/^store-[0-9.]+-([0-9]+)$/\1/')
-          AGE=$(( ( $(date -u +%s) - $(date -u -d "$AT" +%s) ) / 60 ))
-          echo "tag=$TAG code=$CODE age=${AGE}min"
-          GO=0
-          if [ "$AGE" -ge 360 ] && [ "$AGE" -lt 1440 ]; then GO=1; fi
-          if [ "${{ inputs.force }}" = "true" ]; then GO=1; fi
-          echo "CODE=$CODE" >> "$GITHUB_ENV"; echo "GO=$GO" >> "$GITHUB_ENV"
-      - name: Project
-        if: env.GO == '1'
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          P=$(printf %s "$SA" | python3 -c "import json,sys; print(json.load(sys.stdin)['project_id'])")
-          echo "PROJECT=$P" >> "$GITHUB_ENV"
+      - name: Self test
+        run: python3 -m unittest discover -s tool/ci_test -p 'test_*.py'
       - uses: google-github-actions/auth@v2
-        if: env.GO == '1'
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
-        if: env.GO == '1'
+      - run: pip install -q google-auth requests
+      - name: Live production version
+        id: live
+        run: python3 tool/live_version.py
       - name: Set latest_version_code
-        if: env.GO == '1'
+        env:
+          CODE: ${{ steps.live.outputs.code }}
+          APPLY: ${{ github.event_name == 'schedule' && env.SCHEDULE_APPLY || inputs.apply }}
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
-          python3 tool/remote_config_set.py "latest_version_code=${CODE}"
+          export PROJECT=$(gcloud config get-value project)
+          if [ "$APPLY" = "true" ]; then python3 tool/remote_config_set.py "latest_version_code=${CODE}"
+          else python3 tool/remote_config_set.py --dry-run "latest_version_code=${CODE}"; fi

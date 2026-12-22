@@ -90,7 +90,8 @@ sideload 키가 아직 없으면 App 은 디버그 키로 서명하고 경고만
 ### 자동 출시 (2026-11-23부터)
 Play Console 앱 권한을 받은 서비스 계정으로 CI 가 직접 올린다. Actions → Store AAB:
 - `version` = 1.0.8, `track` = `alpha`(비공개 테스트) / `internal` / `production`, `rollout` = 정식 단계 비율(예 0.2), `min_version` = true 면 강제 업데이트까지.
-- 빌드 → 트랙 업로드(출시 노트는 `patch.<version>` 4개 언어, Play 한도 500자에 맞춰 줄 단위로 자름) → 출시 → 원격 설정 `latest_version_code`(+ `min_version_code`).
+- 빌드 → 트랙 업로드(출시 노트는 `patch.<version>` 4개 언어, Play 한도 500자에 맞춰 줄 단위로 자름) → 출시 → (`min_version` = true 일 때만) 원격 설정 `min_version_code`.
+- `latest_version_code` 는 Actions → Remote latest 가 하루 두 번, Play 가 정식 트랙에 공개(PUBLISHED)한 버전을 확인하고 쓴다. 빈 값 · 잘못된 값 · 더 낮은 버전이면 바꾸지 않고 오류. 손으로 돌리면 기본은 검사만, `apply=true` 여야 게시 (D-321).
 - 권한 확인: Actions → Play check (트랙 · 리뷰 읽기만).
 - 정식(production) 출시는 사장님 확인 뒤에만.
 

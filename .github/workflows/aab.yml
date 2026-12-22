@@ -158,6 +158,6 @@ jobs:
         run: |
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
           export PROJECT=$(gcloud config get-value project)
-          # 최신 버전 번호는 Play 가 새 버전을 다 처리한 뒤(약 6시간 뒤) Remote latest 워크플로가 쓴다 (D-153:
+          # 최신 버전 번호는 Play 가 정식 트랙에 공개한 뒤 Remote latest 워크플로가 쓴다 (D-153 · D-321:
           # 올리자마자 쓰면 Play 에 아직 없는 버전으로 업데이트 알림이 떴다). 필수 업데이트만 지금 바로.
-          if [ "${{ inputs.min_version }}" = "true" ]; then python3 tool/remote_config_set.py "min_version_code=${CODE}"; else echo "latest_version_code: Remote latest 워크플로가 6시간 뒤에 씀"; fi
+          if [ "${{ inputs.min_version }}" = "true" ]; then python3 tool/remote_config_set.py "min_version_code=${CODE}"; else echo "latest_version_code: Play 공개가 확인되면 Remote latest 워크플로가 씀"; fi

@@ -9,7 +9,7 @@ on:
         required: true
         default: "7"
       mode:
-        description: "ga = GA 요약, first20 = BigQuery 원본으로 첫 20분 이탈 분석"
+        description: "ga = GA 요약, first20 = BigQuery 원본으로 첫 20분 이탈 분석, update = 업데이트 안내 점검"
         required: false
         default: "ga"
 
@@ -34,5 +34,6 @@ jobs:
       - name: Report
         run: |
           if [ "${{ inputs.mode }}" = "first20" ]; then python3 tool/bq_first20.py "${{ inputs.days }}" | tee report.txt
+          elif [ "${{ inputs.mode }}" = "update" ]; then python3 tool/bq_update_check.py "${{ inputs.days }}" | tee report.txt
           else python3 tool/ga_report.py "${{ inputs.days }}" | tee report.txt; fi
       - run: '{ echo "## Insights"; echo "\`\`\`"; cat report.txt; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
