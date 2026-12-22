@@ -30,6 +30,8 @@ WITH ev AS (
     (SELECT COALESCE(value.int_value, CAST(value.double_value AS INT64)) FROM UNNEST(event_params) WHERE key = 'level') lv,
     (SELECT COALESCE(value.int_value, SAFE_CAST(value.string_value AS INT64)) FROM UNNEST(event_params) WHERE key = 'step') step,
     (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'firebase_screen') scr,
+    (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'engagement_time_msec') eng,
+    CONCAT(IFNULL(traffic_source.source, '-'), '/', IFNULL(traffic_source.medium, '-')) tsrc,
     app_info.version ver, app_info.install_source src, device.mobile_model_name model, device.language lang
   FROM `{DS}.events_*`
   WHERE _TABLE_SUFFIX >= FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE(), INTERVAL {DAYS} DAY))
@@ -37,7 +39,7 @@ WITH ev AS (
 real AS (SELECT u, MIN(t) t0 FROM ev WHERE e = 'funnel_login_view' GROUP BY u),
 x AS (SELECT ev.*, real.t0 FROM ev JOIN real USING (u))
 SELECT u, ANY_VALUE(c) c, MIN(t0) t0, ANY_VALUE(ver) ver, ANY_VALUE(src) src, ANY_VALUE(model) model, ANY_VALUE(lang) lang,
-  ARRAY_AGG(STRUCT(e, t, sn, lv, step, scr) ORDER BY t LIMIT 4000) evs
+  ARRAY_AGG(STRUCT(e, t, sn, lv, step, scr, eng) ORDER BY t LIMIT 4000) evs, ANY_VALUE(tsrc) tsrc
 FROM x GROUP BY u
 """
 
@@ -81,9 +83,9 @@ for row in rows:
         g = val(item)['f']
         evs.append(dict(e=val(g[0]), t=int(val(g[1])), sn=int(val(g[2]) or 0) if val(g[2]) else None,
                         lv=int(val(g[3])) if val(g[3]) else None, step=int(val(g[4])) if val(g[4]) else None,
-                        scr=val(g[5])))
+                        scr=val(g[5]), eng=int(val(g[6]) or 0)))
     users.append(dict(kr=c == 'South Korea', c=c or '?', t0=t0, ver=ver, src=src or '-', model=model or '-',
-                      lang=lang or '-', evs=evs))
+                      lang=lang or '-', evs=evs, tsrc=val(f[8]) or '-'))
 
 DAY = 86400e6
 
@@ -227,3 +229,27 @@ for name, grp in (('전체', humans), ('한국', [u for u in humans if u['kr']])
 print('  -- 앱을 지운 사람: 설치 뒤 시간')
 print('    ', sorted(round((next(e['t'] for e in u['evs'] if e['e'] == 'app_remove') - u['t0']) / 3600e6, 1)
                    for u in humans if any(e['e'] == 'app_remove' for e in u['evs'])))
+
+
+# ---- 떠난 사람마다 마지막 흐름 (봇 제외, 최근 3일 안에 켠 사람은 뺀다)
+print('\n==== 떠난 사람의 흐름: 실제 플레이 분(화면이 켜진 시간) · 최고 레벨 · 켠 횟수 · 도달 단계 · 끝 행동 8개(직전 간격 초)')
+gone = [u for u in humans if now_us - u['evs'][-1]['t'] > 3 * DAY]
+print(f'  떠남 {len(gone)} / {len(humans)}')
+print('  들어온 길:', dict(collections.Counter(u['tsrc'] for u in humans).most_common()))
+reach = {ev: k for k, ev in STEPS}
+for u in sorted(gone, key=lambda u: sum(e['eng'] for e in u['evs'])):
+    evs = [e for e in u['evs'] if e['t'] >= u['t0']]
+    acts = [e for e in evs if e['e'] not in AUTO and not e['e'].startswith('funnel_play_')]
+    seen = {e['e'] for e in evs}
+    far = next((k for k, ev in reversed(STEPS) if ev in seen), '-')
+    tail = acts[-8:]
+    base = acts[-9]['t'] if len(acts) > 8 else (tail[0]['t'] if tail else 0)
+    out = []
+    for e in tail:
+        out.append(f"{e['e']}({(e['t'] - base) / 1e6:.0f})"); base = e['t']
+    first = next((e['t'] for e in evs if e['e'] == 'funnel_first_spawn'), None)
+    extra = [k for k, ev in (('삭제', 'app_remove'), ('오류', 'app_exception'), ('에너지0', 'energy_empty'),
+                            ('로그인실패', 'login_fail')) if ev in seen]
+    print(f"  {'한국' if u['kr'] else '그 외'} {sum(e['eng'] for e in evs) / 60000:5.1f}분 Lv{max([e['lv'] or 0 for e in evs], default=0)} "
+          f"{len({e['sn'] for e in evs if e['sn']})}회 v{u['ver']} 첫바구니까지 {(first - u['t0']) / 1e6 if first else -1:.0f}초 "
+          f"[{far}] {'·'.join(extra)} | {' > '.join(out)}")
