@@ -584,61 +584,66 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                 right: 0,
                 top: 0,
                 height: artH,
-                child: ClipRect(
-                  child: AnimatedBuilder(
-                    animation: _drift,
-                    builder: (_, child) => Transform.scale(
-                      scale:
-                          1.02 + .06 * Curves.easeInOut.transform(_drift.value),
-                      child: child,
-                    ),
-                    child: StoryStage(
-                      items: stage,
-                      cut: _i,
-                      ready: _ready,
-                      who: _who,
-                      size: Size(size.width, artH),
-                      air: s.key.startsWith('ending')
-                          ? StageAir.petal
-                          : StageAir.of(s.area),
-                      back: pic.available || bare
-                          ? TweenAnimationBuilder<double>(
-                              key: ValueKey(_picture),
-                              tween: Tween(
-                                // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
-                                begin: _who.isEmpty && !bare && s.camera == null
-                                    ? .66
-                                    : null,
-                                end:
-                                    s.camera?[_i] ??
-                                    s.focus[_who] ??
-                                    (_who.isEmpty && !bare ? .12 : .45),
-                              ),
-                              duration: Duration(
-                                milliseconds: _who.isEmpty
-                                    ? (s.camera == null ? 4500 : 2200)
-                                    : 1000,
-                              ),
-                              curve: Curves.easeInOutCubic,
-                              builder: (_, x, _) {
-                                final image = Image.asset(
-                                  pic.path,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment(x * 2 - 1, 0),
-                                  width: size.width,
-                                  height: artH,
-                                );
-                                return memory
-                                    ? ColorFiltered(
-                                        colorFilter: const ColorFilter.matrix(
-                                          StoryTone.faded,
-                                        ),
-                                        child: image,
-                                      )
-                                    : image;
-                              },
-                            )
-                          : _CastLayer(scene: s, who: _who, height: artH),
+                // 무대는 매 프레임 움직인다: 대화창 · 제목까지 다시 그리지 않게 따로 둔다
+                child: RepaintBoundary(
+                  child: ClipRect(
+                    child: AnimatedBuilder(
+                      animation: _drift,
+                      builder: (_, child) => Transform.scale(
+                        scale:
+                            1.02 +
+                            .06 * Curves.easeInOut.transform(_drift.value),
+                        child: child,
+                      ),
+                      child: StoryStage(
+                        items: stage,
+                        cut: _i,
+                        ready: _ready,
+                        who: _who,
+                        size: Size(size.width, artH),
+                        air: s.key.startsWith('ending')
+                            ? StageAir.petal
+                            : StageAir.of(s.area),
+                        back: pic.available || bare
+                            ? TweenAnimationBuilder<double>(
+                                key: ValueKey(_picture),
+                                tween: Tween(
+                                  // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
+                                  begin:
+                                      _who.isEmpty && !bare && s.camera == null
+                                      ? .66
+                                      : null,
+                                  end:
+                                      s.camera?[_i] ??
+                                      s.focus[_who] ??
+                                      (_who.isEmpty && !bare ? .12 : .45),
+                                ),
+                                duration: Duration(
+                                  milliseconds: _who.isEmpty
+                                      ? (s.camera == null ? 4500 : 2200)
+                                      : 1000,
+                                ),
+                                curve: Curves.easeInOutCubic,
+                                builder: (_, x, _) {
+                                  final image = Image.asset(
+                                    pic.path,
+                                    fit: BoxFit.cover,
+                                    alignment: Alignment(x * 2 - 1, 0),
+                                    width: size.width,
+                                    height: artH,
+                                  );
+                                  return memory
+                                      ? ColorFiltered(
+                                          colorFilter: const ColorFilter.matrix(
+                                            StoryTone.faded,
+                                          ),
+                                          child: image,
+                                        )
+                                      : image;
+                                },
+                              )
+                            : _CastLayer(scene: s, who: _who, height: artH),
+                      ),
                     ),
                   ),
                 ),
@@ -700,17 +705,19 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                 left: 12,
                 right: 12,
                 bottom: pad.bottom + 18,
-                child: _TalkBox(
-                  key: ValueKey(_i),
-                  who: _who,
-                  text: tr('${s.prefix}.$_i'),
-                  happy: !s.calm.contains(_i),
-                  index: _i,
-                  count: _n,
-                  bob: _bob,
-                  onSkip: _skip,
-                  button: _last ? tr(s.goKey ?? 'common.ok') : null,
-                  onButton: () => Navigator.of(context).pop(true),
+                child: RepaintBoundary(
+                  child: _TalkBox(
+                    key: ValueKey(_i),
+                    who: _who,
+                    text: tr('${s.prefix}.$_i'),
+                    happy: !s.calm.contains(_i),
+                    index: _i,
+                    count: _n,
+                    bob: _bob,
+                    onSkip: _skip,
+                    button: _last ? tr(s.goKey ?? 'common.ok') : null,
+                    onButton: () => Navigator.of(context).pop(true),
+                  ),
                 ),
               ),
             ],
