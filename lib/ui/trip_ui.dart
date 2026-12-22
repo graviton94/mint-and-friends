@@ -1332,7 +1332,7 @@ Future<void> showTripRecall(BuildContext context, GameState game, int slot) {
               reward: t.reward,
               extra: [
                 if (t.first) '[[$tripBookIcon]]${tr('trip.bookPlus')}',
-                '[[heart]]+',
+                '[[heart]]+${Trips.hearts}',
               ],
               dim: true,
             ),
@@ -1549,7 +1549,7 @@ Future<void> showTripResult(
               if (r.got.postcards > 0)
                 '[[$postcardIcon]]${tr('trip.postcardN', {'n': r.card != null ? Trips.postcardsPerCard : r.postcardsNow, 'm': Trips.postcardsPerCard})}',
               if (r.firstRecorded) '[[$tripBookIcon]]${tr('trip.bookPlus')}',
-              if (!r.recalled) '[[heart]]+',
+              if (!r.recalled) '[[heart]]+${Trips.hearts}',
             ],
           ),
         ],

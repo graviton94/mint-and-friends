@@ -1433,25 +1433,23 @@ class FriendDef {
 
 class Friends {
   /// 친구 레벨 (D-029): 최대 30, 단계당 효과는 작게, 가격은 지수(600 × 1.3^L).
-  /// 하트(호감도)가 그 레벨 이상이어야 한다. 레벨 10: 그 친구 별 부탁 하루 +1, 20: 효과 ×1.25, 30: ×1.5.
-  static const int starMilestone = 10;
-  static const int boostMilestone = 20;
-  static const int maxMilestone = 30;
+  /// 하트(호감도)가 그 레벨 이상이어야 한다. 레벨 20: 그 친구 별 부탁 하루 +1, 40: 효과 ×1.25, 60: ×1.5.
+  /// (D-312) 한도 30 → 60. 60레벨 효과가 예전 30레벨 효과와 같다 (단계를 촘촘히, 친구 강화는 조금 하향).
+  static const int starMilestone = 20;
+  static const int boostMilestone = 40;
+  static const int maxMilestone = 60;
 
-  /// 한도를 올리면 (D-312) 40 · 50 에 계단 하나씩 더.
-  static double effectiveLevel(int lv) => lv > maxMilestone
-      ? maxMilestone * 1.5 + (lv - maxMilestone) * 1.5 * Tuning.friendLateStep
-      : lv >= maxMilestone
-      ? lv * 1.5
-      : lv >= boostMilestone
-      ? lv * 1.25
-      : lv.toDouble();
+  static double effectiveLevel(int lv) =>
+      lv /
+      2 *
+      (lv >= maxMilestone
+          ? 1.5
+          : lv >= boostMilestone
+          ? 1.25
+          : 1.0);
 
   static double levelCost(int current) =>
-      600 *
-      pow(1.3, min(current, 30)).toDouble() *
-      pow(Tuning.friendLateGrowth, max(0, current - 30)).toDouble() *
-      Tuning.coinScale;
+      600 * pow(Tuning.friendCostGrowth, current).toDouble() * Tuning.coinScale;
 
   static const List<FriendDef> all = [
     // 친구 레벨 1당 효과 (D-029: 최대 30 · 하트만큼, 단계당 작게)
@@ -1480,10 +1478,10 @@ class Friends {
   static FriendDef byId(String id) => all.firstWhere((f) => f.id == id);
 
   static const String starter = 'bori';
-  static int get maxAffection => Tuning.friendMaxLevel;
+  static const int maxAffection = 60;
 
   /// 부탁 N번 들어줄 때마다 호감도 1.
-  static const int deliveriesPerAffection = 2;
+  static const int deliveriesPerAffection = 4;
 
   static const String visitorEmoji = '🦔';
 }

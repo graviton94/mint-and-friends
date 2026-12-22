@@ -87,17 +87,8 @@ class Tuning {
   static bool tripOpen = true;
   static double tripCostHours = 0.2;
 
-  /// 친구 레벨 · 하트 한도 (D-312 시뮬 중, 기본 30).
-  static int friendMaxLevel = 30;
-
-  /// 친구 레벨 31부터 단계마다 가격 배율 (30까지는 ×1.3).
-  static double friendLateGrowth = 1.3;
-
-  /// 친구 하트 31부터 하트 하나에 드는 부탁 수 (30까지는 2).
-  static int friendLateHeart = 2;
-
-  /// 친구 레벨 31부터 한 단계 효과 (30레벨 한 단계를 1로). 계단 없이 고르게 (D-312).
-  static double friendLateStep = 1.0;
+  /// 친구 레벨 한 단계마다 가격 배율 (D-312: 한도 60).
+  static double friendCostGrowth = 1.2;
 
   /// 반짝 강화 쪼개기 (D-312): k 배 단계 · 단계당 효과와 가격은 1/k · 레벨 문턱도 1/k.
   static int sparkSplit = 1;

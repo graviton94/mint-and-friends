@@ -1563,15 +1563,10 @@ class GameState extends ChangeNotifier {
 
   int lv(UpgradeType t) => upgrades[t] ?? 0;
 
-  int affection(String friendId) {
-    final d = deliveries[friendId] ?? 0;
-    const early = 30 * Friends.deliveriesPerAffection;
-    // 31부터는 하트 하나에 부탁 [Tuning.friendLateHeart] 번 (D-312)
-    final h = d <= early
-        ? d ~/ Friends.deliveriesPerAffection
-        : 30 + (d - early) ~/ Tuning.friendLateHeart;
-    return min(Friends.maxAffection, h);
-  }
+  int affection(String friendId) => min(
+    Friends.maxAffection,
+    (deliveries[friendId] ?? 0) ~/ Friends.deliveriesPerAffection,
+  );
 
   /// 다음 하트까지 남은 부탁 수 (강화 창 안내용, D-216).
   int deliveriesToNextHeart(String friendId) =>
@@ -5604,8 +5599,10 @@ class GameState extends ChangeNotifier {
     if (got.xp > 0) _gainXp(got.xp);
     var firstRecorded = false;
     if (full) {
-      // 하트 반 칸 (부탁 하나만큼)
-      deliveries[t.friend] = (deliveries[t.friend] ?? 0) + 1;
+      // 하트 2개 (D-312)
+      deliveries[t.friend] =
+          (deliveries[t.friend] ?? 0) +
+          Trips.hearts * Friends.deliveriesPerAffection;
       if (t.first)
         firstRecorded = tripBook.add('${t.friend}|${t.look}|${t.dest}');
     }

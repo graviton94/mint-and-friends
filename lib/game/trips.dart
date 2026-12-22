@@ -13,6 +13,9 @@ class Trips {
   static const Duration length = Duration(hours: 6);
   static const Duration rest = Duration(hours: 6);
 
+  /// 끝까지 다녀오면 하트 (D-312).
+  static const int hearts = 2;
+
   /// 1회차 재단장 뒤 열리고, 회차마다 자리 +1 (최대 3).
   static const int openRenewCount = 2;
   static const int maxSlots = 3;
