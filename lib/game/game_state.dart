@@ -1568,8 +1568,14 @@ class GameState extends ChangeNotifier {
     (deliveries[friendId] ?? 0) ~/ Friends.deliveriesPerAffection,
   );
 
-  void _migrateLevels312() {
-    int up(int v) => (v * 1.5).round();
+  /// 옮긴 것이 있으면 true (기존 유저 보상 쪽지).
+  bool _migrateLevels312() {
+    var moved = false;
+    int up(int v) {
+      if (v > 0) moved = true;
+      return (v * 1.5).round();
+    }
+
     for (final e in friendLevels.entries.toList()) {
       friendLevels[e.key] = min(Friends.maxAffection, up(e.value));
     }
@@ -1583,6 +1589,7 @@ class GameState extends ChangeNotifier {
       final v = lv(t);
       if (v > 0) upgrades[t] = min(Upgrades.of(t).maxLevel, up(v));
     }
+    return moved;
   }
 
   /// 다음 하트까지 남은 부탁 수 (강화 창 안내용, D-216).
@@ -7296,7 +7303,8 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 저장
 
-  static const int saveVersion = 3;
+  /// 4 (D-312): 강화 단계를 촘촘히 나눈 저장. 구버전 앱은 4를 못 읽어서, 새 단계 저장을 예전 단계로 덮어쓰지 않는다.
+  static const int saveVersion = 4;
 
   /// 정식 출시 리셋 (D-179): 이 값보다 낮은(또는 없는) 저장은 비공개 테스트 저장이라 새로 시작한다.
   /// 테스터 동의를 받았다. 기기 · 클라우드 모두. 다시 올리면 모든 사람이 한 번 더 처음부터.
@@ -7596,7 +7604,8 @@ class GameState extends ChangeNotifier {
   }
 
   bool _loadJson(Map<String, dynamic> j) {
-    if (j['v'] != saveVersion) return false;
+    // 3 = D-312 전 저장 (아래에서 단계를 옮긴다)
+    if (j['v'] != saveVersion && j['v'] != 3) return false;
     if (!chainLevelsMigrated(j)) j = migrateChainLevels(j);
     // 경제 2판(별이 에너지에 비례)으로 옮기기: 남은 별은 4배, 부탁의 별은 다시 계산
     final econ = (j['econ'] as num?)?.toInt() ?? 1;
@@ -7916,7 +7925,7 @@ class GameState extends ChangeNotifier {
       }
     }
     // D-312: 강화를 촘촘히 나눴다. 예전 단계는 1.5배(반올림)로 옮긴다 (친구 레벨 · 하트, 생산력 · 수익 · 반짝)
-    if (j['lv312'] != true) _migrateLevels312();
+    final moved312 = j['lv312'] != true && _migrateLevels312();
     if (econ < 3) coins = min(coins, coinCapFor(level));
     passUntil = ts('passUntil');
     starterBought = j['starter'] as bool? ?? false;
@@ -8098,6 +8107,20 @@ class GameState extends ChangeNotifier {
       for (final m in (j['mail'] as List? ?? []))
         Mail.fromJson((m as Map).cast<String, dynamic>()),
     ];
+    // D-312 기존 유저 보상: 강화 개편 안내 + 다이아 (한 번만)
+    if (moved312 && !mail.any((m) => m.id == 'comp-312')) {
+      mail.add(
+        Mail(
+          id: 'comp-312',
+          kind: MailKind.notice,
+          from: 'team',
+          titleKey: 'mail.comp312Title',
+          bodyKey: 'mail.comp312',
+          reward: const Reward(gems: 100),
+          at: now,
+        ),
+      );
+    }
     nextFriendGiftAt = ts('fgNext');
     nextFriendGiftFrom = j['fgFrom'] as String?;
     _playDay = j['playDay'] as String? ?? '';

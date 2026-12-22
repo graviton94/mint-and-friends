@@ -906,7 +906,12 @@ void main() {
 
   test('profiles', () {
     final only = Platform.environment['BALANCE_PROFILES'];
-    final seeds = only == null ? [1, 2, 3] : [1];
+    final seedEnv = Platform.environment['BALANCE_SEEDS'];
+    final seeds = seedEnv != null
+        ? [for (final x in seedEnv.split(',')) int.parse(x)]
+        : only == null
+        ? [1, 2, 3]
+        : [1];
     for (final p in [profA, profB, profC, profN, profS, profW, profL]) {
       if (only != null && !only.split(',').contains(p.name.split(' ').first))
         continue;
