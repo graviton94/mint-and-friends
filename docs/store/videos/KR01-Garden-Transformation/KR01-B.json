@@ -1,0 +1,362 @@
+{
+  "id": "KR01-B",
+  "title": "햇살 앞마당의 변신",
+  "record": [
+    {
+      "id": "yard_transform",
+      "url": "s=pond3&a=0&b=0&st=empty+full+lm:1+sky:day&stars=10",
+      "dur": 4.5,
+      "actions": [
+        {
+          "t": 2.1,
+          "js": "promo('sky:night')"
+        }
+      ]
+    },
+    {
+      "id": "yard_body",
+      "url": "s=pond3&a=0&b=0&st=empty+sky:day&stars=55",
+      "dur": 17.5,
+      "actions": [
+        {
+          "t": 0.18,
+          "drag": [
+            [
+              120,
+              140
+            ],
+            [
+              335,
+              140
+            ]
+          ],
+          "dur": 0.85
+        },
+        {
+          "t": 1.6,
+          "js": "promo('set:0 stars:52')"
+        },
+        {
+          "t": 2.6,
+          "js": "promo('set:1 stars:49')"
+        },
+        {
+          "t": 3.6,
+          "js": "promo('set:3 stars:45')"
+        },
+        {
+          "t": 4.6,
+          "js": "promo('set:5 stars:40')"
+        },
+        {
+          "t": 5.4,
+          "drag": [
+            [
+              350,
+              140
+            ],
+            [
+              78,
+              140
+            ]
+          ],
+          "dur": 0.85
+        },
+        {
+          "t": 6.4,
+          "js": "promo('set:4 stars:35')"
+        },
+        {
+          "t": 7.4,
+          "js": "promo('set:6 stars:28')"
+        },
+        {
+          "t": 8.4,
+          "js": "promo('set:2 stars:24')"
+        },
+        {
+          "t": 9.4,
+          "js": "promo('set:7 stars:17')"
+        },
+        {
+          "t": 10.3,
+          "drag": [
+            [
+              105,
+              140
+            ],
+            [
+              230,
+              140
+            ]
+          ],
+          "dur": 0.8
+        },
+        {
+          "t": 11.3,
+          "js": "promo('lm:1 stars:10')"
+        },
+        {
+          "t": 13.2,
+          "drag": [
+            [
+              285,
+              140
+            ],
+            [
+              165,
+              140
+            ]
+          ],
+          "dur": 1.1
+        },
+        {
+          "t": 15.2,
+          "drag": [
+            [
+              135,
+              140
+            ],
+            [
+              260,
+              140
+            ]
+          ],
+          "dur": 1.0
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "hook",
+      "min": 2,
+      "bg": {
+        "rec": "yard_transform",
+        "from": 2.4
+      },
+      "trans": "cut",
+      "layers": [
+        {
+          "x": 495,
+          "y": 264,
+          "w": 820,
+          "t0": 0,
+          "in": "static",
+          "text": {
+            "ko": "밤에도 예쁜 나만의 정원",
+            "size": 81,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 820
+          }
+        }
+      ],
+      "sfx": [
+        [
+          0,
+          "open"
+        ]
+      ]
+    },
+    {
+      "id": "empty",
+      "min": 1.6,
+      "bg": {
+        "rec": "yard_body",
+        "from": 0
+      },
+      "trans": "cut",
+      "layers": [
+        {
+          "x": 495,
+          "y": 264,
+          "w": 820,
+          "t0": 0,
+          "in": "static",
+          "text": {
+            "ko": "처음엔 텅 빈 마당",
+            "size": 77,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 820
+          }
+        },
+        {
+          "x": 495,
+          "y": 357,
+          "w": 820,
+          "t0": 0,
+          "in": "static",
+          "text": {
+            "ko": "꾸미기 과정 압축",
+            "size": 47,
+            "color": [
+              255,
+              255,
+              245
+            ],
+            "stroke": 6,
+            "maxw": 820
+          }
+        }
+      ],
+      "sfx": []
+    },
+    {
+      "id": "fill",
+      "min": 9.7,
+      "bg": {
+        "rec": "yard_body",
+        "from": 1.6
+      },
+      "trans": "cut",
+      "layers": [
+        {
+          "x": 495,
+          "y": 264,
+          "w": 820,
+          "t0": 0,
+          "in": "static",
+          "text": {
+            "ko": "친구를 도와 모은 별로",
+            "size": 75,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 820
+          },
+          "t1": 2.7
+        },
+        {
+          "x": 495,
+          "y": 264,
+          "w": 820,
+          "t0": 3.1,
+          "in": "static",
+          "text": {
+            "ko": "하나씩 채워요",
+            "size": 80,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 820
+          },
+          "t1": 6.0
+        }
+      ],
+      "sfx": [
+        [
+          0.0,
+          "place"
+        ],
+        [
+          1.0,
+          "place"
+        ],
+        [
+          2.0,
+          "place"
+        ],
+        [
+          3.0,
+          "place"
+        ],
+        [
+          4.8,
+          "place"
+        ],
+        [
+          5.8,
+          "place"
+        ],
+        [
+          6.8,
+          "place"
+        ],
+        [
+          7.8,
+          "place"
+        ]
+      ]
+    },
+    {
+      "id": "complete",
+      "min": 6.2,
+      "bg": {
+        "rec": "yard_body",
+        "from": 11.3
+      },
+      "trans": "cut",
+      "layers": [
+        {
+          "x": 495,
+          "y": 264,
+          "w": 820,
+          "t0": 0,
+          "in": "static",
+          "text": {
+            "ko": "풍차까지 완성!",
+            "size": 77,
+            "color": [
+              255,
+              248,
+              220
+            ],
+            "stroke": 9,
+            "maxw": 820
+          },
+          "t1": 1.8
+        },
+        {
+          "src": "title/logo_ko",
+          "x": 495,
+          "y": 245,
+          "w": 430,
+          "t0": 3.15,
+          "in": "fade",
+          "ind": 0.2,
+          "brand": true
+        },
+        {
+          "x": 495,
+          "y": 360,
+          "w": 820,
+          "t0": 3.15,
+          "in": "static",
+          "text": {
+            "ko": "Google Play에서 설치",
+            "size": 58,
+            "color": [
+              255,
+              255,
+              245
+            ],
+            "stroke": 9,
+            "maxw": 820
+          }
+        }
+      ],
+      "sfx": [
+        [
+          0,
+          "levelup"
+        ]
+      ]
+    }
+  ]
+}
