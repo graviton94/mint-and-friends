@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
+import 'story_scenes.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
@@ -58,8 +60,20 @@ class TalkScene {
   /// 줄마다 그림 위에 놓는 일기 소품 (없으면 없음).
   final List<TalkProp>? props;
 
-  /// 그 장을 일기장에서 다시 볼 때 이어 보여 줄 장면들 (없으면 이 장면만).
+  /// 그 장을 일기장에서 다시 볼 때 이어 보여 줄 장면들 (없으면 [chapter] 가 찾는다).
   final List<String>? replay;
+
+  /// 이 첫 만남이 여는 장의 장면들: 첫 만남 → 중간 이야기 → 마무리 (12장은 끝 이야기까지).
+  List<String> get chapter =>
+      replay ??
+      [
+        key,
+        for (final (_, k)
+            in GameState.midScenes[area] ?? const <(int, String)>[])
+          k,
+        ?GameState.endScenes[area],
+        if (area == GameState.lastChapter) ...GameState.epilogue,
+      ];
 
   /// 줄마다 그림 위에 세우는 것들 (떠 있는 종이 · 친구, D-317). 없으면 없음.
   final List<List<StageItem>>? stage;
@@ -83,7 +97,9 @@ class TalkScene {
 
   /// 구역 중간 이야기 (D-317): 장식 3개째 사건 → 5개째 단서 → 완성에 일기를 찾는다.
   /// 언제 나오는지는 [GameState.midScenes] · [GameState.endScenes].
-  static const List<TalkScene> mids = [
+  static const List<TalkScene> mids = [...pondMids, ...chapterMids];
+
+  static const List<TalkScene> pondMids = [
     TalkScene(
       key: 'mid:pond:1',
       prefix: 'story.pond1',
@@ -232,7 +248,6 @@ class TalkScene {
       area: 'pond',
       speakers: ['bori', 'kwak', 'nabi', 'kwak'],
       focus: {'bori': .18, 'kwak': .47, 'nabi': .82},
-      replay: ['meet:2', 'mid:pond:1', 'mid:pond:2', 'end:pond'],
       goKey: 'story.meet2.go',
     ),
     TalkScene(
@@ -298,7 +313,15 @@ class TalkScene {
   ];
 
   static TalkScene? byKey(String key) {
-    for (final s in [opening, scrap, join, ...mids, ...all]) {
+    for (final s in [
+      opening,
+      scrap,
+      join,
+      ...mids,
+      ...all,
+      ...laterMeets,
+      ...laterMids,
+    ]) {
       if (s.key == key) return s;
     }
     return null;
@@ -306,7 +329,9 @@ class TalkScene {
 
   /// 일기 페이지(0부터) → 그 장의 장면.
   static TalkScene? forDiaryPage(int page) =>
-      page >= 0 && page < all.length ? all[page] : null;
+      page >= 0 && page < all.length + laterMeets.length
+      ? [...all, ...laterMeets][page]
+      : null;
 }
 
 /// 장면 그림 위에 놓는 일기 소품 (D-315).
@@ -315,7 +340,7 @@ enum TalkProp { none, page, peek, torn, joined }
 /// 장면에 세우는 것의 움직임: 가만히 · 물에 둥실 · 덜덜 · 폴짝.
 enum StageMove { still, float, shy, hop }
 
-/// 친구가 아닌 것들의 [StageItem.id].
+/// 친구가 아닌 것들의 [StageItem.id]. 그 밖에 'd:장식' · 'i:아이템_단계' · 'k:아이콘' · 'u:화면 그림'.
 abstract final class StageArt {
   static const String page = '*page', leaf = '*leaf';
 }
@@ -346,6 +371,15 @@ class StageItem {
   ArtRef get art => switch (id) {
     StageArt.page => Art.icon('diary_page'),
     StageArt.leaf => Art.item(Chain.flower, 4),
+    _ when id.contains(':') => ArtRef(
+      'assets/art/${switch (id[0]) {
+        'd' => 'decor',
+        'i' => 'items',
+        'k' => 'icons',
+        _ => 'ui',
+      }}/${id.substring(2)}.webp',
+      '',
+    ),
     _ =>
       (pose == 'happy' ? null : Art.friendPose(Friends.byId(id), pose)) ??
           Art.friend(Friends.byId(id), happy: pose == 'happy'),
@@ -367,6 +401,9 @@ const Map<String, Color> _nameColors = {
   'monggeul': Color(0xFFC57B93),
   'bangul': Color(0xFFC9773F),
   'porong': Color(0xFFD08A14),
+  'danbi': Color(0xFFC8622A),
+  'malang': Color(0xFFD9607F),
+  'dalong': Color(0xFF8A7488),
 };
 
 /// 장면을 끝까지 보면 true (중간에 닫혀도 마지막 줄까지 갔으면 true).
@@ -415,6 +452,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   bool get _last => _i == _n - 1;
   String get _who => s.speakers[_i];
   String get _picture => s.pictures?[_i] ?? s.picture;
+  static final RegExp _past = RegExp(r'^ch[1-6]$');
   TalkProp get _prop => s.props?[_i] ?? TalkProp.none;
 
   @override
@@ -503,7 +541,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     final artH = size.height * .7;
     final stage = s.stage?[_i] ?? const <StageItem>[];
     // 1부 일기 그림은 정원사의 지난 기억: 살짝 바랜 색 (D-129)
-    final memory = _who.isEmpty && s.key.startsWith('end:');
+    final memory = s != TalkScene.opening && _past.hasMatch(_picture);
     return PopScope(
       canPop: _last,
       onPopInvokedWithResult: (didPop, _) {

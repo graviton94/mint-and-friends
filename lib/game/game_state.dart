@@ -1480,10 +1480,39 @@ class GameState extends ChangeNotifier {
   /// 구역 중간 이야기 (D-317): 구역 id → (놓은 장식 수, 장면 키). 글 · 그림은 TalkScene.mids.
   static const Map<String, List<(int, String)>> midScenes = {
     'pond': [(3, 'mid:pond:1'), (5, 'mid:pond:2')],
+    'greenhouse': [(3, 'mid:greenhouse:1'), (5, 'mid:greenhouse:2')],
+    'starry_hill': [(3, 'mid:starry_hill:1'), (5, 'mid:starry_hill:2')],
+    'seaside': [(3, 'mid:seaside:1'), (5, 'mid:seaside:2')],
+    'snow_village': [(3, 'mid:snow_village:1'), (5, 'mid:snow_village:2')],
+    'orchard': [(3, 'mid:orchard:1'), (5, 'mid:orchard:2')],
+    'mushroom_forest': [
+      (3, 'mid:mushroom_forest:1'),
+      (5, 'mid:mushroom_forest:2'),
+    ],
+    'cloud_garden': [(3, 'mid:cloud_garden:1'), (5, 'mid:cloud_garden:2')],
+    'bamboo_garden': [(3, 'mid:bamboo_garden:1'), (5, 'mid:bamboo_garden:2')],
+    'candy_village': [(3, 'mid:candy_village:1'), (5, 'mid:candy_village:2')],
+    'hot_spring': [(3, 'mid:hot_spring:1'), (5, 'mid:hot_spring:2')],
   };
 
   /// 구역을 다 꾸미면 일기 창 대신 나오는 마무리 장면.
-  static const Map<String, String> endScenes = {'pond': 'end:pond'};
+  static const Map<String, String> endScenes = {
+    'pond': 'end:pond',
+    'greenhouse': 'end:greenhouse',
+    'starry_hill': 'end:starry_hill',
+    'seaside': 'end:seaside',
+    'snow_village': 'end:snow_village',
+    'orchard': 'end:orchard',
+    'mushroom_forest': 'end:mushroom_forest',
+    'cloud_garden': 'end:cloud_garden',
+    'bamboo_garden': 'end:bamboo_garden',
+    'candy_village': 'end:candy_village',
+    'hot_spring': 'end:hot_spring',
+  };
+
+  /// 1권 마지막 장과, 그 마무리 뒤에 이어지는 끝 이야기 (D-318).
+  static const String lastChapter = 'hot_spring';
+  static const List<String> epilogue = ['ending:1', 'ending:2', 'ending:3'];
 
   /// 지금 볼 차례인 중간 이야기 (없으면 null). 앱을 껐다 켜거나 한꺼번에 놓아도 앞 장면부터.
   String? get midDue {
@@ -4422,6 +4451,9 @@ class GameState extends ChangeNotifier {
     'orchard': 'reunion:7',
     'mushroom_forest': 'meet:8',
     'cloud_garden': 'meet:9',
+    'bamboo_garden': 'meet:10',
+    'candy_village': 'meet:11',
+    'hot_spring': 'meet:12',
   };
 
   /// 지금 구역에서 아직 안 본 장면 키 (없으면 null).

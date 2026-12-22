@@ -112,7 +112,7 @@ Future<void> showDiaryPage(
               ),
               onPressed: () async {
                 Navigator.pop(ctx);
-                for (final k in scene.replay ?? [scene.key]) {
+                for (final k in scene.chapter) {
                   if (!context.mounted) return;
                   await showTalkScene(context, TalkScene.byKey(k)!);
                 }
@@ -530,6 +530,14 @@ Future<void> showChapterEnd(
   await showTalkScene(context, scene);
   game.markEventStorySeen(scene.key);
   if (!context.mounted) return;
+  // 마지막 장이면 1권 끝 이야기까지 이어서 (D-318)
+  if (scene.area == GameState.lastChapter) {
+    for (final k in GameState.epilogue) {
+      await showTalkScene(context, TalkScene.byKey(k)!);
+      game.markEventStorySeen(k);
+      if (!context.mounted) return;
+    }
+  }
   RewardPopup.show(
     context,
     GameState.diaryReward(page),

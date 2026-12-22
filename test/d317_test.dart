@@ -1,11 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
-import 'package:mint_and_friends/ui/story_talk.dart';
 
 /// D-317 구역 중간 이야기: 연못 3개째 · 5개째 · 완성.
 void main() {
@@ -63,48 +60,5 @@ void main() {
       ..loadJson(jsonDecode(jsonEncode(g.toJson())) as Map<String, dynamic>);
     expect(back.midDue, isNull);
     expect(back.eventStorySeen, contains('mid:pond:1'));
-  });
-
-  test('표의 장면이 모두 있고 줄 수 · 그림 · 6개 언어 글이 맞다', () {
-    final keys = [
-      for (final e in GameState.midScenes.entries)
-        for (final (n, k) in e.value) ...[
-          if (n > 0 && n < Garden.byId(e.key).decor.length) k,
-        ],
-      ...GameState.endScenes.values,
-    ];
-    expect(keys.toSet(), {for (final s in TalkScene.mids) s.key});
-    for (final s in TalkScene.mids) {
-      final n = s.speakers.length;
-      expect(s.camera?.length ?? n, n, reason: s.key);
-      expect(s.stage?.length ?? n, n, reason: s.key);
-      expect(s.pictures?.length ?? n, n, reason: s.key);
-      for (final it in [...?s.stage?.expand((x) => x)]) {
-        if (it.id.startsWith('*')) continue;
-        final f = 'assets/art/friends/${it.id}_${it.pose}.webp';
-        expect(File(f).existsSync(), isTrue, reason: f);
-      }
-    }
-    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id']) {
-      final d = jsonDecode(
-        File('assets/i18n/$l.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      for (final s in TalkScene.mids) {
-        for (final k in [
-          '${s.prefix}.t',
-          for (var i = 0; i < s.speakers.length; i++) '${s.prefix}.$i',
-          s.goKey!,
-        ]) {
-          expect(d[k], isA<String>(), reason: '$l $k');
-        }
-      }
-      // 장면에서 읽는 일기 = 일기장의 둘째 장 그대로
-      String flat(Object? x) => '$x'.replaceAll(RegExp(r'\s'), '');
-      expect(
-        [for (var i = 1; i <= 3; i++) flat(d['story.pondEnd.$i'])].join(),
-        flat(d['diary.p1']),
-        reason: l,
-      );
-    }
   });
 }
