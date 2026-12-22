@@ -429,12 +429,17 @@ void main() {
 
   test('수익 · 생산력 강화: 끝없이, 단계당 조금씩, 가격은 지수 (뒤로 갈수록 가성비 하락)', () {
     expect(Upgrades.incomeMultiplier(0), 1);
-    expect(Upgrades.incomeMultiplier(10), closeTo(1.3, 1e-9));
+    // D-312: 쪼갠 단계 (단계당 효과 1/k)
+    final k = Tuning.powerSplit;
+    expect(Upgrades.incomeMultiplier(10 * k), closeTo(1.3, 1e-9));
     expect(Upgrades.of(UpgradeType.income).maxLevel, Upgrades.endless);
     expect(
       Upgrades.chainPower(20),
-      closeTo(1.8 * 1.26 * 1.26, 1e-9),
-    ); // D-151: 10단계마다 ×1.26
+      closeTo(
+        (1 + 0.8 / k) * Tuning.powerMilestone * Tuning.powerMilestone,
+        1e-9,
+      ),
+    ); // 10단계마다 계단
     final d = Upgrades.of(UpgradeType.flowerPower);
     // 효과 증가율 / 가격 증가율이 계속 줄어든다
     double eff(int l) =>
@@ -537,7 +542,7 @@ void main() {
     expect(g.coins, greaterThan(c));
     g.board[1] = Item(901, Chain.tea, max - 1);
     expect(g.giftMaxItem(1, 'dubu'), isFalse);
-    g.deliveries['dubu'] = 100;
+    g.deliveries['dubu'] = 1000;
     final st = g.stars;
     g.board[2] = Item(902, Chain.tea, max);
     expect(g.giftMaxItem(2, 'dubu'), isTrue);

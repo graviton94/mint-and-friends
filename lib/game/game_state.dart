@@ -1568,6 +1568,23 @@ class GameState extends ChangeNotifier {
     (deliveries[friendId] ?? 0) ~/ Friends.deliveriesPerAffection,
   );
 
+  void _migrateLevels312() {
+    int up(int v) => (v * 1.5).round();
+    for (final e in friendLevels.entries.toList()) {
+      friendLevels[e.key] = min(Friends.maxAffection, up(e.value));
+    }
+    // 예전 하트 = 부탁 2번에 1개. 새 하트 = 부탁 4번에 1개, 수는 1.5배
+    for (final e in deliveries.entries.toList()) {
+      final hearts = up(e.value ~/ 2);
+      deliveries[e.key] =
+          hearts * Friends.deliveriesPerAffection + (e.value % 2) * 2;
+    }
+    for (final t in {...Upgrades.powerLines, ...Upgrades.sparkLines}) {
+      final v = lv(t);
+      if (v > 0) upgrades[t] = min(Upgrades.of(t).maxLevel, up(v));
+    }
+  }
+
   /// 다음 하트까지 남은 부탁 수 (강화 창 안내용, D-216).
   int deliveriesToNextHeart(String friendId) =>
       Friends.deliveriesPerAffection -
@@ -7362,6 +7379,7 @@ class GameState extends ChangeNotifier {
       'up': {for (final e in upgrades.entries) e.key.name: e.value},
       if (basketStep > 0) 'bStep': basketStep,
       'upg2': true,
+      'lv312': true,
       'am2': true,
       if (!autoSpawnOn) 'aso': false,
       if (!autoBuyOn) 'abo': false,
@@ -7897,6 +7915,8 @@ class GameState extends ChangeNotifier {
         if (a > 0) friendLevels[f] = a;
       }
     }
+    // D-312: 강화를 촘촘히 나눴다. 예전 단계는 1.5배(반올림)로 옮긴다 (친구 레벨 · 하트, 생산력 · 수익 · 반짝)
+    if (j['lv312'] != true) _migrateLevels312();
     if (econ < 3) coins = min(coins, coinCapFor(level));
     passUntil = ts('passUntil');
     starterBought = j['starter'] as bool? ?? false;

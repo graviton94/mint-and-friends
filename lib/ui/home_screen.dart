@@ -770,7 +770,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _ => (
             tr('upgrade.milestoneHit', {
               'name': upgradeTitle(type),
-              'x': '×1.26',
+              'x': '×${Tuning.powerMilestone.toStringAsFixed(2)}',
             }),
             tr('upgrade.milestoneSub', {'lv': level}),
           ),

@@ -305,7 +305,10 @@ void main() {
 
   test('끝없는 강화 값은 바구니 물가를 따라간다 (강화 단계 절반 등급까지, D-160)', () {
     final g = make();
-    g.upgrades[UpgradeType.income] = 6;
+    // 생산력 · 수익 줄은 쪼갠 만큼 물가 계단도 늦게 (D-312)
+    const k = Upgrades.endlessPriceStep;
+    final sp = k * Tuning.powerSplit;
+    g.upgrades[UpgradeType.income] = 3 * sp;
     final c1 = g.upgradeCost(UpgradeType.income);
     g.upgrades[UpgradeType.basketTier] = 3;
     expect(g.upgradeCost(UpgradeType.income), closeTo(c1 * g.inflation, 1e-6));
@@ -315,11 +318,11 @@ void main() {
     g.upgrades[UpgradeType.income] = 0;
     final d = Upgrades.of(UpgradeType.income);
     expect(g.upgradeCost(UpgradeType.income), closeTo(d.costAt(0), 1e-6));
-    g.upgrades[UpgradeType.income] = 4;
+    g.upgrades[UpgradeType.income] = 2 * sp;
     expect(
       g.upgradeCost(UpgradeType.income),
       closeTo(
-        d.costAt(4) * GameConfig.valueGrowth * GameConfig.valueGrowth,
+        d.costAt(2 * sp) * GameConfig.valueGrowth * GameConfig.valueGrowth,
         1e-6,
       ),
     );
