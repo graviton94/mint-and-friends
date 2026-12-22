@@ -93,6 +93,15 @@ class Tuning {
   /// 반짝 강화 쪼개기 (D-312): k 배 단계 · 단계당 효과와 가격은 1/k · 레벨 문턱도 1/k.
   static int sparkSplit = 1;
 
+  /// 생산력 · 수익 줄 쪼개기 (D-312): k 배 단계 · 단계당 효과 1/k · 가격 성장 k제곱근.
+  static int powerSplit = 1;
+
+  /// 생산력 10단계 계단 배율.
+  static double powerMilestone = 1.26;
+
+  /// 생산력 · 수익 · 반짝 가격이 오르는 속도 (1 = 지금, 클수록 어렵게).
+  static double costSteep = 1.0;
+
   /// 반짝 강화 단계마다 필요한 플레이어 레벨 (D-312 시뮬 중, 기본 1.5).
   static double sparkGateStep = 1.5;
 

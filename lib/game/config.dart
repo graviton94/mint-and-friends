@@ -706,13 +706,23 @@ class UpgradeDef {
   final double endGrowth;
 
   double costAt(int level) {
+    if (Upgrades.powerLines.contains(type) &&
+        (Tuning.powerSplit > 1 || Tuning.costSteep != 1)) {
+      final k = Tuning.powerSplit;
+      if (level == 0 && unlockCost > 0) return unlockCost * Tuning.coinScale;
+      return baseCost /
+          k *
+          pow(costGrowth, level * Tuning.costSteep / k).toDouble() *
+          Tuning.coinScale;
+    }
     final k = Tuning.sparkSplit;
-    if (k > 1 && Upgrades.sparkLines.contains(type)) {
+    if ((k > 1 || Tuning.costSteep != 1) &&
+        Upgrades.sparkLines.contains(type)) {
       // 쪼갠 반짝: 단계당 가격 1/k, 성장률은 k제곱근 (k 단계 합이 예전 한 단계와 비슷)
       if (level == 0 && unlockCost > 0) return unlockCost * Tuning.coinScale;
       return baseCost /
           k *
-          pow(pow(costGrowth, 1 / k), level).toDouble() *
+          pow(costGrowth, level * Tuning.costSteep / k).toDouble() *
           Tuning.coinScale;
     }
     return _costAt(level);
@@ -966,6 +976,16 @@ class Upgrades {
     UpgradeType.fruitSpark,
   };
 
+  /// 끝없는 생산력 · 수익 줄 (D-312 쪼개기).
+  static const Set<UpgradeType> powerLines = {
+    UpgradeType.flowerPower,
+    UpgradeType.snackPower,
+    UpgradeType.teaPower,
+    UpgradeType.stardustPower,
+    UpgradeType.fruitPower,
+    UpgradeType.income,
+  };
+
   static const Set<UpgradeType> fruitLines = {
     UpgradeType.fruitPower,
     UpgradeType.fruitSpark,
@@ -1057,7 +1077,8 @@ class Upgrades {
   /// 체인별 생산력 (D-151): 단계당 +4%, 10단계마다 ×1.26. 예전(+5% · 25단계마다 ×2)보다 계단이 자주 오지만
   /// 중반(30~60단계) 값은 비슷하게 (10단계 ×1.32 는 시뮬에서 재단장이 30% 빨라졌다).
   static double chainPower(int lv) =>
-      (1 + 0.04 * lv) * pow(1.26, lv ~/ 10).toDouble();
+      (1 + 0.04 * lv / Tuning.powerSplit) *
+      pow(Tuning.powerMilestone, lv ~/ 10).toDouble();
 
   static UpgradeType powerOf(Chain c) => switch (c) {
     Chain.flower => UpgradeType.flowerPower,
@@ -1079,7 +1100,7 @@ class Upgrades {
   }
 
   /// 전체 수익 배율: 단계당 +3%.
-  static double incomeMultiplier(int lv) => 1 + 0.03 * lv;
+  static double incomeMultiplier(int lv) => 1 + 0.03 * lv / Tuning.powerSplit;
 
   /// 자동 합치기 간격: 30초에서 단계마다 조금씩 (60단계 약 6초).
   static double? autoMergeInterval(int lv) =>

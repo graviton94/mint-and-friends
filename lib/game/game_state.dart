@@ -6633,7 +6633,7 @@ class GameState extends ChangeNotifier {
   double endlessInflation(UpgradeType t) => _endlessInflationAt(lv(t));
   double _endlessInflationAt(int l) => pow(
     GameConfig.valueGrowth,
-    min(spawnLevel - 1, l ~/ Upgrades.endlessPriceStep),
+    min(spawnLevel - 1, l ~/ (Upgrades.endlessPriceStep * Tuning.powerSplit)),
   ).toDouble();
 
   bool upgradeMaxed(UpgradeType t) => lv(t) >= Upgrades.of(t).maxLevel;

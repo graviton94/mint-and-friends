@@ -894,6 +894,9 @@ void main() {
     if (ed('SIM_BASKET_GATE') case final v?) Tuning.basketLateGateStep = v;
     if (ed('SIM_BASKET_GROW') case final v?) Tuning.basketLateGrowth = v;
     if (ei('SIM_SPARK_SPLIT') case final v?) Tuning.sparkSplit = v;
+    if (ei('SIM_POWER_SPLIT') case final v?) Tuning.powerSplit = v;
+    if (ed('SIM_POWER_MILE') case final v?) Tuning.powerMilestone = v;
+    if (ed('SIM_COST_STEEP') case final v?) Tuning.costSteep = v;
     if (ei('SIM_PC_POP') case final v?) Tuning.tripPopularPostcards = v;
     if (ei('SIM_CARD_WEEK') case final v?) Tuning.tripCardsPerWeek = v;
     if (ei('SIM_PC_PER') case final v?) Tuning.tripPostcardsPerCard = v;
