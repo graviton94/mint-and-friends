@@ -189,3 +189,14 @@ for name, grp in (('한국', [u for u in humans if u['kr']]), ('그 외', [u for
         print('   ', row('주 ' + k[5:], weeks[k]))
     for k in sorted(vers, key=lambda v: [int(x) for x in v.split('.') if x.isdigit()]):
         print('   ', row('v' + k, vers[k]))
+
+
+# ---- 첫 결제 깔때기 (봇 제외): 상점을 열고 → 상품을 보고 → 결제를 시작하고 → 끝낸 기기 수 (모든 날)
+print('\n==== 첫 결제 깔때기 (봇 제외, 모든 날)')
+for name, grp in (('한국', [u for u in humans if u['kr']]), ('그 외', [u for u in humans if not u['kr']])):
+    def has(u, *names):
+        return any(e['e'] in names for e in u['evs'])
+    print(f"  {name} n={len(grp)}: 상점 {sum(has(u, 'shop_open') for u in grp)} · 패키지 봄 "
+          f"{sum(has(u, 'starter_view') for u in grp)} · 묶음 봄 {sum(has(u, 'offer_view') for u in grp)} · "
+          f"결제 시작 {sum(has(u, 'iap_begin') for u in grp)} · 취소 {sum(has(u, 'iap_cancel') for u in grp)} · "
+          f"오류 {sum(has(u, 'iap_error') for u in grp)} · 결제 {sum(has(u, 'iap_purchase') for u in grp)}")
