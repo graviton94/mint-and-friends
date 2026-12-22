@@ -19,6 +19,7 @@ import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
+import 'widgets/why_tap.dart';
 
 /// 친구 여행 (D-298): 자리 · 인기 여행지 · 엽서. 시안 B4fe…/m4.
 const _ink = Color(0xFF5A3D1C);
@@ -583,7 +584,15 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
                           recommended: f == rec?.friend,
                           onTap: game.tripFree(f)
                               ? () => setState(() => friend = f)
-                              : null,
+                              : () => WhyTap.say(
+                                  context,
+                                  tr(
+                                    game.tripAway(f)
+                                        ? 'why.tripAway'
+                                        : 'why.tripRest',
+                                    {'name': friendName(f)},
+                                  ),
+                                ),
                         ),
                       ),
                   ],
@@ -627,14 +636,24 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
                 style: const TextStyle(fontSize: 14, color: _soft),
               ),
               const SizedBox(height: 8),
-              FilledButton(
-                onPressed: canGo
-                    ? () => confirmTripSend(context, game, slot, friend!, dest!)
-                    : null,
-                child: IconText(
-                  friend != null && game.coins < game.tripCost
-                      ? tr('trip.noCoins')
-                      : tr('trip.go', {'cost': fmt(game.tripCost)}),
+              WhyTap(
+                why: canGo
+                    ? null
+                    : friend == null || dest == null
+                    ? tr('why.tripPick')
+                    : game.coins < game.tripCost
+                    ? tr('why.coins', {'n': fmt(game.tripCost - game.coins)})
+                    : tr('why.tripRest', {'name': friendName(friend!)}),
+                child: FilledButton(
+                  onPressed: canGo
+                      ? () =>
+                            confirmTripSend(context, game, slot, friend!, dest!)
+                      : null,
+                  child: IconText(
+                    friend != null && game.coins < game.tripCost
+                        ? tr('trip.noCoins')
+                        : tr('trip.go', {'cost': fmt(game.tripCost)}),
+                  ),
                 ),
               ),
             ],

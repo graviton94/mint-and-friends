@@ -2026,14 +2026,9 @@ class GameState extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------- 디자인 빨간 점 (D-063)
-  // 상점과 같은 규칙: 코인(고급)으로 지금 살 수 있는 디자인만. 다이아(특별 · 시즌)는 점 없음.
+  // 사 두고 아직 안 써 본 디자인만 (D-322). 살 수 있다고 점을 켜면 줄마다 점이 떴다.
 
-  bool designDot(int area, int slot) =>
-      slotStyleNew(area, slot) ||
-      isPlaced(area, slot) &&
-          Garden.styleReady(Garden.areaAt(area).decor[slot], 1) &&
-          !ownsStyle(area, slot, 1) &&
-          coins >= styleCost(area, slot);
+  bool designDot(int area, int slot) => slotStyleNew(area, slot);
 
   // ---------------------------------------------------------------- 새로 산 것 빨간 점 (D-231)
   // 가졌지만 아직 입히지 · 쓰지 않은 의상 · 디자인. 그 창을 한 번 열어 보면 꺼진다.

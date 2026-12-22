@@ -15,6 +15,7 @@ import '../i18n/names.dart';
 import '../services/analytics_service.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/why_tap.dart';
 import 'sheets.dart' show PassTotals;
 import 'widgets/rich_dialog.dart';
 
@@ -111,17 +112,7 @@ Future<void> showBigNotice(
                     Positioned(
                       right: 6,
                       top: 6,
-                      child: IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: Color(0xCCFFFFFF),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.close_rounded, size: 20),
-                        ),
-                      ),
+                      child: CloseX(onTap: () => Navigator.pop(ctx)),
                     ),
                   ],
                 ),

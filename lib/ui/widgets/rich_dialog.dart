@@ -5,6 +5,7 @@ import '../theme.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
+import 'why_tap.dart';
 
 /// 판촉 · 안내 큰 창 (D-276): 위는 그림 띠(배너 그림 또는 색 바탕 + 큰 그림), 빨간 꼬리표,
 /// 큰 제목, 칸 묶음, 두 줄 버튼(이름 + 가격), 아래 '다음에'. 정원 패스 끝 알림과 같은 틀.
@@ -121,21 +122,7 @@ class RichDialog extends StatelessWidget {
                           ),
                         ),
                       ),
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: IconButton(
-                        onPressed: close,
-                        icon: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: Color(0xCCFFFFFF),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.close_rounded, size: 20),
-                        ),
-                      ),
-                    ),
+                    Positioned(right: 6, top: 6, child: CloseX(onTap: close)),
                   ],
                 ),
                 Padding(

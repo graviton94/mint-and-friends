@@ -97,6 +97,9 @@ String fmtDuration(Duration d) {
     return tr('unit.hour', {'n': d.inHours});
   if (d.inHours > 0)
     return tr('time.hm', {'h': d.inHours, 'm': d.inMinutes % 60});
+  // '15분 0초' 대신 '15분' (D-322)
+  if (d.inMinutes > 0 && d.inSeconds % 60 == 0)
+    return tr('boost.minutes', {'n': d.inMinutes});
   if (d.inMinutes > 0)
     return tr('time.ms', {'m': d.inMinutes, 's': d.inSeconds % 60});
   return tr('time.s', {'s': d.inSeconds});

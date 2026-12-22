@@ -6,6 +6,7 @@ import 'icon_text.dart';
 /// 화면 위에서 내려오는 알림 (창 · 시트 위에도 보인다). 보상 받기 · 안내 문구 공용.
 class TopToast {
   static final List<OverlayEntry> _live = [];
+  static final Set<String> _texts = {};
 
   static void show(BuildContext context, String text) {
     final overlay =
@@ -13,6 +14,8 @@ class TopToast {
         // 앱 맨 위 내비게이터의 context 로 부르면 그 안의 오버레이를 찾지 못한다 (D-142: 결제 · 방치 보상 창이 안 떴다)
         Navigator.maybeOf(context, rootNavigator: true)?.overlay;
     if (overlay == null) return;
+    // 같은 말이 이미 떠 있으면 한 번만 (D-322: 못 누르는 버튼을 거듭 누를 때 쌓이지 않게)
+    if (!_texts.add(text)) return;
     late OverlayEntry e;
     final slot = _live.length;
     e = OverlayEntry(
@@ -75,6 +78,7 @@ class TopToast {
     Future.delayed(const Duration(milliseconds: 2400), () {
       e.remove();
       _live.remove(e);
+      _texts.remove(text);
     });
   }
 

@@ -7,6 +7,7 @@ import '../../art/art.dart';
 import '../theme.dart';
 import 'confetti.dart';
 import 'icon_text.dart';
+import 'why_tap.dart';
 
 /// 프레임 그림(9-slice)이 있으면 그 그림을 배경으로, 없으면 [fallback] 장식으로 그린다.
 class FrameBox extends StatelessWidget {
@@ -181,37 +182,9 @@ class GameDialog extends StatelessWidget {
               panel,
               Positioned(
                 // 테두리 안쪽 오른쪽 위 (밖으로 튀어나가지 않게)
-                right: 10,
-                top: hasRibbon ? 30 : 10,
-                child: GestureDetector(
-                  onTap: onClose,
-                  child: Art.icon('close').available
-                      ? ArtImage(Art.icon('close'), size: 36)
-                      : Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBF0),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFF7A5230),
-                              width: 2.5,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x33000000),
-                                blurRadius: 4,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.close_rounded,
-                            size: 24,
-                            color: Color(0xFF7A5230),
-                          ),
-                        ),
-                ),
+                right: 6,
+                top: hasRibbon ? 26 : 6,
+                child: CloseX(onTap: onClose!),
               ),
             ],
           );
@@ -948,9 +921,13 @@ class CostButton extends StatelessWidget {
     this.width = 108,
     this.height = 44,
     this.frame = 'button_green',
+    this.why,
   });
   final String label;
   final VoidCallback? onPressed;
+
+  /// 꺼진 버튼([onPressed] 가 null)을 눌렀을 때 알려 줄 이유 (D-322).
+  final String? why;
 
   /// 'button_green'(사기 · 올리기) · 'button_white'(보조: 디자인 바꾸기 등) · 'button_gold'.
   final String frame;
@@ -958,31 +935,34 @@ class CostButton extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    height: height,
-    child: FilledButton(
-      style: framedButton(
-        FilledButton.styleFrom(
-          minimumSize: Size(width, height),
-          maximumSize: Size(width, height),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          backgroundColor: frame == 'button_white' ? Colors.white : null,
-          foregroundColor: frame == 'button_white'
-              ? Palette.text
-              : frame == 'button_gold'
-              ? const Color(0xFF5A3A08)
-              : null,
+  Widget build(BuildContext context) => WhyTap(
+    why: onPressed == null ? why : null,
+    child: SizedBox(
+      width: width,
+      height: height,
+      child: FilledButton(
+        style: framedButton(
+          FilledButton.styleFrom(
+            minimumSize: Size(width, height),
+            maximumSize: Size(width, height),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            backgroundColor: frame == 'button_white' ? Colors.white : null,
+            foregroundColor: frame == 'button_white'
+                ? Palette.text
+                : frame == 'button_gold'
+                ? const Color(0xFF5A3A08)
+                : null,
+          ),
+          frame,
         ),
-        frame,
-      ),
-      onPressed: onPressed,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: IconText(
-          label,
-          maxLines: 1,
-          style: const TextStyle(fontSize: 15),
+        onPressed: onPressed,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: IconText(
+            label,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 15),
+          ),
         ),
       ),
     ),

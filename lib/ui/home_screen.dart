@@ -2214,6 +2214,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           icon: Art.star,
           text: fmt(max(0, game.stars - _held.stars).toDouble()),
           compact: _narrowHud,
+          // 코인 · 다이아는 눌리는데 별만 아무 일이 없었다 (D-322)
+          onTap: () => _toast(tr('hud.starInfo')),
         ),
         SizedBox(width: _narrowHud ? 4 : 6),
         Stack(

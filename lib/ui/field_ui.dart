@@ -107,10 +107,17 @@ class _FieldEditorState extends State<FieldEditor> {
     padding: const EdgeInsets.fromLTRB(8, 6, 12, 2),
     child: Row(
       children: [
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_rounded),
-          color: const Color(0xFF5A3E12),
+        // 정원 크게 보기와 같은 뒤로 버튼 (D-322)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            sfx(Sfx.tap);
+            Navigator.pop(context);
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+            child: ArtImage(Art.icon('back'), size: 40),
+          ),
         ),
         ArtImage(Art.icon('party'), size: 28),
         const SizedBox(width: 6),

@@ -19,6 +19,7 @@ import 'widgets/prose_text.dart';
 import 'widgets/settings_kit.dart';
 import 'widgets/sprout_scrollbar.dart';
 import 'widgets/top_toast.dart';
+import 'widgets/why_tap.dart';
 
 /// 보상 한 칸을 아이콘 문구로: "[[coin]]50 [[energy]]10 [[star]]1".
 String rewardText(Reward r) => [
@@ -162,33 +163,36 @@ class _AchRow extends StatelessWidget {
           if (done)
             IconText(tr('ach.done'), style: const TextStyle(fontSize: 14))
           else
-            FilledButton(
-              style: framedButton(
-                FilledButton.styleFrom(
-                  minimumSize: const Size(78, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+            WhyTap(
+              why: claimable ? null : tr('why.ach'),
+              child: FilledButton(
+                style: framedButton(
+                  FilledButton.styleFrom(
+                    minimumSize: const Size(78, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  'button_green',
                 ),
-                'button_green',
-              ),
-              onPressed: claimable
-                  ? () {
-                      sfx(Sfx.coin);
-                      {
-                        final r = game.claimAchievement(def);
-                        if (r != null && rewardText(r).isNotEmpty) {
-                          RewardPopup.show(
-                            context,
-                            r,
-                            title: tr('reward.achievement'),
-                          );
+                onPressed: claimable
+                    ? () {
+                        sfx(Sfx.coin);
+                        {
+                          final r = game.claimAchievement(def);
+                          if (r != null && rewardText(r).isNotEmpty) {
+                            RewardPopup.show(
+                              context,
+                              r,
+                              title: tr('reward.achievement'),
+                            );
+                          }
                         }
                       }
-                    }
-                  : null,
-              child: IconText(
-                rewardText(reward),
-                iconScale: 1.0,
-                style: const TextStyle(fontSize: 13),
+                    : null,
+                child: IconText(
+                  rewardText(reward),
+                  iconScale: 1.0,
+                  style: const TextStyle(fontSize: 13),
+                ),
               ),
             ),
         ],

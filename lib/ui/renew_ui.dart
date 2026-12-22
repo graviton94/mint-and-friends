@@ -20,6 +20,7 @@ import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/top_toast.dart';
+import 'widgets/why_tap.dart';
 import 'trip_ui.dart';
 
 /// 재단장 조건 한 줄: 글 + 얇은 막대, 다 되면 체크 (D-251).
@@ -583,28 +584,31 @@ Future<void> showRenewGuide(
             ),
           ],
         const SizedBox(height: 8),
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(
-              minimumSize: const Size(0, 52),
-              fixedSize: const Size.fromHeight(52),
-              backgroundColor: const Color(0xFFF2C14E),
-              foregroundColor: const Color(0xFF5A3A08),
+        WhyTap(
+          why: ready ? null : tr('why.renewCond'),
+          child: FilledButton(
+            style: framedButton(
+              FilledButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                fixedSize: const Size.fromHeight(52),
+                backgroundColor: const Color(0xFFF2C14E),
+                foregroundColor: const Color(0xFF5A3A08),
+              ),
+              'button_gold',
             ),
-            'button_gold',
-          ),
-          onPressed: ready
-              ? () {
-                  Navigator.pop(context);
-                  onRenew();
-                }
-              : null,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: IconText(
-              '[[renew]] ${tr('renew.open')}',
-              maxLines: 1,
-              style: const TextStyle(fontSize: 18),
+            onPressed: ready
+                ? () {
+                    Navigator.pop(context);
+                    onRenew();
+                  }
+                : null,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: IconText(
+                '[[renew]] ${tr('renew.open')}',
+                maxLines: 1,
+                style: const TextStyle(fontSize: 18),
+              ),
             ),
           ),
         ),
@@ -941,6 +945,13 @@ class _PerkRow extends StatelessWidget {
                       : maxed
                       ? tr('common.max')
                       : '[[golden_seed]] ${fmt(def.costAt(lv).toDouble())}',
+                  why: locked
+                      ? tr('why.run', {'n': def.needRun})
+                      : maxed
+                      ? tr('why.max')
+                      : tr('why.seeds', {
+                          'n': fmt((def.costAt(lv) - game.seeds).toDouble()),
+                        }),
                   onPressed: toggle
                       ? () => game.setAutoBuy(!game.autoBuyOn)
                       : game.canBuyPerk(def.perk)

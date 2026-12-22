@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/top_toast.dart';
+import 'widgets/why_tap.dart';
 import 'field_ui.dart';
 
 import '../art/art.dart';
@@ -292,6 +293,7 @@ class LandmarkRow extends StatelessWidget {
     final id =
         Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length];
     final now = Landmarks.charm(lv), next = Landmarks.charm(lv + 1);
+    final same = (now * 100).round() == (next * 100).round();
     final nextStage = Landmarks.stageAt.where((s) => s > lv).firstOrNull;
     return Card(
       color: Colors.white,
@@ -316,9 +318,10 @@ class LandmarkRow extends StatelessWidget {
               IconText(
                 maxed
                     ? tr('landmark.charmMax', {'pct': (now * 100).round()})
+                    // 반올림해 '+15% → +15%' 로 보이면 소수 한 자리까지 (D-322)
                     : tr('landmark.charm', {
-                        'a': (now * 100).round(),
-                        'b': (next * 100).round(),
+                        'a': (now * 100).toStringAsFixed(same ? 1 : 0),
+                        'b': (next * 100).toStringAsFixed(same ? 1 : 0),
                       }),
                 style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
               ),
@@ -341,6 +344,13 @@ class LandmarkRow extends StatelessWidget {
                 : game.landmarkCapped(area)
                 ? tr('upgrade.needLevel', {'n': lv + 6})
                 : '[[coin]] ${fmt(game.landmarkCost(area))}',
+            why: lv == 0
+                ? whyStars(game, game.landmarkBuildStars(area))
+                : maxed
+                ? tr('why.max')
+                : game.landmarkCapped(area)
+                ? whyLevel(game, lv + 6)
+                : whyCoins(game, game.landmarkCost(area)),
             canBuy: lv == 0
                 ? game.canBuildLandmark(area)
                 : game.canUpgradeLandmark(area),
@@ -827,6 +837,13 @@ class _FriendLevelRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 CostButton(
                   label: button,
+                  why: maxed
+                      ? tr('why.max')
+                      : lv >= hearts
+                      ? tr('why.heart', {
+                          'k': game.deliveriesToNextHeart(def.id),
+                        })
+                      : whyCoins(game, game.friendLevelCost(def.id)),
                   onPressed: game.canLevelFriend(def.id)
                       ? () => game.levelFriend(def.id)
                       : null,
@@ -938,6 +955,59 @@ const double _kBuyW = 96;
 const _kEffect = TextStyle(fontSize: 13, color: Color(0xFF2F6B45));
 const _kSub = TextStyle(fontSize: 12, color: Color(0xFFB0640A));
 
+/// 코인이 모자랄 때의 이유 (D-322). 넉넉하면 null.
+String? whyCoins(GameState game, double cost) =>
+    game.coins >= cost ? null : tr('why.coins', {'n': fmt(cost - game.coins)});
+String? whyStars(GameState game, int cost) => game.stars >= cost
+    ? null
+    : tr('why.stars', {'n': fmt((cost - game.stars).toDouble())});
+String? whyGems(GameState game, int cost) => game.gems >= cost
+    ? null
+    : tr('why.gems', {'n': fmt((cost - game.gems).toDouble())});
+String whyLevel(GameState game, int need) =>
+    tr('why.level', {'n': need, 'now': game.level});
+
+/// 이 사슬의 바구니가 열리는 구역 이름.
+String _basketAreaName(Chain c) {
+  final b = max(0, Chains.baskets.indexWhere((l) => l.contains(c)));
+  final id = Chains.basketAreaId[b];
+  final at = id == null
+      ? Chains.basketArea[b]
+      : Garden.areas.indexWhere((a) => a.id == id);
+  return areaName(Garden.areaAt(max(0, at)));
+}
+
+/// 강화를 지금 못 사는 이유 (D-322). 살 수 있으면 null.
+String? whyUpgrade(GameState game, UpgradeType t) {
+  if (game.upgradeBasketLocked(t)) {
+    final c = Chain.values.firstWhere(
+      (c) => Upgrades.powerOf(c) == t || Upgrades.sparkOf(c) == t,
+    );
+    return tr('why.basket', {'area': _basketAreaName(c)});
+  }
+  if (game.upgradeFeatureLocked(t)) {
+    final f = Upgrades.of(t).feature ?? Feature.upgrades;
+    return whyLevel(game, Leveling.unlockLevel[f]!);
+  }
+  if (game.upgradeMaxed(t)) return tr('why.max');
+  if (game.upgradeRunCapped(t)) return tr('why.renew');
+  if (game.upgradeCapped(t)) return whyLevel(game, game.upgradeLevelNeeded(t));
+  return whyCoins(game, game.upgradeCost(t));
+}
+
+/// 강화가 무엇을 해 주는지 한 줄 (D-322).
+String upgradeHelp(UpgradeType t) {
+  for (final c in Chain.values) {
+    if (Upgrades.powerOf(c) == t) {
+      return tr('help.power', {'name': chainName(c)});
+    }
+    if (Upgrades.sparkOf(c) == t) {
+      return tr('help.spark', {'name': chainName(c)});
+    }
+  }
+  return tr('help.${t.name}');
+}
+
 /// 강화 버튼 글자: 못 사는 이유는 버튼 안에서 (레벨 · 재단장 · 최대 · 코인).
 String _upgradeButtonLabel(GameState game, UpgradeType t, UnitFmt unit) {
   final def = Upgrades.of(t);
@@ -966,8 +1036,12 @@ class HoldBuyButton extends StatefulWidget {
     this.stopAfter,
     this.onHoldDone,
     this.frame = 'button_green',
+    this.why,
   });
   final String label;
+
+  /// 못 살 때 누르면 알려 줄 이유 (D-322).
+  final String? why;
   final bool canBuy;
 
   /// 한 단계 사기. 못 샀으면 false.
@@ -1074,6 +1148,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
       height: 40,
       frame: widget.frame,
       label: widget.label,
+      why: widget.why,
       onPressed: widget.canBuy ? () {} : null,
     ),
   );
@@ -1098,6 +1173,7 @@ class _UpgradeBuy extends StatelessWidget {
     final tip = _holdTipType(game) == t;
     final button = HoldBuyButton(
       label: _upgradeButtonLabel(game, t, unit),
+      why: whyUpgrade(game, t),
       canBuy: game.canBuyUpgrade(t),
       buy: () => game.buyUpgrade(t),
       stopAfter: () => t == UpgradeType.basketTier
@@ -1162,18 +1238,70 @@ class _AmountTap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = type;
-    final can = !game.upgradeFeatureLocked(t) && !game.upgradeMaxed(t);
+    // 바구니 등급은 칸으로 오르고, 잠긴 줄 · 끝까지 올린 줄은 살 것이 없다: 설명만 (D-322)
+    final can =
+        t != UpgradeType.basketTier &&
+        !game.upgradeFeatureLocked(t) &&
+        !game.upgradeMaxed(t);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: can
-          ? () {
-              sfx(Sfx.tap);
-              showUpgradeAmount(context, game, t);
-            }
-          : null,
+      onTap: () {
+        sfx(Sfx.tap);
+        if (can) {
+          showUpgradeAmount(context, game, t);
+        } else {
+          showUpgradeHelp(context, game, t);
+        }
+      },
       child: child,
     );
   }
+}
+
+/// 강화 설명 창 (D-322): 그림 · 쉬운 설명 · 지금 못 올리는 이유.
+Future<void> showUpgradeHelp(
+  BuildContext context,
+  GameState game,
+  UpgradeType t,
+) {
+  final why = whyUpgrade(game, t);
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => GameDialog(
+      title: IconText(upgradeTitle(t), textAlign: TextAlign.center),
+      onClose: () => Navigator.pop(ctx),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 72),
+          ),
+          const SizedBox(height: 10),
+          ProseText(
+            upgradeHelp(t),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, height: 1.35),
+          ),
+          if (why != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF6DE),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: ProseText(
+                why,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: Color(0xFFB0640A)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 /// 강화 수량 팝업 (D-310): +1 · +10 · 최대 중 고르고, 오를 레벨 · 효과를 미리 본 뒤 한 번에 올린다.
@@ -1278,6 +1406,17 @@ Future<void> showUpgradeAmount(
                     size: 64,
                   ),
                 ),
+                const SizedBox(height: 6),
+                // 이 강화가 무엇인지 쉬운 말로 (D-322)
+                ProseText(
+                  upgradeHelp(t),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.3,
+                    color: Color(0xFF5E4B36),
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -1325,6 +1464,9 @@ Future<void> showUpgradeAmount(
                   label: n > 0
                       ? '[[coin]] ${unit(plan.cost)}'
                       : _upgradeButtonLabel(game, t, unit),
+                  why: n > 0 && !plan.afford
+                      ? whyCoins(game, plan.cost)
+                      : whyUpgrade(game, t),
                   onPressed: n > 0 && plan.afford
                       ? () {
                           final from = game.lv(t);
@@ -1511,21 +1653,21 @@ class _BasketTierCard extends StatelessWidget {
                 ArtImage(IconText.resolve(def.icon), size: 38),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FitLine.oneLine(
-                        '${upgradeTitle(t)}  Lv.$lv',
-
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                      FitLine(
-                        maxed
-                            ? upgradeValue(t, lv)
-                            : tr('upgrade.tierNext', {'n': 2 + lv}),
-                        style: _kEffect,
-                      ),
-                    ],
+                  child: _AmountTap(
+                    game: game,
+                    type: t,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _NameChevron('${upgradeTitle(t)}  Lv.$lv', on: true),
+                        FitLine(
+                          maxed
+                              ? upgradeValue(t, lv)
+                              : tr('upgrade.tierNext', {'n': 2 + lv}),
+                          style: _kEffect,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1547,13 +1689,15 @@ class _BasketTierCard extends StatelessWidget {
                       style: _kSub,
                     ),
                   ),
-                  FitLine(
-                    tr('upgrade.stepLuck', {
-                      'p': (Upgrades.tierStepLucky * 100 * game.basketStep)
-                          .round(),
-                    }),
-                    style: _kSub,
-                  ),
+                  // 아직 한 칸도 안 채웠으면 '+0%' 는 뜻이 없다 (D-322)
+                  if (game.basketStep > 0)
+                    FitLine(
+                      tr('upgrade.stepLuck', {
+                        'p': (Upgrades.tierStepLucky * 100 * game.basketStep)
+                            .round(),
+                      }),
+                      style: _kSub,
+                    ),
                 ],
               ),
               // 한 번에 올리기 (D-259): 지금 코인 · 레벨로 오를 수 있는 계단을 모두 (등급을 넘어가며)
@@ -1737,10 +1881,33 @@ class _ClosedChainRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: FitLine.oneLine(
-              tr('upgrade.chainClosed', {'name': chainName(chain)}),
-
-              style: const TextStyle(fontSize: 14, color: Color(0xFF7C6A52)),
+            child: _AmountTap(
+              game: game,
+              type: t,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine.oneLine(
+                    chainName(chain),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: Color(0xFF7C6A52),
+                    ),
+                  ),
+                  // 어디서 열리는지 (D-322: '열면 수입 +' 와 '바구니' 자물쇠만 있어 뜻을 몰랐다)
+                  FitLine.oneLine(
+                    game.upgradeBasketLocked(t)
+                        ? tr('upgrade.chainAt', {
+                            'area': _basketAreaName(chain),
+                          })
+                        : tr('upgrade.chainClosed'),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFFB0640A),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -2300,7 +2467,7 @@ class _DecorRow extends StatelessWidget {
                             onPressed: () =>
                                 showStyleSheet(context, game, at, slot),
                           ),
-                          // 코인(고급)으로 지금 살 수 있는 디자인 (D-063)
+                          // 사 두고 아직 안 써 본 디자인만 (D-322: 살 수 있는 줄마다 점이 떠 화면이 점투성이였다)
                           if (game.designDot(at, slot))
                             const Positioned(
                               right: -3,
@@ -2323,6 +2490,9 @@ class _DecorRow extends StatelessWidget {
                   label: game.lockedAt(at)
                       ? tr('common.lockedLevel', {'n': game.areaRequiredLevel})
                       : '[[star]] ${UnitFmt.of([for (var i = 0; i < area.decor.length; i++) game.slotCost(at, i).toDouble()])(game.slotCost(at, slot))}',
+                  why: game.lockedAt(at)
+                      ? whyLevel(game, game.areaRequiredLevel)
+                      : whyStars(game, game.slotCost(at, slot)),
                   onPressed: game.canPlaceAt(at, slot)
                       ? () => game.placeAt(at, slot)
                       : null,
@@ -2782,66 +2952,79 @@ class _StyleCard extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: 2),
-          FilledButton(
-            style: framedButton(
-              FilledButton.styleFrom(
-                // 글자가 짧아도('놓기') 알약 모양이 유지되게 최소 폭 (D-071)
-                minimumSize: const Size(104, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              current ? 'button_white' : 'button_green',
-            ),
-            onPressed: current || !affordable
+          WhyTap(
+            why: current
+                ? tr('why.using')
+                : affordable
                 ? null
-                : () async {
-                    if (!owned) {
-                      final go = await confirmPurchase(
-                        context,
-                        art: style == 0
-                            ? Art.decor(d)
-                            : Art.decorStyle(d, style),
-                        title: tr('style.$style'),
-                        price: label,
-                      );
-                      if (!go || !context.mounted) return;
-                    }
-                    switch (game.setStyle(area, slot, style)) {
-                      case StyleResult.ok:
-                        if (owned) {
-                          sfx(Sfx.unlock);
-                        } else {
-                          // 새로 산 디자인은 크게 보여 준다 (D-229)
-                          RewardPopup.showGoods(
-                            context,
-                            goods: [
-                              Goods(
-                                Art.decorStyle(d, style),
-                                tr('style.$style'),
-                              ),
-                            ],
-                            sub: tr('shop.styleNew', {'name': decorName(d)}),
-                          );
-                        }
-                      case StyleResult.noCoins || StyleResult.noGems:
-                        sfx(Sfx.error);
-                        TopToast.show(
+                : style == 1
+                ? whyCoins(game, game.styleCost(area, slot))
+                : whyGems(
+                    game,
+                    Garden.isSeasonStyle(style)
+                        ? Garden.seasonGems
+                        : game.styleGemsAt(area),
+                  ),
+            child: FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(
+                  // 글자가 짧아도('놓기') 알약 모양이 유지되게 최소 폭 (D-071)
+                  minimumSize: const Size(104, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                current ? 'button_white' : 'button_green',
+              ),
+              onPressed: current || !affordable
+                  ? null
+                  : () async {
+                      if (!owned) {
+                        final go = await confirmPurchase(
                           context,
-                          tr(style == 1 ? 'style.noCoins' : 'style.noGems'),
+                          art: style == 0
+                              ? Art.decor(d)
+                              : Art.decorStyle(d, style),
+                          title: tr('style.$style'),
+                          price: label,
                         );
-                      case StyleResult.notPlaced:
-                        break;
-                    }
-                  },
-            child: FittedBox(
-              child: IconText(label, style: const TextStyle(fontSize: 15)),
+                        if (!go || !context.mounted) return;
+                      }
+                      switch (game.setStyle(area, slot, style)) {
+                        case StyleResult.ok:
+                          if (owned) {
+                            sfx(Sfx.unlock);
+                          } else {
+                            // 새로 산 디자인은 크게 보여 준다 (D-229)
+                            RewardPopup.showGoods(
+                              context,
+                              goods: [
+                                Goods(
+                                  Art.decorStyle(d, style),
+                                  tr('style.$style'),
+                                ),
+                              ],
+                              sub: tr('shop.styleNew', {'name': decorName(d)}),
+                            );
+                          }
+                        case StyleResult.noCoins || StyleResult.noGems:
+                          sfx(Sfx.error);
+                          TopToast.show(
+                            context,
+                            tr(style == 1 ? 'style.noCoins' : 'style.noGems'),
+                          );
+                        case StyleResult.notPlaced:
+                          break;
+                      }
+                    },
+              child: FittedBox(
+                child: IconText(label, style: const TextStyle(fontSize: 15)),
+              ),
             ),
           ),
         ],
       ),
     );
-    // 코인 디자인을 살 수 있을 때 · 산 뒤 아직 안 쓴 디자인 (D-231)
-    final dot =
-        style == 1 && !owned && affordable || game.styleNew(area, slot, style);
+    // 산 뒤 아직 안 쓴 디자인만 (D-231, D-322)
+    final dot = game.styleNew(area, slot, style);
     if (!dot) return card;
     return Stack(
       clipBehavior: Clip.none,
@@ -2975,55 +3158,73 @@ class _OutfitCard extends StatelessWidget {
           const SizedBox(height: 4),
           ArtImage(Art.friend(def, outfit: id), size: 84),
           const SizedBox(height: 6),
-          FilledButton(
-            style: framedButton(
-              FilledButton.styleFrom(
-                minimumSize: const Size(0, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              current ? 'button_white' : 'button_green',
-            ),
-            // 다이아가 모자라면 살 수 있는 것처럼 보이지 않게 (흐린 버튼)
-            onPressed:
-                current ||
-                    (!owned &&
-                        (outfit!.limited ||
-                            !outfit!.onSaleIn(Season.month) ||
-                            game.gems < outfit!.gems))
+          WhyTap(
+            why: current
+                ? tr('why.wearing')
+                : owned
                 ? null
-                : () async {
-                    if (!owned) {
-                      final go = await confirmPurchase(
-                        context,
-                        art: Art.friend(def, outfit: id),
-                        title: tr(outfit!.key),
-                        price: label,
-                      );
-                      if (!go || !context.mounted) return;
-                    }
-                    final r = game.wearOutfit(def.id, id);
-                    if (r == StyleResult.ok && !owned) {
-                      // 새 옷은 입은 모습을 크게 보여 준다 (D-229)
-                      RewardPopup.showGoods(
-                        context,
-                        goods: [
-                          Goods(Art.friend(def, outfit: id), tr(outfit!.key)),
-                        ],
-                        sub: tr('shop.wornNew', {'name': friendName(def.id)}),
-                      );
-                    } else if (r == StyleResult.ok) {
-                      sfx(Sfx.unlock);
-                    } else if (r == StyleResult.noGems) {
-                      sfx(Sfx.error);
-                      TopToast.show(context, tr('style.noGems'));
-                    }
-                  },
-            // 버튼 글자도 두 줄까지 ('Exclusivo del paquete' 가 너무 작아지던 것)
-            child: FitLine(
-              label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, height: 1.1),
+                : outfit!.limited
+                ? (Renewal.keepsakeOutfit(def.id, outfit!.id) != null
+                      ? tr('why.outfitRenew', {
+                          'n': Renewal.keepsakeOutfit(def.id, outfit!.id)!.done,
+                        })
+                      : tr('why.outfitPack'))
+                : !outfit!.onSaleIn(Season.month)
+                ? tr('why.outfitSeason', {
+                    'from': outfit!.months!.first,
+                    'to': outfit!.months!.last,
+                  })
+                : whyGems(game, outfit!.gems),
+            child: FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                current ? 'button_white' : 'button_green',
+              ),
+              // 다이아가 모자라면 살 수 있는 것처럼 보이지 않게 (흐린 버튼)
+              onPressed:
+                  current ||
+                      (!owned &&
+                          (outfit!.limited ||
+                              !outfit!.onSaleIn(Season.month) ||
+                              game.gems < outfit!.gems))
+                  ? null
+                  : () async {
+                      if (!owned) {
+                        final go = await confirmPurchase(
+                          context,
+                          art: Art.friend(def, outfit: id),
+                          title: tr(outfit!.key),
+                          price: label,
+                        );
+                        if (!go || !context.mounted) return;
+                      }
+                      final r = game.wearOutfit(def.id, id);
+                      if (r == StyleResult.ok && !owned) {
+                        // 새 옷은 입은 모습을 크게 보여 준다 (D-229)
+                        RewardPopup.showGoods(
+                          context,
+                          goods: [
+                            Goods(Art.friend(def, outfit: id), tr(outfit!.key)),
+                          ],
+                          sub: tr('shop.wornNew', {'name': friendName(def.id)}),
+                        );
+                      } else if (r == StyleResult.ok) {
+                        sfx(Sfx.unlock);
+                      } else if (r == StyleResult.noGems) {
+                        sfx(Sfx.error);
+                        TopToast.show(context, tr('style.noGems'));
+                      }
+                    },
+              // 버튼 글자도 두 줄까지 ('Exclusivo del paquete' 가 너무 작아지던 것)
+              child: FitLine(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, height: 1.1),
+              ),
             ),
           ),
         ],
@@ -3401,7 +3602,8 @@ class _CardStrip extends StatelessWidget {
     final coins = game.cardFx(CardEffect.coins);
     return BookStrip(
       title: tr('card.album'),
-      count: '${game.cardScenes}/${PhotoCards.sceneCount}',
+      // 전체 장면이 17,600개라 분수는 뜻이 없다: 모은 수만 (D-322)
+      count: '${game.cardScenes}',
       note: list.isEmpty
           ? tr('card.empty', {'n': CheckIn.stampAlbumAt})
           : '${cardFxLong(CardEffect.coins, coins)} · ${tr('card.more')}',
@@ -4001,7 +4203,12 @@ class _StorageBuySlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final can = game.canBuyStorageSlot;
     return GestureDetector(
-      onTap: can ? game.buyStorageSlot : null,
+      onTap: can
+          ? game.buyStorageSlot
+          : () => WhyTap.say(
+              context,
+              whyCoins(game, game.nextStorageCost) ?? tr('why.max'),
+            ),
       child: Opacity(
         opacity: can ? 1 : 0.55,
         child: Container(
@@ -4167,6 +4374,7 @@ Future<void> _shopSheet(
                   : tr('shop.adGemsDone'),
               ad: true,
               enabled: game.gemAdAvailable,
+              why: tr('toast.adLimit'),
               dot: game.gemAdAvailable,
               onTap: () async {
                 if (await watchAd(AdKind.gems)) {
@@ -4222,6 +4430,7 @@ Future<void> _shopSheet(
                 note: tr('shop.coinPack.$i'),
                 button: '[[diamond]] ${Gems.coinPacks[i].$1}',
                 enabled: game.gems >= Gems.coinPacks[i].$1,
+                why: whyGems(game, Gems.coinPacks[i].$1),
                 confirm: true,
                 onTap: () {
                   final c = game.coinPackAmount(i);
@@ -4255,6 +4464,9 @@ Future<void> _shopSheet(
                 button: '[[diamond]] ${Boosts.gemCost[k]}',
                 enabled:
                     game.gems >= Boosts.gemCost[k]! && game.canBuyBoostOf(k),
+                why: game.canBuyBoostOf(k)
+                    ? whyGems(game, Boosts.gemCost[k]!)
+                    : tr('why.boostFull', {'n': Boosts.max.inMinutes}),
                 confirm: true,
                 onTap: () {
                   if (game.buyBoost(k)) _boostBought(context, k, gems: true);
@@ -4265,6 +4477,7 @@ Future<void> _shopSheet(
               title: tr('shop.refillShort', {'n': Gems.refillEnergy}),
               button: '[[diamond]] ${game.refillCost}',
               enabled: game.gems >= game.refillCost,
+              why: whyGems(game, game.refillCost),
               confirm: true,
               onTap: () {
                 if (game.buyEnergyRefill()) {
@@ -4286,6 +4499,9 @@ Future<void> _shopSheet(
                   ? tr('market.boardFull')
                   : '[[diamond]] ${game.surpriseGems}',
               enabled: !game.boardFull && game.gems >= game.surpriseGems,
+              why: game.boardFull
+                  ? tr('toast.boardFull')
+                  : whyGems(game, game.surpriseGems),
               confirm: true,
               onTap: () {
                 if (!game.buySurprise(shown: feat)) return;
@@ -4309,6 +4525,9 @@ Future<void> _shopSheet(
               enabled:
                   !game.effects.contains(Starter.effect) &&
                   game.gems >= Gems.effectGems,
+              why: game.effects.contains(Starter.effect)
+                  ? tr('why.owned')
+                  : whyGems(game, Gems.effectGems),
               confirm: true,
               onTap: () {
                 if (!game.buyEffect(Starter.effect)) return;
@@ -4364,6 +4583,7 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
         tag: tr('shop.setOff'),
         button: '[[diamond]] ${fmtInt(cost)}',
         enabled: game.gems >= cost,
+        why: whyGems(game, cost),
         onTap: () async {
           if (!await confirmPurchase(
             context,
@@ -4443,6 +4663,15 @@ Widget _offerCard(
     ad: o.kind == 4,
     button: button,
     enabled: enabled,
+    why: o.sold
+        ? tr('why.sold')
+        : full
+        ? tr('toast.boardFull')
+        : switch (o.kind) {
+            3 => whyGems(game, o.price),
+            4 => tr('toast.adLimit'),
+            _ => whyCoins(game, o.price.toDouble()),
+          },
     // 빨간 점은 지금 공짜로 받을 수 있는 것(무료 · 광고)만 (D-109)
     dot: (o.kind == 1 || o.kind == 4) && game.offerDot(o),
     confirm: o.kind != 1 && o.kind != 4 && o.price > 0,
@@ -4534,6 +4763,7 @@ Widget _gemPackCard(
         : null,
     button: storePriceLabel(d?.price, '₩${fmtInt(pack.krw)}'),
     enabled: d != null && !billing.purchasing,
+    why: tr('shop.storeSoon'),
     onTap: () => billing.buyGems(pack),
   );
 }
@@ -4636,7 +4866,11 @@ class _ShopCard extends StatelessWidget {
     this.dot = false,
     this.noteChip = false,
     this.detail,
+    this.why,
   });
+
+  /// 꺼진 버튼을 눌렀을 때의 이유 (D-322).
+  final String? why;
 
   /// '구매하시겠어요?' 창에 덧붙이는 설명 (부스트 효과).
   final String? detail;
@@ -4730,33 +4964,39 @@ class _ShopCard extends StatelessWidget {
                       ),
               ),
               const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 40,
-                child: FilledButton(
-                  style: framedButton(
-                    FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      backgroundColor: ad ? Palette.ad : null,
+              WhyTap(
+                why: enabled ? null : why,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 40,
+                  child: FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        backgroundColor: ad ? Palette.ad : null,
+                      ),
+                      ad ? 'button_purple' : 'button_green',
                     ),
-                    ad ? 'button_purple' : 'button_green',
-                  ),
-                  onPressed: !enabled
-                      ? null
-                      : confirm
-                      ? () async {
-                          if (await confirmPurchase(
-                            context,
-                            art: icon,
-                            title: title,
-                            price: button,
-                            detail: detail,
-                          )) {
-                            onTap();
+                    onPressed: !enabled
+                        ? null
+                        : confirm
+                        ? () async {
+                            if (await confirmPurchase(
+                              context,
+                              art: icon,
+                              title: title,
+                              price: button,
+                              detail: detail,
+                            )) {
+                              onTap();
+                            }
                           }
-                        }
-                      : onTap,
-                  child: FitLine(button, style: const TextStyle(fontSize: 15)),
+                        : onTap,
+                    child: FitLine(
+                      button,
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -5355,7 +5595,15 @@ String _clock(Duration d) {
   String two(int n) => n.toString().padLeft(2, '0');
   final hms =
       '${two(d.inHours % 24)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-  return d.inDays > 0 ? tr('time.dayClock', {'d': d.inDays, 't': hms}) : hms;
+  // 하루가 넘게 남았으면 '7일 5시간' (D-322: '7일 00:00:00')
+  if (d.inDays == 0) return hms;
+  final h = d.inHours % 24;
+  return h == 0
+      ? tr('unit.day', {'n': d.inDays})
+      : tr('time.dayClock', {
+          'd': d.inDays,
+          't': tr('unit.hour', {'n': h}),
+        });
 }
 
 /// 살짝 숨 쉬듯 커졌다 작아지는 강조 (구매 버튼).
@@ -5478,50 +5726,55 @@ class _BoostRow extends StatelessWidget {
       required String bottom,
       required bool light,
       required VoidCallback? onTap,
+      String? why,
     }) => Expanded(
-      child: SizedBox(
-        height: 60,
-        child: FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: WhyTap(
+        why: onTap == null ? why : null,
+        child: SizedBox(
+          height: 60,
+          child: FilledButton(
+            style: framedButton(
+              FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              frame,
             ),
-            frame,
-          ),
-          onPressed: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FitLine(
-                top,
-                iconScale: 1.1,
-                style: TextStyle(
-                  fontSize: 17,
-                  height: 1.1,
-                  color: onTap == null
-                      ? const Color(0xFF4F5E3C) // 비활성: 진한 회녹색
-                      : light
-                      ? Colors.white
-                      : null,
+            onPressed: onTap,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FitLine.oneLine(
+                  top,
+                  iconScale: 1.1,
+                  style: TextStyle(
+                    fontSize: 17,
+                    height: 1.1,
+                    color: onTap == null
+                        ? const Color(0xFF4F5E3C) // 비활성: 진한 회녹색
+                        : light
+                        ? Colors.white
+                        : null,
+                  ),
                 ),
-              ),
-              FitLine(
-                bottom,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.2,
-                  color: onTap == null
-                      ? const Color(0xFF4F5E3C)
-                      : light
-                      ? const Color(0xF2FFFFFF)
-                      : const Color(0xFF4A3A22),
+                FitLine.oneLine(
+                  bottom,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.2,
+                    color: onTap == null
+                        ? const Color(0xFF4F5E3C)
+                        : light
+                        ? const Color(0xF2FFFFFF)
+                        : const Color(0xFF4A3A22),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
+    final full = tr('why.boostFull', {'n': Boosts.max.inMinutes});
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -5584,10 +5837,9 @@ class _BoostRow extends StatelessWidget {
             children: [
               btn(
                 frame: 'button_purple',
-                top: adFree ? tr('boost.free') : '[[ad]]',
-                bottom: tr('boost.minutes', {
-                  'n': Boosts.perAd[kind]!.inMinutes,
-                }),
+                top: adFree ? tr('boost.free') : '[[ad]] ${tr('boost.watch')}',
+                why: room ? tr('toast.adLimit') : full,
+                bottom: tr('boost.on', {'n': Boosts.perAd[kind]!.inMinutes}),
                 light: true,
                 onTap: room && game.canWatchAd(AdKind.boost)
                     ? () async {
@@ -5606,6 +5858,7 @@ class _BoostRow extends StatelessWidget {
                           '[[${boostIcon(kind)}]] ${tr('boost.count', {'n': tokens})}',
                       bottom: tr('boost.use', {'n': pack}),
                       light: true,
+                      why: full,
                       onTap: room
                           ? () {
                               if (game.useBoostToken(kind)) sfx(Sfx.coin);
@@ -5615,7 +5868,10 @@ class _BoostRow extends StatelessWidget {
                   : btn(
                       frame: 'button_green',
                       top: '[[diamond]] $cost',
-                      bottom: tr('boost.minutes', {
+                      why: game.canBuyBoostOf(kind)
+                          ? whyGems(game, cost)
+                          : full,
+                      bottom: tr('boost.on', {
                         'n': Boosts.perGems[kind]!.inMinutes,
                       }),
                       light: true,
@@ -5838,7 +6094,11 @@ class _ShopRow extends StatelessWidget {
     this.tag,
     this.ad = false,
     this.dot = false,
+    this.why,
   });
+
+  /// 꺼진 버튼을 눌렀을 때의 이유 (D-322).
+  final String? why;
   final bool dot;
   final ArtRef icon;
   final String title;
@@ -5894,6 +6154,7 @@ class _ShopRow extends StatelessWidget {
     );
     final btn = CostButton(
       label: button,
+      why: why,
       onPressed: enabled ? onTap : null,
       frame: ad ? 'button_purple' : 'button_green',
     );
@@ -5989,12 +6250,18 @@ Future<void> showSettingsSheet(
                     a.setHaptic(v);
                     if (v) haptic(Haptic.tap);
                   }),
-                  sw(tr('settings.mergeHint'), a.mergeHintOn, a.setMergeHint),
+                  sw(
+                    tr('settings.mergeHint'),
+                    a.mergeHintOn,
+                    a.setMergeHint,
+                    note: tr('settings.mergeHintNote'),
+                  ),
                   if (game != null && game.effects.contains(Starter.effect))
                     sw(
                       tr('settings.effect'),
                       game.effectOn == Starter.effect,
                       (v) => game.setEffect(v ? Starter.effect : null),
+                      note: tr('settings.effectNote'),
                     ),
                 ],
               );
@@ -6180,6 +6447,49 @@ class SheetFrame extends StatelessWidget {
   /// 제목 오른쪽에 고정하는 보유 재화 캡슐 (이 화면에서 쓰는 재화, D-080). 예: '[[star]]1240'
   final List<String> wallet;
 
+  /// 창 머리 (D-322): 왼쪽에 재화, 가운데 제목, 오른쪽 끝에 닫기 — 모든 창이 같은 자리.
+  /// 제목이 길거나 재화가 둘이면 재화를 아래 줄로 내린다.
+  Widget _header(BuildContext context, String title) {
+    final close = CloseX(onTap: () => Navigator.of(context).maybePop());
+    final heading = FitLine(
+      title,
+      maxLines: 2,
+      minScale: 0.7,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 21),
+    );
+    final left = [?lead, for (final w in wallet) _WalletPill(w)];
+    final below = left.length > 1 || _titleCrowded(context, title, left.length);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            // 닫기와 같은 폭을 왼쪽에도 두어 제목이 한가운데
+            if (left.isEmpty || below)
+              const SizedBox(width: 44)
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44),
+                child: left.single,
+              ),
+            const SizedBox(width: 4),
+            Expanded(child: heading),
+            const SizedBox(width: 4),
+            close,
+          ],
+        ),
+        if (below && left.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: left,
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = icon != null && !this.title.startsWith('[[')
@@ -6211,69 +6521,12 @@ class SheetFrame extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 4),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: wallet.isEmpty
-                    ? IconText(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 22),
-                      )
-                    // 재화를 쓰는 화면: 제목은 왼쪽, 보유 재화는 오른쪽에 고정 (스크롤해도 보인다).
-                    // 좁은 폰(320)에서는 제목을 한 줄 통째로 쓰고 재화는 아래 줄 오른쪽에
-                    // (D-200: 재화 캡슐 때문에 제목이 한 낱말씩 쌓이고 잘렸다)
-                    : _titleCrowded(
-                        context,
-                        title,
-                        wallet.length + (lead != null ? 1 : 0),
-                      )
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FitLine(
-                            title,
-                            maxLines: 2,
-                            minScale: 0.75,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 21),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (lead != null) ...[lead!, const Spacer()],
-                              for (final (i, w) in wallet.indexed) ...[
-                                if (i > 0) const SizedBox(width: 6),
-                                _WalletPill(w),
-                              ],
-                            ],
-                          ),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          if (lead != null) ...[
-                            lead!,
-                            const SizedBox(width: 6),
-                          ],
-                          Expanded(
-                            child: FitLine(
-                              title,
-                              maxLines: 2,
-                              minScale: 0.7,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 21),
-                            ),
-                          ),
-                          for (final w in wallet) ...[
-                            const SizedBox(width: 6),
-                            _WalletPill(w),
-                          ],
-                        ],
-                      ),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: _header(context, title),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               if (pinned != null) ...[pinned!, const SizedBox(height: 8)],
               Flexible(
                 child: ClipRRect(
