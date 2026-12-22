@@ -438,19 +438,30 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   Future<void> _checkUpdate() async {
     if (!mounted) return;
     final ask = await UpdateService.instance.check(myVersionCode: _versionCode);
+    if (ask == UpdateAsk.none) return;
+    await _afterFirstSteps();
     final ctx = _navKey.currentContext;
-    if (ask == UpdateAsk.none || ctx == null || !ctx.mounted) return;
+    if (!mounted || ctx == null || !ctx.mounted) return;
     await showUpdatePrompt(ctx, store: ask == UpdateAsk.store);
   }
 
+  /// 첫 이야기 · 튜토리얼 중에는 업데이트 창을 띄우지 않는다 (D-316): Lv2 가 될 때까지 기다린다.
+  /// 필수 업데이트는 Play 가 바로 띄우므로 그대로다.
+  Future<void> _afterFirstSteps() async {
+    while (mounted && game.newcomer) {
+      await Future<void>.delayed(const Duration(seconds: 5));
+    }
+  }
+
   bool _readyShown = false;
-  void _onUpdate() {
+  Future<void> _onUpdate() async {
     if (UpdateService.instance.phase != UpdatePhase.downloaded || _readyShown) {
       return;
     }
     _readyShown = true;
+    await _afterFirstSteps();
     final ctx = _navKey.currentContext;
-    if (ctx != null) showUpdateReady(ctx);
+    if (mounted && ctx != null && ctx.mounted) showUpdateReady(ctx);
   }
 
   /// 친구 선물함 · 공지 확인, 공개 프로필 갱신 (실패해도 조용히, 모두 시간 제한).

@@ -603,6 +603,9 @@ class GameState extends ChangeNotifier {
   bool firstOrderBonus = false;
   static const int tutorialOrderStars = 3;
 
+  /// 막 시작한 사람: 튜토리얼 중이거나 아직 Lv1 (업데이트 창을 미룬다, D-316).
+  bool get newcomer => _inTut || level < 2;
+
   bool get _inTut => tutorial >= 0 && tutorial < 99;
 
   /// 첫 부탁의 별을 보너스 값으로 (부탁 말풍선에도 그대로 보이게).

@@ -140,4 +140,15 @@ void main() {
       expect(File('assets/art/story/$f.webp').existsSync(), isTrue);
     }
   });
+
+  test('튜토리얼과 Lv1 동안은 막 시작한 사람이다 (업데이트 창을 미룬다)', () {
+    final g = make();
+    expect(g.newcomer, isTrue);
+    g.setTutorial(99);
+    expect(g.newcomer, isTrue);
+    g.level = 2;
+    expect(g.newcomer, isFalse);
+    g.tutorial = 3;
+    expect(g.newcomer, isTrue);
+  });
 }
