@@ -37,7 +37,7 @@ import 'ui/story_ui.dart';
 import 'ui/story_talk.dart';
 import 'game/event_pass.dart';
 import 'ui/widgets/reward_popup.dart';
-import 'game/meta.dart' show Reward, Mail, MailKind;
+import 'game/meta.dart' show Reward, Mail, MailKind, Beginner, Stat;
 import 'ui/theme.dart';
 import 'ui/widgets/top_toast.dart';
 import 'i18n/names.dart';
@@ -553,6 +553,8 @@ Future<void> main() async {
         if (scenario == 'update') { final st = Uri.base.queryParameters['st'] ?? 'prompt'; final u = UpdateService.instance; if (st == 'prompt') { showUpdatePrompt(ctx); } else if (st == 'pill') { u.phase = UpdatePhase.downloading; u.bytes = 27; u.total = 60; u.notifyListeners(); } else { u.phase = UpdatePhase.downloaded; u.notifyListeners(); showUpdateReady(ctx); } }
         if (scenario == 'upgbulk') { game.coins = 5e9; game.level = 40; game.upgrades[UpgradeType.basketTier] = 3; game.basketStep = 2; showUpgradesSheet(ctx, game); }
         if (scenario == 'upgamount' || scenario == 'upgamountspark') { game.coins = 3e9; game.level = 30; game.upgrades[UpgradeType.basketTier] = 12; game.basketStep = 6; game.upgrades[UpgradeType.flowerPower] = 21; showUpgradesSheet(ctx, game); Future.delayed(const Duration(milliseconds: 600), () { if (ctx.mounted) showUpgradeAmount(ctx, game, scenario == 'upgamount' ? UpgradeType.flowerPower : UpgradeType.flowerSpark); }); }
+        if (scenario == 'refill' || scenario == 'refill2') { game.stats[Stat.daysPlayed] = 1; game.energy = 0; game.firstDayRefills = scenario == 'refill2' ? 1 : 0; for (var i = 0; i < game.board.length; i += 2) { game.board[i] = null; } game.notifyListeners(); }
+        if (scenario == 'beg2') { game.addMail(Mail(id: 'beginner-2', kind: MailKind.notice, from: 'bori', titleKey: 'mail.beginner2', bodyKey: 'mail.beginner2Body', reward: Beginner.day2, at: now)); showMailDetail(ctx, game, game.mail.firstWhere((m) => m.id == 'beginner-2')); }
         if (scenario == 'upgfriend') { game.coins = 3e9; game.level = 30; game.upgrades[UpgradeType.basketTier] = 12; for (final (i, f) in ['bori', 'dubu', 'kwak', 'nabi', 'dotori'].indexed) { if (!game.friends.contains(f)) game.friends.add(f); game.friendLevels[f] = [19, 45, 60, 8, 33][i]; game.deliveries[f] = [22, 50, 240, 9, 34][i] * Friends.deliveriesPerAffection; } showUpgradesSheet(ctx, game); }
         if (scenario == 'comp312' || scenario == 'mail121') { game.addMail(Mail(id: 'comp-312', kind: MailKind.notice, from: 'team', titleKey: 'mail.comp312Title', bodyKey: 'mail.comp312', reward: const Reward(gems: 100), at: now)); game.addUpdateMail(1121, '1.2.1'); showMailDetail(ctx, game, game.mail.firstWhere((m) => m.id == (scenario == 'comp312' ? 'comp-312' : 'update-1121'))); }
         if (scenario == 'upgrade') { game.coins = 3e7; game.level = 30; game.upgrades[UpgradeType.basketTier] = 12; game.basketStep = 6; game.upgrades[UpgradeType.flowerPower] = 21; showUpgradesSheet(ctx, game); }

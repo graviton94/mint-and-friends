@@ -484,7 +484,10 @@ class Sim {
     }
     final sp0 = g.stat(Stat.energySpent);
     final r = track('tap', () => g.tapSpawner());
-    if (r == TapResult.noEnergy) runNoE++;
+    if (r == TapResult.noEnergy) {
+      runNoE++;
+      g.claimFreeRefill(); // 첫날 에너지 선물 (D-314)
+    }
     if (r == TapResult.boardFull) runFull++;
     if (r == TapResult.spawned) runSpawns++;
     if (r == TapResult.spawned) {

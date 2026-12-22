@@ -168,6 +168,11 @@ class GameConfig {
   static const int energyPerTap = 1;
   static const int energyStart = 100;
 
+  /// 첫날 에너지 선물 (D-314): 설치한 날 에너지가 바닥나면 [firstDayRefills]번까지 광고 없이 +[firstDayRefillEnergy].
+  /// 실제 사람 데이터에서 첫 세션 에너지 바닥이 2~15분에 와서 그 자리에서 그만두는 경우가 많았다.
+  static const int firstDayRefills = 2;
+  static const int firstDayRefillEnergy = 50;
+
   /// 보상형 광고 1회 에너지 (장르 15~25), 하루 5회 = 100. 에너지가 이만큼 아래일 때만 제안.
   static const int energyAdAmount = 20;
   static const int energyAdBelow = 20;

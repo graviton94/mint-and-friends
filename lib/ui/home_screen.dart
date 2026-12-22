@@ -1530,6 +1530,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     switch (game.tapSpawner()) {
       case TapResult.noEnergy:
         sfx(Sfx.error);
+        // 첫날 에너지 선물 (D-314): 광고 · 상점보다 먼저
+        if (game.freeRefillReady) {
+          await _freeRefillDialog();
+          return;
+        }
         // 패키지를 한 번 본 뒤 타이머 안에 에너지가 떨어지면 한 번 더 (그 뒤로는 상점에만)
         if (game.starterShows == 1 && game.showStarterOffer()) {
           await showStarterSheet(context, widget.billing, game);
@@ -1551,6 +1556,50 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       default:
         sfx(Sfx.spawn);
         unawaited(Analytics.instance.funnel('first_spawn'));
+    }
+  }
+
+  /// 첫날 에너지 선물 (D-314): 민트가 에너지를 나눠 준다. 마지막 선물이면 내일 선물 안내.
+  Future<void> _freeRefillDialog() async {
+    final last = game.lastFreeRefill;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => TapGuard(
+        child: GameDialog(
+          title: IconText(
+            tr('beginner.refillTitle'),
+            textAlign: TextAlign.center,
+          ),
+          content: PopupHero(
+            art: ArtImage(
+              Art.friend(Friends.byId('bori'), outfit: game.outfitOf('bori')),
+              size: 110,
+            ),
+            big: tr('energy.watch', {'n': GameConfig.firstDayRefillEnergy}),
+            note: tr(last ? 'beginner.refillLast' : 'beginner.refillBody'),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          onClose: () => Navigator.pop(ctx, false),
+          actions: [
+            FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(minimumSize: const Size(160, 50)),
+                'button_green',
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('mail.claim')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && game.claimFreeRefill() && mounted) {
+      sfx(Sfx.levelup);
+      RewardPopup.show(
+        context,
+        const Reward(energy: GameConfig.firstDayRefillEnergy),
+        title: tr('beginner.refillTitle'),
+      );
     }
   }
 

@@ -6617,6 +6617,48 @@ class GameState extends ChangeNotifier {
     if (k == _playDay) return;
     _playDay = k;
     _bump(Stat.daysPlayed);
+    _beginnerMail();
+  }
+
+  /// 2일째 · 3일째 환영 선물 (D-314). 첫날 진행이 거의 없으면(바로 그만둔 기기) 보내지 않는다.
+  void _beginnerMail() {
+    final d = stats[Stat.daysPlayed] ?? 0;
+    if (d != 2 && d != 3) return;
+    final id = 'beginner-$d';
+    if (mail.any((m) => m.id == id) || (stats[Stat.spawns] ?? 0) < 5) return;
+    mail.insert(
+      0,
+      Mail(
+        id: id,
+        kind: MailKind.notice,
+        from: 'bori',
+        titleKey: 'mail.beginner$d',
+        bodyKey: 'mail.beginner${d}Body',
+        reward: d == 2 ? Beginner.day2 : Beginner.day3,
+        at: now,
+      ),
+    );
+  }
+
+  /// 첫날 에너지 선물을 받은 횟수 (D-314).
+  int firstDayRefills = 0;
+
+  /// 설치한 날 에너지가 바닥났고 선물이 남았다.
+  bool get freeRefillReady =>
+      firstPlayDay &&
+      firstDayRefills < GameConfig.firstDayRefills &&
+      energy < GameConfig.energyPerTap;
+
+  /// 이번이 첫날 마지막 선물인지 (내일 선물 안내).
+  bool get lastFreeRefill => firstDayRefills == GameConfig.firstDayRefills - 1;
+
+  bool claimFreeRefill() {
+    if (!freeRefillReady) return false;
+    firstDayRefills++;
+    energy += GameConfig.firstDayRefillEnergy;
+    _events.add(TrackEvent('free_refill', {'n': firstDayRefills}));
+    notifyListeners();
+    return true;
   }
 
   /// 도감에 새로 발견한 게 있는지 (빨간 점).
@@ -7509,6 +7551,7 @@ class GameState extends ChangeNotifier {
       if (nextFriendGiftFrom != null) 'fgFrom': nextFriendGiftFrom,
       'playDay': _playDay,
       'welcome': _welcomeSent,
+      'fdr': firstDayRefills,
       if (notifyThanked) 'nThx': true,
       'seenHi': {for (final e in seenHighest.entries) e.key.name: e.value},
       'lvOff': 1,
@@ -8125,6 +8168,7 @@ class GameState extends ChangeNotifier {
     nextFriendGiftFrom = j['fgFrom'] as String?;
     _playDay = j['playDay'] as String? ?? '';
     _welcomeSent = j['welcome'] as bool? ?? mail.isNotEmpty;
+    firstDayRefills = (j['fdr'] as num?)?.toInt() ?? 0;
     notifyThanked = j['nThx'] as bool? ?? false;
     _sendWelcome();
     _updateSeen = (j['updateSeen'] as num?)?.toInt() ?? 0;

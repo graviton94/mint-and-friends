@@ -436,6 +436,12 @@ class Mail {
   );
 }
 
+/// 새 친구 환영 선물 (D-314): 플레이 2일째 · 3일째 처음 열면 쪽지로.
+class Beginner {
+  static const Reward day2 = Reward(energy: 100, gems: 10);
+  static const Reward day3 = Reward(energy: 100, gems: 20);
+}
+
 class MailConfig {
   /// 동물 친구 깜짝 선물: 3~6시간마다, 받지 않은 선물은 최대 3통.
   static const Duration friendGiftMinGap = Duration(hours: 3);
