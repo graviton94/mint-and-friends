@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 env:
-  # 예약 실행이 실제로 게시할지. 운영 반영을 승인받기 전에는 false (검사만).
-  SCHEDULE_APPLY: "false"
+  # 예약 실행이 실제로 게시할지 (false 면 검사만). 12-22 승인받아 켬.
+  SCHEDULE_APPLY: "true"
 
 jobs:
   set:
