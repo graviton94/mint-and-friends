@@ -325,7 +325,7 @@ Future<void> main() async {
     runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g3, ads: ads, billing: billing, openSettings: (_) {})));
     return;
   }
-  if (scenario.startsWith('pond') && scenario.length == 5) {
+  if (scenario.startsWith('pond') && scenario.length == 5 && !Uri.base.queryParameters.containsKey('st')) { // st 가 있으면 아래 홍보용 pond3
     // 연못 중간 이야기 (D-317): pond3 · pond5 · pond8 = 그 번째 장식 직전
     final n = int.parse(scenario[4]);
     final g4 = GameState(random: Random(5));

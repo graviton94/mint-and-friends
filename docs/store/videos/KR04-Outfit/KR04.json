@@ -1,0 +1,1024 @@
+{
+ "id": "KR04-Outfit",
+ "title": "오늘 뭐 입히지?",
+ "record": [
+  {
+   "id": "closet",
+   "url": "s=wardrobe&all=1&af=1",
+   "warm": 1500,
+   "dur": 4.2,
+   "actions": [
+    {
+     "t": 0.7,
+     "tap": [
+      214,
+      299
+     ]
+    },
+    {
+     "t": 1.9,
+     "tap": [
+      82,
+      470
+     ]
+    },
+    {
+     "t": 3.1,
+     "tap": [
+      82,
+      639
+     ]
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "url": "s=pond3&a=0&b=0&st=full+sky:day+only:bori,dubu,kwak,nabi,danpung,mochi+wear:bori:starlight+wear:dubu:bee+wear:kwak:royal+wear:nabi:stargazer+wear:danpung:ocean+wear:mochi:pajama&af=1",
+   "warm": 3000,
+   "dur": 3.2
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "min": 2.0,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/yard_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.55,
+      1.06
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0.1,
+     "bubble"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "friends/bori_idle",
+     "x": 540,
+     "y": 1160,
+     "w": 820,
+     "t0": 0,
+     "in": "static",
+     "loop": "float"
+    },
+    {
+     "x": 540,
+     "y": 430,
+     "w": 960,
+     "t0": 0,
+     "t1": 2.0,
+     "in": "pop",
+     "text": {
+      "ko": "오늘 뭐 입히지?",
+      "size": 112,
+      "color": [
+       255,
+       248,
+       220
+      ],
+      "stroke": 11,
+      "maxw": 960
+     }
+    }
+   ]
+  },
+  {
+   "id": "closet",
+   "min": 4.0,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "rec": "closet",
+    "from": 0
+   },
+   "sfx": [
+    [
+     0.7,
+     "tap"
+    ],
+    [
+     0.75,
+     "place"
+    ],
+    [
+     1.9,
+     "tap"
+    ],
+    [
+     1.95,
+     "place"
+    ],
+    [
+     3.1,
+     "tap"
+    ],
+    [
+     3.15,
+     "place"
+    ]
+   ],
+   "layers": []
+  },
+  {
+   "id": "c_picnic",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/yard_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_1"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_picnic_wave",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_summer",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/seaside_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_2"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_summer_happy",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_autumn",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/orchard_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_3"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_autumn_wave",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_winter",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/snow_village_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_1"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_winter_happy",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_pajama",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/starry_hill_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_2"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_pajama_wave",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_starlight",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/cloud_garden_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_3"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_starlight_happy",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_onsen",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/ev_onsen_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_1"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_onsen_wave",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "c_sprout",
+   "min": 0.55,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/greenhouse_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.02
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "merge_2"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "fx/sun_sparkle",
+     "x": 170,
+     "y": 800,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 920,
+     "y": 760,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 1
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 150,
+     "y": 1420,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 2
+    },
+    {
+     "src": "fx/sun_sparkle",
+     "x": 940,
+     "y": 1400,
+     "w": 110,
+     "t0": 0,
+     "t1": 99,
+     "loop": "twinkle",
+     "phase": 0.5
+    },
+    {
+     "src": "friends/bori_sprout_happy",
+     "x": 540,
+     "y": 1140,
+     "w": 860,
+     "t0": 0,
+     "in": "pop",
+     "ind": 0.22
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "min": 3.0,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "rec": "garden",
+    "from": 0,
+    "kb": [
+     [
+      126,
+      68,
+      222
+     ],
+     [
+      92,
+      68,
+      222
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0,
+     "levelup"
+    ]
+   ],
+   "layers": [
+    {
+     "x": 540,
+     "y": 330,
+     "w": 960,
+     "t0": 0.1,
+     "t1": 3.0,
+     "in": "pop",
+     "text": {
+      "ko": "친구들도 차려입고",
+      "size": 84,
+      "color": [
+       255,
+       248,
+       220
+      ],
+      "stroke": 11,
+      "maxw": 960
+     }
+    }
+   ]
+  },
+  {
+   "id": "vote",
+   "min": 4.0,
+   "post": 0,
+   "trans": "cut",
+   "bg": {
+    "img": "assets/art/areas/yard_bg.webp",
+    "kb": [
+     [
+      0.5,
+      0.5,
+      1.0
+     ],
+     [
+      0.5,
+      0.5,
+      1.04
+     ]
+    ]
+   },
+   "sfx": [
+    [
+     0.1,
+     "spawn_1"
+    ],
+    [
+     0.25,
+     "spawn_2"
+    ],
+    [
+     0.4,
+     "spawn_3"
+    ],
+    [
+     0.55,
+     "spawn_1"
+    ]
+   ],
+   "layers": [
+    {
+     "src": "friends/bori_starlight_happy",
+     "x": 290,
+     "y": 880,
+     "w": 490,
+     "t0": 0.1,
+     "in": "pop",
+     "loop": "bob",
+     "phase": 0.0
+    },
+    {
+     "src": "friends/kwak_royal_happy",
+     "x": 790,
+     "y": 880,
+     "w": 490,
+     "t0": 0.25,
+     "in": "pop",
+     "loop": "bob",
+     "phase": 0.4
+    },
+    {
+     "src": "friends/dubu_bee_happy",
+     "x": 290,
+     "y": 1330,
+     "w": 490,
+     "t0": 0.4,
+     "in": "pop",
+     "loop": "bob",
+     "phase": 0.8
+    },
+    {
+     "src": "friends/danpung_ocean_happy",
+     "x": 790,
+     "y": 1330,
+     "w": 490,
+     "t0": 0.5499999999999999,
+     "in": "pop",
+     "loop": "bob",
+     "phase": 1.2000000000000002
+    },
+    {
+     "x": 115,
+     "y": 715,
+     "w": 120,
+     "t0": 0.2,
+     "in": "pop",
+     "text": {
+      "ko": "1",
+      "size": 96,
+      "color": [
+       255,
+       226,
+       90
+      ],
+      "stroke": 11
+     }
+    },
+    {
+     "x": 615,
+     "y": 715,
+     "w": 120,
+     "t0": 0.35,
+     "in": "pop",
+     "text": {
+      "ko": "2",
+      "size": 96,
+      "color": [
+       255,
+       226,
+       90
+      ],
+      "stroke": 11
+     }
+    },
+    {
+     "x": 115,
+     "y": 1165,
+     "w": 120,
+     "t0": 0.5,
+     "in": "pop",
+     "text": {
+      "ko": "3",
+      "size": 96,
+      "color": [
+       255,
+       226,
+       90
+      ],
+      "stroke": 11
+     }
+    },
+    {
+     "x": 615,
+     "y": 1165,
+     "w": 120,
+     "t0": 0.6499999999999999,
+     "in": "pop",
+     "text": {
+      "ko": "4",
+      "size": 96,
+      "color": [
+       255,
+       226,
+       90
+      ],
+      "stroke": 11
+     }
+    },
+    {
+     "x": 540,
+     "y": 480,
+     "w": 960,
+     "t0": 0,
+     "t1": 99,
+     "in": "pop",
+     "text": {
+      "ko": "누가 제일 귀여워?",
+      "size": 96,
+      "color": [
+       255,
+       248,
+       220
+      ],
+      "stroke": 11,
+      "maxw": 960
+     }
+    },
+    {
+     "x": 540,
+     "y": 345,
+     "w": 960,
+     "t0": 0.4,
+     "t1": 99,
+     "in": "pop",
+     "text": {
+      "ko": "Google Play",
+      "size": 52,
+      "color": [
+       255,
+       248,
+       220
+      ],
+      "stroke": 11,
+      "maxw": 960
+     }
+    },
+    {
+     "x": 540,
+     "y": 1620,
+     "w": 960,
+     "t0": 0.8,
+     "t1": 99,
+     "in": "pop",
+     "text": {
+      "ko": "댓글에 번호로 알려 줘!",
+      "size": 70,
+      "color": [
+       255,
+       248,
+       220
+      ],
+      "stroke": 11,
+      "maxw": 960
+     }
+    },
+    {
+     "src": "title/logo_ko",
+     "x": 540,
+     "y": 215,
+     "w": 430,
+     "t0": 0.3,
+     "in": "fade"
+    }
+   ]
+  }
+ ]
+}
