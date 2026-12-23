@@ -1,7 +1,7 @@
 // 4편 "바질의 첫 겨울옷": 눈 오는 저녁 정원, 카메라 한 대로 끝까지 (컷 없음)
 const ASSETS = ['areas/snow_village_bg', 'decor/chimney_cottage_winter', 'decor/winter_tree_winter', 'decor/lantern_winter', 'decor/campfire_winter', 'decor/snowman_winter', 'decor/bench_winter', 'decor/berry_bush_winter',
   'friends/kwak_idle', 'friends/kwak_winter_idle', 'friends/kwak_winter_happy', 'friends/bori_winter_idle', 'friends/bori_winter_happy', 'friends/dubu_winter_idle', 'friends/nabi_winter_idle', 'friends/kongtteok_winter_idle', 'friends/mochi_winter_idle', 'title/logo_ko'];
-const DUR = 28;
+const DUR = 26;
 const NIGHT = '#7787cc';
 function setup(S) {
   // 배경: 낮 그림을 눈 오는 저녁으로
@@ -33,10 +33,17 @@ function friend(ctx, S, t, o) {
 const flick = t => .88 + .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 13.1 + 1);
 // 말하는 친구 이름표
 function name(ctx, s, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '46px Jua'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 56; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y - 34, w, 68, 34); ctx.fill(); ctx.fillStyle = '#4a2e1c'; ctx.fillText(s, W / 2, y + 2); ctx.restore(); }
+// 대사: 글자가 한 자씩 톡톡 뜬다 (소리는 sound.py 의 TALK 와 같은 빠르기: 한 자 0.1초, 줄 사이 0.35초)
+function talk(ctx, t, lines, a, b, y, who) {
+  const k = Math.min(span(t, a - .3, a), 1 - span(t, b - .5, b)); if (k <= 0) return; name(ctx, who, y - 96, k);
+  let at = a; ctx.save(); ctx.font = '80px Jua'; const w = lines.map(l => ctx.measureText(l).width); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(16,22,64,.85)'; ctx.shadowOffsetY = 4; ctx.fillStyle = '#fff6dc';
+  lines.forEach((l, i) => { let n = ''; for (const ch of l) { const u = clamp((t - at) / .08); if (u > 0) { const x = W / 2 - w[i] / 2 + ctx.measureText(n).width, yy = y + i * 80 * 1.32 + (1 - u) * 10; ctx.globalAlpha = k * u; ctx.shadowBlur = 22; ctx.fillText(ch, x, yy); ctx.shadowBlur = 6; ctx.fillText(ch, x, yy); } n += ch; if (ch !== ' ') at += .1; } at += .35; });
+  ctx.restore();
+}
 const on = (t, a) => (t >= a ? 1 : 0); // 표정은 한 번에 바꾼다 (겹쳐 보이지 않게)
 function draw(ctx, t, S) {
   // 카메라: 바질 → 둘 → 모두. [가운데 x, y, 확대]
-  const [cx, cy, z] = track([[0, [735, 1175, 1.42]], [4.2, [720, 1170, 1.36]], [8, [560, 1150, 1.22]], [15, [560, 1145, 1.26]], [19.5, [540, 960, 1]], [28, [540, 960, 1.0]]], t);
+  const [cx, cy, z] = track([[0, [735, 1175, 1.42]], [4.2, [720, 1170, 1.36]], [8, [560, 1150, 1.22]], [15, [560, 1145, 1.26]], [19.5, [540, 960, 1]], [26, [540, 960, 1.0]]], t);
   const world = (p, f) => { ctx.save(); const zz = 1 + (z - 1) * p; ctx.translate(W / 2, H / 2); ctx.scale(zz, zz); ctx.translate(-(W / 2 + (cx - W / 2) * p), -(H / 2 + (cy - H / 2) * p)); f(); ctx.restore(); };
   world(.55, () => ctx.drawImage(S.bg, -1000, -60, 3060, 2040));
   const lit = span(t, 16, 19); // 트리 불이 켜진다
@@ -82,10 +89,10 @@ function draw(ctx, t, S) {
   const say = (lines, a, b, y, who) => { const k = Math.min(span(t, a, a + .6), 1 - span(t, b - .5, b)), u = (1 - span(t, a, a + .8)) * 16; caption(ctx, lines, y, 80, k, u); if (who) name(ctx, who, y - 96 + u, k); };
   say(['눈 오는 저녁,', '바질은 아직 겨울옷이 없어요'], -.7, 4.5, 1440);
   say(['그때, 민트가 찾아왔어요'], 5.6, 8.2, 1490);
-  say(['바질, 춥지?', '같이 따뜻하게 입자!'], 8.35, 11.7, 1450, '민트');
-  say(['우와, 따뜻해! 꽥!'], 12.8, 15.6, 1490, '바질');
+  talk(ctx, t, ['바질, 춥지?', '같이 따뜻하게 입자!'], 8.5, 11.9, 1450, '민트');
+  talk(ctx, t, ['우와, 따뜻해! 꽥!'], 13.05, 15.8, 1490, '바질');
   say(['친구들도 하나둘,', '모닥불 앞에 모였어요'], 16.5, 20.5, 260);
   const e = span(t, 20.6, 21.6); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width; ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, 250 - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
-  caption(ctx, ['따뜻한 옷 입고 놀러 와!'], 458, 66, span(t, 21.4, 22.3)); caption(ctx, ['Google Play'], 545, 48, span(t, 21.8, 22.7) * .92);
+  caption(ctx, ['Google Play'], 455, 62, span(t, 21.4, 22.3));
   const f = 1 - span(t, 0, .35) * 1; if (f > 0) { ctx.fillStyle = `rgba(20,26,78,${f * .35})`; ctx.fillRect(0, 0, W, H); }
 }

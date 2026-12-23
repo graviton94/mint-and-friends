@@ -17,31 +17,10 @@
    }
   },
   {
-   "id": "mint",
-   "sample": true,
-   "vo": {
-    "ko": "바질, 춥지? 같이 따뜻하게 입자!"
-   }
-  },
-  {
-   "id": "basil",
-   "sample": true,
-   "vo": {
-    "ko": "우와, 따뜻해! 꽥!"
-   }
-  },
-  {
    "id": "friends",
    "sample": true,
    "vo": {
     "ko": "친구들도 하나둘, 모닥불 앞에 모였어요."
-   }
-  },
-  {
-   "id": "come",
-   "sample": true,
-   "vo": {
-    "ko": "따뜻한 옷 입고 놀러 와!"
    }
   },
   {

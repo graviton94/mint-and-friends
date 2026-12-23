@@ -1,6 +1,6 @@
-"""4편 소리: 나레이션 + 잔잔한 음악 + 작은 효과음 + 바람 · 모닥불. 사용: python3 sound.py <길이초> <out.wav> <A|B>
+"""4편 소리: 나레이션(Aoede) + 대사는 글자마다 톡톡 소리 + 잔잔한 음악 + 작은 효과음 + 바람 · 모닥불.
 
-A = 이야기꾼 한 목소리 (Aoede, EP.1~3 과 같음) · B = 민트(Leda) · 바질(Puck) 대사는 따로. 음악 크기는 처음부터 끝까지 같다 (줄였다 키우지 않는다)."""
+사용: python3 sound.py <길이초> <out.wav>. 음악 크기는 처음부터 끝까지 같다 (줄였다 키우지 않는다)."""
 import hashlib, os, subprocess, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..')) + '/assets/audio/'
@@ -23,15 +23,26 @@ fire = noise(1500) * .035
 for at in rng.uniform(16, D, 90):
     i = int(at * SR); k = min(400, N - i); fire[i:i + k] += rng.standard_normal(k) * np.exp(-np.arange(k) / 60) * rng.uniform(.03, .1)
 mix += (fire * np.clip((t - 16) / 1.5, 0, 1))[:, None]
-S = [(4.6 + k * .476, 'place', .16, 1.3) for k in range(7)] + [(8.25, 'bubble', .35, 1), (10.7, 'merge_t3', .4, .9), (11.75, 'merge_t6', .6, 1), (12.95, 'spawn_2', .5, 1), (13.5, 'spawn_3', .4, 1), (17.4, 'unlock', .4, .9)] \
+S = [(4.6 + k * .476, 'place', .16, 1.3) for k in range(7)] + [(10.7, 'merge_t3', .4, .9), (11.75, 'merge_t6', .6, 1), (17.4, 'unlock', .4, .9)] \
     + [(16.2 + k * .476, 'place', .1, 1.4) for k in range(8)] + [(20.8, 'levelup', .4, 1)]
 for at, n, v, r in S:
     a = load(n, r); i = int(at * SR); mix[i:i + len(a)] += a[:N - i] * v * .7
-VO = [(.5, '눈 오는 저녁, 바질은 아직 겨울옷이 없어요.', 'Aoede'), (5.8, '그때, 민트가 찾아왔어요.', 'Aoede'), (8.5, '바질, 춥지? 같이 따뜻하게 입자!', 'Leda'), (13.0, '우와, 따뜻해! 꽥!', 'Puck'),
-      (16.7, '친구들도 하나둘, 모닥불 앞에 모였어요.', 'Aoede'), (21.5, '따뜻한 옷 입고 놀러 와!', 'Aoede'), (23.7, '민트앤프렌즈, 구글 플레이에서 만나요.', 'Aoede')]
+VO = [(.5, '눈 오는 저녁, 바질은 아직 겨울옷이 없어요.', 'Aoede'), (5.8, '그때, 민트가 찾아왔어요.', 'Aoede'), (16.7, '친구들도 하나둘, 모닥불 앞에 모였어요.', 'Aoede'), (21.5, '민트앤프렌즈, 구글 플레이에서 만나요.', 'Aoede')]
+# 대사: 글자마다 '톡' (scene.js 의 talk 와 같은 빠르기). 높이는 친구마다 다르고 글자마다 조금씩 흔들린다
+TALK = [(8.5, ['바질, 춥지?', '같이 따뜻하게 입자!'], 760), (13.05, ['우와, 따뜻해! 꽥!'], 520)]
+def tok(hz):
+    n = int(.085 * SR); x = np.arange(n) / SR; f = hz * (1 + .55 * np.exp(-x / .006))  # 톡: 살짝 높게 시작해 떨어진다
+    w = np.sin(2 * np.pi * np.cumsum(f) / SR) + .28 * np.sin(4 * np.pi * np.cumsum(f) / SR)
+    return w * np.exp(-x / .017) * np.clip(x / .0012, 0, 1) * np.clip((.085 - x) / .01, 0, 1)
+for at, lines, hz in TALK:
+    for l in lines:
+        for ch in l.replace(' ', ''):
+            if ch not in ',?!.':
+                a = tok(hz * 2 ** (rng.choice([-2, 0, 0, 2, 3]) / 12)) * .42; i = int(at * SR); mix[i:i + len(a)] += a[:, None]
+            at += .1
+        at += .35
 voice = np.zeros((N, 2), np.float32)
 for at, text, who in VO:
-    who = who if sys.argv[3] == 'B' else 'Aoede'
     f = f'{R}../../tool/promo/tts/{who}/ko/{hashlib.sha1(text.encode()).hexdigest()[:10]}.ogg'
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 'f32le', '-ac', '2', '-ar', '48000', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
     on = np.where(np.abs(a[:, 0]) > .012)[0]; a = a[max(0, on[0] - 1200):on[-1] + 6000]  # 앞뒤 빈 소리를 잘라 시각을 맞춘다
