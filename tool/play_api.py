@@ -2,8 +2,9 @@
 사용: play_api.py check | upload <aab> <track> <versionName> [status] [fraction]
       | feature <season> [--apply] [--only=phoneScreenshots]  (docs/store/season/<season>/<lang>.png 를 언어별 그래픽 이미지로, --apply 없으면 확인만)
 출시 노트는 assets/i18n/<lang>.json 의 patch.<versionName> 에서 가져온다."""
-import hashlib
+import base64, hashlib
 import json, sys, time
+import requests
 import google.auth
 from google.auth.transport.requests import AuthorizedSession
 
@@ -107,6 +108,9 @@ def feature(season, apply=False, only=None):
                     if image_type != 'phoneScreenshots':  # 지금 스토어 그림 (비교용)
                         for i in images:
                             print(f"live {image_type} {code} {i.get('sha256')} {i.get('url')}")
+                            if only == 'thumbs':  # 작은 그림을 로그로 (아무것도 바꾸지 않는다)
+                                t = requests.get(i['url'] + '=w480-rj', timeout=60)
+                                print(f'thumb {image_type} {code} {t.status_code} ' + base64.b64encode(t.content).decode())
                     mine = [hashlib.sha256(x.read_bytes()).hexdigest() for x in inputs]
                     print(f'{image_type} {code}: live {len(live)}, same ' + ''.join('=' if h in live else 'x' for h in mine))
                     if only and image_type != only:
