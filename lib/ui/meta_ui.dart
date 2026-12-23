@@ -214,7 +214,10 @@ Future<void> showMailSheet(BuildContext context, GameState game) =>
     );
 
 /// 보낸 이 이름 · 제목 · 본문 (번역 키 또는 원격 글).
-String mailFrom(Mail m) => Friends.all.any((f) => f.id == m.from)
+/// 다른 유저의 선물은 이름 그대로 ('team' 같은 이름이 운영팀으로 보이지 않게, D-339).
+String mailFrom(Mail m) => m.kind == MailKind.social
+    ? m.from
+    : Friends.all.any((f) => f.id == m.from)
     ? friendName(m.from)
     : m.from == 'team'
     ? tr('mail.from.team')

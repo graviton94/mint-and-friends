@@ -695,12 +695,26 @@ def sfx_levelup():
     return small_room(b, 0.2)
 
 
+def sfx_card_shine():
+    """반짝 이상 카드가 앞면으로: 위로 구르는 종소리 + 반짝임 (D-338)."""
+    b = buf(1.7)
+    for k, n in enumerate(["D5", "A5", "D6", "F#6", "A6"]):
+        mix_into(b, kalimba(hz(midi(n)), 0.4, 0.7), k * 0.055)
+        mix_into(b, bell(hz(midi(n)), 0.22, 1.1), k * 0.055)
+    for n in ["D5", "A5", "F#6"]:
+        mix_into(b, marimba(hz(midi(n)), 0.45, 1.0), 0.34)
+        mix_into(b, bell(hz(midi(n)), 0.24, 1.2), 0.34)
+    sparkle(b, 0.4, 12, 0.9, 0.09, seed=21)
+    return small_room(b, 0.2)
+
+
 # 이름 -> (생성 함수, 목표 LUFS(짧은 블록, 모노)). 변주는 name_1..3 으로 저장.
 SFX = {
     "tap": (sfx_tap, -24), "coin": (sfx_coin, -21), "sell": (sfx_sell, -21),
     "bubble": (sfx_bubble, -21), "error": (sfx_error, -21), "open": (sfx_open, -26),
     "deliver": (sfx_deliver, -18), "merge_big": (sfx_merge_big, -18), "unlock": (sfx_unlock, -19),
     "place": (sfx_place, -19), "splash": (sfx_splash, -20), "levelup": (sfx_levelup, -16),
+    "card_shine": (sfx_card_shine, -16),
 }
 SFX_VARIANTS = {"spawn": (sfx_spawn, -23), "merge": (sfx_merge, -22)}
 

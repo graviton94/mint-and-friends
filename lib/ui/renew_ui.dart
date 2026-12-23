@@ -10,6 +10,7 @@ import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'cards_ui.dart';
+import 'reveal_ui.dart';
 import 'field_ui.dart';
 import 'garden/garden_scene.dart';
 import 'share_card.dart';
@@ -1159,8 +1160,7 @@ Future<void> showRenewParty(
     if (!context.mounted) return;
   }
   // 카드 공개 (D-239 그대로)
-  sfx(gift.card.grade.index >= 2 ? Sfx.levelup : Sfx.unlock);
-  await showCardReveal(
+  await showCardOpening(
     context,
     gift.card,
     count: gift.cardCount,
@@ -1393,9 +1393,10 @@ class _RenewPartyState extends State<_RenewParty>
         '+${g.seeds}',
       ),
       (
-        PhotoCardView(card: g.card, width: 40),
+        // 등급은 카드를 직접 뒤집을 때 처음 본다 (D-338)
+        const CardBack(width: 40),
         tr('party.card'),
-        tr('card.grade.${g.card.grade.name}'),
+        '+1',
       ),
       (ArtImage(Art.icon('diamond'), size: 44), tr('party.gems'), '+${g.gems}'),
       (

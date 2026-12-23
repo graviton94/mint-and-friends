@@ -44,13 +44,14 @@ class IconText extends StatelessWidget {
     switch (p.first) {
       case 'item':
         if (p.length == 3) {
-          return Art.item(Chain.values.byName(p[1]), int.tryParse(p[2]) ?? 1);
+          final c = Chain.values.asNameMap()[p[1]];
+          if (c != null) return Art.item(c, int.tryParse(p[2]) ?? 1);
         }
       case 'friend':
         if (p.length == 2) {
-          return p[1] == 'visitor'
-              ? Art.visitor()
-              : Art.friend(Friends.byId(p[1]));
+          if (p[1] == 'visitor') return Art.visitor();
+          final f = Friends.all.where((f) => f.id == p[1]).firstOrNull;
+          if (f != null) return Art.friend(f);
         }
       case 'decor':
         if (p.length == 2) {

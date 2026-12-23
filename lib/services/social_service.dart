@@ -70,7 +70,8 @@ bool canGiftToday(String? lastSentDay, String today) => lastSentDay != today;
 String cleanName(String raw) {
   final s = raw
       .replaceAll(
-        RegExp(r'[\u0000-\u001F\u007F\u200B-\u200F\u2028-\u202E]'),
+        // 대괄호: 남의 화면에서 아이콘 표시([[...]])로 읽히지 않게 (D-339)
+        RegExp(r'[\u0000-\u001F\u007F\u200B-\u200F\u2028-\u202E\[\]]'),
         '',
       )
       .replaceAll(RegExp(r'\s+'), ' ')
@@ -209,6 +210,9 @@ class SocialProfile {
       ? v.millisecondsSinceEpoch
       : 0;
 
+  /// 남의 프로필에 적힌 구역 번호는 여기까지만 믿는다 (큰 수로 화면이 멈추지 않게, D-339).
+  static const areaMax = 500;
+
   static SocialProfile fromMap(String uid, Map<String, dynamic> m) {
     final ids = {for (final f in Friends.all) f.id};
     return SocialProfile(
@@ -216,7 +220,7 @@ class SocialProfile {
       name: cleanName('${m['name'] ?? ''}'),
       code: '${m['code'] ?? ''}',
       level: max(1, (m['level'] as num?)?.toInt() ?? 1),
-      area: max(0, (m['area'] as num?)?.toInt() ?? 0),
+      area: ((m['area'] as num?)?.toInt() ?? 0).clamp(0, areaMax),
       placed: {
         for (final s in (m['placed'] as List? ?? const []))
           if (s is num && s >= 0 && s < Garden.slotsPerArea) s.toInt(),

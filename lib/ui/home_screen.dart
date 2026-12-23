@@ -29,6 +29,7 @@ import 'offers_ui.dart';
 import 'prompts_ui.dart';
 import '../services/prompt_service.dart';
 import 'cards_ui.dart';
+import 'reveal_ui.dart';
 import 'notice_ui.dart';
 import 'trip_ui.dart';
 import 'event_ui.dart';
@@ -267,6 +268,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     FieldGarden.area = () => game.fieldArea;
     _sub = game.events.listen(_onEvent);
     game.addListener(_checkNewTips);
+    _seenDay = game.dayKey;
+    _resume = AppLifecycleListener(
+      // 서버 시각을 다시 받은 뒤에 (main.dart, 최대 3초)
+      onResume: () =>
+          _whenIdle(_newDayCheck, delay: const Duration(milliseconds: 3600)),
+    );
     game.addListener(_syncTutorial);
     _loadTutorial();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -285,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   @override
   void dispose() {
     game.removeListener(_checkNewTips);
+    _resume.dispose();
     game.removeListener(_syncTutorial);
     _sub?.cancel();
     super.dispose();
@@ -485,7 +493,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _showPlaced();
         setState(() => _viewArea = garden.view);
         if (done) {
-          _toast(tr('toast.areaDone', {'name': areaName(garden.area)}));
+          _toast(tr('toast.eventAreaDone', {'name': areaName(garden.area)}));
           _whenIdle(() {
             if (mounted) setState(() => _viewArea = game.homeArea);
           }, delay: const Duration(milliseconds: 4200));
@@ -505,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             if (!game.storyIntroSeen) showStoryIntro(context, game);
           }, delay: const Duration(milliseconds: 2400));
         }
-        _whenIdle(widget.ads.maybeShowInterstitial);
+        _whenIdle(_restAd);
       case DecorBulkEvent(
         :final area,
         :final slots,
@@ -550,10 +558,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           if (completed != null) {
             _onEvent(completed);
           } else {
-            widget.ads.maybeShowInterstitial();
+            _restAd();
           }
         });
       case FriendJoinedEvent(:final friendId):
+        _sceneAt = DateTime.now();
         // 새 친구는 알림 한 줄로 지나가지 않게 환영 창으로 소개한다 (D-206)
         haptic(Haptic.big);
         // 세이지는 이야기 장면으로 만난다 (D-315)
@@ -563,10 +572,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _whenIdle(() => showFriendJoined(context, friendId));
         }
       case ScrapFoundEvent():
+        _sceneAt = DateTime.now();
         _storyNext(() async {
           if (game.scrapDue) await showScrapScene(context, game);
         });
       case MidSceneEvent():
+        _sceneAt = DateTime.now();
         _storyNext(_playMid);
       case FriendBackEvent(:final friendId):
         _toast(
@@ -610,8 +621,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             _whenIdle(reveal, delay: const Duration(milliseconds: 400));
             return;
           }
-          sfx(card.grade.index >= 2 ? Sfx.levelup : Sfx.unlock);
-          showCardReveal(
+          showCardOpening(
             context,
             card,
             count: count,
@@ -921,6 +931,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     });
   }
 
+  /// 이야기 장면 · 새 친구가 이어지는 장식을 놓은 때.
+  DateTime _sceneAt = DateTime(2000);
+
+  /// 장식을 놓은 뒤의 전면 광고 (D-339): 이야기 장면 · 새 친구 앞에는 끼어들지 않고, 설치한 날에는 띄우지 않는다.
+  void _restAd() {
+    if (game.onInstallDay ||
+        DateTime.now().difference(_sceneAt) < const Duration(seconds: 20)) {
+      return;
+    }
+    widget.ads.maybeShowInterstitial();
+  }
+
   /// 첫날 이야기 (D-315): 장식 축하가 끝나면 꾸미기 창을 닫고 바로 장면으로. 여러 장면은 차례로.
   Future<void> _storyQueue = Future.value();
   void _storyNext(Future<void> Function() scene) {
@@ -1121,8 +1143,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 구역 완성 → 자랑 → 새 구역 창이 진행 중 (바구니 알림은 새 구역 창이 맡는다).
   bool _areaFlow = false;
 
+  /// 레벨업 창이 차례를 기다리는 중.
+  bool _levelWait = false;
+
   Future<void> _showLevelUps() async {
     if (_levelDialogOpen || _levelUps.isEmpty || !mounted) return;
+    // 장식이 솟아오르는 모습 · 구역 완성 · 새 구역 창이 끝난 뒤에 (D-339: 창이 겹쳐 함께 닫혔다).
+    // 같은 순간에 온 구역 완성 이벤트까지 받고 나서 본다
+    if (!_levelWait) {
+      _levelWait = true;
+      do {
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        if (!mounted) return;
+      } while (_placing || _areaFlow);
+      _levelWait = false;
+    } else {
+      return;
+    }
+    if (_levelDialogOpen || _levelUps.isEmpty) return;
     _levelDialogOpen = true;
     TopToast.finishCard();
     final e = _levelUps.removeAt(0);
@@ -3133,6 +3171,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  late final AppLifecycleListener _resume;
+  String _seenDay = '';
+
+  /// 앱을 끄지 않고 다음 날 돌아왔을 때 (D-339): 새로 켰을 때처럼 출석판 · 그달 이벤트 큰 알림을 챙긴다.
+  void _newDayCheck() {
+    if (!_tipsReady || _tut != _tutDone || _seenDay == game.dayKey) return;
+    _seenDay = game.dayKey;
+    if (_beforeFirstDecor) return;
+    if (game.level >= 2 && _checkInTime) showCheckInSheet(context, game);
+    if (_eventNoticeDue) _whenIdle(_eventNotice);
   }
 
   bool get _eventNoticeDue {

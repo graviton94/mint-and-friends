@@ -32,7 +32,8 @@ enum Sfx {
   place(['place']),
   splash(['splash']),
   bubble(['bubble']),
-  open(['open']);
+  open(['open']),
+  cardShine(['card_shine']); // 반짝 이상 사진 카드가 앞면으로 (D-338)
 
   const Sfx(this.files, {this.throttleMs = 40});
 
@@ -308,11 +309,14 @@ void sfx(Sfx s) => AudioService.instance.play(s);
 
 /// 진동 세기: 톡(손으로 합치기) · 쿵(최고 단계 · 행운 · 레벨업 · 새 구역)
 /// · 쿵쿵(새 단계 발견 · 전설, D-190: 두 번 이어서).
-enum Haptic { tap, big, double }
+/// tick 은 강화처럼 꾹 눌러 이어지는 작은 톡 (D-339: 진동 끄기를 지키게 여기로).
+enum Haptic { tick, tap, big, double }
 
 void haptic(Haptic h) {
   if (!AudioService.instance.hapticOn) return;
   switch (h) {
+    case Haptic.tick:
+      HapticFeedback.selectionClick();
     case Haptic.tap:
       HapticFeedback.lightImpact();
     case Haptic.big:

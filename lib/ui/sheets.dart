@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/top_toast.dart';
@@ -1146,7 +1145,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
     _timer?.cancel();
     if (_holding) return _stop();
     if (tap && widget.canBuy && widget.buy()) {
-      HapticFeedback.selectionClick();
+      haptic(Haptic.tick);
       sfx(Sfx.levelup);
     }
   }
@@ -1161,7 +1160,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
     if (!_holding || !mounted) return;
     if (!widget.buy()) return _stop();
     _bought++;
-    HapticFeedback.selectionClick();
+    haptic(Haptic.tick);
     if (_bought == 1) sfx(Sfx.levelup);
     if (widget.stopAfter?.call() ?? false) {
       sfx(Sfx.levelup);
@@ -1524,7 +1523,7 @@ Future<void> showUpgradeAmount(
                           final got = game.buyUpgradeN(t, n);
                           if (got <= 0) return;
                           sfx(got >= 2 ? Sfx.unlock : Sfx.levelup);
-                          HapticFeedback.selectionClick();
+                          haptic(Haptic.tick);
                           if (got >= 2) {
                             TopToast.celebrate(
                               context,

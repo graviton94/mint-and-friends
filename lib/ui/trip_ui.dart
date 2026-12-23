@@ -14,6 +14,7 @@ import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'cards_ui.dart';
 import 'notice_ui.dart';
+import 'reveal_ui.dart';
 import 'sheets.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
@@ -1508,175 +1509,29 @@ String tripDiary(TripResult r) => tripLine(
   {'place': areaName(Garden.byId(r.trip.dest))},
 );
 
-/// 다녀왔어요 → (엽서 4장이면) 사진 카드.
+/// 다녀왔어요 (가방 열기) → 엽서 4장이면 사진 카드 뒤집기 (D-338, reveal_ui.dart).
 Future<void> showTripResult(
   BuildContext context,
   GameState game,
   TripResult r,
 ) async {
-  sfx(r.recalled ? Sfx.tap : Sfx.levelup);
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      banner: 'gold',
-      title: IconText(
-        tr(r.recalled ? 'trip.recalledTitle' : 'trip.backTitle'),
-        textAlign: TextAlign.center,
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TripPostcard(
-            trip: r.trip,
-            stamp: r.firstRecorded ? tr('trip.first') : null,
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [BoxShadow(color: _line, offset: Offset(0, 2))],
-            ),
-            child: Row(
-              children: [
-                ArtImage(tripFriendArt(r.trip.friend, r.trip.look), size: 46),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ProseText(
-                    tripDiary(r),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: _ink,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          _Chips(
-            reward: TripReward(
-              coins: r.got.coins,
-              stars: r.got.stars,
-              energy: r.got.energy,
-              gems: r.got.gems,
-              xp: r.got.xp,
-            ),
-            extra: [
-              if (r.got.postcards > 0)
-                '[[$postcardIcon]]${tr('trip.postcardN', {'n': r.card != null ? Trips.postcardsPerCard : r.postcardsNow, 'm': Trips.postcardsPerCard})}',
-              if (r.firstRecorded) '[[$tripBookIcon]]${tr('trip.bookPlus')}',
-              if (!r.recalled) '[[heart]]+${Trips.hearts}',
-            ],
-          ),
-        ],
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: IconText(tr('levelUp.ok')),
-        ),
-      ],
-    ),
-  );
   final c = r.card;
+  await showTripReturn(
+    context,
+    r,
+    c != null ? r.used : List.of(game.postcards[r.trip.dest] ?? const []),
+  );
   if (c is PhotoCard && context.mounted) {
-    await showTripCard(context, r.trip.dest, c, r.used);
+    await showCardOpening(
+      context,
+      c,
+      count: game.cards[c.key] ?? 1,
+      owned: game.cards,
+      used: r.used,
+      dest: r.trip.dest,
+      onAlbum: () => showCardAlbum(context, game),
+    );
   }
-}
-
-/// 엽서 4장 → 사진 카드 (추억 점수 보여 주기).
-Future<void> showTripCard(
-  BuildContext context,
-  String dest,
-  PhotoCard card,
-  List<Postcard> used,
-) {
-  sfx(Sfx.levelup);
-  final fr = {for (final p in used) p.friend}.length;
-  final lk = {for (final p in used) p.look}.length;
-  final pop = used.where((p) => p.popular).length;
-  final score = Postcard.score(used);
-  Widget line(String a, int pts) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      children: [
-        Expanded(
-          child: IconText(a, style: const TextStyle(fontSize: 14, color: _ink)),
-        ),
-        Text(
-          '+$pts',
-          style: const TextStyle(fontSize: 14, color: Color(0xFF5AA52A)),
-        ),
-      ],
-    ),
-  );
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      banner: 'gold',
-      title: IconText(
-        tr('trip.cardTitle', {'place': areaName(Garden.byId(dest))}),
-        textAlign: TextAlign.center,
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: const [BoxShadow(color: _line, offset: Offset(0, 2))],
-            ),
-            child: Column(
-              children: [
-                line(tr('trip.score.friends', {'n': fr}), fr - 1),
-                line(tr('trip.score.looks', {'n': lk}), lk - 1),
-                line(tr('trip.score.popular', {'n': pop}), pop),
-                const Divider(height: 8, color: _line),
-                Row(
-                  children: [
-                    Expanded(
-                      child: IconText(
-                        tr('trip.score.total', {'n': score}),
-                        style: const TextStyle(fontSize: 15, color: _ink),
-                      ),
-                    ),
-                    IconText(
-                      tr('card.grade.${card.grade.name}'),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFF5AA52A),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          PhotoCardView(card: card, width: 150),
-          const SizedBox(height: 6),
-          IconText(
-            tr('trip.cardRule'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: _soft),
-          ),
-        ],
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: IconText(tr('trip.take')),
-        ),
-      ],
-    ),
-  );
 }
 
 /// 재단장 창 한 줄: 여행이 열림 · 자리 +1 · 여행 간 친구가 돌아옴.

@@ -270,158 +270,100 @@ class PhotoCardView extends StatelessWidget {
   }
 }
 
-/// 사진 카드를 얻는 창: 뒷면에서 앞면으로 뒤집히며 등급 빛.
-Future<void> showCardReveal(
-  BuildContext context,
-  PhotoCard card, {
-  int count = 1,
-  required Map<String, int> owned,
-  String? source,
-  VoidCallback? onAlbum,
-  List<Widget> Function(BuildContext ctx)? extraActions,
-}) {
-  final g = card.grade.index;
-  final total = PhotoCards.totals(owned)[card.effect] ?? 0;
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      banner: g >= 2 ? 'gold' : 'green',
-      title: IconText(
-        count > 1
-            ? tr('card.dup', {'n': count})
-            : tr('card.new.${card.grade.name}'),
-        textAlign: TextAlign.center,
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (source != null)
-            IconText(
-              source,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Colors.black54),
-            ),
-          const SizedBox(height: 8),
-          _Flip(
-            back: _CardBack(width: 190, grade: g),
-            front: PhotoCardView(card: card, count: count, width: 190),
-          ),
-          const SizedBox(height: 12),
-          FitLine.oneLine(
-            '${friendName(card.friend)} · ${_lookName(card)}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16),
-          ),
-          FitLine.oneLine(
-            _bgName(card.bg),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF6DC),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                FitLine.oneLine(
-                  cardFxLong(card.effect, card.value),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16),
-                ),
-                FitLine.oneLine(
-                  tr('card.total', {'v': cardFxValue(card.effect, total)}),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF8A6A3A),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(tr('common.ok')),
-        ),
-        if (onAlbum != null)
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              onAlbum();
-            },
-            child: Text(tr('card.open')),
-          ),
-        ...?extraActions?.call(ctx),
-      ],
-    ),
-  );
-}
-
-String _lookName(PhotoCard c) =>
+String cardLookName(PhotoCard c) =>
     c.look.isEmpty ? tr('card.lookBase') : tr('outfit.${c.look}');
 
-String _bgName(String id) {
+String cardBgName(String id) {
   final a = Garden.areas.where((x) => x.id == id).firstOrNull;
   if (a != null) return tr(a.key);
   return tr('event.${id.replaceFirst('ev_', '')}.garden');
 }
 
-class _CardBack extends StatelessWidget {
-  const _CardBack({required this.width, required this.grade});
+/// 사진 카드 뒷면: ? 하나. 등급은 뒤집기 전까지 보이지 않는다 (D-338).
+class CardBack extends StatelessWidget {
+  const CardBack({super.key, required this.width});
   final double width;
-  final int grade;
   @override
   Widget build(BuildContext context) {
-    final colors = cardFrames[grade];
+    final k = width / 92;
+    TextStyle mark([Paint? stroke]) => TextStyle(
+      fontSize: 58 * k,
+      height: 1.1,
+      color: stroke == null ? const Color(0xFFFFF9EA) : null,
+      foreground: stroke,
+    );
     return Container(
       width: width,
       height: width * 1.2,
+      padding: EdgeInsets.all(5 * k),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: grade == 0
-              ? const [Color(0xFF9CCB7E), Color(0xFF6FAE5B)]
-              : colors,
-        ),
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFFFFF9EA),
+        borderRadius: BorderRadius.circular(8 * k),
+        border: Border.all(color: const Color(0xFF5A3A1E), width: 1.2 * k),
       ),
-      alignment: Alignment.center,
-      child: ArtImage(Art.icon('garden_album'), size: width * 0.42),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(5 * k),
+        child: CustomPaint(
+          painter: const _CardBackPainter(),
+          child: Center(
+            child: Stack(
+              children: [
+                Text(
+                  '?',
+                  style: mark(
+                    Paint()
+                      ..style = PaintingStyle.stroke
+                      ..strokeJoin = StrokeJoin.round
+                      ..strokeWidth = 5 * k
+                      ..color = const Color(0xFF4E8A3C),
+                  ),
+                ),
+                Text('?', style: mark()),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// 뒷면 → 앞면 뒤집기 (0.9초). 반짝 이상은 끝에 번쩍.
-class _Flip extends StatelessWidget {
-  const _Flip({required this.back, required this.front});
-  final Widget back, front;
+/// 카드 뒷면 바탕: 초록 + 물방울 무늬 + 안쪽 테두리.
+class _CardBackPainter extends CustomPainter {
+  const _CardBackPainter();
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: const Duration(milliseconds: 1100),
-    curve: Curves.easeInOutCubic,
-    builder: (c, t, _) {
-      final a = t * pi;
-      final showFront = t >= 0.5;
-      return Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0012)
-          ..rotateY(showFront ? a - pi : a),
-        child: Transform.scale(
-          scale: 0.85 + 0.15 * t,
-          child: showFront ? front : back,
-        ),
-      );
-    },
-  );
+  void paint(Canvas canvas, Size s) {
+    canvas.drawRect(
+      Offset.zero & s,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFA9D68A), Color(0xFF6FAE5B)],
+        ).createShader(Offset.zero & s),
+    );
+    final gap = s.width / 7;
+    final dot = Paint()..color = const Color(0x38FFFFFF);
+    for (var row = 0; row * gap * 0.86 < s.height + gap; row++) {
+      for (var x = row.isEven ? 0.0 : gap / 2; x < s.width + gap; x += gap) {
+        canvas.drawCircle(Offset(x, row * gap * 0.86), gap * 0.16, dot);
+      }
+    }
+    final m = s.width * 0.055;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & s).deflate(m),
+        Radius.circular(m * 1.1),
+      ),
+      Paint()
+        ..color = const Color(0xAAFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s.width * 0.014,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CardBackPainter old) => false;
 }
 
 /// 도감 공통 줄 (D-239 배치 규칙): 머리 줄(제목 · 모은 수 · 전체 보기) + 가로로 미는 한 줄.
@@ -752,12 +694,12 @@ Future<void> showCardDetail(
         PhotoCardView(card: card, count: n, width: 180),
         const SizedBox(height: 10),
         FitLine.oneLine(
-          '${friendName(card.friend)} · ${_lookName(card)}',
+          '${friendName(card.friend)} · ${cardLookName(card)}',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 16),
         ),
         FitLine.oneLine(
-          _bgName(card.bg),
+          cardBgName(card.bg),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: Colors.black54),
         ),

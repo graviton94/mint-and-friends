@@ -54,6 +54,7 @@ import 'ui/event_garden_ui.dart';
 import 'game/photo_cards.dart';
 import 'ui/update_ui.dart';
 import 'ui/trip_ui.dart';
+import 'ui/reveal_ui.dart';
 import 'game/trips.dart';
 import 'services/update_service.dart';
 import 'dart:typed_data';
@@ -625,7 +626,7 @@ Future<void> main() async {
           EventPass.debugEvent = EventPass.events.first;
           game.stars = 140;
           if (game.level < 5) game.level = 12;
-          if (scenario == 'cardget') { final c = game.rollCard('card.src.stamp'); showCardReveal(ctx, c, owned: game.cards, source: tr('card.src.stamp'), onAlbum: () {}); }
+          if (scenario == 'cardget') { final gq = int.tryParse(Uri.base.queryParameters['g'] ?? ''); final c = gq == null ? game.rollCard('card.src.stamp') : PhotoCard('nabi', 'winter', 'snow_village', CardGrade.values[gq], CardEffect.coins, pose: 'wave'); showCardOpening(ctx, c, owned: game.cards, source: tr('card.src.stamp'), onAlbum: () {}); }
           if (scenario == 'cards') showCardAlbum(ctx, game);
           if (scenario == 'bookrule') showCollectionSheet(ctx, game);
           if (scenario == 'evgarden') openEventGarden(ctx, game, 'onsen');

@@ -89,7 +89,7 @@ Future<void> showEventSheet(
                     FilledButton.styleFrom(minimumSize: const Size(0, 46)),
                     'button_green',
                   ),
-                  onPressed: () => _claimAll(context, game),
+                  onPressed: () => claimAllEvent(context, game),
                   child: IconText(
                     tr('event.claimAll', {'n': game.eventClaimable}),
                     style: const TextStyle(fontSize: 17),
@@ -154,27 +154,44 @@ class EventTheme {
   };
 }
 
-void _claimAll(BuildContext context, GameState game) {
-  var coins = 0, energy = 0, stars = 0, gems = 0;
+/// 모두 받기: 재화는 합쳐서, 부스트 · 배지 · 의상 · 기념품은 그림으로 하나씩 (D-339).
+void claimAllEvent(BuildContext context, GameState game) {
+  final def = game.currentEvent;
+  if (def == null) return;
+  final b = (game.gems, game.energy, game.stars, game.coins);
+  final items = <Goods>[];
   for (var i = 0; i < game.eventStep; i++) {
     for (final p in [false, true]) {
-      final before = game.gems;
-      final e0 = game.energy;
-      final s0 = game.stars;
-      final c0 = game.coins;
-      if (game.claimEventStep(i, premium: p) != null) {
-        gems += game.gems - before;
-        energy += game.energy - e0;
-        stars += game.stars - s0;
-        coins += (game.coins - c0).round();
+      // 받기 전 그림: 받은 뒤에는 이미 가진 것이라 다른 보상으로 보일 수 있다
+      final r = (p ? EventPass.premium : EventPass.free)[i];
+      final (art, label) = rewardShow(game, def, r, p);
+      if (game.claimEventStep(i, premium: p) == null) continue;
+      if (!const {
+        RewardKind.energy,
+        RewardKind.coins,
+        RewardKind.stars,
+        RewardKind.gems,
+      }.contains(r.kind)) {
+        items.add(Goods(art, label));
       }
     }
   }
+  final got = Reward(
+    gems: game.gems - b.$1,
+    energy: game.energy - b.$2,
+    stars: game.stars - b.$3,
+    coins: (game.coins - b.$4).round(),
+  );
   sfx(Sfx.unlock);
-  RewardPopup.show(
+  if (items.isEmpty) {
+    RewardPopup.show(context, got, title: tr('reward.got'));
+    return;
+  }
+  RewardPopup.showGoods(
     context,
-    Reward(coins: coins, energy: energy, stars: stars, gems: gems),
+    goods: [...items, ...goodsOf(got)],
     title: tr('reward.got'),
+    ok: tr('trip.take'),
   );
 }
 

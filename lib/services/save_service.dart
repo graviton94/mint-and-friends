@@ -166,7 +166,10 @@ class SaveService extends ChangeNotifier {
     CloudStore? store,
   }) : _fetchOverride = fetch,
        _writeOverride = write,
-       _store = store; // ignore: prefer_initializing_formals
+       // ignore: prefer_initializing_formals
+       _store = store {
+    _bootSavedAt = localSavedAt;
+  }
   final CloudStore? _store;
   static final CloudStore _firestore = FirestoreCloudStore();
   final SharedPreferences _prefs;
@@ -252,7 +255,24 @@ class SaveService extends ChangeNotifier {
   /// 마지막 동기화 때의 진행 · 결제 수 (그 뒤 이 기기에서 실제로 한 것이 있는지 보려고).
   double _syncedProgress = 0;
   int _syncedPurchases = 0;
+  DateTime? _syncedAt;
   Future<bool> Function(SaveSummary local, SaveSummary cloud)? _ask;
+
+  // 앱을 껐다 켜도 남는 마지막 동기화 기록 (D-339): 쓰기 표 · 그때 진행 · 결제 수.
+  // 저장 시각은 업데이트 쪽지 · 5초 자동 저장으로도 '지금' 이 되어, 그것만 비교하면
+  // 뒤처진 기기가 다른 기기의 새 진행을 말없이 덮어쓴다.
+  static const _syncKey = 'save_sync';
+
+  /// 앱을 켤 때 기기에 있던 저장 시각 (켠 뒤의 자동 저장이 바꾸기 전 값).
+  DateTime? _bootSavedAt;
+  double? _bootProgress;
+  int _bootPurchases = 0;
+  DateTime? _bootAt;
+
+  /// 이만큼 놀았거나 장식 · 레벨이 늘었으면 '여기서도 진행했다' 로 보고 묻는다.
+  /// (쌓인 코인 · 켜자마자의 자동 저장만으로는 묻지 않는다)
+  static const _playedGap = Duration(minutes: 2);
+  static const _playedProgress = 100.0;
 
   /// 다른 기기의 진행으로 바꿔 불러왔을 때 (방치 보상 다시 계산 등).
   VoidCallback? onCloudLoaded;
@@ -260,6 +280,63 @@ class SaveService extends ChangeNotifier {
   void _markSynced(GameState game) {
     _syncedProgress = game.progressScore.toDouble();
     _syncedPurchases = game.purchaseCount;
+    _syncedAt = game.now;
+    final id = uid;
+    if (id != null) _noteSync(id);
+  }
+
+  void _noteSync(String id, {String? pending}) => _prefs.setString(
+    _syncKey,
+    jsonEncode({
+      'uid': id,
+      'stamp': _stamp,
+      'pending': ?pending,
+      'progress': _syncedProgress,
+      'purchases': _syncedPurchases,
+      'at': ?_syncedAt?.millisecondsSinceEpoch,
+    }),
+  );
+
+  /// 같은 계정 기기 저장과 클라우드 가운데 무엇을 쓸지 (D-339).
+  /// 마지막으로 맞춘 표가 서버와 같으면 그 뒤 쓴 기기는 이 기기뿐 → 올린다.
+  /// 다르면 다른 기기가 썼다: 여기서 한 것이 없으면 클라우드, 있으면 묻는다.
+  /// 기록이 없으면(예전 버전) 앱을 켤 때의 저장 시각으로 보되, 켠 뒤 한 것이 있으면 묻는다.
+  SyncDecision _decideSameOwner(
+    String id,
+    GameState game,
+    SaveSummary cloud,
+    SyncDecision byTime,
+  ) {
+    Map<String, dynamic>? rec;
+    try {
+      final raw = _prefs.getString(_syncKey);
+      final j = raw == null ? null : jsonDecode(raw);
+      if (j is Map<String, dynamic> && j['uid'] == id) rec = j;
+    } catch (_) {}
+    final session =
+        _bootAt != null && game.now.difference(_bootAt!) > _playedGap;
+    bool grew(double p0, int n0) =>
+        game.progressScore - p0 >= _playedProgress || game.purchaseCount > n0;
+    if (rec != null && rec['stamp'] != null && _stamp != null) {
+      if (rec['stamp'] == _stamp || rec['pending'] == _stamp) {
+        return SyncDecision.uploadLocal;
+      }
+      final at = (rec['at'] as num?)?.toInt() ?? 0;
+      final boot = _bootSavedAt?.millisecondsSinceEpoch ?? 0;
+      final played =
+          session ||
+          boot - at > _playedGap.inMilliseconds ||
+          grew(
+            (rec['progress'] as num?)?.toDouble() ?? 0,
+            (rec['purchases'] as num?)?.toInt() ?? 0,
+          );
+      return played ? SyncDecision.ask : SyncDecision.useCloud;
+    }
+    if (byTime != SyncDecision.useCloud) return byTime;
+    final p0 = _bootProgress;
+    return p0 != null && (session || grew(p0, _bootPurchases))
+        ? SyncDecision.ask
+        : SyncDecision.useCloud;
   }
 
   String? get localOwner => _prefs.getString(_ownerKey);
@@ -297,6 +374,10 @@ class SaveService extends ChangeNotifier {
       // 읽지 못한 저장은 새 게임이 덮어쓰기 전에 따로 남기고 알린다 (D-140: 문의 때 되살릴 수 있게)
       _prefs.setString('${_key}_bad', raw);
       CrashService.issue('save_unreadable', {'len': '${raw.length}'});
+    } else {
+      _bootProgress = game.progressScore.toDouble();
+      _bootPurchases = game.purchaseCount;
+      _bootAt = game.now;
     }
     return ok;
   }
@@ -310,6 +391,9 @@ class SaveService extends ChangeNotifier {
   Future<void> clearLocal() async {
     await _prefs.remove(_key);
     await _prefs.remove(_ownerKey);
+    await _prefs.remove(_syncKey);
+    _bootSavedAt = null;
+    _bootProgress = null;
   }
 
   // ---------------------------------------------------------------- 클라우드
@@ -345,6 +429,8 @@ class SaveService extends ChangeNotifier {
     // 트랜잭션은 오프라인이면 실패한다 → 기기에만 저장하고 연결되면 다시.
     final stamp =
         '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
+    // 쓰자마자 앱이 죽거나 응답이 늦어도 내가 쓴 것임을 알아보게 먼저 적어 둔다
+    _noteSync(id, pending: stamp);
     final foreign = await (_store ?? _firestore).write(id, {
       'data': json,
       'level': game.level,
@@ -403,7 +489,8 @@ class SaveService extends ChangeNotifier {
     // 무엇보다 먼저: 기기 저장의 주인과 저장 시각을 잡아 두고, 주기 업로드를 멈춘다.
     // (가져오는 동안 자동 저장이 주인 · 시각을 바꾸면 충돌 질문 없이 덮어쓴다)
     final owner = localOwner;
-    final savedAt = localSavedAt;
+    // 켠 뒤 자동 저장된 시각이 아니라, 켤 때 있던 저장의 시각 (D-339)
+    final savedAt = _bootSavedAt ?? localSavedAt;
     _timer?.cancel();
     _timer = null;
     _pendingUid = newUid;
@@ -429,6 +516,9 @@ class SaveService extends ChangeNotifier {
         cloud: cloud,
         uid: newUid,
       );
+      if (owner == newUid && cloud != null && !local.isFresh) {
+        decision = _decideSameOwner(newUid, game, cloud, decision);
+      }
       if (decision == SyncDecision.ask) {
         decision = await askUser(local, cloud!)
             ? SyncDecision.useCloud
@@ -452,6 +542,8 @@ class SaveService extends ChangeNotifier {
         saveLocal(game);
         await upload(game);
       }
+      // 붙은 뒤에는 이 기기 저장이 기준: 다시 붙을 때는 동기화 기록 · 지금 저장 시각으로 본다
+      _bootSavedAt = null;
     } catch (e) {
       debugPrint('cloud attach failed: $e');
       _pendingUid = null;
