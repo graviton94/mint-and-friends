@@ -73,6 +73,12 @@ python3 tool/slice_sheet.py yard.png 1 1 assets/art/areas/yard_bg.webp --keep-bg
 
 `idle` 은 기본 표정, `happy` 는 눈을 감고 웃는 표정 + 양팔을 든 자세. 두 장의 크기와 위치가 같아야 바꿔 그려도 흔들리지 않습니다.
 
+**손과 물건 검사 (D-337)**: 새 옷 시트를 받으면 넣기 전에 네 자세를 크게 보고 확인합니다.
+1. 손은 언제나 두 개. 양손을 든 자세에 물건을 쥔 손이 하나 더 있으면 안 됩니다.
+2. 양손을 들면 물건은 셋 중 하나: 든 손에 쥔다 · 팔이나 어깨끈에 건다 · 그 자세에서는 뺀다. 허공에 뜨면 안 됩니다.
+3. 발주 프롬프트에 "exactly two arms; if both paws are raised, the prop is held in one raised paw or hangs on a visible strap" 를 넣습니다.
+4. 잘못 온 그림은 먼저 같은 옷의 다른 자세와 합쳐 고쳐 보고(예: 손 흔들기 몸 + 기쁨 얼굴), 안 되면 다시 발주합니다.
+
 ### 장식 (32개): `assets/art/decor/`
 512×512, 3/4 정면 시점(살짝 위에서 내려다봄). 물체의 바닥이 캔버스 아래쪽 10% 지점에 오게.
 
