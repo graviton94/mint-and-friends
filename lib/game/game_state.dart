@@ -5008,6 +5008,10 @@ class GameState extends ChangeNotifier {
   /// 늘 정원에 있는 '가장 아끼는 친구' 수.
   static const int gardenFavorites = 3;
 
+  // 이번 시간에 고른 '레벨이 가장 낮은 친구': 키우는 도중에 다른 친구로 바뀌지 않게 붙들어 둔다.
+  String? _lowFriend;
+  int _lowFriendHour = -1;
+
   /// 이 친구를 얼마나 아끼는가: 지금 입힌 옷 · 사 준 옷 · 올린 레벨 · 쌓은 하트.
   double friendBond(String id) =>
       (outfitOf(id) != null ? 3 : 0) +
@@ -5017,7 +5021,8 @@ class GameState extends ChangeNotifier {
 
   /// 정원 [area] 에 나와 있을 친구, 많아야 [max] 명 (꼭 있어야 하는 친구가 더 많으면 그만큼).
   /// ① 부탁을 든 친구 · 여행에서 돌아온 친구 · 이 정원에 사는 친구 ② 가장 아끼는 친구 셋
-  /// ③ 남은 자리는 한 시간마다 바뀌고, 아끼는 친구일수록 자주 뽑힌다 (누구나 언젠가는 나온다).
+  /// ③ 레벨이 가장 낮은 친구 한 명 (자주 보여야 키운다)
+  /// ④ 남은 자리는 한 시간마다 바뀌고, 아끼는 친구일수록 자주 뽑힌다 (누구나 언젠가는 나온다).
   /// 여행 간 친구는 빠진다 (D-309).
   Set<String> gardenFriends(AreaDef area, int max) {
     final all = [
@@ -5054,6 +5059,15 @@ class GameState extends ChangeNotifier {
           1 / (1 + (top > 0 ? bond[f]! / top : 0)),
         ).toDouble(),
     };
+    if (_lowFriendHour != hour || !all.contains(_lowFriend)) {
+      _lowFriendHour = hour;
+      // 레벨이 같은 친구가 여럿이면 시간마다 돌아가며
+      _lowFriend = all.reduce((a, b) {
+        final c = friendLevel(a).compareTo(friendLevel(b));
+        return c < 0 || (c == 0 && draw[a]! >= draw[b]!) ? a : b;
+      });
+    }
+    out.add(_lowFriend!);
     final rest = all.where((f) => !out.contains(f)).toList()
       ..sort((a, b) => draw[b]!.compareTo(draw[a]!));
     out.addAll(rest.take(max - out.length < 0 ? 0 : max - out.length));

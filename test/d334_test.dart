@@ -45,9 +45,49 @@ void main() {
     }
   });
 
+  test('레벨이 가장 낮은 친구는 언제나 나오고, 키우는 도중에 사라지지 않는다', () {
+    final g = make();
+    for (final f in Friends.all) {
+      g.friendLevels[f.id] = 20;
+    }
+    g.friendLevels['bangul'] = 5;
+    g.friendLevels['porong'] = 6;
+    for (var h = 0; h < 200; h++) {
+      now = now.add(const Duration(hours: 1));
+      expect(g.gardenFriends(area, 8), contains('bangul'));
+    }
+    // 키워서 꼴찌를 벗어나도 이번 시간에는 그대로, 다음 시간부터 새 꼴찌
+    g.friendLevels['bangul'] = 7;
+    expect(g.gardenFriends(area, 8), contains('bangul'));
+    now = now.add(const Duration(hours: 1));
+    expect(g.gardenFriends(area, 8), contains('porong'));
+  });
+
+  test('레벨이 같으면 시간마다 돌아가며 한 명', () {
+    final g = make();
+    for (final f in Friends.all) {
+      g.friendLevels[f.id] = 20;
+    }
+    g.friendLevels['bangul'] = 5;
+    g.friendLevels['porong'] = 5;
+    final seen = <String>{};
+    for (var h = 0; h < 100; h++) {
+      now = now.add(const Duration(hours: 1));
+      final s = g.gardenFriends(area, 8);
+      expect(s.contains('bangul') || s.contains('porong'), isTrue);
+      if (!s.contains('porong')) seen.add('bangul');
+      if (!s.contains('bangul')) seen.add('porong');
+    }
+    expect(seen, {'bangul', 'porong'});
+  });
+
   test('나머지도 돌아가며 모두 나오고, 아끼는 친구가 더 자주 나온다', () {
     final g = make();
-    // 1 ~ 3등은 늘 나온다, 4등(보통보다 아끼는 친구)과 꼴찌를 비교
+    // 꼴찌(두부)는 부탁을 들고 있어 추첨 자리가 하나 남는다.
+    // 1 ~ 3등은 늘 나온다, 4등(보통보다 아끼는 친구)과 보통 친구를 비교
+    for (final f in Friends.all) {
+      g.friendLevels[f.id] = f.id == 'dubu' ? 1 : 10;
+    }
     g.friendLevels.addAll({
       'mochi': 60,
       'danpung': 60,
