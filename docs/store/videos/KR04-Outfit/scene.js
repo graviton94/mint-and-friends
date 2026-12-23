@@ -1,7 +1,7 @@
 // 4편 "바질의 첫 겨울옷": 눈 오는 저녁 정원, 카메라 한 대로 끝까지 (컷 없음)
 const ASSETS = ['areas/snow_village_bg', 'decor/chimney_cottage_winter', 'decor/winter_tree_winter', 'decor/lantern_winter', 'decor/campfire_winter', 'decor/snowman_winter', 'decor/bench_winter', 'decor/berry_bush_winter',
   'friends/kwak_idle', 'friends/kwak_winter_idle', 'friends/kwak_winter_happy', 'friends/bori_winter_idle', 'friends/bori_winter_happy', 'friends/dubu_winter_idle', 'friends/nabi_winter_idle', 'friends/kongtteok_winter_idle', 'friends/mochi_winter_idle', 'title/logo_ko'];
-const DUR = 26;
+const DUR = 28;
 const NIGHT = '#7787cc';
 function setup(S) {
   // 배경: 낮 그림을 눈 오는 저녁으로
@@ -36,7 +36,7 @@ function name(ctx, s, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = 
 const on = (t, a) => (t >= a ? 1 : 0); // 표정은 한 번에 바꾼다 (겹쳐 보이지 않게)
 function draw(ctx, t, S) {
   // 카메라: 바질 → 둘 → 모두. [가운데 x, y, 확대]
-  const [cx, cy, z] = track([[0, [735, 1175, 1.42]], [4.2, [720, 1170, 1.36]], [8, [560, 1150, 1.22]], [15, [560, 1145, 1.26]], [19.5, [540, 960, 1]], [25, [540, 960, 1.0]]], t);
+  const [cx, cy, z] = track([[0, [735, 1175, 1.42]], [4.2, [720, 1170, 1.36]], [8, [560, 1150, 1.22]], [15, [560, 1145, 1.26]], [19.5, [540, 960, 1]], [28, [540, 960, 1.0]]], t);
   const world = (p, f) => { ctx.save(); const zz = 1 + (z - 1) * p; ctx.translate(W / 2, H / 2); ctx.scale(zz, zz); ctx.translate(-(W / 2 + (cx - W / 2) * p), -(H / 2 + (cy - H / 2) * p)); f(); ctx.restore(); };
   world(.55, () => ctx.drawImage(S.bg, -1000, -60, 3060, 2040));
   const lit = span(t, 16, 19); // 트리 불이 켜진다
@@ -80,11 +80,11 @@ function draw(ctx, t, S) {
   let g = ctx.createRadialGradient(540, 1060, 620, 540, 1000, 1350); g.addColorStop(0, 'rgba(18,22,66,0)'); g.addColorStop(1, 'rgba(18,22,66,.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, 'rgba(20,26,78,.55)'); g.addColorStop(1, 'rgba(20,26,78,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 640);
   const say = (lines, a, b, y, who) => { const k = Math.min(span(t, a, a + .6), 1 - span(t, b - .5, b)), u = (1 - span(t, a, a + .8)) * 16; caption(ctx, lines, y, 80, k, u); if (who) name(ctx, who, y - 96 + u, k); };
-  say(['바질은 아직', '겨울옷이 없어요'], -.7, 4.4, 1440);
-  say(['민트가 찾아왔어요'], 5.7, 8.2, 1490);
-  say(['바질, 춥지?', '같이 따뜻하게 입자!'], 8.3, 11.4, 1450, '민트');
+  say(['눈 오는 저녁,', '바질은 아직 겨울옷이 없어요'], -.7, 4.5, 1440);
+  say(['그때, 민트가 찾아왔어요'], 5.6, 8.2, 1490);
+  say(['바질, 춥지?', '같이 따뜻하게 입자!'], 8.35, 11.7, 1450, '민트');
   say(['우와, 따뜻해! 꽥!'], 12.8, 15.6, 1490, '바질');
-  say(['친구들도 하나둘 모였어요'], 16.6, 19.9, 330);
+  say(['친구들도 하나둘,', '모닥불 앞에 모였어요'], 16.5, 20.5, 260);
   const e = span(t, 20.6, 21.6); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width; ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, 250 - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
   caption(ctx, ['따뜻한 옷 입고 놀러 와!'], 458, 66, span(t, 21.4, 22.3)); caption(ctx, ['Google Play'], 545, 48, span(t, 21.8, 22.7) * .92);
   const f = 1 - span(t, 0, .35) * 1; if (f > 0) { ctx.fillStyle = `rgba(20,26,78,${f * .35})`; ctx.fillRect(0, 0, W, H); }
