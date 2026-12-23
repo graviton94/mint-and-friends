@@ -1,0 +1,55 @@
+{
+ "id": "kr04",
+ "note": "4편 바질의 첫 겨울옷: 나레이션 문장만 (영상은 docs/store/videos/KR04-Outfit/scene.js). Promo TTS 를 sample 로 돌리면 이 줄만 만든다",
+ "shots": [
+  {
+   "id": "snow",
+   "sample": true,
+   "vo": {
+    "ko": "눈 오는 저녁, 바질은 아직 겨울옷이 없어요."
+   }
+  },
+  {
+   "id": "visit",
+   "sample": true,
+   "vo": {
+    "ko": "그때, 민트가 찾아왔어요."
+   }
+  },
+  {
+   "id": "mint",
+   "sample": true,
+   "vo": {
+    "ko": "바질, 춥지? 같이 따뜻하게 입자!"
+   }
+  },
+  {
+   "id": "basil",
+   "sample": true,
+   "vo": {
+    "ko": "우와, 따뜻해! 꽥!"
+   }
+  },
+  {
+   "id": "friends",
+   "sample": true,
+   "vo": {
+    "ko": "친구들도 하나둘, 모닥불 앞에 모였어요."
+   }
+  },
+  {
+   "id": "come",
+   "sample": true,
+   "vo": {
+    "ko": "따뜻한 옷 입고 놀러 와!"
+   }
+  },
+  {
+   "id": "end",
+   "sample": true,
+   "vo": {
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+   }
+  }
+ ]
+}
