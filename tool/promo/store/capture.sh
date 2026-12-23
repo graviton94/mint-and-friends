@@ -17,10 +17,10 @@ if [ $COMMON = 1 ]; then
   shot "$C/c_sum.png" "s=main&site=g&gv=4&season=summer&sky=day" '[["wait",11500]]' 2 &
   shot "$C/c_aut.png" "s=main&site=g&gv=6&season=autumn&sky=evening" '[["wait",11500]]' 2 &
   shot "$C/c_win.png" "s=main&site=g&gv=3&season=winter&sky=night" '[["wait",11500]]' 2 & wait
-  i=0
+  i=0  # 3번 효과(시간)는 '+4분'처럼 글자가 찍혀 언어 공통으로 못 쓴다
   for c in bori:winter:snow_village:3 kwak:summer:seaside:2 nabi:pajama:starry_hill:2 dubu:autumn:orchard:1 kongtteok:chef:greenhouse:3 dotori:picnic:yard:2 danpung:ocean:pond:1 porong:winter:snow_village:2 mochi:picnic:orchard:3; do
     IFS=: read -r f o b g <<< "$c"
-    shot "$C/cd$i.png" "s=carddet&site=x&f=$f&o=$o&b=$b&g=$g&e=$((i % 7))" '[["wait",10000]]' 3 &
+    shot "$C/cd$i.png" "s=carddet&site=x&f=$f&o=$o&b=$b&g=$g&e=$((i == 3 ? 0 : i % 7))" '[["wait",10000]]' 3 &
     i=$((i + 1)); if [ $((i % 3)) = 0 ]; then wait; fi
   done; wait
 fi

@@ -75,7 +75,7 @@ def build(W, P, season, lang, ev, only):
     css = f'''@font-face{{font-family:Main;src:url(file://{R}/assets/fonts/{font})}}
 @font-face{{font-family:Jua;src:url(file://{R}/assets/fonts/Jua.ttf)}}
 *{{box-sizing:border-box}}
-body{{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Main,Jua;font-weight:{800 if lang == 'vi' else 400};background:linear-gradient(180deg,{sea[0]},{sea[1]});position:relative;color:#27405e}}
+body{{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Main,Jua;font-weight:400;background:linear-gradient(180deg,{sea[0]},{sea[1]});position:relative;color:#27405e}}
 .blob{{position:absolute;border-radius:50%;background:{sea[2]};opacity:.35}}
 .ground{{position:absolute;left:-60px;right:-60px;bottom:-150px;height:300px;border-radius:50%;background:{sea[2]};opacity:.8}}
 .logo{{position:absolute;top:40px;left:0;right:0;text-align:center}}.logo img{{height:128px}}

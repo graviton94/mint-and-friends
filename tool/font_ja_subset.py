@@ -9,6 +9,8 @@ from fontTools.ttLib import TTFont
 src = sys.argv[1]
 ja = json.load(open('assets/i18n/ja.json'))
 chars = set(''.join(v for v in ja.values() if isinstance(v, str)))
+# 스토어 이미지 문구에만 쓰는 글자도
+chars |= set(open('tool/promo/store/text/ja.json').read()) | set(open('tool/promo/store/event.json').read())
 for a, b in [(0x20, 0x7E), (0xA0, 0xFF), (0x3000, 0x303F), (0x3040, 0x309F), (0x30A0, 0x30FF),
              (0xFF00, 0xFFEF), (0x2010, 0x2027), (0x2190, 0x21FF), (0x2600, 0x26FF)]:
     chars |= {chr(c) for c in range(a, b + 1)}
