@@ -4,7 +4,7 @@ const ASSETS = ['areas/starry_hill_bg', 'areas/yard_bg', 'landmarks/observatory_
 const DUR = 30.5, UP = 2000, TOP = -60; // UP: 카메라가 하늘로 올라가는 높이
 const NIGHT = '#7787cc';
 function setup(S) {
-  const bg = (n, w, stops) => { const h = w / 1.5, c = canvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'blur(1.6px)'; x.drawImage(IMG[n], -4, -4, w + 8, h + 8); x.filter = 'none'; if (stops) { x.globalCompositeOperation = 'multiply'; const g = x.createLinearGradient(0, 0, 0, h); for (const [p, k] of stops) g.addColorStop(p, k); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'destination-in'; const e = x.createLinearGradient(0, 0, 0, 90); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, '#000'); x.fillStyle = e; x.fillRect(0, 0, w, h); return c; }; // 맨 위는 밤하늘로 스며든다
+  const bg = (n, w, stops) => { const h = w / 1.5, c = canvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'blur(1.6px)'; x.drawImage(IMG[n], -4, -4, w + 8, h + 8); x.filter = 'none'; if (stops) { x.globalCompositeOperation = 'multiply'; const g = x.createLinearGradient(0, 0, 0, h); for (const [p, k] of stops) g.addColorStop(p, k); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'destination-in'; const e = x.createLinearGradient(0, 0, 0, 46); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, '#000'); x.fillStyle = e; x.fillRect(0, 0, w, h); return c; }; // 맨 위는 밤하늘로 스며든다
   S.hill = bg('areas/starry_hill_bg', 3060, [[0, '#ffffff'], [.3, '#ffffff'], [.38, '#b9c4ee'], [1, '#8f9fd8']]);
   S.yard = bg('areas/yard_bg', 3060, [[0, '#3d3b71'], [.2, '#4a4f92'], [.31, '#6a76b8'], [.36, '#7f93d2'], [.7, '#7288c6'], [1, '#5a6cae']]);
   // 해 질 녘 (처음에만): 하늘은 분홍, 땅은 노을빛
@@ -29,7 +29,7 @@ function draw(ctx, t, S) {
   const world = (p, f) => { ctx.save(); const zz = 1 + (z - 1) * p; ctx.translate(W / 2, H / 2); ctx.scale(zz, zz); ctx.translate(-(W / 2 + (cx - W / 2) * p), -(H / 2 + (cy - H / 2) * p) + up); f(); ctx.restore(); };
   // 하늘: 배경 그림 위로 이어지는 밤하늘, 은하수
   world(.55, () => { const g = ctx.createLinearGradient(0, TOP - UP - 200, 0, TOP + 8); g.addColorStop(0, '#111644'); g.addColorStop(.6, '#1a2358'); g.addColorStop(1, '#233271'); ctx.fillStyle = g; ctx.fillRect(-1700, TOP - UP - 400, 3500, UP + 520);
-    screen(ctx, () => { ctx.translate(540, -1010); ctx.rotate(-.5); ctx.scale(1, .3); glow(ctx, 0, 0, 1150, '120,120,220', .42); glow(ctx, 180, 60, 620, '210,150,220', .3); glow(ctx, -240, -40, 480, '140,190,255', .26); }); });
+    screen(ctx, () => { ctx.translate(540, -1010); ctx.rotate(-.5); ctx.scale(1, .42); glow(ctx, 0, 0, 1700, '110,115,215', .3); glow(ctx, 260, 60, 950, '200,150,220', .2); glow(ctx, -340, -40, 800, '140,185,255', .18); }); });
   world(.55, () => { if (home) ctx.drawImage(S.yard, -1400, TOP); else { ctx.drawImage(S.hill, -1650, TOP); screen(ctx, () => glow(ctx, 806, 142, 420, '255,226,150', .3)); } });
   // 별: 하늘 전체에, 천천히 반짝인다
   const dusk = 1 - span(t, .6, 6);
