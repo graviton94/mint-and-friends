@@ -491,6 +491,9 @@ Future<void> main() async {
             if (c.startsWith('style:')) { final q = c.substring(6).split(':'); final st = int.parse(q[1]); if (st == 0) { game.decorStyle.remove('$a:${q[0]}'); } else { game.decorStyle['$a:${q[0]}'] = st; } }
             if (c.startsWith('lm:')) { final l = int.parse(c.substring(3)); if (l == 0) { game.landmarks.remove(a); } else { game.landmarks[a] = l; } }
             if (c.startsWith('stars:')) game.stars = int.parse(c.substring(6));
+            // 옷: wear:<친구>:<의상> (0 = 기본 옷), only:<친구,친구> 정원에 이 친구들만
+            if (c.startsWith('wear:')) { final q = c.substring(5).split(':'); if (q[1] == '0') { game.outfits.remove(q[0]); } else { game.ownedOutfits.add('${q[0]}:${q[1]}'); game.outfits[q[0]] = q[1]; } }
+            if (c.startsWith('only:')) { game.friends..clear()..addAll(c.substring(5).split(',')); }
             // 계절 세트 (봄 4 · 여름 5 · 가을 6 · 겨울 3 · 0 해제) / 시간대 · 날씨
             if (c.startsWith('season:')) { final st = int.parse(c.substring(7)); for (var i = 0; i < 8; i++) { if (st == 0) { game.decorStyle.remove('$a:$i'); } else { game.ownedStyles.add('$a:$i:$st'); game.decorStyle['$a:$i'] = st; } } }
             if (c.startsWith('sky:')) { final k = c.substring(4); GardenScene.debugSky = k == 'off' ? null : Sky.values.firstWhere((x) => x.name == k); }
@@ -704,7 +707,7 @@ Future<void> main() async {
         if (scenario == 'showcase') { game.renewCount = 4; game.areaBest = 4; game.currentArea = 3; game.keepsakes.addAll(['k1','k2','k3']); game.landmarks[0] = 12; game.eventGardens[EventGardens.all.first.event] = {0, 1, 2}; game.setFieldLandmark(-3); game.setShowcase(FieldGarden.view); showShowcaseSheet(ctx, game, onPick: (_) {}); }
         if (scenario == 'keep') { final k = Renewal.keepsakeAt(int.parse(Uri.base.queryParameters['k'] ?? '1'))!; showKeepsakeScene(ctx, game, k); }
         if (scenario == 'keepmail') { game.renewCount = 4; game.loadJson(game.toJson()); final m = game.mail.firstWhere((m) => m.id.startsWith('keepsakes')); showMailDetail(ctx, game, m); }
-        if (scenario == 'wardrobe') { game.keepsakes.add('k1'); game.ownedOutfits.add('bori:sprout'); showOutfitSheet(ctx, game, Friends.byId('bori')); }
+        if (scenario == 'wardrobe') { game.keepsakes.add('k1'); game.ownedOutfits.add('bori:sprout'); if (Uri.base.queryParameters['all'] == '1') { game.friends.add('bori'); for (final o in Art.outfitsFor(Friends.byId('bori'))) { game.ownedOutfits.add('bori:${o.id}'); } } showOutfitSheet(ctx, game, Friends.byId('bori')); }
         if (scenario == 'field' || scenario == 'fieldhome' || scenario == 'fieldempty') {
           game.renewCount = 4; game.areaBest = 4; game.currentArea = 1; game.level = 14; game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); }
           game.keepsakes.addAll(['k1', 'k2', 'k3']); game.landmarks[0] = 12; game.landmarks[1] = 3;
