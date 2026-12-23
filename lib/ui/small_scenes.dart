@@ -1050,8 +1050,7 @@ final List<TalkScene> smallScenes = [
     'cloud_garden',
     const StageItem('d:weather_vane', .79, .68, .33),
   ),
-  // 10~12장 새 친구 장면 9개 (시안). 그 장을 열 때 lib/ui/small_scenes.dart 의 '졸업 정원' 바로 앞에 붙인다.
-  // 글은 ch10_12_draft.json (eps.* · joins.*), 6개 언어.
+  // 10 ~ 12장 새 친구 장면 (D-333)
   ..._episode(
     'danbi',
     'bamboo_garden',
