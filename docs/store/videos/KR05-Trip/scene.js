@@ -1,7 +1,9 @@
 // 5편 "시나몬의 별 여행": 별빛 언덕 → 밤하늘 → 집 정원, 카메라 한 대로 끝까지 (하늘을 지나 이어진다, 컷 없음)
 const ASSETS = ['areas/starry_hill_bg', 'areas/yard_bg', 'landmarks/observatory_4', 'decor/telescope', 'decor/camp_tent', 'decor/moon_statue', 'decor/berry_bush', 'decor/hut', 'decor/big_tree', 'decor/lantern', 'decor/paper_lanterns', 'decor/mailbox', 'decor/bench', 'decor/acorn_lamp',
   'friends/danpung_idle', 'friends/danpung_happy', 'friends/danpung_wave', 'friends/bori_idle', 'friends/bori_happy', 'friends/kwak_idle', 'friends/kwak_happy', 'friends/dubu_idle', 'friends/dubu_happy', 'friends/nabi_idle', 'friends/nabi_happy', 'friends/kongtteok_idle', 'friends/kongtteok_happy', 'friends/mochi_idle', 'friends/mochi_happy', 'title/logo_ko'];
-const DUR = 30.5, UP = 2000, TOP = -60; // UP: 카메라가 하늘로 올라가는 높이
+// 글자가 긴 언어는 대사를 읽을 시간을 더 준다 (한국어 30.5초, 나머지 32초). L1: 민트 대사부터, L2: 다 같이 별을 볼 때부터 늦어지는 초 (sound.py 와 같은 값)
+const LONG = LANG !== 'ko', BOO = LONG ? 19.5 : 19.6, L1 = LONG ? .7 : 0, L2 = LONG ? 1.5 : 0;
+const DUR = 30.5 + L2, UP = 2000, TOP = -60; // UP: 카메라가 하늘로 올라가는 높이
 const NIGHT = '#7787cc';
 function setup(S) {
   const bg = (n, w, stops) => { const h = w / 1.5, c = canvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'blur(1.6px)'; x.drawImage(IMG[n], -4, -4, w + 8, h + 8); x.filter = 'none'; if (stops) { x.globalCompositeOperation = 'multiply'; const g = x.createLinearGradient(0, 0, 0, h); for (const [p, k] of stops) g.addColorStop(p, k); x.fillStyle = g; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'destination-in'; const e = x.createLinearGradient(0, 0, 0, 46); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, '#000'); x.fillStyle = e; x.fillRect(0, 0, w, h); return c; }; // 맨 위는 밤하늘로 스며든다
@@ -25,7 +27,7 @@ function comet(ctx, t, a, d, x0, y0, x1, y1, size = 1) {
 }
 function draw(ctx, t, S) {
   const up = t < 14.8 ? span(t, 12.2, 14.9) * UP : (1 - span(t, 14.7, 17.5)) * UP, home = on(t, 14.8); // 그림이 모두 화면 밖인 하늘 한가운데서 언덕 → 집으로 바꾼다
-  const [cx, cy, z] = t < 14.8 ? track([[0, [-215, 1150, 1.3]], [5.2, [470, 1150, 1.22]], [6.9, [540, 960, 1]], [8.6, [540, 960, 1]], [10.4, [560, 1040, 1.1]], [12.2, [540, 960, 1]]], t) : track([[19, [540, 960, 1]], [21.4, [555, 1030, 1.06]], [24.6, [550, 1020, 1.05]], [26.2, [540, 960, 1]]], t);
+  const [cx, cy, z] = t < 14.8 ? track([[0, [-215, 1150, 1.3]], [5.2, [470, 1150, 1.22]], [6.9, [540, 960, 1]], [8.6, [540, 960, 1]], [10.4, [560, 1040, 1.1]], [12.2, [540, 960, 1]]], t) : track([[19, [540, 960, 1]], [21.4, [555, 1030, 1.06]], [24.6 + L1, [550, 1020, 1.05]], [26.2 + L2, [540, 960, 1]]], t);
   const world = (p, f) => { ctx.save(); const zz = 1 + (z - 1) * p; ctx.translate(W / 2, H / 2); ctx.scale(zz, zz); ctx.translate(-(W / 2 + (cx - W / 2) * p), -(H / 2 + (cy - H / 2) * p) + up); f(); ctx.restore(); };
   // 하늘: 배경 그림 위로 이어지는 밤하늘, 은하수
   world(.55, () => { const g = ctx.createLinearGradient(0, TOP - UP - 200, 0, TOP + 8); g.addColorStop(0, '#111644'); g.addColorStop(.6, '#1a2358'); g.addColorStop(1, '#233271'); ctx.fillStyle = g; ctx.fillRect(-1700, TOP - UP - 400, 3500, UP + 520);
@@ -37,7 +39,7 @@ function draw(ctx, t, S) {
   if (dusk > 0) world(.55, () => { ctx.save(); ctx.globalAlpha = dusk * .8; ctx.globalCompositeOperation = 'soft-light'; ctx.drawImage(S.dusk, -1650, TOP, 3060, 2040); ctx.globalAlpha = dusk * .62; ctx.globalCompositeOperation = 'screen'; ctx.beginPath(); ctx.rect(-1650, TOP, 3060, 760); ctx.clip(); const g = ctx.createLinearGradient(0, TOP, 0, 700); g.addColorStop(0, 'rgba(110,70,150,.7)'); g.addColorStop(.6, 'rgba(240,130,130,.85)'); g.addColorStop(.88, 'rgba(255,180,110,.8)'); g.addColorStop(1, 'rgba(255,180,110,0)'); ctx.fillStyle = g; ctx.fillRect(-1650, TOP, 3060, 760); ctx.restore(); });
   comet(ctx, t, 5.9, 1.5, 1010, 90 + up, 200, 430 + up);
   comet(ctx, t, 13.9, 1.6, 180, 420, 860, 760, .7); // 하늘을 지날 때 작은 별똥별
-  for (const [a, x, y, s] of [[24.6, 1020, 60, 1], [25.5, 700, 120, .7], [28.2, 330, 40, .6]]) comet(ctx, t, a, 1.5, x, y, x - 620, y + 270, s);
+  for (const [a, x, y, s] of [[24.6 + L2, 1020, 60, 1], [25.5 + L2, 700, 120, .7], [28.2 + L2, 330, 40, .6]]) comet(ctx, t, a, 1.5, x, y, x - 620, y + 270, s);
   if (t < 14.8) hill(ctx, t, S, world, dusk); else yard(ctx, t, S, world);
   world(1.5, () => { ctx.globalAlpha = .95; ctx.drawImage(S.d.bush, -360, 1560); ctx.drawImage(S.d.bush, 830, 1610); if (t < 8) { ctx.drawImage(S.d.bush, -1250, 1590); } ctx.globalAlpha = 1; });
   // 반딧불
@@ -46,11 +48,11 @@ function draw(ctx, t, S) {
   const top = span(t, 15, 16.5); if (top > 0) { g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, `rgba(16,20,66,${.5 * top})`); g.addColorStop(1, 'rgba(16,20,66,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 640); }
   say(ctx, t, TEXT.go, -.7, 4.9, 1480);
   say(ctx, t, TEXT.star, 6.1, 8.7, 1560);
-  talk(ctx, t, TEXT.wish, 9, 12.1, 1540, TEXT.who[1]);
+  talk(ctx, t, TEXT.wish, LONG ? 8.9 : 9, LONG ? 12.7 : 12.1, 1540, TEXT.who[1]);
   say(ctx, t, TEXT.home, 15.7, 19.2, 270);
-  talk(ctx, t, TEXT.boo, 19.6, 22.3, 300, TEXT.who[1]);
-  talk(ctx, t, TEXT.mint, 22.7, 25.5, 300, TEXT.who[0]);
-  ending(ctx, t, 25.7);
+  talk(ctx, t, TEXT.boo, BOO, LONG ? 22.9 : 22.3, 300, TEXT.who[1]);
+  talk(ctx, t, TEXT.mint, 22.7 + L1, 25.5 + L2, 300, TEXT.who[0]);
+  ending(ctx, t, 25.7 + L2);
   const f = 1 - span(t, 0, .35); if (f > 0) { ctx.fillStyle = `rgba(20,26,78,${f * .35})`; ctx.fillRect(0, 0, W, H); }
 }
 // 불빛 아래 땅이 밝아진다
@@ -69,9 +71,8 @@ function hill(ctx, t, S, world, dusk) {
 }
 function yard(ctx, t, S, world) {
   // 놀래 주는 시각: 대사 둘째 줄이 나올 때 (talk 와 같은 빠르기)
-  const n = TEXT.boo.map(l => l.replace(/ /g, '').length), boo = 19.6 + n[0] * Math.min(.1, 2 / (n[0] + n[1])) + .35, wow = boo + .22, r = on(t, wow);
-  const back = on(t, 24.4), see = on(t, 25.2); // 다 같이 하늘을 본다
-  const pal = (id, x, y, w, ph, d) => { const h = on(t, wow + d) * (1 - on(t, 22.6 + d)) || on(t, 25 + d); friend(ctx, S, t, { path: [[0, x]], y, w, ph, flip: t >= wow + d, hop: hopAt([wow + d, 25 + d]), look: () => [[id + '_idle', h ? 0 : 1], [id + '_happy', h ? 1 : 0]] }); };
+  const n = TEXT.boo.map(l => l.replace(/ /g, '').length), boo = BOO + n[0] * Math.min(.1, 2 / (n[0] + n[1])) + .35, wow = boo + .22, r = on(t, wow);
+  const pal = (id, x, y, w, ph, d) => { const h = on(t, wow + d) * (1 - on(t, 22.6 + L1 + d)) || on(t, 25 + L2 + d); friend(ctx, S, t, { path: [[0, x]], y, w, ph, flip: t >= wow + d, hop: hopAt([wow + d, 25 + L2 + d]), look: () => [[id + '_idle', h ? 0 : 1], [id + '_happy', h ? 1 : 0]] }); };
   world(.85, () => { shadow(ctx, 250, 935, 430, .45); put(ctx, S.d.hut, 250, 940); screen(ctx, () => glow(ctx, 220, 840, 260, '255,186,90', .5)); });
   world(1, () => {
     shadow(ctx, 880, 1020, 480, .5); put(ctx, S.d.tree, 880, 1030);
@@ -80,10 +81,10 @@ function yard(ctx, t, S, world) {
     pool(ctx, 640, 1330, 720, 1);
     pal('dubu', 150, 1160, 370, .4, .06); pal('nabi', 455, 1165, 365, 1.3, .12); pal('mochi', 745, 1180, 360, 2.6, .03);
     pal('kwak', 200, 1410, 410, .2, .09);
-    const mt = on(t, 22.7);
-    { const h = r * (1 - on(t, 22.4)) || mt; friend(ctx, S, t, { path: [[0, 560]], y: 1420, w: 430, ph: .9, flip: !!r, hop: hopAt([wow, 22.8, 25]), look: () => [['bori_idle', h ? 0 : 1], ['bori_happy', h ? 1 : 0]] }); }
+    const mt = on(t, 22.7 + L1);
+    { const h = r * (1 - on(t, 22.4 + L1)) || mt; friend(ctx, S, t, { path: [[0, 560]], y: 1420, w: 430, ph: .9, flip: !!r, hop: hopAt([wow, 22.8 + L1, 25 + L2]), look: () => [['bori_idle', h ? 0 : 1], ['bori_happy', h ? 1 : 0]] }); }
     // 시나몬: 오른쪽에서 살금살금 → 왁!
-    const j = on(t, boo); friend(ctx, S, t, { path: [[17.6, 1420], [boo - .25, 985], [boo + .1, 880]], y: 1440, w: 440, ph: 1.6, hop: hopAt([boo, boo + .55, 25.1]), look: () => { const w = j && !(t > 22.3 && t < 23.4); return [['danpung_idle', w ? 0 : 1], ['danpung_happy', w ? 1 : 0]]; } });
+    const j = on(t, boo); friend(ctx, S, t, { path: [[17.6, 1420], [boo - .25, 985], [boo + .1, 880]], y: 1440, w: 440, ph: 1.6, hop: hopAt([boo, boo + .55, 25.1 + L2]), look: () => { const w = j && !(t > 22.3 + L1 && t < 23.4 + L1); return [['danpung_idle', w ? 0 : 1], ['danpung_happy', w ? 1 : 0]]; } });
     pal('kongtteok', 285, 1700, 370, 2.1, .15);
   });
 }
