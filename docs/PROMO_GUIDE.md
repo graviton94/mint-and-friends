@@ -51,7 +51,8 @@ python3 tool/store_assets_index.py            # docs/store/ASSETS.md 갱신
 - **누구도 깎아내리지 않는다.** 점수 매기기, 놀리기, 지는 사람이 있는 설정은 쓰지 않는다.
 - 옷장 같은 **메뉴 화면을 길게 보여 주지 않는다.**
 - 친구 그림(512px)을 화면에서 600px 넘게 키우지 않는다. 배경 · 장식 · 그림자 · 빛을 함께 써서 정원처럼 만든다.
-- 도구: `node tool/promo/stage.js <scene.js> <out.mp4>` (한 장면을 부드럽게 그린다, 26초 영상에 45초쯤). 본보기는 `docs/store/videos/KR04-Outfit/`.
+- 도구: `node tool/promo/stage.js <scene.js> <out.mp4>` (한 장면을 부드럽게 그린다, 26초 영상에 45초쯤). 본보기는 `docs/store/videos/KR04-Outfit/`. 언어별 문장은 장면 폴더의 `text.json`, 언어는 `--lang`.
+- 끝 화면: 로고 → "방치형 힐링 농장꾸미기 게임" → Google Play. 가운데 줄은 글자만, 읽지 않는다 (사용자 결정 12-23).
 
 ## 4. Play 스토어 업로드
 - 워크플로 **Store season** (`.github/workflows/store-season.yml`): 그 계절의 그래픽 이미지 + 스크린샷 8장을 6개 언어 등록정보에 한 번에 올린다.

@@ -32,12 +32,12 @@ function friend(ctx, S, t, o) {
 }
 const flick = t => .88 + .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 13.1 + 1);
 // 말하는 친구 이름표
-function name(ctx, s, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '46px Jua'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 56; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y - 34, w, 68, 34); ctx.fill(); ctx.fillStyle = '#4a2e1c'; ctx.fillText(s, W / 2, y + 2); ctx.restore(); }
-// 대사: 글자가 한 자씩 톡톡 뜬다 (소리는 sound.py 의 TALK 와 같은 빠르기: 한 자 0.1초, 줄 사이 0.35초)
+function name(ctx, s, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '46px Stage'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 56; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y - 34, w, 68, 34); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = '#4a2e1c'; ink(ctx, s, W / 2, y + 2); ctx.restore(); }
+// 대사: 글자가 한 자씩 톡톡 뜬다 (소리는 sound.py 의 TALK 와 같은 빠르기: 한 자 0.1초, 글자가 20자를 넘으면 모두 2초 안에, 줄 사이 0.35초)
 function talk(ctx, t, lines, a, b, y, who) {
   const k = Math.min(span(t, a - .3, a), 1 - span(t, b - .5, b)); if (k <= 0) return; name(ctx, who, y - 96, k);
-  let at = a; ctx.save(); ctx.font = '80px Jua'; const w = lines.map(l => ctx.measureText(l).width); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(16,22,64,.85)'; ctx.shadowOffsetY = 4; ctx.fillStyle = '#fff6dc';
-  lines.forEach((l, i) => { let n = ''; for (const ch of l) { const u = clamp((t - at) / .08); if (u > 0) { const x = W / 2 - w[i] / 2 + ctx.measureText(n).width, yy = y + i * 80 * 1.32 + (1 - u) * 10; ctx.globalAlpha = k * u; ctx.shadowBlur = 22; ctx.fillText(ch, x, yy); ctx.shadowBlur = 6; ctx.fillText(ch, x, yy); } n += ch; if (ch !== ' ') at += .1; } at += .35; });
+  let at = a; ctx.save(); const sz = fit(ctx, lines, 80), step = Math.min(.1, 2 / lines.join('').replace(/ /g, '').length); ctx.font = sz + 'px Stage'; const w = lines.map(l => ctx.measureText(l).width); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(16,22,64,.85)'; ctx.shadowOffsetY = 4; ctx.fillStyle = ctx.strokeStyle = '#fff6dc';
+  lines.forEach((l, i) => { let n = ''; for (const ch of l) { const u = clamp((t - at) / .08); if (u > 0) { const x = W / 2 - w[i] / 2 + ctx.measureText(n).width, yy = y + i * sz * 1.32 + (1 - u) * 10; ctx.globalAlpha = k * u; ctx.shadowBlur = 22; ink(ctx, ch, x, yy); ctx.shadowBlur = 6; ink(ctx, ch, x, yy); } n += ch; if (ch !== ' ') at += step; } at += .35; });
   ctx.restore();
 }
 const on = (t, a) => (t >= a ? 1 : 0); // 표정은 한 번에 바꾼다 (겹쳐 보이지 않게)
@@ -87,12 +87,12 @@ function draw(ctx, t, S) {
   let g = ctx.createRadialGradient(540, 1060, 620, 540, 1000, 1350); g.addColorStop(0, 'rgba(18,22,66,0)'); g.addColorStop(1, 'rgba(18,22,66,.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, 'rgba(20,26,78,.55)'); g.addColorStop(1, 'rgba(20,26,78,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 640);
   const say = (lines, a, b, y, who) => { const k = Math.min(span(t, a, a + .6), 1 - span(t, b - .5, b)), u = (1 - span(t, a, a + .8)) * 16; caption(ctx, lines, y, 80, k, u); if (who) name(ctx, who, y - 96 + u, k); };
-  say(['눈 오는 저녁,', '바질은 아직 겨울옷이 없어요'], -.7, 4.5, 1440);
-  say(['그때, 민트가 찾아왔어요'], 5.6, 8.2, 1490);
-  talk(ctx, t, ['바질, 춥지?', '같이 따뜻하게 입자!'], 8.5, 11.9, 1450, '민트');
-  talk(ctx, t, ['우와, 따뜻해! 꽥!'], 13.05, 15.8, 1490, '바질');
-  say(['친구들도 하나둘,', '모닥불 앞에 모였어요'], 16.5, 20.5, 260);
+  say(TEXT.snow, -.7, 4.8, 1440);
+  say(TEXT.visit, 5.6, 8.2, 1490);
+  talk(ctx, t, TEXT.mint, 8.5, 11.9, 1450, TEXT.who[0]);
+  talk(ctx, t, TEXT.basil, 13.05, 15.8, 1490, TEXT.who[1]);
+  say(TEXT.friends, 16.5, 20.5, 260);
   const e = span(t, 20.6, 21.6); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width; ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, 250 - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
-  caption(ctx, ['Google Play'], 455, 62, span(t, 21.4, 22.3));
+  caption(ctx, [TEXT.tag], 452, 66, span(t, 21.2, 22.1)); caption(ctx, ['Google Play'], 545, 54, span(t, 21.7, 22.6));
   const f = 1 - span(t, 0, .35) * 1; if (f > 0) { ctx.fillStyle = `rgba(20,26,78,${f * .35})`; ctx.fillRect(0, 0, W, H); }
 }

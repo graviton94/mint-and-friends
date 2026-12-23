@@ -1,5 +1,6 @@
 // 홍보 영상 무대: 한 장면을 캔버스로 부드럽게 그린다 (소수점 위치, 그림자, 빛, 깊이).
-// 사용: node tool/promo/stage.js <scene.js> <out.mp4> [--at 초,초,... 그림만 <out.jpg>]
+// 사용: node tool/promo/stage.js <scene.js> <out.mp4> [--lang ko] [--at 초,초,... 그림만 <out.jpg>]
+//   장면 폴더에 text.json ({언어: {...}}) 이 있으면 그 언어 것이 TEXT 로 들어간다. 로고는 언어에 맞게 바뀐다. 일본어는 PROMO_JA_FONT 에 전체 글꼴 (앱 안 글꼴은 줄인 것)
 //   scene.js (브라우저에서 돈다): ASSETS = ['friends/bori_idle', ...], DUR = 초, setup(S), draw(ctx, t, S)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), FPS = 30, W = 1080, H = 1920;
@@ -15,17 +16,24 @@ const track=(keys,t)=>{if(t<=keys[0][0])return keys[0][1];for(let i=1;i<keys.len
 const graded=(im,w,color,amt,blur=0)=>{const h=im.height*w/im.width,p=blur*3,c=canvas(w+p*2,h+p*2),x=c.getContext('2d');x.imageSmoothingQuality='high';if(blur)x.filter='blur('+blur+'px)';x.drawImage(im,p,p,w,h);x.filter='none';x.globalCompositeOperation='source-atop';x.globalAlpha=amt;const m=canvas(c.width,c.height),mx=m.getContext('2d');mx.drawImage(c,0,0);mx.globalCompositeOperation='source-in';mx.fillStyle=color;mx.fillRect(0,0,m.width,m.height);x.globalCompositeOperation='multiply';x.drawImage(m,0,0);c.pad=p;c.w=w;c.h=h;return c};
 const glow=(ctx,x,y,r,color,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+a+')');g.addColorStop(.35,'rgba('+color+','+a*.42+')');g.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)};
 const shadow=(ctx,x,y,w,a)=>{ctx.save();ctx.translate(x,y);ctx.scale(1,.24);const g=ctx.createRadialGradient(0,0,0,0,0,w/2);g.addColorStop(0,'rgba(38,46,98,'+a+')');g.addColorStop(.6,'rgba(38,46,98,'+a*.6+')');g.addColorStop(1,'rgba(38,46,98,0)');ctx.fillStyle=g;ctx.fillRect(-w/2,-w/2,w,w);ctx.restore()};
+// 가장 긴 줄이 화면 안에 들어오게 줄인다
+const fit=(ctx,lines,size,max=960)=>{ctx.font=size+'px Stage';return Math.min(size,Math.floor(size*max/Math.max(...lines.map(l=>ctx.measureText(l).width))))};
+// 베트남어 글꼴은 가늘어서 살짝 두껍게
+const ink=(ctx,s,x,y)=>{if(LANG==='vi'){ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(s,x,y)}ctx.fillText(s,x,y)};
 // 글자: 크림색 + 부드러운 그림자 (두꺼운 테두리 없음)
-const caption=(ctx,lines,y,size,a,rise=0)=>{if(a<=0)return;ctx.save();ctx.globalAlpha=a;ctx.font=size+'px Jua';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((l,i)=>{const yy=y+i*size*1.32+rise;ctx.shadowColor='rgba(16,22,64,.85)';ctx.shadowBlur=22;ctx.shadowOffsetY=4;ctx.fillStyle='#fff6dc';ctx.fillText(l,W/2,yy);ctx.shadowBlur=6;ctx.fillText(l,W/2,yy)});ctx.restore()};
+const caption=(ctx,lines,y,size,a,rise=0)=>{if(a<=0)return;ctx.save();ctx.globalAlpha=a;size=fit(ctx,lines,size);ctx.font=size+'px Stage';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((l,i)=>{const yy=y+i*size*1.32+rise;ctx.shadowColor='rgba(16,22,64,.85)';ctx.shadowBlur=22;ctx.shadowOffsetY=4;ctx.fillStyle=ctx.strokeStyle='#fff6dc';ink(ctx,l,W/2,yy);ctx.shadowBlur=6;ink(ctx,l,W/2,yy)});ctx.restore()};
 `;
 (async () => {
-  const [scene, out] = process.argv.slice(2), at = process.argv.indexOf('--at');
+  const [scene, out] = process.argv.slice(2), at = process.argv.indexOf('--at'), li = process.argv.indexOf('--lang'), L = li > 0 ? process.argv[li + 1] : 'ko';
+  const tf = path.join(path.dirname(scene), 'text.json'), TEXT = fs.existsSync(tf) ? JSON.parse(fs.readFileSync(tf, 'utf8'))[L] : {};
+  const font = L === 'ja' ? process.env.PROMO_JA_FONT || path.join(ROOT, 'assets/fonts/MochiyPopOne-ja.ttf') : path.join(ROOT, L === 'vi' ? 'assets/fonts/Nunito-Vietnamese.ttf' : 'assets/fonts/Jua.ttf');
+  const art = n => (n === 'title/logo_ko' ? 'title/logo_' + (['ko', 'ja'].includes(L) ? L : 'en') : n);
   const code = fs.readFileSync(scene, 'utf8');
   const names = eval(code.match(/const ASSETS\s*=\s*(\[[\s\S]*?\]);/)[1]);
-  const uri = (f, m) => `data:${m};base64,` + fs.readFileSync(path.join(ROOT, f)).toString('base64');
-  const html = `<style>@font-face{font-family:Jua;src:url(${uri('assets/fonts/Jua.ttf', 'font/ttf')})}body{margin:0}</style><canvas id=c width=${W} height=${H}></canvas>
-<script>${LIB}${code}
-window.ready=(async()=>{await document.fonts.load('40px Jua','가');const A=${JSON.stringify(Object.fromEntries(names.map(n => [n, uri(`assets/art/${n}.webp`, 'image/webp')])))};
+  const uri = (f, m) => `data:${m};base64,` + fs.readFileSync(path.resolve(ROOT, f)).toString('base64');
+  const html = `<style>@font-face{font-family:Stage;src:url(${uri(font, 'font/ttf')})}body{margin:0}</style><canvas id=c width=${W} height=${H}></canvas>
+<script>const TEXT=${JSON.stringify(TEXT)},LANG='${L}';${LIB}${code}
+window.ready=(async()=>{await document.fonts.load('40px Stage','가aあ');const A=${JSON.stringify(Object.fromEntries(names.map(n => [n, uri(`assets/art/${art(n)}.webp`, 'image/webp')])))};
 for(const n in A){const i=new Image();i.src=A[n];await i.decode();IMG[n]=i}const S={};setup(S);const ctx=document.getElementById('c').getContext('2d');ctx.imageSmoothingQuality='high';
 window.shot=t=>{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';draw(ctx,t,S);return document.getElementById('c').toDataURL('image/jpeg',.95)};return DUR})()</script>`;
   const b = await chromium.launch();
