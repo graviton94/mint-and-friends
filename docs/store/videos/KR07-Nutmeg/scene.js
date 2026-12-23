@@ -5,7 +5,7 @@ const ASSETS = ['areas/yard_bg', 'areas/snow_village_bg', 'decor/big_tree_autumn
 const DUR = 35, BX = -1066, BY = 330, BW = 3060, BH = 2040, FEET = 1330, SX = 430, SY = 1405; // 배경 자리, 친구 발 높이, 도토리를 숨긴 자리
 const SEASONS = ['autumn', 'winter', 'spring'], WIPE = [[8.9, 11.1], [19.6, 21.8]]; // 계절이 바뀌는 때
 const LOOK = {
-  autumn: { sky: '#f0a878', tint: '#ffe0b0', amt: .32, sun: '255,205,120', ink: '88,44,18' },
+  autumn: { sky: '#ee8f6c', tint: '#ffe0b0', amt: .32, sun: '255,205,120', ink: '88,44,18' },
   winter: { sky: '#6f9be0', tint: '#dbe8ff', amt: .34, sun: '226,238,255', ink: '34,58,118' },
   spring: { sky: '#4c9be0', tint: '#fff0d8', amt: .22, sun: '255,240,190', ink: '24,78,62' },
 };
@@ -24,7 +24,7 @@ function setup(S) {
   S.bg = {}; S.top = {}; S.d = {}; S.f = {};
   for (const s of SEASONS) {
     const c = canvas(BW, BH), x = c.getContext('2d', { willReadFrequently: true }), q = LOOK[s]; x.imageSmoothingQuality = 'high'; x.drawImage(src[s], 0, 0, BW, BH);
-    if (s === 'autumn') { const g = x.createLinearGradient(0, 0, 0, BH * .4); g.addColorStop(0, 'rgba(255,205,150,.74)'); g.addColorStop(.75, 'rgba(255,226,176,.62)'); g.addColorStop(1, 'rgba(255,226,176,0)'); x.fillStyle = g; x.fillRect(0, 0, BW, BH * .4); // 해 질 녘 하늘 }
+    if (s === 'autumn') { const g = x.createLinearGradient(0, 0, 0, BH * .4); g.addColorStop(0, 'rgba(250,170,120,.94)'); g.addColorStop(.72, 'rgba(255,222,160,.84)'); g.addColorStop(1, 'rgba(255,222,160,0)'); x.fillStyle = g; x.fillRect(0, 0, BW, BH * .4); /* 해 질 녘 하늘 */ }
     const m = x.getImageData(BW * .4, 6, 1, 1).data; S.top[s] = `rgb(${m[0]},${m[1]},${m[2]})`;
     x.globalCompositeOperation = 'destination-in'; const e = x.createLinearGradient(0, 0, 0, 160); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, '#000'); x.fillStyle = e; x.fillRect(0, 0, BW, BH); S.bg[s] = c;
     S.d[s] = { tree: graded(IMG['decor/big_tree_' + s], 640, q.tint, q.amt, .5), hut: graded(IMG['decor/hut_' + s], 520, q.tint, q.amt, .5), bush: graded(IMG['decor/berry_bush_' + s], 620, q.tint, .5, 8) };
