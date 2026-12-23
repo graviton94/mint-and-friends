@@ -29,9 +29,10 @@ function draw(ctx, t, S) {
   people(L, t, S);
   world(1, () => ctx.drawImage(S.layer, LX, LY, LW, LH));
   // 물에 비친 모습: 한 줄씩 살짝 흔들린다
-  const M = S.mir.getContext('2d'); M.setTransform(1, 0, 0, 1, 0, 0); M.globalCompositeOperation = 'source-over'; M.clearRect(0, 0, S.mir.width, S.mir.height); const step = 3;
-  for (let d = 0; d < 620; d += step) { const sy = (FEET + 8 - LY - d) * LK; if (sy < step * LK) break; const off = Math.sin(d * .06 - t * 2.1) * (1.2 + d * .012) + Math.sin(d * .021 + t * 1.3) * (1 + d * .008); M.globalAlpha = .62 * (1 - d / 760); M.drawImage(S.layer, 0, sy - step * LK, S.layer.width, step * LK, off, d, LW, step + .6); }
-  M.globalAlpha = 1; M.globalCompositeOperation = 'destination-in'; M.drawImage(S.water, (LX - BX) / 2, (SHORE - 8 - BY) / 2, LW / 2, S.mir.height / 2, 0, 0, LW, S.mir.height);
+  const M = S.mir.getContext('2d'); M.setTransform(1, 0, 0, 1, 0, 0); M.globalCompositeOperation = 'source-over'; M.clearRect(0, 0, S.mir.width, S.mir.height); const step = 2;
+  for (let d = 0; d < 620; d += step) { const sy = (FEET + 8 - LY - d) * LK; if (sy < step * LK) break; const off = Math.sin(d * .06 - t * 2.1) * (1.2 + d * .012) + Math.sin(d * .021 + t * 1.3) * (1 + d * .008); M.drawImage(S.layer, 0, sy - step * LK, S.layer.width, step * LK, off, d, LW, step); }
+  M.globalCompositeOperation = 'destination-in'; const fade = M.createLinearGradient(0, 0, 0, 760); fade.addColorStop(0, 'rgba(0,0,0,.64)'); fade.addColorStop(1, 'rgba(0,0,0,0)'); M.fillStyle = fade; M.fillRect(0, 0, S.mir.width, S.mir.height); // 멀어질수록 옅게 (줄마다 겹치지 않게 한 번에)
+  M.drawImage(S.water, (LX - BX) / 2, (SHORE - 8 - BY) / 2, LW / 2, S.mir.height / 2, 0, 0, LW, S.mir.height);
   world(1, () => { ctx.drawImage(S.mir, LX, SHORE - 8); });
   // 물결: 바닐라 앞에서 동그랗게 퍼진다 + 물비늘
   world(1, () => {
@@ -60,11 +61,11 @@ function draw(ctx, t, S) {
 function people(ctx, t, S) {
   const look = (id, h) => () => [[id + '_idle', h ? 0 : 1], [id + '_happy', h ? 1 : 0]], all = on(t, 23.9);
   // 뒤늦게 온 세이지와 페퍼
-  friend(ctx, S, t, { path: [[20.6, -620], [24.4, 10]], y: FEET - 6, w: 400, ph: .4, flip: true, hop: hopAt([25.1]), look: look('dubu', on(t, 24.8)) });
-  friend(ctx, S, t, { path: [[21, 1720], [24.6, 1075]], y: FEET - 4, w: 385, ph: 2.1, hop: hopAt([25.25]), look: look('kongtteok', on(t, 24.9)) });
+  friend(ctx, S, t, { path: [[20.6, -620], [24.4, 38]], y: FEET - 6, w: 400, ph: .4, flip: true, hop: hopAt([25.1]), look: look('dubu', on(t, 24.8)) });
+  friend(ctx, S, t, { path: [[21, 1720], [24.6, 1040]], y: FEET - 4, w: 385, ph: 2.1, hop: hopAt([25.25]), look: look('kongtteok', on(t, 24.9)) });
   // 민트 (왼쪽), 라벤더 (오른쪽)
-  friend(ctx, S, t, { path: [[8.8, -420], [12.1, 235], [20.6, 235], [23.6, 275]], y: FEET, w: 425, ph: .9, flip: true, hop: hopAt([12.4, 21.4, 25]), look: look('bori', on(t, 12.4) * (1 - on(t, 15.9)) || on(t, 21.3)) });
-  friend(ctx, S, t, { path: [[9.4, 1520], [12.6, 850], [20.6, 850], [23.6, 805]], y: FEET, w: 410, ph: 1.6, hop: hopAt([16.3, 21.5, 25.15]), look: look('nabi', on(t, 16.3) * (1 - on(t, 19.8)) || on(t, 21.4)) });
+  friend(ctx, S, t, { path: [[8.8, -420], [12.1, 235], [20.6, 235], [23.6, 285]], y: FEET, w: 425, ph: .9, flip: true, hop: hopAt([12.4, 21.4, 25]), look: look('bori', on(t, 12.4) * (1 - on(t, 15.9)) || on(t, 21.3)) });
+  friend(ctx, S, t, { path: [[9.4, 1520], [12.6, 850], [20.6, 850], [23.6, 792]], y: FEET, w: 410, ph: 1.6, hop: hopAt([16.3, 21.5, 25.15]), look: look('nabi', on(t, 16.3) * (1 - on(t, 19.8)) || on(t, 21.4)) });
   // 바닐라: 말하는 친구 쪽을 본다. 처음엔 가만히 물을 내려다본다
   friend(ctx, S, t, { path: [[0, 540]], y: FEET + 2, w: 420, ph: .2, flip: t >= 16.3 && t < 20.2, hop: hopAt([20.2, 20.75, 25.05]), shiver: q => q < 9 ? Math.sin(q * .9) * .012 : 0, look: look('pposong', on(t, 20.2)) });
 }
