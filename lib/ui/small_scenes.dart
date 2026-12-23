@@ -1137,7 +1137,12 @@ List<TalkScene> _episode(
           .28,
           .69,
           .43,
-          move: mate == 'dubu' ? StageMove.sleepy : StageMove.jump,
+          move: switch (mate) {
+            'dubu' => StageMove.sleepy,
+            'mochi' => StageMove.nod,
+            'nabi' => StageMove.look,
+            _ => StageMove.jump,
+          },
           pose: 'wave>happy',
         ),
         StageItem(
@@ -1165,7 +1170,17 @@ List<TalkScene> _episode(
     stage: [
       [StageItem(f, .36, .69, size + .02, move: joy, pose: 'happy'), done],
       [
-        StageItem(mate, .28, .69, .42, move: StageMove.hop, pose: 'happy>wave'),
+        StageItem(
+          mate,
+          .28,
+          .69,
+          .42,
+          move: switch (mate) {
+            'mochi' || 'nabi' => StageMove.nod,
+            _ => StageMove.hop,
+          },
+          pose: 'happy>wave',
+        ),
         StageItem(
           f,
           .72,
