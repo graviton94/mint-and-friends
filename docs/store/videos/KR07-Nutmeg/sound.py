@@ -19,5 +19,5 @@ for at, hz, n, pan in ((23.7, 3400, 3, .3), (27, 3000, 2, .7), (30.3, 3500, 3, .
 k.sfx([(1.3, 'spawn_1', .22, 1), (2.05, 'place', .3, .9), (4.1, 'place', .14, 1.3), (11.5, 'place', .1, 1.35), (12, 'place', .1, 1.25)] + [(12.9 + i * .476, 'place', .1, 1.35) for i in range(6)]
       + [(16.3, 'merge_t3', .22, 1), (22, 'bubble', .3, 1), (22.15, 'merge_t4', .34, 1), (24, 'merge_t5', .4, 1)] + [(27 + i * .476, 'place', .09, 1.3) for i in range(6)] + [(30.6, 'levelup', .4, 1)])
 k.talk(5.3, T['secret'], 830); k.talk(12.7, T['lost'], 830); k.talk(16.3, T['mint'], 760); k.talk(24, T['wow'], 830)
-for s, at, end in (('look', .5, 4.7), ('snow', 9.5, 12.2), ('spring', 20.5, 23.6), ('last', 27.6, 30.3), ('end', 31.2, 34.5)): k.say(at, T['say'][s], end)
+for s, at, end in (('look', .5, 4.7), ('snow', 9.5, 12.2), ('spring', 20.5, 23.6), ('last', 27.3 if LANG in ('en', 'id') else 27.6, 30.3), ('end', 31.2, 34.5)): k.say(at, T['say'][s], end)
 k.write(sys.argv[2])
