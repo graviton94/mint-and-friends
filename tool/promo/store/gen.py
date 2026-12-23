@@ -35,9 +35,9 @@ def prep(W):
         if not os.path.exists(dst):
             fn().save(dst)
     for a in range(7):
-        once(f'{P}/g{a}.png', lambda a=a: Image.open(f'{C}/g{a}.png').crop((28, 216, 692, 760)))
+        once(f'{P}/g{a}.png', lambda a=a: Image.open(f'{C}/g{a}.png').crop((28, 312, 692, 933)))
     for f in ['c_sum', 'c_aut', 'c_win']:
-        once(f'{P}/{f}.png', lambda f=f: Image.open(f'{C}/{f}.png').crop((28, 216, 692, 760)))
+        once(f'{P}/{f}.png', lambda f=f: Image.open(f'{C}/{f}.png').crop((28, 330, 692, 874)))
     def card(i):
         c = Image.open(f'{C}/cd{i}.png').convert('RGBA').crop((270, 633, 810, 1293))
         m = Image.new('L', c.size, 0)

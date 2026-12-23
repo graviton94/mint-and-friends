@@ -1958,7 +1958,7 @@
   "renew.condTier": "Nivel de cesta Lv.{now}/{n}",
   "renew.condArea": "Llega al área {n} del jardín ({now}/{n})",
   "renew.condSeeds": "Monedas ganadas {c}/{t}",
-  "party.title": "¡Graduación n.º {n}, felicidades!",
+  "party.title": "¡Graduación {n}!\n¡Felicidades!",
   "party.titleFirst": "¡Tu primera graduación!",
   "party.sub": "Tus amigos del jardín te hicieron una fiesta",
   "party.card": "Carta de foto",

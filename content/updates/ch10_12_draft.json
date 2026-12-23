@@ -1,0 +1,235 @@
+{
+ "_": "10~12장을 열 때 넣을 글(한국어 초안) · 장식 자리. 확인 전 초안.",
+ "text": {
+  "area.bamboo_garden": "대나무 찻집",
+  "area.tag.bamboo_garden": "찻잎 향이 바람에 실려 오는 찻집",
+  "decor.tea_set": "찻상",
+  "decor.bamboo_bench": "대나무 평상",
+  "decor.bonsai": "분재",
+  "decor.tea_bushes": "차나무",
+  "decor.bamboo_fountain": "대나무 샘물",
+  "decor.rock_garden": "돌 정원",
+  "decor.stone_lantern": "석등",
+  "decor.paper_lanterns": "종이 등불",
+  "landmark.pagoda": "정자 탑",
+  "friend.danbi.species": "레서판다",
+  "friend.danbi.line": "후후, 내 생강차는 톡 쏘지!",
+  "friend.danbi.line.0": "후후, 내 생강차는 톡 쏘지!",
+  "friend.danbi.line.1": "한 모금만! 기침하면 내가 이긴 거야.",
+  "friend.danbi.line.2": "꼬리를 두르면 목도리가 필요 없어.",
+  "friend.danbi.line.3": "오늘은 귤껍질을 섞어 봤어. 어때?",
+  "friend.danbi.line.4": "말차가 또 순한 차를 내렸어. 질 수 없지!",
+  "friend.danbi.line.5": "찻물 올려 뒀어. 금방 끓어!",
+  "story.danbi.3": "내 생강차를 처음 마시면 다들 기침을 해.\n너는 두 번 했어. 후후, 그래도 다 마신 건 네가 처음이야!",
+  "story.danbi.5": "말차랑 매일 차로 겨뤄. 말차 차는 순하고 내 차는 톡 쏴.\n지는 쪽이 설거지인데, 늘 비겨서 둘이 같이 해.",
+  "story.danbi.10": "찻집을 혼자 볼 때도 찻잔은 두 개씩 놨어. 누가 올지도 모르니까.\n이제 하나는 네 거야. 밑에 이름도 써 놨어!",
+  "ep.danbi.0": "새 생강차를 만들 거야! 재료 좀 모아 줄래?",
+  "ep.danbi.1": "생강을 얇게 썰었어. 벌써 코가 찡해!",
+  "ep.danbi.2": "꿀을 한 숟갈… 아니, 두 숟갈!",
+  "ep.danbi.3": "완성! 후후, 달콤하다가 톡 쏘지? 이름은 네가 지어 줘!",
+  "trip.diary.bamboo_garden.0": "대나무 잎이 사각사각 소리를 냈어.",
+  "trip.diary.bamboo_garden.1": "따끈한 차를 두 잔이나 마셨어!",
+  "area.candy_village": "과자 마을",
+  "area.tag.candy_village": "골목마다 단내가 나는 마을",
+  "decor.cupcakes": "컵케이크",
+  "decor.lollipop": "막대 사탕",
+  "decor.candy_lamp": "사탕 가로등",
+  "decor.donut_swing": "도넛 그네",
+  "decor.macaron_tower": "마카롱 탑",
+  "decor.ice_cream_cart": "아이스크림 수레",
+  "decor.choco_fountain": "초콜릿 분수",
+  "decor.gingerbread_house": "생강빵 집",
+  "landmark.candy_castle": "과자 성",
+  "friend.malang.species": "아기 돼지",
+  "friend.malang.line": "꿀꿀! 오늘은 무슨 축제를 열까?",
+  "friend.malang.line.0": "꿀꿀! 오늘은 무슨 축제를 열까?",
+  "friend.malang.line.1": "이 딸기 맛은… 별 다섯 개!",
+  "friend.malang.line.2": "리본은 많을수록 좋아!",
+  "friend.malang.line.3": "한 입만 더 먹어 볼게. 심사니까!",
+  "friend.malang.line.4": "북 칠 사람? 나팔 불 사람?",
+  "friend.malang.line.5": "배부르면 춤추면 돼! 꿀꿀!",
+  "story.malang.3": "나는 뭐든 먹어 보고 별을 줘. 네가 준 쿠키는 별 다섯 개!\n사실 조금 탔는데, 바삭해서 좋았어. 꿀꿀!",
+  "story.malang.5": "축제는 준비할 때가 제일 신나. 끝나면 풍선 줍는 게 일이거든.\n지난번엔 네가 풍선을 스무 개나 주워 줬지? 세어 봤어!",
+  "story.malang.10": "우리 마을 축제 이름을 바꿨어. 이제 네 이름이 들어가!\n현수막 글씨는 내가 썼어. 조금 삐뚤지만 크게 썼으니까 멀리서도 보여.",
+  "ep.malang.0": "꿀꿀! 깜짝 축제를 열 거야. 같이 준비하자!",
+  "ep.malang.1": "리본을 다 달았어! 내 꼬리에도 달았어!",
+  "ep.malang.2": "케이크가 부풀고 있어. 문 열면 안 돼… 참자…",
+  "ep.malang.3": "축제 시작! 오늘 축제는 별 다섯 개, 아니 여섯 개!",
+  "trip.diary.candy_village.0": "골목에서 갓 구운 쿠키를 얻어먹었어.",
+  "trip.diary.candy_village.1": "도넛 그네를 타고 높이 올라갔어!",
+  "area.hot_spring": "온천 마을",
+  "area.tag.hot_spring": "하얀 김이 모락모락 나는 마을",
+  "decor.onsen_lantern": "온천 등불",
+  "decor.wash_buckets": "나무 목욕통",
+  "decor.yuzu_basket": "유자 바구니",
+  "decor.parasols": "종이 양산",
+  "decor.steam_rocks": "따끈한 바위",
+  "decor.milk_cart": "온천 우유 수레",
+  "decor.hot_spring_pool": "노천탕",
+  "decor.bathhouse_hut": "온천 오두막",
+  "landmark.bathhouse": "큰 목욕탕",
+  "friend.dalong.species": "아기 원숭이",
+  "friend.dalong.line": "있잖아! 오늘 물 온도 딱 좋아!",
+  "friend.dalong.line.0": "있잖아! 오늘 물 온도 딱 좋아!",
+  "friend.dalong.line.1": "있잖아, 바질이 어제 탕에서 노래했대!",
+  "friend.dalong.line.2": "수건은 머리에 얹는 거야. 이렇게!",
+  "friend.dalong.line.3": "꼬리로 매달리면 세상이 거꾸로야.",
+  "friend.dalong.line.4": "온천 다음엔 우유지. 허리에 손 얹고!",
+  "friend.dalong.line.5": "있잖아, 이건 비밀인데… 벌써 다 말했다!",
+  "story.dalong.3": "있잖아! 온천에는 규칙이 세 개 있어. 뛰지 않기, 수건 얹기, 우유 마시기.\n세 번째는 내가 만들었어. 제일 중요해!",
+  "story.dalong.5": "있잖아, 나는 소문을 다 알지만 네 비밀은 아무한테도 안 말했어.\n입이 근질근질해서 바위한테만 말했어. 바위는 입이 무거워.",
+  "story.dalong.10": "있잖아! 새벽에 제일 먼저 물 온도를 재는 게 내 일이야.\n내일은 네가 좋아하는 온도로 맞춰 둘게. 수건도 제일 보송한 걸로!",
+  "ep.dalong.0": "있잖아! 다 같이 들어갈 큰 탕을 닦자!",
+  "ep.dalong.1": "바닥을 싹싹! 미끄러져서 엉덩방아 찧었어!",
+  "ep.dalong.2": "물을 받는 중이야. 유자도 띄울까?",
+  "ep.dalong.3": "있잖아! 다 됐어! 첫 번째 입욕은 너야!",
+  "trip.diary.hot_spring.0": "따뜻한 물에 발을 담갔더니 졸렸어.",
+  "trip.diary.hot_spring.1": "온천 우유를 마시고 콧수염이 생겼어!"
+ },
+ "layout": {
+  "bamboo_garden": {
+   "landmark": "pagoda",
+   "landmarkX": 0.44,
+   "landmarkY": 0.55,
+   "decor": [
+    [
+     "tea_set",
+     0.62,
+     0.74,
+     "danbi"
+    ],
+    [
+     "bamboo_bench",
+     0.17,
+     0.8
+    ],
+    [
+     "bonsai",
+     0.37,
+     0.88
+    ],
+    [
+     "tea_bushes",
+     0.68,
+     0.5
+    ],
+    [
+     "bamboo_fountain",
+     0.22,
+     0.57
+    ],
+    [
+     "rock_garden",
+     0.8,
+     0.88
+    ],
+    [
+     "stone_lantern",
+     0.88,
+     0.62
+    ],
+    [
+     "paper_lanterns",
+     0.82,
+     0.4
+    ]
+   ]
+  },
+  "candy_village": {
+   "landmark": "candy_castle",
+   "landmarkX": 0.44,
+   "landmarkY": 0.55,
+   "decor": [
+    [
+     "cupcakes",
+     0.16,
+     0.78,
+     "malang"
+    ],
+    [
+     "lollipop",
+     0.37,
+     0.86
+    ],
+    [
+     "candy_lamp",
+     0.88,
+     0.62
+    ],
+    [
+     "donut_swing",
+     0.67,
+     0.5
+    ],
+    [
+     "macaron_tower",
+     0.83,
+     0.42
+    ],
+    [
+     "ice_cream_cart",
+     0.8,
+     0.88
+    ],
+    [
+     "choco_fountain",
+     0.59,
+     0.74
+    ],
+    [
+     "gingerbread_house",
+     0.2,
+     0.53
+    ]
+   ]
+  },
+  "hot_spring": {
+   "landmark": "bathhouse",
+   "landmarkX": 0.44,
+   "landmarkY": 0.55,
+   "decor": [
+    [
+     "onsen_lantern",
+     0.2,
+     0.54,
+     "dalong"
+    ],
+    [
+     "wash_buckets",
+     0.37,
+     0.88
+    ],
+    [
+     "yuzu_basket",
+     0.88,
+     0.63
+    ],
+    [
+     "parasols",
+     0.16,
+     0.79
+    ],
+    [
+     "steam_rocks",
+     0.67,
+     0.51
+    ],
+    [
+     "milk_cart",
+     0.8,
+     0.88
+    ],
+    [
+     "hot_spring_pool",
+     0.6,
+     0.74
+    ],
+    [
+     "bathhouse_hut",
+     0.83,
+     0.42
+    ]
+   ]
+  }
+ }
+}

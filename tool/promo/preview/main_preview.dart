@@ -151,6 +151,8 @@ Future<void> main() async {
   if (Uri.base.queryParameters['ev'] == '1') game.eventStorySeen.remove('onsen:0');
   // 스토어 · 사이트 캡처 장면 (tool/promo/store)
   if (scenario != 'talk' && scenario != 'fresh') game.eventStorySeen.addAll(['meet:0','meet:1','meet:2','meet:3','meet:4','meet:5','meet:6','reunion:7','meet:8','meet:9']);
+  // 1.2.1 중간 이야기도 본 것으로 (촬영 화면을 가리지 않게)
+  if (scenario != 'talk' && scenario != 'fresh') game.eventStorySeen.addAll(['scrap', for (final a in Garden.areas) for (final n in [1, 2]) 'mid:${a.id}:$n']);
   final site = Uri.base.queryParameters['site'];
   if (site != null) { game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } }
   if (site == 'yard' || site == 'board') {

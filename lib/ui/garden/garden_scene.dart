@@ -379,7 +379,8 @@ class _GardenSceneState extends State<GardenScene>
     _t += dt;
 
     // 구역을 넘기면 친구들을 그 구역의 땅 위로 옮긴다
-    if (_walkArea != widget.area) {
+    final entered = _walkArea != widget.area;
+    if (entered) {
       _walkArea = widget.area;
       for (final w in _walkers.values) {
         w.pos = _randomSpot();
@@ -420,6 +421,8 @@ class _GardenSceneState extends State<GardenScene>
     final spots = _orderSpots();
     for (final e in spots.entries) {
       final w = _walkers[e.key]!;
+      // 정원을 막 열었거나 넘겼을 때는 처음부터 제자리에 (걸어오는 몇 초 동안 말풍선이 서로 가렸다, D-328)
+      if (entered) w.pos = e.value;
       if ((w.target - e.value).distance > _orderRoam * 1.5) w.target = e.value;
       w.visitingDecor = null;
     }
