@@ -1,0 +1,34 @@
+{
+ "id": "kr05",
+ "note": "5편 시나몬의 별 여행: 나레이션 문장만 (화면 글자는 docs/store/videos/KR05-Trip/text.json)",
+ "shots": [
+  {
+   "id": "go",
+   "sample": true,
+   "vo": {
+    "ko": "별을 보러, 시나몬이 여행을 떠났어요."
+   }
+  },
+  {
+   "id": "star",
+   "sample": true,
+   "vo": {
+    "ko": "언덕 위로 별똥별이 지나갔어요."
+   }
+  },
+  {
+   "id": "home",
+   "sample": true,
+   "vo": {
+    "ko": "집에 돌아오니, 친구들이 기다리고 있었어요."
+   }
+  },
+  {
+   "id": "end",
+   "sample": true,
+   "vo": {
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+   }
+  }
+ ]
+}

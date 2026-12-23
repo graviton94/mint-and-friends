@@ -22,6 +22,38 @@ const fit=(ctx,lines,size,max=960)=>{ctx.font=size+'px Stage';return Math.min(si
 const ink=(ctx,s,x,y)=>{if(LANG==='vi'){ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(s,x,y)}ctx.fillText(s,x,y)};
 // 글자: 크림색 + 부드러운 그림자 (두꺼운 테두리 없음)
 const caption=(ctx,lines,y,size,a,rise=0)=>{if(a<=0)return;ctx.save();ctx.globalAlpha=a;size=fit(ctx,lines,size);ctx.font=size+'px Stage';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((l,i)=>{const yy=y+i*size*1.32+rise;ctx.shadowColor='rgba(16,22,64,.85)';ctx.shadowBlur=22;ctx.shadowOffsetY=4;ctx.fillStyle=ctx.strokeStyle='#fff6dc';ink(ctx,l,W/2,yy);ctx.shadowBlur=6;ink(ctx,l,W/2,yy)});ctx.restore()};
+// 발 위치(x, y) 기준으로 그린다. o: w, flip, sy, tilt, a
+function put(ctx, c, x, y, o = {}) {
+  const k = (o.w || c.w) / c.w; ctx.save(); ctx.globalAlpha = o.a ?? 1; ctx.translate(x, y); ctx.rotate(o.tilt || 0); ctx.scale((o.flip ? -1 : 1) * k * (o.sx || 1), k * (o.sy || 1));
+  ctx.drawImage(c, -c.w / 2 - c.pad, -c.h * .955 - c.pad); ctx.restore();
+}
+// 친구: 숨쉬기 + 걷기. path = [[t, x], ...]
+function friend(ctx, S, t, o) {
+  const x = track(o.path, t), v = (track(o.path, t + .06) - track(o.path, t - .06)) / .12, go = clamp(Math.abs(v) / 90);
+  const ph = t * Math.PI * 2.1 + (o.ph || 0), up = Math.abs(Math.sin(ph)) * go, hop = (o.hop ? o.hop(t) : 0), h = up * 24 + hop * 46;
+  const sy = 1 + Math.sin(t * 2.3 + (o.ph || 0)) * .011 * (1 - go) + (up - .45) * .05 * go + hop * .03, tilt = Math.sin(ph) * .028 * go + Math.sin(t * 1.1 + (o.ph || 0)) * .006 + (o.shiver ? o.shiver(t) : 0);
+  shadow(ctx, x, o.y - 4, o.w * .66 * (1 - h / 260), .5 * (1 - h / 160) * (o.a ? o.a(t) : 1));
+  for (const [name, a] of o.look(t)) if (a > .003) put(ctx, S.f[name], x, o.y - h, { w: o.w, flip: o.flip, sy, sx: 2 - sy, tilt, a: a * (o.a ? o.a(t) : 1) });
+}
+const flick = t => .88 + .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 13.1 + 1);
+// 말하는 친구 이름표
+function name(ctx, s, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '46px Stage'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 56; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y - 34, w, 68, 34); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = '#4a2e1c'; ink(ctx, s, W / 2, y + 2); ctx.restore(); }
+// 대사: 글자가 한 자씩 톡톡 뜬다 (소리는 stage_sound.py 의 talk 와 같은 빠르기: 한 자 0.1초, 글자가 20자를 넘으면 모두 2초 안에, 줄 사이 0.35초)
+function talk(ctx, t, lines, a, b, y, who) {
+  const k = Math.min(span(t, a - .3, a), 1 - span(t, b - .5, b)); if (k <= 0) return; name(ctx, who, y - 96, k);
+  let at = a; ctx.save(); const sz = fit(ctx, lines, 80), step = Math.min(.1, 2 / lines.join('').replace(/ /g, '').length); ctx.font = sz + 'px Stage'; const w = lines.map(l => ctx.measureText(l).width); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(16,22,64,.85)'; ctx.shadowOffsetY = 4; ctx.fillStyle = ctx.strokeStyle = '#fff6dc';
+  lines.forEach((l, i) => { let n = ''; for (const ch of l) { const u = clamp((t - at) / .08); if (u > 0) { const x = W / 2 - w[i] / 2 + ctx.measureText(n).width, yy = y + i * sz * 1.32 + (1 - u) * 10; ctx.globalAlpha = k * u; ctx.shadowBlur = 22; ink(ctx, ch, x, yy); ctx.shadowBlur = 6; ink(ctx, ch, x, yy); } n += ch; if (ch !== ' ') at += step; } at += .35; });
+  ctx.restore();
+}
+const on = (t, a) => (t >= a ? 1 : 0); // 표정은 한 번에 바꾼다 (겹쳐 보이지 않게)
+const hopAt = (a) => (q) => { let h = 0; for (const s of a) { const k = (q - s) / .46; if (k > 0 && k < 1) h = Math.max(h, Math.sin(k * Math.PI)); } return h; }; // 폴짝 뛰는 시각들
+// 이야기 자막 (나레이션이 읽는 문장)
+const say = (ctx, t, lines, a, b, y) => { const k = Math.min(span(t, a, a + .6), 1 - span(t, b - .5, b)), u = (1 - span(t, a, a + .8)) * 16; caption(ctx, lines, y, 80, k, u); };
+// 끝 화면: 로고 → 게임 소개 (TEXT.tag, 읽지 않는다) → Google Play
+function ending(ctx, t, a) {
+  const e = span(t, a, a + 1); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width; ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, 250 - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
+  caption(ctx, [TEXT.tag], 452, 66, span(t, a + .6, a + 1.5)); caption(ctx, ['Google Play'], 545, 54, span(t, a + 1.1, a + 2));
+}
 `;
 (async () => {
   const [scene, out] = process.argv.slice(2), at = process.argv.indexOf('--at'), li = process.argv.indexOf('--lang'), L = li > 0 ? process.argv[li + 1] : 'ko';

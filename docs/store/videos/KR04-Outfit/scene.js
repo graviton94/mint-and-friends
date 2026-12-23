@@ -17,30 +17,6 @@ function setup(S) {
   S.bush = d('decor/berry_bush_winter', 620, .75, 9);
   S.f = {}; for (const n of ASSETS.filter(n => n.startsWith('friends/'))) S.f[n.slice(8)] = graded(IMG[n], 512, '#a9acdf', .42);
 }
-// 발 위치(x, y) 기준으로 그린다. o: w, flip, sy, tilt, a
-function put(ctx, c, x, y, o = {}) {
-  const k = (o.w || c.w) / c.w; ctx.save(); ctx.globalAlpha = o.a ?? 1; ctx.translate(x, y); ctx.rotate(o.tilt || 0); ctx.scale((o.flip ? -1 : 1) * k * (o.sx || 1), k * (o.sy || 1));
-  ctx.drawImage(c, -c.w / 2 - c.pad, -c.h * .955 - c.pad); ctx.restore();
-}
-// 친구: 숨쉬기 + 걷기. path = [[t, x], ...]
-function friend(ctx, S, t, o) {
-  const x = track(o.path, t), v = (track(o.path, t + .06) - track(o.path, t - .06)) / .12, go = clamp(Math.abs(v) / 90);
-  const ph = t * Math.PI * 2.1 + (o.ph || 0), up = Math.abs(Math.sin(ph)) * go, hop = (o.hop ? o.hop(t) : 0), h = up * 24 + hop * 46;
-  const sy = 1 + Math.sin(t * 2.3 + (o.ph || 0)) * .011 * (1 - go) + (up - .45) * .05 * go + hop * .03, tilt = Math.sin(ph) * .028 * go + Math.sin(t * 1.1 + (o.ph || 0)) * .006 + (o.shiver ? o.shiver(t) : 0);
-  shadow(ctx, x, o.y - 4, o.w * .66 * (1 - h / 260), .5 * (1 - h / 160) * (o.a ? o.a(t) : 1));
-  for (const [name, a] of o.look(t)) if (a > .003) put(ctx, S.f[name], x, o.y - h, { w: o.w, flip: o.flip, sy, sx: 2 - sy, tilt, a: a * (o.a ? o.a(t) : 1) });
-}
-const flick = t => .88 + .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 13.1 + 1);
-// 말하는 친구 이름표
-function name(ctx, s, y, a) { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '46px Stage'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 56; ctx.fillStyle = '#ffd76a'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y - 34, w, 68, 34); ctx.fill(); ctx.fillStyle = ctx.strokeStyle = '#4a2e1c'; ink(ctx, s, W / 2, y + 2); ctx.restore(); }
-// 대사: 글자가 한 자씩 톡톡 뜬다 (소리는 sound.py 의 TALK 와 같은 빠르기: 한 자 0.1초, 글자가 20자를 넘으면 모두 2초 안에, 줄 사이 0.35초)
-function talk(ctx, t, lines, a, b, y, who) {
-  const k = Math.min(span(t, a - .3, a), 1 - span(t, b - .5, b)); if (k <= 0) return; name(ctx, who, y - 96, k);
-  let at = a; ctx.save(); const sz = fit(ctx, lines, 80), step = Math.min(.1, 2 / lines.join('').replace(/ /g, '').length); ctx.font = sz + 'px Stage'; const w = lines.map(l => ctx.measureText(l).width); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(16,22,64,.85)'; ctx.shadowOffsetY = 4; ctx.fillStyle = ctx.strokeStyle = '#fff6dc';
-  lines.forEach((l, i) => { let n = ''; for (const ch of l) { const u = clamp((t - at) / .08); if (u > 0) { const x = W / 2 - w[i] / 2 + ctx.measureText(n).width, yy = y + i * sz * 1.32 + (1 - u) * 10; ctx.globalAlpha = k * u; ctx.shadowBlur = 22; ink(ctx, ch, x, yy); ctx.shadowBlur = 6; ink(ctx, ch, x, yy); } n += ch; if (ch !== ' ') at += step; } at += .35; });
-  ctx.restore();
-}
-const on = (t, a) => (t >= a ? 1 : 0); // 표정은 한 번에 바꾼다 (겹쳐 보이지 않게)
 function draw(ctx, t, S) {
   // 카메라: 바질 → 둘 → 모두. [가운데 x, y, 확대]
   const [cx, cy, z] = track([[0, [735, 1175, 1.42]], [4.2, [720, 1170, 1.36]], [8, [560, 1150, 1.22]], [15, [560, 1145, 1.26]], [19.5, [540, 960, 1]], [26, [540, 960, 1.0]]], t);
@@ -62,7 +38,6 @@ function draw(ctx, t, S) {
     ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.translate(890, 1290); ctx.scale(1, .34); glow(ctx, 0, 0, 640, '255,196,110', .95); ctx.restore();
     // 민트와 바질
     const warm = span(t, 11.65, 11.95), joy = on(t, 12.95), back = on(t, 15.4);
-    const hopAt = (a) => (q) => { let h = 0; for (const s of a) { const k = (q - s) / .46; if (k > 0 && k < 1) h = Math.max(h, Math.sin(k * Math.PI)); } return h; };
     const mj = Math.max(on(t, 8.2) * (1 - on(t, 10.8)), on(t, 13.3) * (1 - on(t, 16)), on(t, 21));
     friend(ctx, S, t, { path: [[0, 735], [15.6, 735], [17.2, 715]], y: 1400, w: 440, hop: hopAt([12.95, 13.5, 21]), shiver: q => (q > 2 && q < 3.1 ? Math.sin(q * 46) * .008 * Math.sin((q - 2) / 1.1 * Math.PI) : 0) + (q > 9 && q < 9.8 ? Math.sin(q * 46) * .006 * Math.sin((q - 9) / .8 * Math.PI) : 0),
       look: () => { const jb = Math.max(joy * (1 - back), on(t, 21)); return [['kwak_idle', warm < 1 ? 1 : 0], ['kwak_winter_idle', jb < 1 ? warm : 0], ['kwak_winter_happy', jb]]; } });
@@ -86,13 +61,11 @@ function draw(ctx, t, S) {
   // 가장자리를 살짝 어둡게 + 글자 자리
   let g = ctx.createRadialGradient(540, 1060, 620, 540, 1000, 1350); g.addColorStop(0, 'rgba(18,22,66,0)'); g.addColorStop(1, 'rgba(18,22,66,.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   g = ctx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, 'rgba(20,26,78,.55)'); g.addColorStop(1, 'rgba(20,26,78,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 640);
-  const say = (lines, a, b, y, who) => { const k = Math.min(span(t, a, a + .6), 1 - span(t, b - .5, b)), u = (1 - span(t, a, a + .8)) * 16; caption(ctx, lines, y, 80, k, u); if (who) name(ctx, who, y - 96 + u, k); };
-  say(TEXT.snow, -.7, 4.8, 1440);
-  say(TEXT.visit, 5.6, 8.2, 1490);
+  say(ctx, t, TEXT.snow, -.7, 4.8, 1440);
+  say(ctx, t, TEXT.visit, 5.6, 8.2, 1490);
   talk(ctx, t, TEXT.mint, 8.5, 11.9, 1450, TEXT.who[0]);
   talk(ctx, t, TEXT.basil, 13.05, 15.8, 1490, TEXT.who[1]);
-  say(TEXT.friends, 16.5, 20.5, 260);
-  const e = span(t, 20.6, 21.6); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width; ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, 250 - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
-  caption(ctx, [TEXT.tag], 452, 66, span(t, 21.2, 22.1)); caption(ctx, ['Google Play'], 545, 54, span(t, 21.7, 22.6));
+  say(ctx, t, TEXT.friends, 16.5, 20.5, 260);
+  ending(ctx, t, 20.6);
   const f = 1 - span(t, 0, .35) * 1; if (f > 0) { ctx.fillStyle = `rgba(20,26,78,${f * .35})`; ctx.fillRect(0, 0, W, H); }
 }
