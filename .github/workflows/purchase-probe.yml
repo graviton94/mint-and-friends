@@ -1,0 +1,21 @@
+name: Purchase check probe
+
+# 결제 확인 함수가 Play 권한을 받았는지 (임시 QA 계정으로 가짜 영수증 하나를 물어보고 계정은 지운다)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q firebase-admin requests
+      - env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          PRODUCT: gems_100
+        run: python3 tool/purchase_probe.py | tee -a "$GITHUB_STEP_SUMMARY"; exit ${PIPESTATUS[0]}

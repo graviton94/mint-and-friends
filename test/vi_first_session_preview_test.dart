@@ -251,27 +251,13 @@ void main() {
         expect(g.stars, 3);
         snapshot();
       }
-      final decor = onScreen(overlay().pointAt!);
-
-      await t.tapAt(decor);
-      await settle(18);
-      snapshot();
-      final cost = find
-          .byWidgetPredicate((w) => w.runtimeType.toString() == 'CostButton')
-          .hitTestable();
-      expect(cost, findsWidgets);
-      // Take a clean proof after the earlier discovery/request banners leave.
-      // The regular widget runs still verify immediate decoration without waiting.
-      if (const String.fromEnvironment('VI_CAPTURE_DIR').isNotEmpty &&
-          width == 360) {
-        await t.pump(const Duration(milliseconds: 3300));
-        await settle(16);
-      }
-      await press(cost.first);
-      expect(g.placed, contains(0));
+      // 첫 장식은 셋 중에 직접 고른다 (D-327)
+      await press(find.byKey(const ValueKey('pick-2')));
+      expect(g.placed, {2});
+      expect(g.stars, 0);
       expect(g.stars, 0);
       // 놓인 모습을 정원에서 보여 준 다음에 다음 안내로 (D-323)
-      await t.pump(const Duration(milliseconds: 2600));
+      await t.pump(const Duration(milliseconds: 3100));
       await settle();
       expect(g.tutorial, 5);
       // 첫 장식은 창 없이 정원에서 바로 보여 준다 (D-323)

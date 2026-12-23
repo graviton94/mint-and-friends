@@ -1801,7 +1801,7 @@
   "patch.1.1.3": "• Arreglamos el aviso de notificaciones en Ajustes que se veía roto en vertical\n• Igualamos el volumen de los sonidos del menú, de combinar y otros\n• Los amigos nuevos llegan con una tarjeta de bienvenida\n• Los objetos del tablero a veces se mueven y dan saltitos\n• Actualizamos el aviso de tablero lleno\n\n¡Te enviamos energía como regalo de actualización!",
   "patch.1.2.1": "• Cada jardín tiene una nueva historia. Pon adornos y verás más escenas\n• Vuelve a ver cada historia desde el diario\n• Nueva historia inicial y regalos para tus primeros días\n• Las mejoras van en pasos más pequeños. Toca un nombre para subir varios\n• Los amigos llegan a Nv60. 4 pedidos llenan un corazón y un viaje completo da 2\n• Al volver un amigo de viaje, toca el regalo sobre su cabeza\n• El volumen siempre es el multimedia\n\n¡Te enviamos energía como regalo de actualización!",
   "patch.1.2.2": "• Los objetos se agarran bien aunque arrastres rápido\n• Las decoraciones nuevas aparecen al instante en tu jardín\n• Menos ventanas de nivel y consejos: el juego fluye mejor\n• Las pantallas de mejoras y diseños son más claras\n• Tus amigos piden cosas más a menudo en los dos primeros jardines\n• Los botones que aún no puedes usar te dicen por qué\n\n¡Te enviamos energía como regalo de actualización!",
-  "patch.1.2.3": "• Toca un objeto para ir directo a su mejora\n• Toca el ? junto a una palabra difícil para ver una explicación corta\n• Reescribimos avisos poco naturales y muchas frases de tus amigos\n• La ventana de energía muestra ofertas con menos frecuencia\n• El botón del jardín principal ahora es una puerta, no un corazón\n• Cuentas y compras mejor protegidas\n\n¡Te enviamos energía como regalo!",
+  "patch.1.2.3": "• Toca un objeto para ir directo a su mejora\n• Mint enseña a los nuevos jardineros una cosa en cada nivel\n• Toca el ? junto a una palabra difícil para ver una explicación corta\n• Reescribimos avisos poco naturales y muchas frases de tus amigos\n• La ventana de energía muestra ofertas con menos frecuencia\n• El botón del jardín principal ahora es una puerta, no un corazón\n• Cuentas y compras mejor protegidas\n\n¡Te enviamos energía como regalo!",
   "patch.1.1.0": "• ¡Lanzamiento oficial! El progreso de la prueba cerrada se borra y empiezas un jardín nuevo. Gracias por jugar con nosotros\n• Los niveles de cesta llegan a 40, subiendo 10 escalones por nivel\n• Cada renovación sube el límite de nivel y tus jardines quedan en el álbum\n• Árbol de semillas doradas: mejoras sin fin y funciones nuevas (ayudante de mejoras, memoria del jardín y más)\n• Nueva pantalla de mejoras. Mantén pulsado para seguir mejorando\n• El Pase del jardín ahora suma +20% de experiencia",
   "settings.general": "Avisos y sonido",
   "settings.help": "Ayuda e información",
@@ -3129,5 +3129,15 @@
   "hint.cards": "Las cartas siempre hacen efecto.\nToca una para ver los detalles",
   "income.reward": "Monedas de premio",
   "buy.invalidTitle": "No pudimos confirmar la compra",
-  "buy.invalidBody": "Si te cobraron, avísanos en Ajustes, «Informar un problema»."
+  "buy.invalidBody": "Si te cobraron, avísanos en Ajustes, «Informar un problema».",
+  "pick.title": "¡Nuestro primer adorno!\n¿Cuál ponemos?",
+  "pick.0": "¡Ya tenemos sombra!\n¡Descansemos aquí cuando haga calor!",
+  "pick.1": "¡Sentémonos juntos!\n¡Hay sitio de sobra!",
+  "pick.2": "¡Un buzón!\n¿Nos escribirá la jardinera?",
+  "guide.upItem": "¡Oye, mira!\nToca aquí: {name}.",
+  "guide.upButton": "¿Ves el botón Mejorar?\n¡Vamos a tocarlo juntos!",
+  "guide.upBuy": "Dales unas monedas\n¡y las flores tendrán más fuerza!",
+  "guide.upDone": "¡Qué contentas están las flores!\n¡Ahora ganarán más monedas!",
+  "levelUp.next": "Próximo en Nv.{n}: {name}",
+  "feature.pond.desc": "Termina el patio para abrir el camino al estanque"
 }

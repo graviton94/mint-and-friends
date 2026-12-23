@@ -177,6 +177,7 @@ Future<void> showUpgradesSheet(
   GameState game, {
   VoidCallback? onRenew,
   UpgradeType? focus, // 새로 연 기능 안내: 그 줄까지 내려가 테두리로 강조 (D-060)
+  GlobalKey? buyKey, // 첫 강화 안내가 가리킬 버튼 (D-327)
 }) {
   final focusKey = GlobalKey();
   if (focus != null) {
@@ -194,7 +195,7 @@ Future<void> showUpgradesSheet(
       });
     });
   }
-  return _upgradesSheet(context, game, onRenew, focus, focusKey);
+  return _upgradesSheet(context, game, onRenew, focus, focusKey, buyKey);
 }
 
 Future<void> _upgradesSheet(
@@ -203,6 +204,7 @@ Future<void> _upgradesSheet(
   VoidCallback? onRenew,
   UpgradeType? focus,
   GlobalKey focusKey,
+  GlobalKey? buyKey,
 ) => showGameSheet(context, game, () {
   // 이 화면의 모든 비용은 같은 단위로 (가장 큰 값 기준)
   final unit = UnitFmt.of([
@@ -250,6 +252,7 @@ Future<void> _upgradesSheet(
                 chain: c,
                 unit: unit,
                 focus: focus,
+                buyKey: focus == Upgrades.powerOf(c) ? buyKey : null,
               ),
         const SizedBox(height: 8),
         IconText(
@@ -1204,6 +1207,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
 /// 강화 한 단계를 꾹 누르기로 사는 버튼 (강화 줄 공통).
 class _UpgradeBuy extends StatelessWidget {
   const _UpgradeBuy({
+    super.key,
     required this.game,
     required this.type,
     required this.unit,
@@ -1802,7 +1806,9 @@ class _ChainCard extends StatelessWidget {
     required this.chain,
     required this.unit,
     this.focus,
+    this.buyKey,
   });
+  final GlobalKey? buyKey;
   final GameState game;
   final Chain chain;
   final UnitFmt unit;
@@ -1851,7 +1857,12 @@ class _ChainCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            _UpgradeBuy(game: game, type: t, unit: unit),
+            _UpgradeBuy(
+              key: spark ? null : buyKey,
+              game: game,
+              type: t,
+              unit: unit,
+            ),
           ],
         ),
       ),

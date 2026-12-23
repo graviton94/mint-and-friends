@@ -3956,7 +3956,15 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 꾸미기
 
-  int decorCost(int slot) => max(
+  /// 맨 처음 놓는 장식은 앞의 셋(나무 · 벤치 · 우체통) 중에 고른다 (D-327). 무엇을 골라도 값이 같다.
+  static const int firstPicks = 3;
+  bool get firstDecor => renewCount <= 1 && currentArea == 0 && placed.isEmpty;
+
+  int decorCost(int slot) =>
+      _decorCostOf(firstDecor && slot < firstPicks ? 0 : slot);
+
+  /// 첫 장식 값을 맞추기 전의 원래 값.
+  int _decorCostOf(int slot) => max(
     1,
     (Garden.decorCost(currentArea, slot) *
             (1 - 0.05 * perkLv(SeedPerk.decorDiscount)) *
@@ -3975,16 +3983,17 @@ class GameState extends ChangeNotifier {
       stars >= decorCost(slot);
 
   /// 꾸미기 한 번에 (D-287): 싼 것부터 별이 되는 만큼 놓을 자리들. 튜토리얼 · 잠긴 구역은 빈 목록.
+  // 첫 장식 하나만 값이 맞춰지니(D-327) 여러 개를 셀 때는 원래 값으로
   List<int> get bulkDecorPlan {
     if (_inTut || areaLocked) return const [];
     final open = [
       for (var i = 0; i < Garden.slotsPerArea; i++)
         if (!placed.contains(i)) i,
-    ]..sort((a, b) => decorCost(a).compareTo(decorCost(b)));
+    ]..sort((a, b) => _decorCostOf(a).compareTo(_decorCostOf(b)));
     final plan = <int>[];
     var left = stars;
     for (final i in open) {
-      final c = decorCost(i);
+      final c = _decorCostOf(i);
       if (c > left) break;
       left -= c;
       plan.add(i);
@@ -3993,7 +4002,7 @@ class GameState extends ChangeNotifier {
   }
 
   /// [bulkDecorPlan] 의 별 합계.
-  int get bulkDecorCost => bulkDecorPlan.fold(0, (a, i) => a + decorCost(i));
+  int get bulkDecorCost => bulkDecorPlan.fold(0, (a, i) => a + _decorCostOf(i));
 
   // 한 번에 놓는 동안 장식마다의 축하 · '다시 왔어' · 구역 완성 알림을 모았다가 한 번에
   List<GameEvent>? _bulkHold;
@@ -6758,6 +6767,13 @@ class GameState extends ChangeNotifier {
         at: t,
       ),
     );
+  }
+
+  /// 아직 설치한 날인지 (D-327, 화면용). [firstPlayDay] 와 달리 앱을 켠 직후
+  /// 날 수가 아직 안 올라간 순간(첫 틱 전)에도 맞다.
+  bool get onInstallDay {
+    final d = stats[Stat.daysPlayed] ?? 0;
+    return d == 0 || (d == 1 && _playDay == _dayKey(now));
   }
 
   void _rollPlayDay() {

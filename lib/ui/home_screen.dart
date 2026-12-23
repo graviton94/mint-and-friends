@@ -128,6 +128,54 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
         _showLevelUps();
       },
+      // 레벨마다 하나씩 (D-327): 연못 소개 + 다음 레벨 한 줄
+      'levelUpPond': () {
+        _levelUps.add(LevelUpEvent(4, [Feature.coinBag], 1234, 12, 30, 15));
+        _showLevelUps();
+      },
+      'firstPick': () => showDialog<void>(
+        context: context,
+        builder: (_) => Material(
+          type: MaterialType.transparency,
+          child: FirstDecorPick(
+            decors: Garden.areaAt(0).decor.take(GameState.firstPicks).toList(),
+            cost: 3,
+            onPick: (_) {},
+          ),
+        ),
+      ),
+      'mintLines': () => showDialog<void>(
+        context: context,
+        builder: (_) => Material(
+          type: MaterialType.transparency,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final k in const [
+                    'pick.0',
+                    'pick.1',
+                    'pick.2',
+                    'guide.upItem',
+                    'guide.upButton',
+                    'guide.upBuy',
+                    'guide.upDone',
+                  ]) ...[
+                    CoachSay(
+                      text: tr(k, {
+                        'name': itemName(Chains.item(Chain.flower, 1)),
+                      }),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       // 고른 아이템 창 (D-326): 강화할 코인이 있을 때 · 없을 때
       'itemBar': () => setState(() => _selected = itemCell),
       'itemBarPoor': () {
@@ -827,7 +875,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   DateTime _placingUntil = DateTime(2000);
   bool get _placing => DateTime.now().isBefore(_placingUntil);
   void _showPlaced() {
-    const show = Duration(milliseconds: 1700);
+    // 직접 고른 첫 장식은 민트의 한마디까지 듣고 (D-327)
+    final show = Duration(milliseconds: _say == null ? 1700 : 2900);
     _placingUntil = DateTime.now().add(show);
     // 첫 장식이면 다 보고 나서 정원 안내로
     if (_tut == 4) {
@@ -835,6 +884,26 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (mounted && _tut == 4) _setTutorial(5);
       });
     }
+  }
+
+  /// 민트의 한마디 (D-327): 정원 창 아래에 잠깐. 놀이는 막지 않는다.
+  ({String text, String pose, int id})? _say;
+  int _sayId = 0;
+  void _mintSays(String text, {String pose = 'happy'}) {
+    final id = ++_sayId;
+    setState(() => _say = (text: text, pose: pose, id: id));
+    Future.delayed(const Duration(milliseconds: 2800), () {
+      if (mounted && _say?.id == id) setState(() => _say = null);
+    });
+  }
+
+  void _pickFirstDecor(int slot) {
+    if (!game.firstDecor || !game.canPlace(slot)) return;
+    Analytics.instance.log('first_decor', {
+      'decor': Garden.areaAt(0).decor[slot].id,
+    });
+    _mintSays(tr('pick.$slot'));
+    game.placeDecor(slot);
   }
 
   void _whenIdle(
@@ -1063,6 +1132,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final toUpgrade = e.unlocked
         .where((f) => _upgradeTips.contains(f.name) && !_featureUsed(f.name))
         .firstOrNull;
+    await _seenTips();
+    if (!mounted) return;
+    final intro = _introAt(e.level, e.unlocked);
+    final next = _nextIntro(e.level);
     await showDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
@@ -1093,11 +1166,22 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               ],
             ),
             // 무엇이 열렸는지 이름으로 (D-200: '새 기능이 열렸어요'만 있어 무엇인지 몰랐다)
-            for (final f in e.unlocked)
-              if (_announce(f)) ...[
-                const SizedBox(height: 10),
-                _UnlockRow(feature: f),
-              ],
+            // 한 레벨에 하나만, 다음 레벨에 만날 것은 한 줄로 (D-327)
+            if (intro != null) ...[
+              const SizedBox(height: 10),
+              _UnlockRow(id: intro),
+            ],
+            if (next != null) ...[
+              const SizedBox(height: 10),
+              IconText(
+                tr('levelUp.next', {
+                  'n': next,
+                  'name': _introName(_intros[next]!),
+                }),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF7A6650)),
+              ),
+            ],
           ],
         ),
         actionsAlignment: MainAxisAlignment.center,
@@ -1105,16 +1189,26 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
             // 강화로 쓰는 기능이 열렸으면 바로 강화 화면으로 (버튼 이름도 그대로)
-            child: IconText(tr(toUpgrade == null ? 'levelUp.ok' : 'tip.go')),
+            child: IconText(
+              tr(
+                toUpgrade == null || toUpgrade == Feature.upgrades
+                    ? 'levelUp.ok'
+                    : 'tip.go',
+              ),
+            ),
           ),
         ],
       ),
     );
     // 새 기능 소개는 레벨업 창 한 장으로 끝 (D-323: 레벨 하나에 창이 넷 · 다섯 이어졌다)
+    // 간식 · 코인 주머니 · 보관함은 여기서 소개하지 않았으니 쓸모가 생길 때 따로 (D-327)
     for (final f in e.unlocked) {
+      if (_cardTips.containsKey(f.name)) continue;
       if (mounted) await _markTipSeen(f.name);
     }
-    if (mounted && toUpgrade != null) {
+    if (intro == 'market') await _markTipSeen('market');
+    // 첫 강화는 창만 열지 않고 손으로 따라 한다 (D-327, _upgradeGuide)
+    if (mounted && toUpgrade != null && toUpgrade != Feature.upgrades) {
       game.markUpgradesSeen();
       await showUpgradesSheet(
         context,
@@ -1136,9 +1230,47 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 레벨업 창에 소개할 기능. 에너지 광고는 에너지가 떨어졌을 때 그 창이 알려 준다.
-  static bool _announce(Feature f) =>
-      f != Feature.storage && f != Feature.energyAd;
+  /// 레벨마다 새로운 것 하나 (D-327). 여기 없는 기능(간식 · 코인 주머니 · 보관함 · 광고)은
+  /// 레벨과 상관없이 쓸모가 생기는 순간에 알려 준다.
+  static const Map<int, String> _intros = {
+    2: 'upgrades',
+    3: 'boost',
+    4: 'pond',
+    5: 'market',
+    6: 'autoMerge',
+    7: 'visitor',
+    8: 'offlineCap',
+    9: 'autoSpawn',
+    10: 'spawnLevel',
+  };
+
+  static Feature? _introFeature(String id) =>
+      Feature.values.where((f) => f.name == id).firstOrNull;
+
+  String? _introAt(int level, List<Feature> unlocked) {
+    final id = _intros[level];
+    if (id == null) return null;
+    return switch (id) {
+      'pond' => game.areaTop == 0 ? id : null,
+      'market' => (_tipsSeen ?? const {}).contains(id) ? null : id,
+      _ => unlocked.contains(_introFeature(id)) ? id : null,
+    };
+  }
+
+  /// 다음에 새로운 것을 만날 레벨 (없으면 null).
+  int? _nextIntro(int level) {
+    for (final e in _intros.entries) {
+      if (e.key <= level) continue;
+      final f = _introFeature(e.value);
+      final fresh = switch (e.value) {
+        'pond' => game.areaTop == 0,
+        'market' => !(_tipsSeen ?? const {}).contains('market'),
+        _ => f != null && !game.isUnlocked(f),
+      };
+      if (fresh) return e.key;
+    }
+    return null;
+  }
 
   /// 그 기능을 이미 써 봤는지 (강화로 여는 기능은 1단계라도 올렸으면).
   bool _featureUsed(String id) => switch (id) {
@@ -1162,7 +1294,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   // 손으로 해 봐야 아는 둘(출석 · 바구니 넘기기)만 화면을 덮고, 나머지는 놀이를 막지 않는 카드로.
   static const _cardTips = {
     'snack': 'shop',
-    'market': 'shop',
+    'coinBag': 'coinbag',
+    'storage': 'storage',
     'friends': 'friends',
     'design': 'decorate',
     'wardrobe': 'outfit',
@@ -1174,8 +1307,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 안내 순서 (게임 진행 순서): 줄은 늘 이 순서로 정렬한다.
   static const List<String> _tipOrder = [
     'snack',
+    'storage',
+    'coinBag',
     'checkIn',
-    'market',
     'friends',
     'design',
     'basket',
@@ -1215,13 +1349,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 지금 조건이 맞는 안내들.
   List<String> get _tipsNow => [
-    if (game.isUnlocked(Feature.snack)) 'snack',
-    if (game.level >= 3 && game.checkInReady) 'checkIn',
-    if (game.dailyShopOpen) 'market',
+    // 레벨이 아니라 쓸모가 생긴 순간에 (D-327): 간식이 처음 나왔을 때 · 칸이 처음 가득 찼을 때 ·
+    // 코인 주머니가 처음 보일 때 · 다음 날 · 정원 하나를 다 꾸몄을 때 · 두 번째 정원부터
+    if (game.board.any((it) => it?.chain == Chain.snack)) 'snack',
+    if (_storageTip) 'storage',
+    if (game.level <= 12 &&
+        game.isUnlocked(Feature.coinBag) &&
+        game.coinBagAvailable)
+      'coinBag',
+    if (game.level >= 3 && _checkInTime) 'checkIn',
     if (game.openBaskets.length > 1) 'basket',
     if (_hasDesignChoice) 'design',
     if (_hasWardrobe) 'wardrobe',
-    if (widget.openFriends != null && game.level >= 5) 'friends',
+    if (widget.openFriends != null && (game.areaTop > 0 || game.areaFull))
+      'friends',
   ];
 
   /// 처음 한 번: 이미 쓸 수 있던 기능은 '본 것'으로 친다.
@@ -1249,8 +1390,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _queueTips(want);
   }
 
+  bool get _storageTip =>
+      game.level <= 12 &&
+      game.isUnlocked(Feature.storage) &&
+      game.boardFull &&
+      game.storage.every((it) => it == null);
+
+  /// 출석은 설치한 날에는 먼저 띄우지 않는다 (D-327): 다음 날 처음 들어왔을 때부터. 선물함 점은 그대로.
+  bool get _checkInTime => game.checkInReady && !game.onInstallDay;
+
   bool get _hasDesignChoice {
-    if (game.level < 6) return false;
+    if (game.areaTop < 1) return false;
     for (var a = 0; a <= game.currentArea; a++) {
       final area = Garden.areaAt(a);
       for (var i = 0; i < area.decor.length; i++) {
@@ -1310,6 +1460,174 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     p.setStringList(_tipsPref, _tipsSeen!.toList());
   }
 
+  // ---------------------------------------------------------------- 첫 강화 따라 하기 (D-327)
+  // Lv2 레벨업 창 뒤: 꽃 아이템 누르기 → 강화 버튼 → 꽃 수입 한 번. 코인이 모자라면 모일 때까지 기다린다.
+  bool _guiding = false;
+  final _kItemUp = GlobalKey();
+
+  /// 가리킬 꽃 (낮은 단계부터. 최고 단계는 강화 대신 선물 버튼이라 뺀다).
+  int? get _guideCell {
+    int? best;
+    for (final (i, it) in game.board.indexed) {
+      if (it == null ||
+          it.isBubble ||
+          it.special != 0 ||
+          it.chain != Chain.flower ||
+          game.isMaxItem(it)) {
+        continue;
+      }
+      if (best == null || it.level < game.board[best]!.level) best = i;
+    }
+    return best;
+  }
+
+  bool get _guideDue =>
+      _tut == _tutDone &&
+      _tipsReady &&
+      !_beforeFirstDecor &&
+      game.renewCount <= 1 &&
+      game.level >= 2 &&
+      game.level <= 6 &&
+      !(_tipsSeen ?? const {}).contains('upGuide') &&
+      Upgrades.all.every((u) => game.lv(u.type) == 0) &&
+      game.canBuyUpgrade(UpgradeType.flowerPower) &&
+      _guideCell != null;
+
+  void _endGuide() {
+    if (!_guiding) return;
+    _guiding = false;
+    _markTipSeen('upGuide');
+  }
+
+  Widget? get _upgradeGuide {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return null;
+    if (!_guideDue) {
+      if (_guiding) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _endGuide();
+        });
+      }
+      return null;
+    }
+    if (!_guiding) {
+      if (_placing ||
+          _areaFlow ||
+          _levelDialogOpen ||
+          _levelUps.isNotEmpty ||
+          _say != null ||
+          RewardPopup.showing ||
+          DateTime.now().isBefore(_quietUntil)) {
+        return null;
+      }
+      _guiding = true;
+      Analytics.instance.funnel('upguide_start');
+    }
+    void skip() {
+      setState(() => _selected = null);
+      _endGuide();
+    }
+
+    final sel = _selected == null ? null : game.board[_selected!];
+    if (sel != null &&
+        sel.chain == Chain.flower &&
+        !sel.isBubble &&
+        !game.isMaxItem(sel)) {
+      final hole = _rectOf(_kItemUp);
+      if (hole == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() {});
+        });
+        return const AbsorbPointer(child: SizedBox.expand());
+      }
+      return CoachOverlay(
+        text: tr('guide.upButton'),
+        hole: hole,
+        pointAt: hole.center,
+        action: true,
+        onSkip: skip,
+        skipLabel: tr('tut.skip'),
+      );
+    }
+    final board = _rectOf(_kBoard);
+    if (board == null) return null;
+    const pad = 5.0;
+    final size = (board.width - pad * 2) / GameConfig.cols;
+    final c = _guideCell!;
+    final hole = Rect.fromLTWH(
+      board.left + pad + (c % GameConfig.cols) * size,
+      board.top + pad + (c ~/ GameConfig.cols) * size,
+      size,
+      size,
+    ).deflate(5);
+    return CoachOverlay(
+      pose: 'wave',
+      text: tr('guide.upItem', {'name': itemName(game.board[c]!.def)}),
+      hole: hole,
+      pointAt: hole.center,
+      action: true,
+      onSkip: skip,
+      skipLabel: tr('tut.skip'),
+    );
+  }
+
+  /// 안내 중에 연 강화 창: 꽃 수입 버튼을 가리키고, 한 단계 올리면 닫고 돌아온다.
+  Future<void> _guidedUpgrade() async {
+    const t = UpgradeType.flowerPower;
+    Analytics.instance.funnel('upguide_sheet');
+    final buy = GlobalKey();
+    final nav = Navigator.of(context);
+    final overlay = nav.overlay;
+    var open = true;
+    final entry = OverlayEntry(
+      builder: (_) => SheetCoach(
+        target: buy,
+        done: () => game.lv(t) > 0,
+        onDone: _dropGuideEntry,
+        onSkip: _dropGuideEntry,
+      ),
+    );
+    final sheet = showUpgradesSheet(
+      context,
+      game,
+      onRenew: _renew,
+      focus: t,
+      buyKey: buy,
+    );
+    // 창이 다 올라오고 줄이 자리를 잡은 뒤에 가리킨다
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (!open || !mounted || overlay == null) return;
+      _guideEntry = entry;
+      overlay.insert(entry);
+    });
+    // 한 단계 올린 모습을 잠깐 보여 주고 닫는다
+    void watch() {
+      if (!open || game.lv(t) == 0) return;
+      game.removeListener(watch);
+      Future.delayed(const Duration(milliseconds: 1300), () {
+        if (open && mounted) nav.popUntil((r) => r.isFirst);
+      });
+    }
+
+    game.addListener(watch);
+    await sheet;
+    open = false;
+    game.removeListener(watch);
+    _dropGuideEntry();
+    if (!mounted) return;
+    setState(() => _selected = null);
+    _endGuide();
+    if (game.lv(t) > 0) {
+      Analytics.instance.funnel('upguide_done');
+      _mintSays(tr('guide.upDone'));
+    }
+  }
+
+  OverlayEntry? _guideEntry;
+  void _dropGuideEntry() {
+    _guideEntry?.remove();
+    _guideEntry = null;
+  }
+
   GlobalKey _tipTarget(String id) =>
       // 출석은 선물함 안에 있다 (D-185)
       id == 'checkIn' ? _kGifts : _kSpawner;
@@ -1340,8 +1658,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             id == 'snack' ? Art.item(Chain.snack, 1) : Art.icon(icon),
             size: 52,
           ),
-          title: tr(id == 'snack' ? 'feature.snack' : 'tipTitle.$id')
-              .replaceAll(RegExp(r'\[\[[^\]]*\]\]\s*'), ''),
+          title: tr(
+            const {'snack', 'coinBag', 'storage'}.contains(id)
+                ? 'feature.$id'
+                : 'tipTitle.$id',
+          ).replaceAll(RegExp(r'\[\[[^\]]*\]\]\s*'), ''),
           sub: tr('tip.$id'),
           tip: true,
         );
@@ -2782,7 +3103,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 하루 첫 접속: 튜토리얼이 끝난 플레이어에게 출석판을 띄운다
     if (step == _tutDone &&
         game.level >= 2 &&
-        game.checkInReady &&
+        _checkInTime &&
         !_beforeFirstDecor) {
       // 방치 보상 창 등이 닫힌 뒤에 (D-140)
       _whenIdle(() {
@@ -2802,7 +3123,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     else if (step == _tutDone &&
         !_beforeFirstDecor &&
         (game.bigNoticeFree || game.offerEndingDue != null) &&
-        !(game.level >= 2 && game.checkInReady) &&
+        !(game.level >= 2 && _checkInTime) &&
         game.passNoticeDue == null) {
       _whenIdle(_otherBigNotice, delay: const Duration(milliseconds: 1800));
     }
@@ -3196,6 +3517,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         });
         return null;
       }(),
+      // 맨 처음 장식은 셋 중에 직접 고른다 (D-327)
+      4 when game.firstDecor => FirstDecorPick(
+        decors: Garden.areaAt(0).decor.take(GameState.firstPicks).toList(),
+        cost: game.decorCost(0),
+        onPick: _pickFirstDecor,
+      ),
       4 => CoachOverlay(
         pose: 'happy',
         text: tr('tut.decorNow'),
@@ -3496,7 +3823,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                               ),
                             ),
                           ?_tutorial,
-                          ?_featureTip,
+                          ?(_upgradeGuide ?? _featureTip),
+                          if (_say case final say?)
+                            Positioned(
+                              left: 12,
+                              right: 12,
+                              top: (_rectOf(_kGarden)?.bottom ?? 300) + 16,
+                              child: CoachSay(
+                                key: ValueKey('say${say.id}'),
+                                text: say.text,
+                                pose: say.pose,
+                              ),
+                            ),
                         ],
                       );
                     },
@@ -4182,6 +4520,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (_itemUpgrade(sel) case final t?
             when !(game.isMaxItem(sel) && game.friends.isNotEmpty)) ...[
           FilledButton(
+            key: _kItemUp,
             style: plainButton(
               FilledButton.styleFrom(
                 // 지금 올릴 수 있으면 초록, 코인이 모자라면 옅게 (그래도 열린다)
@@ -4200,6 +4539,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               sfx(Sfx.open);
               Analytics.instance.menuTap('item_upgrade');
               game.markUpgradesSeen();
+              if (_guiding) {
+                _guidedUpgrade();
+                return;
+              }
               showUpgradesSheet(context, game, onRenew: _renew, focus: t);
             },
             child: IconText(
@@ -6456,22 +6799,27 @@ class _X2Tag extends StatelessWidget {
 }
 
 /// 레벨업 창의 새 기능 한 줄: 그림 + 이름 + 쉬운 설명 (D-323).
-class _UnlockRow extends StatelessWidget {
-  const _UnlockRow({required this.feature});
-  final Feature feature;
+/// 레벨업 창에서 소개하는 것의 이름 (그림 표시 없이).
+String _introName(String id) => tr(switch (id) {
+  'pond' => 'area.pond',
+  'market' => 'tipTitle.market',
+  _ => 'feature.$id',
+}).replaceAll(RegExp(r'\[\[[^\]]*\]\]\s*'), '');
 
-  ArtRef get _art => switch (feature) {
-    Feature.upgrades => Art.icon('upgrade'),
-    Feature.boost => Art.icon('boost'),
-    Feature.snack => Art.item(Chain.snack, 1),
-    Feature.coinBag => Art.icon('coinbag'),
-    Feature.autoMerge => Art.icon('auto'),
-    Feature.visitor => Art.visitor(),
-    Feature.offlineCap => Art.icon('moon'),
-    Feature.autoSpawn => Art.icon('basket'),
-    Feature.spawnLevel => Art.icon('quality'),
-    Feature.energyAd => Art.icon('energy'),
-    Feature.storage => Art.icon('storage'),
+class _UnlockRow extends StatelessWidget {
+  const _UnlockRow({required this.id});
+  final String id;
+
+  ArtRef get _art => switch (id) {
+    'upgrades' => Art.icon('upgrade'),
+    'boost' => Art.icon('boost'),
+    'pond' => Art.areaIcon(Garden.areaAt(1)),
+    'market' => Art.icon('shop'),
+    'autoMerge' => Art.icon('auto'),
+    'visitor' => Art.visitor(),
+    'offlineCap' => Art.icon('moon'),
+    'autoSpawn' => Art.icon('basket'),
+    _ => Art.icon('quality'),
   };
 
   @override
@@ -6491,13 +6839,16 @@ class _UnlockRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconText(
-                featureName(feature)
-                    .replaceAll(RegExp(r'\[\[[^\]]*\]\]\s*'), ''),
+                _introName(id),
                 style: const TextStyle(fontSize: 16, color: Color(0xFF3A2E22)),
               ),
               const SizedBox(height: 2),
               IconText(
-                tr('feature.${feature.name}.desc'),
+                tr(switch (id) {
+                  'pond' => 'feature.pond.desc',
+                  'market' => 'tip.market',
+                  _ => 'feature.$id.desc',
+                }),
                 style: const TextStyle(
                   fontSize: 13,
                   height: 1.3,

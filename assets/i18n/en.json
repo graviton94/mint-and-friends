@@ -1801,7 +1801,7 @@
   "patch.1.1.3": "• Fixed the notification tip in Settings showing as a broken vertical line\n• Evened out the volume of menu, merge and other sounds\n• New friends now get a welcome card when they arrive\n• Items on the board now wiggle and hop now and then\n• Updated the tip shown when the board is full\n\nHere's some energy as an update gift!",
   "patch.1.2.1": "• Every garden has a new story. Place decorations and more scenes unfold\n• Replay any chapter's story from the diary\n• A new opening story, plus gifts for your first days\n• Upgrades come in smaller steps. Tap a name to buy several at once\n• Friends can reach Lv60. 4 requests fill a heart, and a full trip gives 2\n• When a friend is back from a trip, tap the gift above their head\n• The volume buttons always control media volume\n\nHere's some energy as an update gift!",
   "patch.1.2.2": "• Items are picked up correctly even when you drag fast\n• New decorations now appear right in your garden\n• Fewer level-up and tip windows, so play flows better\n• Upgrade and design screens are easier to read\n• Friends make requests more often in the first two gardens\n• Buttons you can't use yet now tell you why\n\nHere's some energy as an update gift!",
-  "patch.1.2.3": "• Tap an item to jump straight to its upgrade\n• Tap the ? next to a tricky word for a short explanation\n• Rewrote stiff hints and many of your friends' lines\n• The energy window shows offers less often\n• The main garden button is now a garden gate, not a heart\n• Accounts and purchases are better protected\n\nWe're sending energy as an update gift!",
+  "patch.1.2.3": "• Tap an item to jump straight to its upgrade\n• Mint now teaches new gardeners one thing at each level\n• Tap the ? next to a tricky word for a short explanation\n• Rewrote stiff hints and many of your friends' lines\n• The energy window shows offers less often\n• The main garden button is now a garden gate, not a heart\n• Accounts and purchases are better protected\n\nWe're sending energy as an update gift!",
   "patch.1.1.0": "• Official launch! Closed-test progress is cleared and you start a fresh garden. Thank you for playing with us\n• Basket tiers now go up to 40, climbing 10 steps per tier\n• Each renewal raises the tier cap, and your gardens are kept in the garden album\n• Golden seed tree: endless upgrades and new features (upgrade helper, garden memory and more)\n• New upgrade screen. Hold a button to keep upgrading\n• Garden Pass now adds XP +20%",
   "settings.general": "Notifications & Sound",
   "settings.help": "Help & Info",
@@ -3129,5 +3129,15 @@
   "hint.cards": "Card effects are always on once you have the card.\nTap a card to see the details",
   "income.reward": "Coin rewards",
   "buy.invalidTitle": "We couldn't confirm the purchase",
-  "buy.invalidBody": "If you were charged, use \"Report a problem\" in Settings."
+  "buy.invalidBody": "If you were charged, use \"Report a problem\" in Settings.",
+  "pick.title": "Our first decoration!\nWhat should we place?",
+  "pick.0": "Now we have shade!\nLet's rest here on hot days!",
+  "pick.1": "Let's sit together!\nThere's plenty of room!",
+  "pick.2": "A mailbox!\nMaybe the gardener will write to us?",
+  "guide.upItem": "Hey, look!\nTap this one: {name}!",
+  "guide.upButton": "See the Upgrade button?\nLet's press it together!",
+  "guide.upBuy": "Give a few coins\nand the flowers grow stronger!",
+  "guide.upDone": "Wow, the flowers are happy!\nThey'll earn more coins now!",
+  "levelUp.next": "Next at Lv.{n}: {name}",
+  "feature.pond.desc": "Finish the yard to open the path to the pond"
 }

@@ -18,8 +18,10 @@ void main() {
 
   test('싼 것부터 별이 되는 만큼 놓고, 장식 축하 대신 묶음 알림 한 번', () async {
     final g = fresh();
-    final costs = [for (var i = 0; i < Garden.slotsPerArea; i++) g.decorCost(i)]
-      ..sort();
+    // 첫 장식 하나만 값을 맞춰 준다 (D-327). 여러 개는 원래 값
+    final costs = [
+      for (var i = 0; i < Garden.slotsPerArea; i++) Garden.decorCost(0, i),
+    ]..sort();
     g.stars = costs[0] + costs[1] + costs[2];
     final plan = g.bulkDecorPlan;
     expect(plan.length, 3);

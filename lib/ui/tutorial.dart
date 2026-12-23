@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../i18n/l10n.dart';
+import '../i18n/names.dart';
 import 'theme.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart' show framedButton;
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
@@ -347,6 +351,209 @@ class _Bubble extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 민트의 한마디 (D-327): 놀이를 막지 않고 잠깐 떴다 사라진다.
+class CoachSay extends StatelessWidget {
+  const CoachSay({super.key, required this.text, this.pose = 'happy'});
+  final String text;
+  final String pose;
+
+  @override
+  Widget build(BuildContext context) => CoachOverlay.promo
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Opacity(
+              opacity: v.clamp(0.0, 1.0),
+              child: Transform.scale(
+                scale: 0.85 + 0.15 * v,
+                alignment: Alignment.bottomLeft,
+                child: child,
+              ),
+            ),
+            child: _Bubble(text: text, pose: pose),
+          ),
+        );
+}
+
+/// 첫 장식 고르기 (D-327): 등급이 아니라 서로 다른 장식 셋. 값이 같고, 안 고른 것도 나중에 놓는다.
+class FirstDecorPick extends StatelessWidget {
+  const FirstDecorPick({
+    super.key,
+    required this.decors,
+    required this.cost,
+    required this.onPick,
+  });
+  final List<DecorDef> decors;
+  final int cost;
+  final void Function(int slot) onPick;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: const Color(0xA6000000),
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 민트가 카드 뒤에서 손을 흔든다
+            Align(
+              heightFactor: 0.88,
+              alignment: Alignment.topCenter,
+              child: ArtImage(
+                Art.mint('wave', fallbackPose: 'wave'),
+                size: 124,
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxWidth: 380),
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBF0),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: const Color(0xFF7A5230), width: 3),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ProseText(
+                    tr('pick.title'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.4,
+                      color: Palette.text,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      for (final (i, d) in decors.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(child: _tile(i, d)),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _tile(int i, DecorDef d) => Material(
+    key: ValueKey('pick-$i'),
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: Color(0xFFE3D4B6), width: 2),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => onPick(i),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+        child: Column(
+          children: [
+            ArtImage(Art.decor(d), size: 72),
+            const SizedBox(height: 6),
+            FitLine.oneLine(
+              decorName(d),
+              style: const TextStyle(fontSize: 13, color: Palette.text),
+            ),
+            const SizedBox(height: 2),
+            IconText(
+              '[[star]] $cost',
+              style: const TextStyle(fontSize: 13, color: Palette.text),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// 강화 창 위의 안내 (D-327): 첫 강화 버튼을 손으로 가리킨다. 한 단계 올리면 스스로 끝난다.
+class SheetCoach extends StatefulWidget {
+  const SheetCoach({
+    super.key,
+    required this.target,
+    required this.done,
+    required this.onDone,
+    required this.onSkip,
+  });
+  final GlobalKey target;
+  final bool Function() done;
+  final VoidCallback onDone, onSkip;
+
+  @override
+  State<SheetCoach> createState() => _SheetCoachState();
+}
+
+class _SheetCoachState extends State<SheetCoach> {
+  // 창이 올라오고 줄이 자리 잡을 때까지 위치를 다시 잰다
+  late final Timer _t = Timer.periodic(const Duration(milliseconds: 150), (_) {
+    if (!mounted) return;
+    if (widget.done()) {
+      _t.cancel();
+      widget.onDone();
+      return;
+    }
+    final box = widget.target.currentContext?.findRenderObject();
+    final me = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || me is! RenderBox) return;
+    final r = MatrixUtils.transformRect(
+      box.getTransformTo(me),
+      Offset.zero & box.size,
+    );
+    if (r != _rect) {
+      _still = false;
+      setState(() => _rect = r);
+    } else if (!_still) {
+      setState(() => _still = true);
+    }
+  });
+  Rect? _rect;
+  bool _still = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _t.isActive;
+  }
+
+  @override
+  void dispose() {
+    _t.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _rect;
+    if (r == null || !_still) {
+      return const AbsorbPointer(child: SizedBox.expand());
+    }
+    return Material(
+      type: MaterialType.transparency,
+      child: CoachOverlay(
+        text: tr('guide.upBuy'),
+        hole: r,
+        pointAt: r.center,
+        action: true,
+        onSkip: widget.onSkip,
+        skipLabel: tr('tut.skip'),
+      ),
     );
   }
 }
