@@ -6,28 +6,48 @@
    "id": "go",
    "sample": true,
    "vo": {
-    "ko": "별을 보러, 시나몬이 여행을 떠났어요."
+    "ko": "별을 보러, 시나몬이 여행을 떠났어요.",
+    "en": "Cinnamon set out to see the stars.",
+    "ja": "星を見に、シナモンが旅に出ました。",
+    "es": "Canela salió de viaje para ver las estrellas.",
+    "id": "Cinnamon pergi berkelana untuk melihat bintang.",
+    "vi": "Cinnamon lên đường đi ngắm sao."
    }
   },
   {
    "id": "star",
    "sample": true,
    "vo": {
-    "ko": "언덕 위로 별똥별이 지나갔어요."
+    "ko": "언덕 위로 별똥별이 지나갔어요.",
+    "en": "Over the hill, a shooting star flew by.",
+    "ja": "丘の上を、流れ星が通りました。",
+    "es": "Sobre la colina pasó una estrella fugaz.",
+    "id": "Di atas bukit, bintang jatuh melintas.",
+    "vi": "Trên ngọn đồi, một ngôi sao băng bay qua."
    }
   },
   {
    "id": "home",
    "sample": true,
    "vo": {
-    "ko": "집에 돌아오니, 친구들이 기다리고 있었어요."
+    "ko": "집에 돌아오니, 친구들이 기다리고 있었어요.",
+    "en": "Back home, friends were waiting.",
+    "ja": "おうちに帰ると、みんなが待っていました。",
+    "es": "Al volver a casa, sus amigos lo esperaban.",
+    "id": "Sesampainya di rumah, teman-teman sudah menunggu.",
+    "vi": "Về đến nhà, các bạn đang chờ sẵn."
    }
   },
   {
    "id": "end",
    "sample": true,
    "vo": {
-    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "ja": "ミント＆フレンズ、Google Playで会いましょう。",
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "id": "Mint & Friends. Sampai jumpa di Google Play.",
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play."
    }
   }
  ]

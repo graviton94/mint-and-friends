@@ -35,5 +35,190 @@
    "home": "집에 돌아오니, 친구들이 기다리고 있었어요.",
    "end": "민트앤프렌즈, 구글 플레이에서 만나요."
   }
+ },
+ "en": {
+  "go": [
+   "Cinnamon set out",
+   "to see the stars"
+  ],
+  "star": [
+   "Over the hill,",
+   "a shooting star flew by"
+  ],
+  "wish": [
+   "Wow, a shooting star!",
+   "Let's all watch together next time!"
+  ],
+  "home": [
+   "Back home,",
+   "friends were waiting"
+  ],
+  "boo": [
+   "Sneak, sneak…",
+   "Boo! I'm home!"
+  ],
+  "mint": [
+   "Welcome back, Cinnamon!",
+   "Let's watch the stars together!"
+  ],
+  "who": [
+   "Mint",
+   "Cinnamon"
+  ],
+  "tag": "A cozy idle farm decorating game",
+  "say": {
+   "go": "Cinnamon set out to see the stars.",
+   "star": "Over the hill, a shooting star flew by.",
+   "home": "Back home, friends were waiting.",
+   "end": "Mint & Friends. See you on Google Play."
+  }
+ },
+ "ja": {
+  "go": [
+   "星を見に、",
+   "シナモンが旅に出ました"
+  ],
+  "star": [
+   "丘の上を、",
+   "流れ星が通りました"
+  ],
+  "wish": [
+   "わあ、流れ星だ！",
+   "今度はみんなで見よう！"
+  ],
+  "home": [
+   "おうちに帰ると、",
+   "みんなが待っていました"
+  ],
+  "boo": [
+   "そろり…",
+   "わっ！ただいま！"
+  ],
+  "mint": [
+   "シナモン、おかえり！",
+   "いっしょに星を見よう！"
+  ],
+  "who": [
+   "ミント",
+   "シナモン"
+  ],
+  "tag": "放置系 癒しの農園づくりゲーム",
+  "say": {
+   "go": "星を見に、シナモンが旅に出ました。",
+   "star": "丘の上を、流れ星が通りました。",
+   "home": "おうちに帰ると、みんなが待っていました。",
+   "end": "ミント＆フレンズ、Google Playで会いましょう。"
+  }
+ },
+ "es": {
+  "go": [
+   "Canela salió de viaje",
+   "para ver las estrellas"
+  ],
+  "star": [
+   "Sobre la colina",
+   "pasó una estrella fugaz"
+  ],
+  "wish": [
+   "¡Guau, una estrella fugaz!",
+   "¡La próxima la vemos todos juntos!"
+  ],
+  "home": [
+   "Al volver a casa,",
+   "sus amigos lo esperaban"
+  ],
+  "boo": [
+   "Sigilo, sigilo…",
+   "¡Bu! ¡Ya llegué!"
+  ],
+  "mint": [
+   "¡Canela, qué bueno verte!",
+   "¡Miremos juntos las estrellas!"
+  ],
+  "who": [
+   "Mint",
+   "Canela"
+  ],
+  "tag": "Juego idle relajante para decorar tu granja",
+  "say": {
+   "go": "Canela salió de viaje para ver las estrellas.",
+   "star": "Sobre la colina pasó una estrella fugaz.",
+   "home": "Al volver a casa, sus amigos lo esperaban.",
+   "end": "Mint & Friends. Nos vemos en Google Play."
+  }
+ },
+ "id": {
+  "go": [
+   "Cinnamon pergi berkelana",
+   "untuk melihat bintang"
+  ],
+  "star": [
+   "Di atas bukit,",
+   "bintang jatuh melintas"
+  ],
+  "wish": [
+   "Wah, bintang jatuh!",
+   "Lain kali kita lihat bareng-bareng!"
+  ],
+  "home": [
+   "Sesampainya di rumah,",
+   "teman-teman sudah menunggu"
+  ],
+  "boo": [
+   "Mengendap-endap…",
+   "Dor! Aku pulang!"
+  ],
+  "mint": [
+   "Selamat datang, Cinnamon!",
+   "Ayo lihat bintang bareng!"
+  ],
+  "who": [
+   "Mint",
+   "Cinnamon"
+  ],
+  "tag": "Game idle santai menghias kebun",
+  "say": {
+   "go": "Cinnamon pergi berkelana untuk melihat bintang.",
+   "star": "Di atas bukit, bintang jatuh melintas.",
+   "home": "Sesampainya di rumah, teman-teman sudah menunggu.",
+   "end": "Mint & Friends. Sampai jumpa di Google Play."
+  }
+ },
+ "vi": {
+  "go": [
+   "Cinnamon lên đường",
+   "đi ngắm sao"
+  ],
+  "star": [
+   "Trên ngọn đồi,",
+   "một ngôi sao băng bay qua"
+  ],
+  "wish": [
+   "Oa, sao băng kìa!",
+   "Lần sau cả nhóm cùng ngắm nhé!"
+  ],
+  "home": [
+   "Về đến nhà,",
+   "các bạn đang chờ sẵn"
+  ],
+  "boo": [
+   "Rón rén…",
+   "Hù! Mình về rồi đây!"
+  ],
+  "mint": [
+   "Cinnamon, mừng bạn về!",
+   "Mình cùng ngắm sao nhé!"
+  ],
+  "who": [
+   "Mint",
+   "Cinnamon"
+  ],
+  "tag": "Game nhàn rỗi thư giãn trang trí nông trại",
+  "say": {
+   "go": "Cinnamon lên đường đi ngắm sao.",
+   "star": "Trên ngọn đồi, một ngôi sao băng bay qua.",
+   "home": "Về đến nhà, các bạn đang chờ sẵn.",
+   "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
+  }
  }
 }
