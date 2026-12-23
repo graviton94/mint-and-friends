@@ -102,7 +102,11 @@ def feature(season, apply=False, only=None):
                 if code not in have:
                     continue
                 for image_type, inputs in bundle[lang].items():
-                    live = [i.get('sha256') for i in ok(s.get(f'{API}/edits/{e}/listings/{code}/{image_type}')).get('images', [])]
+                    images = ok(s.get(f'{API}/edits/{e}/listings/{code}/{image_type}')).get('images', [])
+                    live = [i.get('sha256') for i in images]
+                    if image_type != 'phoneScreenshots':  # 지금 스토어 그림 (비교용)
+                        for i in images:
+                            print(f"live {image_type} {code} {i.get('sha256')} {i.get('url')}")
                     mine = [hashlib.sha256(x.read_bytes()).hexdigest() for x in inputs]
                     print(f'{image_type} {code}: live {len(live)}, same ' + ''.join('=' if h in live else 'x' for h in mine))
                     if only and image_type != only:
