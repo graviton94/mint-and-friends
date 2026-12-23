@@ -26,6 +26,53 @@ class WhyTap extends StatelessWidget {
         );
 }
 
+/// 설명이 필요한 말 옆의 작은 물음표 (D-325). 말이나 물음표를 누르면 위에 한 줄로 알려 준다.
+/// 설명은 모두 이 모양 하나로 (화면에 글을 늘리지 않는다).
+class HintLabel extends StatelessWidget {
+  const HintLabel({super.key, required this.hint, required this.child});
+  final String hint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    hint: hint.replaceAll(RegExp(r'\[\[[^\]]*\]\] ?'), ''),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        sfx(Sfx.tap);
+        TopToast.show(context, hint);
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: child),
+          const SizedBox(width: 5),
+          Container(
+            width: 18,
+            height: 18,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3D0),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFB98A4E), width: 1.5),
+            ),
+            child: const Text(
+              '?',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.1,
+                color: Color(0xFF7A5230),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// 창 · 시트 · 안내의 닫기 버튼은 모두 이것 하나 (D-322: 갈색 X 와 흰 동그라미 X 가 섞여 있었다).
 /// 누르는 자리는 그림보다 넓은 [tap].
 class CloseX extends StatelessWidget {

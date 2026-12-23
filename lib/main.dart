@@ -260,6 +260,38 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         ),
       );
     };
+    // 지급 전에 서버가 Play 영수증을 확인한다 (D-324)
+    widget.billing.verify = PurchaseGuard.instance.verify;
+    widget.billing.onInvalid = (product) {
+      CrashService.issue('purchase_invalid', {'product': product});
+      final ctx = _navKey.currentContext;
+      if (ctx == null) return;
+      showDialog<void>(
+        context: ctx,
+        builder: (c) => GameDialog(
+          title: IconText(tr('buy.invalidTitle'), textAlign: TextAlign.center),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ArtImage(Art.mint('sorry'), size: 110),
+              const SizedBox(height: 8),
+              IconText(
+                tr('buy.invalidBody'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, height: 1.4),
+              ),
+            ],
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(c),
+              child: IconText(tr('common.ok')),
+            ),
+          ],
+        ),
+      );
+    };
     // 환불 확인용 결제 기록 (D-066)
     widget.billing.onRecord = (order, product) {
       final uid = auth.uid;
@@ -483,7 +515,6 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     for (final (id, product, gems) in list) {
       if (game.revokePurchase(id, product, gems)) any = true;
     }
-    await PurchaseGuard.instance.done(uid, [for (final x in list) x.$1]);
     if (!any) return;
     // 운영자가 알 수 있게 (반복 환불 확인용)
     CrashService.issue('refund_revoked', {

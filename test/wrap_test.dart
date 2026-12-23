@@ -238,6 +238,21 @@ void main() {
       if (hidden) continue;
       final text = ro.text.toPlainText(includeSemanticsLabels: false);
       if (text.length < 2) continue;
+      // (D-326) 어두운 글자에 어두운 테두리: 획이 뭉개져 다른 글씨처럼 보인다
+      {
+        final st = ro.text.style;
+        final ring = [
+          for (final x in st?.shadows ?? const <Shadow>[])
+            if (x.blurRadius == 0) x,
+        ];
+        if (ring.length >= 4 &&
+            (st!.color ?? const Color(0xFF000000)).computeLuminance() < 0.45 &&
+            ring.first.color.computeLuminance() < 0.45) {
+          out.add(
+            '뭉갠 글자: «${text.length > 24 ? text.substring(0, 24) : text}»',
+          );
+        }
+      }
       // (D-139) 글자가 잘려 '…'로 끝남: 한 줄 제한을 넘었다
       if (ro.didExceedMaxLines) {
         out.add('잘림: «${text.length > 24 ? text.substring(0, 24) : text}»');

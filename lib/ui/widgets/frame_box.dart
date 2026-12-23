@@ -312,16 +312,23 @@ ButtonStyle dangerButton() => framedButton(
   'button_red',
 );
 
+bool _dark(WidgetStateProperty<Color?>? fg, Set<WidgetState> states) =>
+    (fg?.resolve(states) ?? Colors.white).computeLuminance() < 0.45;
+
 ButtonStyle framedButton(ButtonStyle base, String frame) {
   final outline = buttonTextOutline(frame);
   // 글자 테두리는 버튼마다 정한다: 연두 · 보라만 테두리, 나머지는 없음 (테마 값이 다른 버튼으로 새지 않게).
   // 원래 값을 잡아 둔다 (닫힘 안에서 base 를 읽으면 새 base = 자기 자신을 불러 끝없이 돈다)
   final ts = base.textStyle;
+  final fg0 = base.foregroundColor;
   base = base.copyWith(
     textStyle: WidgetStateProperty.resolveWith(
       (states) => appFontStyle(ts?.resolve(states) ?? buttonTextStyle).copyWith(
         // 비활성(반투명)일 때는 테두리를 빼야 글자가 뭉개지지 않는다
-        shadows: states.contains(WidgetState.disabled) ? const [] : outline,
+        // 어두운 글자에도 뺀다: 어두운 테두리가 획을 메운다 (D-326)
+        shadows: states.contains(WidgetState.disabled) || _dark(fg0, states)
+            ? const []
+            : outline,
       ),
     ),
   );
@@ -369,9 +376,18 @@ ButtonStyle framedButton(ButtonStyle base, String frame) {
 }
 
 /// 브랜드 색·경고 색처럼 직접 색을 지정한 버튼: 테마의 프레임을 쓰지 않는다.
-ButtonStyle plainButton(ButtonStyle base) => base.copyWith(
-  backgroundBuilder: (context, states, child) => child ?? const SizedBox(),
-);
+/// 테마(연두 버튼)의 초록 글자 테두리도 물려받지 않는다 (D-326: 어두운 글자가 뭉개지고 주황 버튼 글자가 초록으로 번졌다).
+ButtonStyle plainButton(ButtonStyle base) {
+  final ts = base.textStyle;
+  return base.copyWith(
+    textStyle: WidgetStateProperty.resolveWith(
+      (states) =>
+          appFontStyle(ts?.resolve(states) ?? buttonTextStyle)
+              .copyWith(shadows: const []),
+    ),
+    backgroundBuilder: (context, states, child) => child ?? const SizedBox(),
+  );
+}
 
 /// 9-slice 그리기: 원본을 9조각으로 나눠 모서리는 [k] 배율 고정 크기로, 가장자리·가운데만 늘린다.
 /// (렌더러마다 결과가 다른 DecorationImage.centerSlice 대신 조각을 직접 그린다.)

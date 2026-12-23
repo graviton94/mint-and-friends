@@ -36,6 +36,20 @@ class Prompts {
   static DateTime? lastPurchase;
   static bool hadError = false;
 
+  /// 에너지 창에 결제 묶음을 함께 보여 주는 횟수: 하루 [energyOfferMax]번 (D-325).
+  static const energyOfferMax = 2;
+  static const _eoKey = 'energy_offer_seen';
+
+  /// 오늘 아직 보여 줘도 되면 한 번 쓰고 true.
+  static Future<bool> takeEnergyOffer(String day) async {
+    final p = await SharedPreferences.getInstance();
+    final v = (p.getString(_eoKey) ?? '').split('|');
+    final n = v.length == 2 && v[0] == day ? int.tryParse(v[1]) ?? 0 : 0;
+    if (n >= energyOfferMax) return false;
+    await p.setString(_eoKey, '$day|${n + 1}');
+    return true;
+  }
+
   // ── 규칙 (순수 함수, 테스트용) ──
 
   static bool canAskNotify({

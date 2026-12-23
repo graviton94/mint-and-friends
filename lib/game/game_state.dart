@@ -2242,6 +2242,7 @@ class GameState extends ChangeNotifier {
 
   /// 코인 보상 배율 (정원 매력 · 친구 버프 · 2배 부스트). 수익 강화는 방치 수익에만 걸린다
   /// (부탁 코인에까지 곱하면 코인이 눈덩이처럼 불어난다).
+  double get coinRewardMult => _coinMult;
   double get _coinMult =>
       gardenMultiplier * (1 + buff(FriendBuff.income)) * (boostActive ? 2 : 1);
 

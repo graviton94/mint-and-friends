@@ -41,7 +41,7 @@ class ConsumableLedger {
 
 /// 광고제거 1개월 구독 + 다이아 팩(소모형).
 /// 앱 시작 시 restorePurchases 로 활성 구독과 아직 소비되지 않은 소모형 결제를 다시 받는다.
-/// (MVP: 클라이언트 검증. 매출이 붙으면 서버 영수증 검증 추가 권장)
+/// 소모형은 지급 전에 서버가 Play 영수증을 확인한다 ([verify], D-324). 구독은 Play 라이브러리의 상태를 따른다.
 class BillingService extends ChangeNotifier {
   static const _cacheKey = 'ad_free_cache';
 
@@ -114,6 +114,16 @@ class BillingService extends ChangeNotifier {
     }
     return false;
   }
+
+  /// 소모형 결제가 진짜인지 서버(Play 영수증)에 물어본다 (D-324): 'ok' · 'invalid' · 'unknown'.
+  /// 'invalid' 일 때만 지급하지 않는다. 오프라인 · 서버 장애면 산 사람이 손해 보지 않게 그대로 지급한다.
+  Future<String> Function(String product, String token)? verify;
+
+  /// 방금 한 결제가 진짜가 아니라고 나왔다 (안내용).
+  void Function(String product)? onInvalid;
+
+  /// 확인 중인 결제: 기다리는 사이 같은 결제가 또 와도 두 번 주지 않게.
+  final Set<String> _checking = {};
 
   /// 지급한 소모형 결제 (주문번호, 상품): 환불 확인용으로 서버에 남긴다.
   void Function(String orderId, String product)? onRecord;
@@ -245,7 +255,29 @@ class BillingService extends ChangeNotifier {
     }
     final ledger = ConsumableLedger(await SharedPreferences.getInstance());
     final id = ConsumableLedger.idOf(p);
+    if (_checking.contains(id)) return;
     if (!ledger.granted(id)) {
+      final check = verify;
+      if (check != null) {
+        _checking.add(id);
+        try {
+          final r = await check(
+            p.productID,
+            p.verificationData.serverVerificationData,
+          );
+          if (r == 'invalid') {
+            // 진짜 결제가 아니다: 지급 · 소비하지 않는다. 안내는 방금 산 것만 (복원 때마다 뜨지 않게)
+            if (p.status == PurchaseStatus.purchased) {
+              onInvalid?.call(p.productID);
+            }
+            return;
+          }
+        } catch (e) {
+          debugPrint('purchase check failed: $e');
+        } finally {
+          _checking.remove(id);
+        }
+      }
       // 먼저 기록하고 지급 (지급 도중 앱이 꺼져도 두 번 주지 않게)
       await ledger.mark(id);
       Analytics.instance.purchase(p.productID);

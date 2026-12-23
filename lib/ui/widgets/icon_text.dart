@@ -188,9 +188,16 @@ class IconText extends StatelessWidget {
       }
       spans.add(TextSpan(text: rest));
     }
+    // 버튼 안에서 어두운 색을 직접 정한 글자는 버튼의 흰 글자용 테두리를 물려받지 않는다 (D-326)
+    final smudge =
+        style?.shadows == null &&
+        (base.shadows?.isNotEmpty ?? false) &&
+        (base.color ?? Colors.black).computeLuminance() < 0.45;
     return Text.rich(
       TextSpan(children: spans),
-      style: style,
+      style: smudge
+          ? (style ?? const TextStyle()).copyWith(shadows: [])
+          : style,
       textAlign: textAlign,
       maxLines: maxLines,
       semanticsLabel: plain(text),

@@ -540,7 +540,6 @@ class _BoardViewState extends State<BoardView> {
       child: card,
     );
     final sel = widget.selected;
-    const h = 52.0;
     if (sel == null) {
       return Positioned(
         left: 8,
@@ -551,13 +550,14 @@ class _BoardViewState extends State<BoardView> {
     }
     final row = sel ~/ GameConfig.cols;
     final above = row >= GameConfig.rows ~/ 2;
-    final y = above ? pad + row * cell - h - 2 : pad + (row + 1) * cell + 2;
+    // 높이는 카드가 정한다 (두 줄이면 높아진다, D-326): 고른 칸에 붙는 쪽만 맞춘다
+    final board = pad * 2 + GameConfig.rows * cell;
     return Positioned(
       left: 6,
       right: 6,
-      top: y,
-      height: h,
-      child: Center(child: child),
+      top: above ? null : pad + (row + 1) * cell + 2,
+      bottom: above ? board - (pad + row * cell) + 2 : null,
+      child: child,
     );
   }
 

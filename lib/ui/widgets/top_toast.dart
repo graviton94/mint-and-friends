@@ -75,7 +75,9 @@ class TopToast {
     );
     _live.add(e);
     overlay.insert(e);
-    Future.delayed(const Duration(milliseconds: 2400), () {
+    // 긴 설명(D-325)은 읽을 시간을 더 준다
+    final ms = (1200 + 60 * text.length).clamp(2400, 5000);
+    Future.delayed(Duration(milliseconds: ms), () {
       e.remove();
       _live.remove(e);
       _texts.remove(text);

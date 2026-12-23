@@ -29,7 +29,11 @@ class CoachOverlay extends StatefulWidget {
     this.pointAt,
     this.dragTo,
     this.onHole,
+    this.pose,
   });
+
+  /// 민트 자세 (null = 가만히, 'wave', 'happy'). 말의 분위기에 맞춘다 (D-326).
+  final String? pose;
 
   /// 설명 단계에서 밝은 곳을 직접 누르면 (밑의 진짜 버튼도 함께 눌린다).
   final VoidCallback? onHole;
@@ -174,6 +178,7 @@ class _CoachOverlayState extends State<CoachOverlay>
         // 말풍선 위치
         final below = hole == null || hole.center.dy < size.height * 0.5;
         final bubble = _Bubble(
+          pose: widget.pose,
           title: widget.title,
           text: widget.text,
           buttonLabel: widget.buttonLabel,
@@ -231,6 +236,7 @@ class _Bubble extends StatelessWidget {
     this.onNext,
     this.onSkip,
     this.skipLabel,
+    this.pose,
   });
   final String text;
   final String? title;
@@ -238,6 +244,7 @@ class _Bubble extends StatelessWidget {
   final VoidCallback? onNext;
   final VoidCallback? onSkip;
   final String? skipLabel;
+  final String? pose;
 
   /// 문장마다 줄을 바꾼다 ("요. " → 줄바꿈). 이미 줄바꿈이 있으면 그대로.
   static String _lines(String s) => s.contains('\n')
@@ -251,7 +258,12 @@ class _Bubble extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         // 안내 캐릭터: 민트 (첫 친구)
-        ArtImage(Art.friend(Friends.byId(Friends.starter)), size: 84),
+        ArtImage(
+          pose == null
+              ? Art.friend(Friends.byId(Friends.starter))
+              : Art.mint(pose!, fallbackPose: pose!),
+          size: 84,
+        ),
         const SizedBox(width: 4),
         // 말풍선은 내용만큼만 (너무 넓으면 빈 곳이 많아 보인다)
         Flexible(

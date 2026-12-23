@@ -50,6 +50,7 @@ import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
+import 'widgets/why_tap.dart';
 import 'widgets/reward_popup.dart';
 
 /// 메인 화면. 배치(위→아래): HUD / 정원 창(남는 높이 전부) / 정원 도구줄 / 부탁 / 머지 보드 / 정보 줄 / 광고·바구니.
@@ -126,6 +127,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           LevelUpEvent(game.level, [Feature.values.last], 123456, 12, 30, 15),
         );
         _showLevelUps();
+      },
+      // 고른 아이템 창 (D-326): 강화할 코인이 있을 때 · 없을 때
+      'itemBar': () => setState(() => _selected = itemCell),
+      'itemBarPoor': () {
+        game.coins = 0;
+        setState(() => _selected = itemCell);
       },
       'energy': _energyDialog,
       'energyLow': () {
@@ -1348,6 +1355,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final swipe = id == 'basket' && r != null;
     return CoachOverlay(
       title: tr('tipTitle.$id'),
+      pose: 'wave',
       text: tr('tip.$id'),
       hole: r,
       pointAt: swipe ? r.center + const Offset(24, 0) : r?.center,
@@ -1472,8 +1480,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   Future<void> _energyDialog() async {
     final canAd = game.energyAdAvailable;
-    if (game.energyBundleAvailable &&
-        game.energy < GameConfig.energyPerTap * 10) {
+    // 묶음은 하루 두 번까지만 함께 (D-325: 에너지 창을 열 때마다 떠서 한 사람이 일주일에 48번 봤다). 상점에는 늘 있다
+    final offer =
+        game.energyBundleAvailable &&
+        game.energy < GameConfig.energyPerTap * 10 &&
+        await Prompts.takeEnergyOffer(game.dayKey);
+    if (!mounted) return;
+    if (offer) {
       Analytics.instance.offerView(Offers.energy, 'energy_dialog');
     }
     final watch = await showDialog<Object>(
@@ -1484,6 +1497,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           final full = game.energy >= game.energyCap;
           // 에너지가 거의 없을 때 하루 한 번 묶음 (D-110)
           final bundle =
+              offer &&
               game.energyBundleAvailable &&
               game.energy < GameConfig.energyPerTap * 10;
           // 에너지가 바닥이면 낮잠 자는 민트 (D-232)
@@ -2140,6 +2154,28 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               tr('income.offline'),
               tr('unit.hour', {'n': game.offlineCap.inHours}),
             ),
+            // 코인 보상은 여기 수입과 다른 배율: 헷갈리던 두 말을 한자리에서 (D-325)
+            if (game.coinRewardMult > 1.0005)
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: HintLabel(
+                        hint: tr('hint.reward'),
+                        child: IconText(
+                          tr('income.reward'),
+                          style: const TextStyle(fontSize: 15, color: ink),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconText(
+                    '×${times(game.coinRewardMult)}',
+                    style: const TextStyle(fontSize: 15, color: ink),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
@@ -3118,6 +3154,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         return const AbsorbPointer(child: SizedBox.expand());
       }(),
       1 => CoachOverlay(
+        pose: 'wave',
         text: tr('tut.spawner', {'n': GameConfig.energyPerTap}),
         hole: _rectOf(_kSpawner),
         pointAt: _rectOf(_kSpawner)?.center,
@@ -3136,8 +3173,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       // 전달할 수 있으면 말풍선을 눌러 전달하게 (다음 버튼 없이). 예전 저장처럼 못 하면 다음 버튼
       3 => () {
         final ready = game.orders.any(game.canDeliverOrder);
+        // "내가 찾던 거야" 는 민트의 부탁일 때만 (예전 저장이면 다른 친구일 수 있다)
+        final mine = game.orders.any(
+          (o) => o.friendId == Friends.starter && game.canDeliverOrder(o),
+        );
         return CoachOverlay(
-          text: tr(ready ? 'tut.ordersReady' : 'tut.orders'),
+          pose: ready ? 'happy' : null,
+          text: tr(mine ? 'tut.ordersReady' : 'tut.orders'),
           hole: _rectOf(_kOrders),
           action: true,
           buttonLabel: ready ? null : tr('tut.next'),
@@ -3155,6 +3197,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         return null;
       }(),
       4 => CoachOverlay(
+        pose: 'happy',
         text: tr('tut.decorNow'),
         hole: _rectOf(_kDecor),
         pointAt: _rectOf(_kDecor)?.centerRight.translate(-22, 4),
@@ -3163,6 +3206,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         skipLabel: tr('tut.skip'),
       ),
       _ => CoachOverlay(
+        pose: 'wave',
         text: tr('tut.garden'),
         hole: _rectOf(_kGarden),
         buttonLabel: tr('tut.done'),
@@ -4056,6 +4100,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
+  /// 고른 아이템 종류의 수입 강화. 강화가 열리기 전 · 튜토리얼 중에는 없음.
+  UpgradeType? _itemUpgrade(Item it) {
+    final t = Upgrades.powerOf(it.chain);
+    return _tut == _tutDone &&
+            game.isUnlocked(Feature.upgrades) &&
+            !game.upgradeHidden(t) &&
+            // 아직 레벨이 모자라 잠긴 줄로는 데려가지 않는다 (Lv2 의 간식)
+            (game.lv(t) > 0 || !game.upgradeFeatureLocked(t))
+        ? t
+        : null;
+  }
+
   /// 판 위에 뜨는 정보: 선택한 아이템(팔기 · 보관), 판매 되돌리기, 판이 막혔을 때 안내. 없으면 null.
   Widget? _floatingInfo() {
     final idx = _selected;
@@ -4077,59 +4133,126 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       child: child,
     );
     if (idx != null && sel != null) {
-      return card(
-        Row(
-          children: [
-            ArtImage(Art.item(sel.chain, sel.level), size: 26),
-            const SizedBox(width: 6),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: IconText(
-                  tr('board.selected', {
-                    'lv': sel.level,
-                    'name': itemName(sel.def),
-                    'v': fmt(game.itemIncomePerHour(sel)),
-                  }),
-                  style: const TextStyle(fontSize: 15),
-                ),
+      final name = tr('board.itemName', {
+        'lv': sel.level,
+        'name': itemName(sel.def),
+      });
+      final income = tr('board.itemIncome', {
+        'v': fmt(game.itemIncomePerHour(sel)),
+      });
+      const nameStyle = TextStyle(fontSize: 15);
+      const incomeStyle = TextStyle(fontSize: 13, color: Colors.black54);
+      final buttons = <Widget>[
+        if (game.isMaxItem(sel) && game.friends.isNotEmpty) ...[
+          FilledButton(
+            style: plainButton(
+              FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFE8739A),
+                minimumSize: const Size(40, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
             ),
-
-            if (game.isMaxItem(sel) && game.friends.isNotEmpty) ...[
-              FilledButton(
-                style: plainButton(
-                  FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE8739A),
-                    minimumSize: const Size(40, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                ),
-                onPressed: () => _giftDialog(idx),
-                child: IconText(
-                  tr('board.gift'),
-                  style: const TextStyle(fontSize: 14),
-                ),
+            onPressed: () => _giftDialog(idx),
+            child: IconText(
+              tr('board.gift'),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ],
+        FilledButton(
+          style: plainButton(
+            FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE07A5F),
+              minimumSize: const Size(40, 40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+          ),
+          onPressed: () {
+            game.sell(idx);
+            setState(() => _selected = null);
+          },
+          child: IconText(
+            tr('board.sell', {'price': fmt(game.sellPrice(sel))}),
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+        // 이 종류의 강화로 바로 (D-326, 사용자 결정: 시안 3번). 최고 단계는 선물 버튼이 있어 뺀다
+        if (_itemUpgrade(sel) case final t?
+            when !(game.isMaxItem(sel) && game.friends.isNotEmpty)) ...[
+          FilledButton(
+            style: plainButton(
+              FilledButton.styleFrom(
+                // 지금 올릴 수 있으면 초록, 코인이 모자라면 옅게 (그래도 열린다)
+                backgroundColor: game.canBuyUpgrade(t)
+                    ? Palette.primary
+                    : const Color(0xFFEFE4CB),
+                foregroundColor: game.canBuyUpgrade(t)
+                    ? Colors.white
+                    : Palette.text,
+                minimumSize: const Size(40, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
+            ),
+            onPressed: () {
+              sfx(Sfx.open);
+              Analytics.instance.menuTap('item_upgrade');
+              game.markUpgradesSeen();
+              showUpgradesSheet(context, game, onRenew: _renew, focus: t);
+            },
+            child: IconText(
+              tr('board.upgrade'),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ],
+      ];
+      final art = ArtImage(Art.item(sel.chain, sel.level), size: 26);
+      // 한국어 · 일본어는 글이 짧아 한 줄에, 나머지 언어는 이름 아래에 버튼 (이름이 깨알같이 줄지 않게, D-326)
+      if (const {'ko', 'ja'}.contains(L10n.instance.lang)) {
+        return card(
+          Row(
+            children: [
+              art,
               const SizedBox(width: 6),
-            ],
-            FilledButton(
-              style: plainButton(
-                FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFE07A5F),
-                  minimumSize: const Size(40, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FitLine.oneLine(name, style: nameStyle),
+                    FitLine.oneLine(income, style: incomeStyle),
+                  ],
                 ),
               ),
-              onPressed: () {
-                game.sell(idx);
-                setState(() => _selected = null);
-              },
-              child: IconText(
-                tr('board.sell', {'price': fmt(game.sellPrice(sel))}),
-                style: const TextStyle(fontSize: 14),
-              ),
+              for (final b in buttons) ...[const SizedBox(width: 6), b],
+            ],
+          ),
+        );
+      }
+      return card(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                art,
+                const SizedBox(width: 6),
+                Expanded(child: FitLine.oneLine(name, style: nameStyle)),
+                const SizedBox(width: 8),
+                IconText(income, style: incomeStyle),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (final (i, b) in buttons.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: b),
+                ],
+              ],
             ),
           ],
         ),
@@ -4852,7 +4975,8 @@ class _ShowcaseChip extends StatelessWidget {
       ),
       child: Opacity(
         opacity: on ? 1 : 0.4,
-        child: ArtImage(Art.icon('heart'), size: 18),
+        // 하트는 호감도로 보였다 (D-325): 정원 문 그림으로
+        child: ArtImage(Art.icon('visit'), size: 20),
       ),
     ),
   );

@@ -30,6 +30,7 @@ class OfferCard extends StatelessWidget {
     this.tag,
     this.tagTone = TagTone.red,
     this.progress,
+    this.note,
     this.enabled = true,
     this.disabledLabel,
     this.colors = const [Color(0xFFFFF1D6), Color(0xFFFFE0C2)],
@@ -59,6 +60,9 @@ class OfferCard extends StatelessWidget {
 
   /// 저금통처럼 차오르는 막대 (받는 것 칸 대신).
   final Widget? progress;
+
+  /// 막대 아래 한 줄 (저금통이 어떻게 차는지, D-325).
+  final String? note;
   final bool enabled;
   final String? disabledLabel;
   final List<Color> colors;
@@ -139,6 +143,14 @@ class OfferCard extends StatelessWidget {
             },
           ),
           if (progress != null) ...[const SizedBox(height: 10), progress!],
+          if (note != null) ...[
+            const SizedBox(height: 4),
+            IconText(
+              note!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF2F4F6B)),
+            ),
+          ],
           if (items.isNotEmpty) ...[
             const SizedBox(height: 10),
             Row(
@@ -346,6 +358,7 @@ Widget piggyCard(
     mark: Piggy.minBreak / Piggy.cap,
     label: '[[diamond]] ${fmtInt(game.piggyGems)} / ${fmtInt(Piggy.cap)}',
   ),
+  note: refundLine ? null : tr('piggy.note', {'n': Piggy.perOrder}),
   enabled: game.piggyBreakable,
   disabledLabel: tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)}),
   colors: const [Color(0xFFE4F4FF), Color(0xFFCDE8F8)],

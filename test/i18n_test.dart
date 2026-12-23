@@ -50,6 +50,19 @@ void main() {
     expect(missing, isEmpty);
   });
 
+  test('게임 칸을 판이라고 부르지 않고, 되풀이하던 상투어를 쓰지 않는다 (D-325)', () {
+    final board = RegExp(r'(?<![가-힣])판(?![다매사촉])');
+    // 안내 · 알림에서 되풀이하던 말 (이야기 · 대사는 제외)
+    final stock = RegExp('기다리고 있어요|소문이 있어요|고이 담아');
+    final story = RegExp(r'^(story|trip|diary|ep|lore)\.');
+    expect([
+      for (final e in base.entries)
+        if (board.hasMatch(e.value) ||
+            (!story.hasMatch(e.key) && stock.hasMatch(e.value)))
+          '${e.key}: ${e.value}',
+    ], isEmpty);
+  });
+
   test('UI 문구에 이모지 대신 아이콘 토큰만 쓴다', () {
     final emoji = RegExp(
       r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]',

@@ -13,6 +13,7 @@ import 'sheets.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/why_tap.dart';
 
 /// 등급마다 테두리 색 (일반 · 반짝 · 황금 · 무지개).
 const List<List<Color>> cardFrames = [
@@ -668,7 +669,16 @@ class _CardAlbumBodyState extends State<_CardAlbumBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        IconText(tr('card.totals'), style: const TextStyle(fontSize: 16)),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: HintLabel(
+            hint: tr('hint.cards'),
+            child: IconText(
+              tr('card.totals'),
+              style: const TextStyle(fontSize: 16),
+            ),
+          ),
+        ),
         const SizedBox(height: 4),
         CardTotals(owned: widget.owned),
         const SizedBox(height: 10),

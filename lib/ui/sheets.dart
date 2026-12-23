@@ -264,9 +264,16 @@ Future<void> _upgradesSheet(
                 game.areaFull ||
                 game.landmarks.isNotEmpty)) ...[
           const SizedBox(height: 12),
-          IconText(
-            tr('landmark.section'),
-            style: const TextStyle(fontSize: 18),
+          // 물음표는 줄마다가 아니라 제목에 하나 (이름이 긴 언어에서 줄이 꺾인다)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: HintLabel(
+              hint: tr('hint.reward'),
+              child: IconText(
+                tr('landmark.section'),
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
           ),
           IconText(
             tr('landmark.sectionNote'),
@@ -349,7 +356,8 @@ class LandmarkRow extends StatelessWidget {
                     : tr('landmark.charm', {
                         'a': (now * 100).toStringAsFixed(same ? 1 : 0),
                         'b': (next * 100).toStringAsFixed(same ? 1 : 0),
-                      }),
+                        // 이름과 값을 나눠 쓴다: 좁으면 화살표에서 꺾였다 (D-325)
+                      }).replaceFirst(' +', '\n+'),
                 style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
               ),
               if (nextStage != null && lv > 0)
@@ -420,10 +428,16 @@ Future<void> showShowcaseSheet(
   game,
   () => SheetFrame(
     title: tr('showcase.title'),
-    icon: 'heart',
+    icon: 'visit',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        IconText(
+          tr('showcase.note'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
+        ),
+        const SizedBox(height: 4),
         // 졸업 정원 · 꾸민 이벤트 정원도 대표로 (D-266)
         for (final a in [
           if (game.fieldOpen) FieldGarden.view,
@@ -789,10 +803,15 @@ Future<void> showLandmarkSheet(
           ),
         ),
         LandmarkRow(game: game, area: area),
-        IconText(
-          tr('landmark.sectionNote'),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        Center(
+          child: HintLabel(
+            hint: tr('hint.reward'),
+            child: IconText(
+              tr('landmark.sectionNote'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+          ),
         ),
       ],
     ),
@@ -1855,9 +1874,15 @@ class _ChainCard extends StatelessWidget {
               ArtImage(IconText.resolve(def.icon), size: 28),
               const SizedBox(width: 6),
               Expanded(
-                child: FitLine(
-                  chainName(chain),
-                  style: const TextStyle(fontSize: 16),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: HintLabel(
+                    hint: tr('hint.chain'),
+                    child: FitLine(
+                      chainName(chain),
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -2672,8 +2697,12 @@ class _EffectCard extends StatelessWidget {
     required this.ink,
     required this.children,
     this.footer,
+    this.hint,
   });
   final String title;
+
+  /// 제목 옆 물음표의 한 줄 설명 (D-325).
+  final String? hint;
   final String value;
   final Color tint;
   final Color ink;
@@ -2695,11 +2724,18 @@ class _EffectCard extends StatelessWidget {
         // 좁으면(320 폭) 값 캡슐을 제목 아래로 (글자가 줄어들지 않게)
         LayoutBuilder(
           builder: (context, c) {
-            final head = FitLine(
+            final name = FitLine(
               title,
               maxLines: 2,
               style: const TextStyle(fontSize: 16, color: Color(0xFF4A3A28)),
             );
+            final head = hint == null
+                ? name
+                : Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    heightFactor: 1,
+                    child: HintLabel(hint: hint!, child: name),
+                  );
             final pill = Container(
               padding: const EdgeInsets.fromLTRB(10, 4, 10, 5),
               decoration: BoxDecoration(
@@ -2888,6 +2924,7 @@ class _SeasonBox extends StatelessWidget {
         (done ? Garden.seasonCompleteBonus : 0);
     return _EffectCard(
       title: tr('season.box', {'season': tr('style.$style')}),
+      hint: tr('hint.reward'),
       value: now > 0 ? tr('season.pill', {'v': pct(now)}) : '',
       tint: const Color(0xFFDCC8EE),
       ink: const Color(0xFF8A5CC0),
