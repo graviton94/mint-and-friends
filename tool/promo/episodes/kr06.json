@@ -1,0 +1,34 @@
+{
+ "id": "kr06",
+ "note": "6편 나는 어떤 친구일까: 나레이션 문장만 (화면 글자는 docs/store/videos/KR06-Vanilla/text.json)",
+ "shots": [
+  {
+   "id": "look",
+   "sample": true,
+   "vo": {
+    "ko": "맑은 아침, 바닐라가 연못을 들여다봤어요."
+   }
+  },
+  {
+   "id": "come",
+   "sample": true,
+   "vo": {
+    "ko": "그 말을 들은 친구들이 살며시 다가왔어요."
+   }
+  },
+  {
+   "id": "smile",
+   "sample": true,
+   "vo": {
+    "ko": "물 위에, 웃는 얼굴이 가득해요."
+   }
+  },
+  {
+   "id": "end",
+   "sample": true,
+   "vo": {
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+   }
+  }
+ ]
+}
