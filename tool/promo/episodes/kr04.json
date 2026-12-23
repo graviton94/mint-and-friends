@@ -1,33 +1,53 @@
 {
  "id": "kr04",
- "note": "4편 바질의 첫 겨울옷: 나레이션 문장만 (영상은 docs/store/videos/KR04-Outfit/scene.js). Promo TTS 를 sample 로 돌리면 이 줄만 만든다",
+ "note": "4편 바질의 첫 겨울옷: 나레이션 문장만 (화면 글자는 docs/store/videos/KR04-Outfit/text.json). Promo TTS 를 sample 로 돌리면 이 줄만 만든다",
  "shots": [
   {
    "id": "snow",
    "sample": true,
    "vo": {
-    "ko": "눈 오는 저녁, 바질은 아직 겨울옷이 없어요."
+    "ko": "눈 오는 저녁, 바질은 아직 겨울옷이 없어요.",
+    "en": "On a snowy evening, Basil has no winter coat yet.",
+    "ja": "雪のふる夜、バジルにはまだ冬服がありません。",
+    "es": "Una noche de nieve, Albahaca aún no tiene abrigo.",
+    "id": "Di malam bersalju, Basil belum punya baju hangat.",
+    "vi": "Một tối tuyết rơi, Basil vẫn chưa có áo ấm."
    }
   },
   {
    "id": "visit",
    "sample": true,
    "vo": {
-    "ko": "그때, 민트가 찾아왔어요."
+    "ko": "그때, 민트가 찾아왔어요.",
+    "en": "Just then, Mint came by.",
+    "ja": "そのとき、ミントがやってきました。",
+    "es": "Entonces llegó Mint.",
+    "id": "Lalu, Mint datang.",
+    "vi": "Đúng lúc đó, Mint ghé qua."
    }
   },
   {
    "id": "friends",
    "sample": true,
    "vo": {
-    "ko": "친구들도 하나둘, 모닥불 앞에 모였어요."
+    "ko": "친구들도 하나둘, 모닥불 앞에 모였어요.",
+    "en": "One by one, friends gathered around the campfire.",
+    "ja": "ともだちもひとり、またひとり、たき火の前に集まりました。",
+    "es": "Uno a uno, los amigos llegaron junto a la fogata.",
+    "id": "Satu per satu, teman-teman berkumpul di depan api unggun.",
+    "vi": "Từng người bạn lần lượt đến, quây quần bên lửa trại."
    }
   },
   {
    "id": "end",
    "sample": true,
    "vo": {
-    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "ja": "ミント＆フレンズ、Google Playで会いましょう。",
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "id": "Mint & Friends. Sampai jumpa di Google Play.",
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play."
    }
   }
  ]

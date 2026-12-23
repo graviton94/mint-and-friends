@@ -1,0 +1,188 @@
+{
+ "ko": {
+  "snow": [
+   "눈 오는 저녁,",
+   "바질은 아직 겨울옷이 없어요"
+  ],
+  "visit": [
+   "그때, 민트가 찾아왔어요"
+  ],
+  "mint": [
+   "바질, 춥지?",
+   "같이 따뜻하게 입자!"
+  ],
+  "basil": [
+   "우와, 따뜻해! 꽥!"
+  ],
+  "friends": [
+   "친구들도 하나둘,",
+   "모닥불 앞에 모였어요"
+  ],
+  "tag": "방치형 힐링 농장꾸미기 게임",
+  "who": [
+   "민트",
+   "바질"
+  ],
+  "say": {
+   "snow": "눈 오는 저녁, 바질은 아직 겨울옷이 없어요.",
+   "visit": "그때, 민트가 찾아왔어요.",
+   "friends": "친구들도 하나둘, 모닥불 앞에 모였어요.",
+   "end": "민트앤프렌즈, 구글 플레이에서 만나요."
+  }
+ },
+ "en": {
+  "snow": [
+   "On a snowy evening,",
+   "Basil has no winter coat yet"
+  ],
+  "visit": [
+   "Just then, Mint came by"
+  ],
+  "mint": [
+   "Basil, are you cold?",
+   "Let's bundle up together!"
+  ],
+  "basil": [
+   "Wow, so warm! Quack!"
+  ],
+  "friends": [
+   "One by one, friends gathered",
+   "around the campfire"
+  ],
+  "tag": "A cozy idle farm decorating game",
+  "who": [
+   "Mint",
+   "Basil"
+  ],
+  "say": {
+   "snow": "On a snowy evening, Basil has no winter coat yet.",
+   "visit": "Just then, Mint came by.",
+   "friends": "One by one, friends gathered around the campfire.",
+   "end": "Mint & Friends. See you on Google Play."
+  }
+ },
+ "ja": {
+  "snow": [
+   "雪のふる夜、",
+   "バジルにはまだ冬服がありません"
+  ],
+  "visit": [
+   "そのとき、ミントがやってきました"
+  ],
+  "mint": [
+   "バジル、さむい？",
+   "いっしょにあったかくしよう！"
+  ],
+  "basil": [
+   "わあ、あったかい！クワッ！"
+  ],
+  "friends": [
+   "ともだちもひとり、またひとり、",
+   "たき火の前に集まりました"
+  ],
+  "tag": "放置系 癒しの農園づくりゲーム",
+  "who": [
+   "ミント",
+   "バジル"
+  ],
+  "say": {
+   "snow": "雪のふる夜、バジルにはまだ冬服がありません。",
+   "visit": "そのとき、ミントがやってきました。",
+   "friends": "ともだちもひとり、またひとり、たき火の前に集まりました。",
+   "end": "ミント＆フレンズ、Google Playで会いましょう。"
+  }
+ },
+ "es": {
+  "snow": [
+   "Una noche de nieve,",
+   "Albahaca aún no tiene abrigo"
+  ],
+  "visit": [
+   "Entonces llegó Mint"
+  ],
+  "mint": [
+   "Albahaca, ¿tienes frío?",
+   "¡Vamos a abrigarnos!"
+  ],
+  "basil": [
+   "¡Guau, qué calentito! ¡Cuac!"
+  ],
+  "friends": [
+   "Uno a uno, los amigos llegaron",
+   "junto a la fogata"
+  ],
+  "tag": "Juego idle relajante para decorar tu granja",
+  "who": [
+   "Mint",
+   "Albahaca"
+  ],
+  "say": {
+   "snow": "Una noche de nieve, Albahaca aún no tiene abrigo.",
+   "visit": "Entonces llegó Mint.",
+   "friends": "Uno a uno, los amigos llegaron junto a la fogata.",
+   "end": "Mint & Friends. Nos vemos en Google Play."
+  }
+ },
+ "id": {
+  "snow": [
+   "Di malam bersalju,",
+   "Basil belum punya baju hangat"
+  ],
+  "visit": [
+   "Lalu, Mint datang"
+  ],
+  "mint": [
+   "Basil, kedinginan ya?",
+   "Yuk, pakai baju hangat bareng!"
+  ],
+  "basil": [
+   "Wah, hangatnya! Kwek!"
+  ],
+  "friends": [
+   "Satu per satu, teman-teman",
+   "berkumpul di depan api unggun"
+  ],
+  "tag": "Game idle santai menghias kebun",
+  "who": [
+   "Mint",
+   "Basil"
+  ],
+  "say": {
+   "snow": "Di malam bersalju, Basil belum punya baju hangat.",
+   "visit": "Lalu, Mint datang.",
+   "friends": "Satu per satu, teman-teman berkumpul di depan api unggun.",
+   "end": "Mint & Friends. Sampai jumpa di Google Play."
+  }
+ },
+ "vi": {
+  "snow": [
+   "Một tối tuyết rơi,",
+   "Basil vẫn chưa có áo ấm"
+  ],
+  "visit": [
+   "Đúng lúc đó, Mint ghé qua"
+  ],
+  "mint": [
+   "Basil, bạn lạnh không?",
+   "Mình cùng mặc ấm nhé!"
+  ],
+  "basil": [
+   "Oa, ấm quá! Cạp cạp!"
+  ],
+  "friends": [
+   "Từng người bạn lần lượt đến,",
+   "quây quần bên lửa trại"
+  ],
+  "tag": "Game thư giãn trang trí nông trại, chơi nhàn rỗi",
+  "who": [
+   "Mint",
+   "Basil"
+  ],
+  "say": {
+   "snow": "Một tối tuyết rơi, Basil vẫn chưa có áo ấm.",
+   "visit": "Đúng lúc đó, Mint ghé qua.",
+   "friends": "Từng người bạn lần lượt đến, quây quần bên lửa trại.",
+   "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
+  }
+ }
+}
