@@ -1,0 +1,35 @@
+<!-- 스토어 상단 배너 (1024×500). 구도 · 문구는 늘 같고 계절마다 배경 · 친구 · 보드 아이템 · 덤불만 바꾼다 (D-332). banner.js 로 뽑는다 -->
+<meta charset=utf8><style>
+@font-face{font-family:J;src:url(../../../assets/fonts/Jua.ttf)}@font-face{font-family:M;src:url(../../../assets/fonts/MochiyPopOne-ja.ttf)}@font-face{font-family:N;src:url(Nunito-Vietnamese-800.ttf)}
+*{box-sizing:border-box}body{margin:0;width:1024px;height:500px;overflow:hidden;position:relative;font-family:J}
+img{position:absolute}.bg{left:0;top:0;width:1024px;height:500px;object-fit:cover}
+.fog{position:absolute;inset:0}
+.logo{width:440px;left:42px;top:108px;filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 5px #fff)}
+.tag{position:absolute;left:42px;width:440px;top:290px;text-align:center}.tag b{font-weight:400;display:inline-block;white-space:nowrap;padding:0 26px;height:58px;line-height:56px;border-radius:30px;background:#fffbf0;border:4px solid #7a5230;color:#6b4526;box-shadow:0 5px 0 #0002}
+.f{filter:drop-shadow(0 6px 5px #2b3a5533)}.r{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 3px 3px #0003)}
+.board{position:absolute;background:#c9ab7e;border:7px solid #7a5230;border-radius:30px;padding:9px;display:grid;gap:8px;box-shadow:0 10px 16px #1b2a4433}
+.c{position:relative;background:#f4ead6;border:3px solid #dcc8a3;border-radius:18px}.c img{position:absolute;inset:2%;width:96%;height:96%;object-fit:contain}
+.glow{background:#fff3b0;border-color:#ffc93c;box-shadow:0 0 0 4px #ffd95e,0 0 26px 8px #ffe27a}
+svg{position:absolute;left:0;top:0}
+</style><body><script>
+const q=new URLSearchParams(location.search),s=q.get('s')||'winter',l=q.get('l')||'ko';const A='../../../assets/art/';
+const SE={winter:{bg:'snow_village_bg',o:'winter',fog:'#dfeaff',tree:'big_tree_winter',f:['dubu_winter_wave','bogeul_winter_wave','pposong_winter_happy','nabi_winter_wave']},
+spring:{bg:'yard_bg',o:'picnic',fog:'#fff0f4',tree:'big_tree_spring',f:['dubu_picnic_wave','nabi_picnic_wave','kongtteok_picnic_happy','monggeul_picnic_wave']},
+summer:{bg:'seaside_bg',o:'summer',fog:'#eafaff',tree:'parasol_summer',f:['bogeul_summer_wave','kwak_summer_happy','dubu_summer_happy','dotori_summer_wave']},
+autumn:{bg:'orchard_bg',o:'autumn',fog:'#fff1d8',tree:'apple_tree_autumn',f:['dotori_autumn_happy','danpung_autumn_wave','dubu_autumn_wave','mochi_autumn_happy']}}[s];
+const T={ko:'합치고 꾸미는 우리 정원',en:'Merge & decorate your garden',ja:'合わせて飾る小さな庭',es:'Combina y crea tu jardín',vi:'Ghép đồ, trang trí vườn xinh',id:'Gabung & hias kebunmu'}[l];
+let h='';const I=(p,x,y,w,k='f',st='')=>h+=`<img class="${k}" src="${A+p}.webp" style="left:${x}px;top:${y}px;width:${w}px;${st}">`;
+h+=`<img class=bg src="${A}areas/${SE.bg}.webp"><div class=fog style="background:linear-gradient(90deg,${SE.fog}cc 0,${SE.fog}88 45%,${SE.fog}00 62%)"></div>`;
+const cell=(n,g='')=>`<div class="c ${g}">${n?`<img src="${A}items/${n}.webp">`:''}</div>`;
+{ // 보드 한 줄 위로 빼꼼
+ const M={winter:['tea_06','snack_24','snack_22'],spring:['flower_07','flower_08','mochi_09'],summer:['flower_10','snack_05','snack_13'],autumn:['snack_10','fruit_06','fruit_20']}[s];
+ I('friends/'+SE.f[0],500,138,252);I('friends/'+SE.f[1],780,138,252);I('friends/bori_'+SE.o+'_happy',614,52,308);
+ h+=`<div class=board style="left:518px;top:334px;width:488px;height:138px;grid-template-columns:repeat(4,1fr)">`+cell(M[0])+cell(M[1],'glow')+cell(M[1],'glow')+cell(M[2])+`</div>`;
+ I('icons/hand_point',818,400,82,'f');I('icons/sparkle',734,326,56);
+}
+const fh=66;for(let x=-30;x<1024;x+=fh*716/335-26)h+=`<img src="../../../docs/store/season/fg/${s}.webp" style="left:${x}px;top:${500-fh+16}px;height:${fh}px">`;
+const lg=['ko','ja'].includes(l)?l:'en';h+=`<img class=logo src="${A}title/logo_${lg}.webp">`;
+const F={ja:'M',vi:'N'}[l]||'J';h+=`<div class=tag><b id=t style="font-family:${F};font-size:33px">${T}</b></div>`;
+document.body.insertAdjacentHTML('beforeend',h);
+document.fonts.ready.then(()=>{let z=33;while(t.offsetWidth>440&&z>18)t.style.fontSize=--z+'px'});
+</script>

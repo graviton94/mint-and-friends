@@ -23,7 +23,7 @@ tool/promo/sync_preview.sh <작업 폴더>     # 지금 코드로 빌드, :8766 
 |---|---|---|
 | 1 표지 | `docs/store/season/<계절>/shot_<언어>.jpg` | `tool/store_cover_season.py` |
 | 2~8 | `docs/store/season/<계절>/<언어>_<1~7>.jpg` | `tool/promo/store/` (README) |
-| 그래픽 이미지 | `docs/store/season/<계절>/<언어>.png` | `tool/store_feature_season.py` |
+| 그래픽 이미지 | `docs/store/season/<계절>/<언어>.png` | `node tool/promo/store/banner.js` |
 
 2~8번 전체:
 ```
