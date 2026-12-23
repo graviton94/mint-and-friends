@@ -1,7 +1,8 @@
 """Google Play Developer API (CI 전용). 서비스 계정: GOOGLE_APPLICATION_CREDENTIALS.
 사용: play_api.py check | upload <aab> <track> <versionName> [status] [fraction]
-      | feature <season> [--apply]  (docs/store/season/<season>/<lang>.png 를 언어별 그래픽 이미지로, --apply 없으면 확인만)
+      | feature <season> [--apply] [--only=phoneScreenshots]  (docs/store/season/<season>/<lang>.png 를 언어별 그래픽 이미지로, --apply 없으면 확인만)
 출시 노트는 assets/i18n/<lang>.json 의 patch.<versionName> 에서 가져온다."""
+import hashlib
 import json, sys, time
 import google.auth
 from google.auth.transport.requests import AuthorizedSession
@@ -80,7 +81,8 @@ def upload(aab, track, version, status='completed', fraction=None):
 FEATURE_LANG = {'ko': ['ko-KR'], 'en': ['en-US', 'en-GB'], 'ja': ['ja-JP'], 'es': ['es-419', 'es-ES', 'es-US']}
 
 
-def feature(season, apply=False):
+def feature(season, apply=False, only=None):
+    """only: 이 종류만 바꾼다 (예: phoneScreenshots). 지금 스토어 것과 같은지 파일마다 찍는다."""
     from verify_season_assets import LOCALES, REQUIRED_LOCALES, verify_season
 
     # Validate the entire local bundle before calling Play. Never substitute old images.
@@ -100,6 +102,11 @@ def feature(season, apply=False):
                 if code not in have:
                     continue
                 for image_type, inputs in bundle[lang].items():
+                    live = [i.get('sha256') for i in ok(s.get(f'{API}/edits/{e}/listings/{code}/{image_type}')).get('images', [])]
+                    mine = [hashlib.sha256(x.read_bytes()).hexdigest() for x in inputs]
+                    print(f'{image_type} {code}: live {len(live)}, same ' + ''.join('=' if h in live else 'x' for h in mine))
+                    if only and image_type != only:
+                        continue
                     print(('replace ' if apply else 'would replace ') + f'{image_type} {code}: ' + ', '.join(x.name for x in inputs))
                     if not apply:
                         continue
@@ -432,6 +439,7 @@ if __name__ == '__main__':
     elif sys.argv[1] == 'promote':
         promote(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'feature':
-        feature(sys.argv[2], '--apply' in sys.argv)
+        only = [a[7:] for a in sys.argv if a.startswith('--only=')]
+        feature(sys.argv[2], '--apply' in sys.argv, only[0] if only else None)
     else:
         upload(*sys.argv[2:])

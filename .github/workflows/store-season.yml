@@ -13,6 +13,10 @@ on:
         description: "true 면 실제로 올린다 (false = 확인만)"
         required: true
         default: "false"
+      only:
+        description: "이 종류만 (phoneScreenshots / featureGraphic / icon, 비우면 전부)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -42,4 +46,6 @@ jobs:
       - if: env.SKIP != '1'
         run: pip install -q google-auth requests
       - if: env.SKIP != '1'
-        run: python3 tool/play_api.py feature "$SEASON" $APPLY
+        run: python3 tool/play_api.py feature "$SEASON" $APPLY ${ONLY:+--only=$ONLY}
+        env:
+          ONLY: ${{ inputs.only }}
