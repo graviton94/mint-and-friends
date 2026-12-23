@@ -26,6 +26,8 @@ RANGE = [{'startDate': f'{DAYS}daysAgo', 'endDate': 'today'}]
 def report(title, dims, mets, limit=40, order=None, filt=None):
     body = {'dateRanges': RANGE, 'dimensions': [{'name': d} for d in dims],
             'metrics': [{'name': m} for m in mets], 'limit': limit}
+    if 'purchaseRevenue' in mets:
+        body['currencyCode'] = 'KRW'  # 속성 기본 통화(달러)가 아니라 원화로
     if order:
         body['orderBys'] = [order]
     if filt:
@@ -37,7 +39,7 @@ def report(title, dims, mets, limit=40, order=None, filt=None):
     print('  ' + ' | '.join(dims + mets))
     rows = [([v['value'] for v in row.get('dimensionValues', [])], [v['value'] for v in row['metricValues']])
             for row in r.json().get('rows', [])]
-    if 'country' in dims:  # 나라는 한국 / 그 외로만 남긴다 (리포트가 저장소에 쌓인다)
+    if 'country' in dims:  # 나라는 한국 / 그 외로만 남긴다 (보고에 그대로 옮긴다)
         i, sums = dims.index('country'), {}
         for d, m in rows:
             k = tuple('한국' if j == i and x == 'South Korea' else '그 외' if j == i else x for j, x in enumerate(d))

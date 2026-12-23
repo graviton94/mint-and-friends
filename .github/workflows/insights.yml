@@ -1,6 +1,8 @@
 name: Insights
 
-# Google Analytics(Firebase) 지표 요약을 실행 로그 · 요약에 남긴다 (읽기만). 서비스 계정이 GA 속성 뷰어여야 한다.
+# Google Analytics(Firebase) 지표 요약 (읽기만). 서비스 계정이 GA 속성 뷰어여야 한다.
+# 결과는 저장소 · 실행 로그에 읽을 수 있게 남기지 않는다 (D-330): 돌린 사람이 준 공개키로 암호화해 로그에 찍고,
+# tool/insights_private.py 가 그 자리에서 풀어 보여 준다.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +14,9 @@ on:
         description: "ga = GA 요약, first20 = BigQuery 원본으로 첫 20분 이탈 분석, update = 업데이트 안내 점검"
         required: false
         default: "ga"
+      pub:
+        description: "일회용 공개키 (DER base64). tool/insights_private.py 가 넣는다"
+        required: true
 
 permissions:
   contents: read
@@ -31,9 +36,16 @@ jobs:
           P=$(gcloud config get-value project); echo "PROJECT=$P" >> "$GITHUB_ENV"
           gcloud services enable analyticsdata.googleapis.com analyticsadmin.googleapis.com firebase.googleapis.com bigquery.googleapis.com --project "$P" || echo "::warning::could not enable APIs"
       - run: pip install -q google-auth requests
-      - name: Report
+      - name: Report (encrypted)
+        env:
+          PUB: ${{ inputs.pub }}
+          DAYS: ${{ inputs.days }}
+          MODE: ${{ inputs.mode }}
         run: |
-          if [ "${{ inputs.mode }}" = "first20" ]; then python3 tool/bq_first20.py "${{ inputs.days }}" | tee report.txt
-          elif [ "${{ inputs.mode }}" = "update" ]; then python3 tool/bq_update_check.py "${{ inputs.days }}" | tee report.txt
-          else python3 tool/ga_report.py "${{ inputs.days }}" | tee report.txt; fi
-      - run: '{ echo "## Insights"; echo "\`\`\`"; cat report.txt; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
+          case "$MODE" in first20) T=bq_first20;; update) T=bq_update_check;; *) T=ga_report;; esac
+          python3 "tool/$T.py" "$DAYS" > report.txt 2>&1 || echo "exit $?" >> report.txt
+          echo "$PUB" | base64 -d > pub.der
+          openssl rand -hex 32 > key.txt
+          gzip -9 report.txt
+          echo "KEY:$(openssl pkeyutl -encrypt -pubin -keyform DER -inkey pub.der -pkeyopt rsa_padding_mode:oaep -in key.txt | base64 -w0):"
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:key.txt -in report.txt.gz | base64 -w 200 | sed 's/^/DAT:/; s/$/:/'
