@@ -6,35 +6,60 @@
    "id": "look",
    "sample": true,
    "vo": {
-    "ko": "어느 가을날, 넛멕이 도토리를 숨겼어요."
+    "ko": "어느 가을날, 넛멕이 도토리를 숨겼어요.",
+    "en": "One autumn day, Nutmeg hid an acorn.",
+    "ja": "ある秋の日、ナツメグがどんぐりを隠しました。",
+    "es": "Un día de otoño, Nuez escondió una bellota.",
+    "id": "Suatu hari di musim gugur, Nutmeg menyembunyikan biji ek.",
+    "vi": "Một ngày thu, Nutmeg giấu một hạt sồi."
    }
   },
   {
    "id": "snow",
    "sample": true,
    "vo": {
-    "ko": "하얀 눈이 내리고, 겨울이 왔어요."
+    "ko": "하얀 눈이 내리고, 겨울이 왔어요.",
+    "en": "White snow fell, and winter came.",
+    "ja": "白い雪がふって、冬がやってきました。",
+    "es": "Cayó la nieve blanca y llegó el invierno.",
+    "id": "Salju putih turun, musim dingin pun tiba.",
+    "vi": "Tuyết trắng rơi, mùa đông đã đến."
    }
   },
   {
    "id": "spring",
    "sample": true,
    "vo": {
-    "ko": "따뜻한 봄, 그 자리에 새싹이 돋아났어요."
+    "ko": "따뜻한 봄, 그 자리에 새싹이 돋아났어요.",
+    "en": "In the warm spring, a sprout grew right there.",
+    "ja": "あたたかい春、その場所に芽が出ていました。",
+    "es": "En la cálida primavera, ahí mismo salió un brote.",
+    "id": "Di musim semi yang hangat, tunas tumbuh di sana.",
+    "vi": "Mùa xuân ấm áp, mầm non mọc ngay chỗ ấy."
    }
   },
   {
    "id": "last",
    "sample": true,
    "vo": {
-    "ko": "잊고 있던 자리에도 봄은 찾아와요."
+    "ko": "잊고 있던 자리에도 봄은 찾아와요.",
+    "en": "Even in forgotten places, spring finds its way.",
+    "ja": "わすれていた場所にも、春はやってきます。",
+    "es": "A los lugares olvidados también llega la primavera.",
+    "id": "Di tempat yang terlupakan pun, musim semi tetap datang.",
+    "vi": "Cả ở nơi bị lãng quên, mùa xuân vẫn tìm đến."
    }
   },
   {
    "id": "end",
    "sample": true,
    "vo": {
-    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "ja": "ミント＆フレンズ、Google Playで会いましょう。",
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "id": "Mint & Friends. Sampai jumpa di Google Play.",
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play."
    }
   }
  ]

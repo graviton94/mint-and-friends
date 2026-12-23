@@ -44,5 +44,235 @@
    "last": "잊고 있던 자리에도 봄은 찾아와요.",
    "end": "민트앤프렌즈, 구글 플레이에서 만나요."
   }
+ },
+ "en": {
+  "look": [
+   "One autumn day, Nutmeg",
+   "hid an acorn"
+  ],
+  "secret": [
+   "Shh! My hiding spot",
+   "is a secret!"
+  ],
+  "snow": [
+   "White snow fell,",
+   "and winter came"
+  ],
+  "lost": [
+   "Huh? Where did I hide it?",
+   "I forgot!"
+  ],
+  "mint": [
+   "It's okay! When spring comes,",
+   "let's look together!"
+  ],
+  "spring": [
+   "In the warm spring,",
+   "a sprout grew right there"
+  ],
+  "wow": [
+   "Wow! My acorn",
+   "became a sprout!"
+  ],
+  "last": [
+   "Even in forgotten places,",
+   "spring finds its way"
+  ],
+  "who": [
+   "Nutmeg",
+   "Mint"
+  ],
+  "tag": "A cozy idle farm decorating game",
+  "say": {
+   "look": "One autumn day, Nutmeg hid an acorn.",
+   "snow": "White snow fell, and winter came.",
+   "spring": "In the warm spring, a sprout grew right there.",
+   "last": "Even in forgotten places, spring finds its way.",
+   "end": "Mint & Friends. See you on Google Play."
+  }
+ },
+ "ja": {
+  "look": [
+   "ある秋の日、ナツメグが",
+   "どんぐりを隠しました"
+  ],
+  "secret": [
+   "しーっ！隠し場所は",
+   "ひみつだよ！"
+  ],
+  "snow": [
+   "白い雪がふって、",
+   "冬がやってきました"
+  ],
+  "lost": [
+   "あれ？どこに隠したっけ？",
+   "わすれちゃった！"
+  ],
+  "mint": [
+   "だいじょうぶ！春になったら",
+   "いっしょに探そう！"
+  ],
+  "spring": [
+   "あたたかい春、その場所に",
+   "芽が出ていました"
+  ],
+  "wow": [
+   "わあ！あのどんぐりが",
+   "芽になってる！"
+  ],
+  "last": [
+   "わすれていた場所にも、",
+   "春はやってきます"
+  ],
+  "who": [
+   "ナツメグ",
+   "ミント"
+  ],
+  "tag": "放置系 癒しの農園づくりゲーム",
+  "say": {
+   "look": "ある秋の日、ナツメグがどんぐりを隠しました。",
+   "snow": "白い雪がふって、冬がやってきました。",
+   "spring": "あたたかい春、その場所に芽が出ていました。",
+   "last": "わすれていた場所にも、春はやってきます。",
+   "end": "ミント＆フレンズ、Google Playで会いましょう。"
+  }
+ },
+ "es": {
+  "look": [
+   "Un día de otoño,",
+   "Nuez escondió una bellota"
+  ],
+  "secret": [
+   "¡Shh! ¡El escondite",
+   "es un secreto!"
+  ],
+  "snow": [
+   "Cayó la nieve blanca",
+   "y llegó el invierno"
+  ],
+  "lost": [
+   "¿Eh? ¿Dónde la escondí?",
+   "¡Se me olvidó!"
+  ],
+  "mint": [
+   "¡Tranquilo! ¡En primavera",
+   "la buscamos juntos!"
+  ],
+  "spring": [
+   "En la cálida primavera,",
+   "ahí mismo salió un brote"
+  ],
+  "wow": [
+   "¡Guau! ¡Mi bellota",
+   "ya es un brote!"
+  ],
+  "last": [
+   "A los lugares olvidados",
+   "también llega la primavera"
+  ],
+  "who": [
+   "Nuez",
+   "Mint"
+  ],
+  "tag": "Juego idle relajante para decorar tu granja",
+  "say": {
+   "look": "Un día de otoño, Nuez escondió una bellota.",
+   "snow": "Cayó la nieve blanca y llegó el invierno.",
+   "spring": "En la cálida primavera, ahí mismo salió un brote.",
+   "last": "A los lugares olvidados también llega la primavera.",
+   "end": "Mint & Friends. Nos vemos en Google Play."
+  }
+ },
+ "id": {
+  "look": [
+   "Suatu hari di musim gugur,",
+   "Nutmeg menyembunyikan biji ek"
+  ],
+  "secret": [
+   "Ssst! Tempatnya",
+   "rahasia!"
+  ],
+  "snow": [
+   "Salju putih turun,",
+   "musim dingin pun tiba"
+  ],
+  "lost": [
+   "Eh? Kusembunyikan di mana, ya?",
+   "Aku lupa!"
+  ],
+  "mint": [
+   "Tenang! Kalau musim semi tiba,",
+   "ayo cari bersama!"
+  ],
+  "spring": [
+   "Di musim semi yang hangat,",
+   "tunas tumbuh di sana"
+  ],
+  "wow": [
+   "Wah! Biji ekku",
+   "jadi tunas!"
+  ],
+  "last": [
+   "Di tempat yang terlupakan pun,",
+   "musim semi tetap datang"
+  ],
+  "who": [
+   "Nutmeg",
+   "Mint"
+  ],
+  "tag": "Game idle santai menghias kebun",
+  "say": {
+   "look": "Suatu hari di musim gugur, Nutmeg menyembunyikan biji ek.",
+   "snow": "Salju putih turun, musim dingin pun tiba.",
+   "spring": "Di musim semi yang hangat, tunas tumbuh di sana.",
+   "last": "Di tempat yang terlupakan pun, musim semi tetap datang.",
+   "end": "Mint & Friends. Sampai jumpa di Google Play."
+  }
+ },
+ "vi": {
+  "look": [
+   "Một ngày thu,",
+   "Nutmeg giấu một hạt sồi"
+  ],
+  "secret": [
+   "Suỵt! Chỗ giấu",
+   "là bí mật!"
+  ],
+  "snow": [
+   "Tuyết trắng rơi,",
+   "mùa đông đã đến"
+  ],
+  "lost": [
+   "Ơ? Mình giấu ở đâu nhỉ?",
+   "Quên mất rồi!"
+  ],
+  "mint": [
+   "Không sao! Đến mùa xuân,",
+   "mình cùng tìm nhé!"
+  ],
+  "spring": [
+   "Mùa xuân ấm áp,",
+   "mầm non mọc ngay chỗ ấy"
+  ],
+  "wow": [
+   "Oa! Hạt sồi của mình",
+   "nảy mầm rồi!"
+  ],
+  "last": [
+   "Cả ở nơi bị lãng quên,",
+   "mùa xuân vẫn tìm đến"
+  ],
+  "who": [
+   "Nutmeg",
+   "Mint"
+  ],
+  "tag": "Game nhàn rỗi thư giãn trang trí nông trại",
+  "say": {
+   "look": "Một ngày thu, Nutmeg giấu một hạt sồi.",
+   "snow": "Tuyết trắng rơi, mùa đông đã đến.",
+   "spring": "Mùa xuân ấm áp, mầm non mọc ngay chỗ ấy.",
+   "last": "Cả ở nơi bị lãng quên, mùa xuân vẫn tìm đến.",
+   "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
+  }
  }
 }
