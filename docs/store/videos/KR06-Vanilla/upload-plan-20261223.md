@@ -1,6 +1,6 @@
 # 6편 「나는 어떤 친구일까?」 · 다국어 게시안
 
-2026-12-23 KST. **승인 대기: 업로드·공개·예약·댓글 작성·재생목록 생성 모두 미실행.** 원본 6개 MP4/6개 시트를 최신 브랜치 `ccr-dfef2a86-bm7r83`에서 확인. 1080×1920, H.264/AAC, 30fps, 한국어 32.0초, 나머지 33.0초. 시트에서 바닐라·연못 반사·친구 대화·마지막 웃는 얼굴 및 6개 언어 문구 확인. 게임 일러스트 이야기, AI TTS Aoede, 플레이 녹화 아님. 영상·시트·게임 코드·Remote Config·스토어·출시 상태 변경 없음. 5편과 동일 **일반 시청자용(아동 대상 아님), AI 표시** 적용은 업로드 승인 후.
+2026-12-23 KST. **19:49 사용자 승인, 20시경 YouTube 6개 예약 및 친구들 이야기 6개 목록 생성 완료. SNS 12건은 일정 기록, 아직 미게시. 댓글 작성은 사장님 직접.** 원본 6개 MP4/6개 시트를 최신 브랜치 `ccr-dfef2a86-bm7r83`에서 확인. 1080×1920, H.264/AAC, 30fps, 한국어 32.0초, 나머지 33.0초. 시트에서 바닐라·연못 반사·친구 대화·마지막 웃는 얼굴 및 6개 언어 문구 확인. 게임 일러스트 이야기, AI TTS Aoede, 플레이 녹화 아님. 영상·시트·게임 코드·Remote Config·스토어·출시 상태 변경 없음. 5편과 동일 **일반 시청자용(아동 대상 아님), AI 표시** 적용은 업로드 승인 후.
 
 ## 기존 일정 조율
 - [5편 일정표](../KR05-Trip/upload-plan-20261223.md)는 1/30 ES Instagram/Threads 후속까지. 마지막 5편 72h 조사는 2/1 11:00 KST. 12/23 19:47 KST YouTube Studio 쇼츠 날짜 내림차순 직접 확인: 마지막 네이티브 예약은 1/29 ES 5편(38개 쇼츠 중). 커뮤니티 목록도 2월 예약 없음 확인. 2/1~20 Google Calendar 조회: 2/1 10:00 월간 스토어 자료, 11:00 5편 분석, 19:00 달콤 코코아 공방 개시 점검 및 2/15 AppBrain 무료 홈 추천과 19:30 Fresh Fest 확인이 있음. 신규 후보 2/3~14와 충돌 없음. 공개 전에 새 이벤트 공지/예약이 추가되면 같은 날 피하도록 확인.
@@ -9,24 +9,24 @@
 ## 게시 일정 18건
 |날짜(KST)|시각(KST)|채널|언어|영상 파일|상태|
 |---|---|---|---|---|---|
-|2027-02-03|20:00|YouTube Shorts|ko|KR06-Vanilla-ko.mp4|승인 대기 · 20:00 KST 추정|
-|2027-02-04|19:00|Instagram Reels|ko|KR06-Vanilla-ko.mp4|승인 대기|
-|2027-02-04|21:00|Threads|ko|KR06-Vanilla-ko.mp4|승인 대기|
-|2027-02-05|20:00|YouTube Shorts|ja|KR06-Vanilla-ja.mp4|승인 대기 · 20:00 JST 추정|
-|2027-02-06|19:00|Instagram Reels|ja|KR06-Vanilla-ja.mp4|승인 대기|
-|2027-02-06|21:00|Threads|ja|KR06-Vanilla-ja.mp4|승인 대기|
-|2027-02-07|21:00|YouTube Shorts|en|KR06-Vanilla-en.mp4|승인 대기 · 20:00 PHT 추정|
-|2027-02-08|20:00|Instagram Reels|en|KR06-Vanilla-en.mp4|승인 대기|
-|2027-02-08|22:00|Threads|en|KR06-Vanilla-en.mp4|승인 대기|
-|2027-02-09|22:00|YouTube Shorts|id|KR06-Vanilla-id.mp4|승인 대기 · 20:00 WIB 추정|
-|2027-02-10|21:00|Instagram Reels|id|KR06-Vanilla-id.mp4|승인 대기|
-|2027-02-10|23:00|Threads|id|KR06-Vanilla-id.mp4|승인 대기|
-|2027-02-11|22:00|YouTube Shorts|vi|KR06-Vanilla-vi.mp4|승인 대기 · 20:00 ICT 추정|
-|2027-02-12|21:00|Instagram Reels|vi|KR06-Vanilla-vi.mp4|승인 대기|
-|2027-02-12|23:00|Threads|vi|KR06-Vanilla-vi.mp4|승인 대기|
-|2027-02-13|11:00|YouTube Shorts|es|KR06-Vanilla-es.mp4|승인 대기 · 2/12 20:00 Mexico City 추정|
-|2027-02-14|10:00|Instagram Reels|es|KR06-Vanilla-es.mp4|승인 대기|
-|2027-02-14|12:00|Threads|es|KR06-Vanilla-es.mp4|승인 대기|
+|2027-02-03|20:00|YouTube Shorts|ko|KR06-Vanilla-ko.mp4|[예약 완료](https://youtube.com/shorts/bHLvLbGlXAY) · 20:00 KST 추정|
+|2027-02-04|19:00|Instagram Reels|ko|KR06-Vanilla-ko.mp4|Dot 게시 예정 · 미게시|
+|2027-02-04|21:00|Threads|ko|KR06-Vanilla-ko.mp4|Dot 게시 예정 · 미게시|
+|2027-02-05|20:00|YouTube Shorts|ja|KR06-Vanilla-ja.mp4|[예약 완료](https://youtube.com/shorts/Y7uFr0KRTfE) · 20:00 JST 추정|
+|2027-02-06|19:00|Instagram Reels|ja|KR06-Vanilla-ja.mp4|Dot 게시 예정 · 미게시|
+|2027-02-06|21:00|Threads|ja|KR06-Vanilla-ja.mp4|Dot 게시 예정 · 미게시|
+|2027-02-07|21:00|YouTube Shorts|en|KR06-Vanilla-en.mp4|[예약 완료](https://youtube.com/shorts/FM-smcAw7vU) · 20:00 PHT 추정|
+|2027-02-08|20:00|Instagram Reels|en|KR06-Vanilla-en.mp4|Dot 게시 예정 · 미게시|
+|2027-02-08|22:00|Threads|en|KR06-Vanilla-en.mp4|Dot 게시 예정 · 미게시|
+|2027-02-09|22:00|YouTube Shorts|id|KR06-Vanilla-id.mp4|[예약 완료](https://youtube.com/shorts/puV9USiYb4Y) · 20:00 WIB 추정|
+|2027-02-10|21:00|Instagram Reels|id|KR06-Vanilla-id.mp4|Dot 게시 예정 · 미게시|
+|2027-02-10|23:00|Threads|id|KR06-Vanilla-id.mp4|Dot 게시 예정 · 미게시|
+|2027-02-11|22:00|YouTube Shorts|vi|KR06-Vanilla-vi.mp4|[예약 완료](https://youtube.com/shorts/27eUjW83H1M) · 20:00 ICT 추정|
+|2027-02-12|21:00|Instagram Reels|vi|KR06-Vanilla-vi.mp4|Dot 게시 예정 · 미게시|
+|2027-02-12|23:00|Threads|vi|KR06-Vanilla-vi.mp4|Dot 게시 예정 · 미게시|
+|2027-02-13|11:00|YouTube Shorts|es|KR06-Vanilla-es.mp4|[예약 완료](https://youtube.com/shorts/xabGFzqbCSo) · 2/12 20:00 Mexico City 추정|
+|2027-02-14|10:00|Instagram Reels|es|KR06-Vanilla-es.mp4|Dot 게시 예정 · 미게시|
+|2027-02-14|12:00|Threads|es|KR06-Vanilla-es.mp4|Dot 게시 예정 · 미게시|
 
 
 ## 친구들 이야기 재생목록 제안
@@ -402,3 +402,13 @@ https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriend
 2. 언어별 친구들 이야기 재생목록 6개를 추가로 만들지, 기존 목록만 유지할지 결정. 기존 목록은 삭제하지 않음.
 
 AI 라벨은 4/5편 동일 기준(YouTube Studio AI 사용 예, 일반 시청자; Meta AI 정보 표시 제공 시 ON). YouTube Shorts 링크는 본문/댓글 직접 클릭을 보장하지 않고 관련 트레일러 및 채널 프로필 설치 링크로 안내. IG 프로필/Story, Threads 직접 링크 구분. 
+
+## 12/23 승인 후 실제 실행 결과
+- KO [YouTube Shorts](https://youtube.com/shorts/bHLvLbGlXAY) — 2/3 20:00 KST 네이티브 예약 성공, [친구들 이야기 목록](https://www.youtube.com/playlist?list=PLdgYQUmkM0SA) — 4·5·6편 3개 실제 확인.
+- JA [YouTube Shorts](https://youtube.com/shorts/Y7uFr0KRTfE) — 2/5 20:00 KST 네이티브 예약 성공, [친구들 이야기 목록](https://www.youtube.com/playlist?list=PLGO3gdx8FMUc) — 4·5·6편 3개 실제 확인.
+- EN [YouTube Shorts](https://youtube.com/shorts/FM-smcAw7vU) — 2/7 21:00 KST 네이티브 예약 성공, [친구들 이야기 목록](https://www.youtube.com/playlist?list=PLPCiPVjJlgl4) — 4·5·6편 3개 실제 확인.
+- ID [YouTube Shorts](https://youtube.com/shorts/puV9USiYb4Y) — 2/9 22:00 KST 네이티브 예약 성공, [친구들 이야기 목록](https://www.youtube.com/playlist?list=PLde0J3DZJ43A) — 4·5·6편 3개 실제 확인.
+- VI [YouTube Shorts](https://youtube.com/shorts/27eUjW83H1M) — 2/11 22:00 KST 네이티브 예약 성공, [친구들 이야기 목록](https://www.youtube.com/playlist?list=PLIdj7csTSbRk) — 4·5·6편 3개 실제 확인.
+- ES [YouTube Shorts](https://youtube.com/shorts/xabGFzqbCSo) — 2/13 11:00 KST 네이티브 예약 성공, [친구들 이야기 목록](https://www.youtube.com/playlist?list=PLGS8AG9wXrlM) — 4·5·6편 3개 실제 확인.
+
+일반 시청자(아동용 아님), AI 표시, 게임 카테고리, 6개 언어 메타데이터와 관련 트레일러 선택; 저작권 검사 6개 모두 문제 없음. 목록은 공개·게시 날짜 오래된순으로 설정, 각 기존 4/5편을 같은 언어 새 목록에 추가 저장 및 3개 수량 확인. 기존 언어 종합 목록 유지(인도네시아 4편 일반 목록 누락 발견해 함께 추가). YouTube 예약 6개와 후속 SNS 12개 Google Calendar에 기록 완료. 영상·게임·스토어·Remote Config는 변경하지 않음. 실제 공개/설치 수치는 아직 확인 전. 댓글 미게시.
