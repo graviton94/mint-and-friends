@@ -314,12 +314,7 @@ def draw_layer(frame, L, st, lang, strings):
     if op < 1:
         im = im.copy()
         im.putalpha(im.split()[3].point(lambda v: int(v * op)))
-    px, py = int(x - im.width / 2), int(y - im.height / 2)
-    if px < 0 or py < 0:  # 화면 왼쪽 · 위로 넘친 부분은 잘라 낸다
-        im = im.crop((max(0, -px), max(0, -py), im.width, im.height))
-        px, py = max(0, px), max(0, py)
-    if im.width and im.height and px < W and py < H:
-        frame.alpha_composite(im, (px, py))
+    frame.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
 
 
 def cam_fx(fr, s, t):
