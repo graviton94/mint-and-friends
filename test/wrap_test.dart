@@ -15,6 +15,7 @@ import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/ui/event_ui.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
 import 'package:mint_and_friends/ui/renew_ui.dart';
+import 'package:mint_and_friends/ui/story_talk.dart';
 import 'package:mint_and_friends/ui/story_ui.dart';
 import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
@@ -115,14 +116,14 @@ void main() {
           g.setFieldLandmark(0);
           showFieldEditor(c, g);
         },
-        for (var i = 0; i < 4; i++)
-          'fieldStory$i': (c, g, b) => showStoryScene(
-            c,
-            title: tr(i == 0 ? 'story.field.t' : 'friend.dotori.name'),
-            art: Art.friend(Friends.byId(i.isEven ? 'bori' : 'dotori')),
-            text: tr('story.field.$i'),
-            button: tr(i == 3 ? 'story.field.go' : 'story.next'),
-          ),
+        // 작은 이야기 장면 (D-329): 첫 컷과 마지막 컷
+        for (final k in [
+          'ev:onsen:0',
+          'ep:kongtteok:0',
+          'join:porong',
+          'field',
+        ])
+          'scene $k': (c, g, b) => showTalkScene(c, TalkScene.byKey(k)!),
         'showcase': (c, g, b) {
           g.renewCount = 3;
           g.currentArea = 3;

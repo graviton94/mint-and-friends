@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_garden.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
+import 'small_scenes.dart';
 import 'story_scenes.dart';
 import 'story_stage.dart';
 import 'widgets/fit_line.dart';
@@ -28,6 +30,8 @@ class TalkScene {
     required this.speakers,
     required this.focus,
     this.goKey,
+    this.titleKey,
+    this.titleFriend,
     this.pictures,
     this.props,
     this.replay,
@@ -42,6 +46,12 @@ class TalkScene {
 
   /// 글 키 앞부분: '$prefix.t' 제목, '$prefix.0~3' 대사.
   final String prefix;
+
+  /// 여러 장면이 같이 쓰는 제목 키 ({name} = [titleFriend]). 없으면 '$prefix.t'.
+  final String? titleKey, titleFriend;
+  String get title => titleKey == null
+      ? tr('$prefix.t')
+      : tr(titleKey!, {'name': friendName(titleFriend!)});
 
   /// assets/art/story/ 그림 이름.
   final String picture;
@@ -397,6 +407,7 @@ class TalkScene {
 
   static TalkScene? byKey(String key) {
     for (final s in [
+      ...smallScenes,
       opening,
       scrap,
       join,
@@ -458,6 +469,10 @@ Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {
   return done ?? false;
 }
 
+AreaDef _areaOf(String id) =>
+    EventGardens.all.where((g) => g.id == id).firstOrNull?.area ??
+    Garden.byId(id);
+
 class _TalkView extends StatefulWidget {
   const _TalkView({required this.scene});
   final TalkScene scene;
@@ -490,6 +505,10 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     _bob.dispose();
     super.dispose();
   }
+
+  /// 말하는 친구가 무대에서 입은 옷 (얼굴 그림도 같은 옷).
+  String? _lookOf(int i) =>
+      s.stage?[i].where((it) => it.id == s.speakers[i]).firstOrNull?.look;
 
   void _next() {
     if (_last) return;
@@ -528,9 +547,13 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
       for (final it in s.stage?[i] ?? const <StageItem>[])
         for (final p in it.poses) it.artOf(p),
       if (s.speakers[i].isNotEmpty)
-        Art.friend(Friends.byId(s.speakers[i]), happy: !s.calm.contains(i)),
+        Art.friend(
+          Friends.byId(s.speakers[i]),
+          happy: !s.calm.contains(i),
+          outfit: _lookOf(i),
+        ),
       if ((s.pictures?[i] ?? s.picture) == TalkScene.garden)
-        Art.areaBackground(Garden.byId(s.area))
+        Art.areaBackground(_areaOf(s.area))
       else
         Art.story(s.pictures?[i] ?? s.picture),
     ];
@@ -557,7 +580,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     final pad = MediaQuery.paddingOf(context);
     final bare = _picture == TalkScene.garden;
     final pic = bare
-        ? Art.areaBackground(Garden.byId(s.area))
+        ? Art.areaBackground(_areaOf(s.area))
         : Art.story(_picture);
     // 대화창(246) 뒤까지 그림이 이어지게
     final artH = max(
@@ -697,7 +720,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                 child: Center(
                   child: GameRibbon(
                     gold: true,
-                    child: Text(tr('${s.prefix}.t'), maxLines: 1),
+                    child: Text(s.title, maxLines: 1),
                   ),
                 ),
               ),
@@ -710,6 +733,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                   child: _TalkBox(
                     key: ValueKey(_i),
                     who: _who,
+                    look: _lookOf(_i),
                     text: tr('${s.prefix}.$_i'),
                     happy: !s.calm.contains(_i),
                     index: _i,
@@ -757,7 +781,7 @@ class _CastLayer extends StatelessWidget {
       if (!cast.contains(id)) cast.add(id);
     }
     cast.sort((a, b) => (scene.focus[a] ?? .5).compareTo(scene.focus[b] ?? .5));
-    final bg = Art.areaBackground(Garden.byId(scene.area));
+    final bg = Art.areaBackground(_areaOf(scene.area));
     return LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth;
@@ -1012,6 +1036,7 @@ class _TalkBox extends StatelessWidget {
     super.key,
     required this.who,
     required this.text,
+    this.look,
     this.happy = true,
     required this.index,
     required this.count,
@@ -1022,6 +1047,7 @@ class _TalkBox extends StatelessWidget {
   });
   final String who;
   final String text;
+  final String? look;
   final bool happy;
   final int index;
   final int count;
@@ -1194,7 +1220,11 @@ class _TalkBox extends StatelessWidget {
                     alignment: const Alignment(0, -.2),
                     child: _Chatter(
                       child: ArtImage(
-                        Art.friend(Friends.byId(who), happy: happy),
+                        Art.friend(
+                          Friends.byId(who),
+                          happy: happy,
+                          outfit: look,
+                        ),
                         size: 96,
                       ),
                     ),

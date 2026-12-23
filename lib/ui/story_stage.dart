@@ -38,7 +38,11 @@ class StageItem {
     this.move = StageMove.still,
     this.ripple = false,
     this.face = 'to',
+    this.look,
   });
+
+  /// 입은 옷 (의상 id). 없으면 평소 옷.
+  final String? look;
 
   /// 친구 id 또는 [StageArt].
   final String id;
@@ -70,8 +74,10 @@ class StageItem {
       '',
     ),
     _ =>
-      (pose == 'happy' ? null : Art.friendPose(Friends.byId(id), pose)) ??
-          Art.friend(Friends.byId(id), happy: pose == 'happy'),
+      (pose == 'happy'
+              ? null
+              : Art.friendPose(Friends.byId(id), pose, outfit: look)) ??
+          Art.friend(Friends.byId(id), happy: pose == 'happy', outfit: look),
   };
 }
 
@@ -90,7 +96,7 @@ enum StageAir {
   static StageAir of(String area) => switch (area) {
     'yard' || 'orchard' || 'candy_village' || 'bamboo_garden' => petal,
     'greenhouse' => butterfly,
-    'snow_village' || 'hot_spring' => snow,
+    'snow_village' || 'hot_spring' || 'ev_onsen' || 'ev_cocoa' => snow,
     'starry_hill' || 'mushroom_forest' => glow,
     _ => sparkle,
   };

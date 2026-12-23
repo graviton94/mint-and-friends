@@ -447,8 +447,8 @@ Future<void> main() async {
         if (scenario == 'starter') { showStarterSheet(ctx, billing, game); }
         if (scenario == 'piggyoffer') { game.piggyGems = 612; showPiggyOffer(ctx, billing, game); }
         if (scenario == 'intro') { game.storyIntroSeen = false; showStoryIntro(ctx, game); }
-        if (scenario == 'ep0') { showEpisodeScene(ctx, 'kwak', 0); }
-        if (scenario == 'ep3') { showEpisodeScene(ctx, 'pposong', 3, done: true); }
+        if (scenario == 'ep0') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'kwak'); }
+        if (scenario == 'ep3') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'pposong', done: true); }
         if (scenario == 'mails' || scenario == 'letter') {
           Mail lm(String f, int lv, Duration ago) => Mail(id: 'story-$f-$lv', kind: MailKind.notice, from: f, titleKey: 'story.letterTitle', bodyKey: 'story.$f.$lv', reward: const Reward(energy: 20), at: game.now.subtract(ago));
           final ms = [lm('kwak', 5, const Duration(minutes: 3)), lm('bori', 5, const Duration(hours: 5)), lm('mochi', 3, const Duration(days: 1, hours: 2)), lm('dubu', 10, const Duration(days: 3))];

@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
-import '../game/config.dart';
 import '../game/event_pass.dart';
 import '../game/game_state.dart';
-import '../i18n/names.dart';
 import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
 import 'sheets.dart';
@@ -366,111 +364,18 @@ Future<void> showReunionScene(BuildContext context, GameState game) async {
   if (done && context.mounted) game.markReunionSeen(scene.key);
 }
 
-/// 졸업 정원 소개 (D-267): 민트와 넛멕이 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.
+/// 졸업 정원 소개 (D-267 → D-329): 민트와 넛멕이 네 마디로 알려 준다. 마지막 '가 보기' 를 누르면 true.
 bool _fieldIntroOpen = false;
 
 Future<bool> showFieldIntro(BuildContext context, GameState game) async {
   if (_fieldIntroOpen) return false;
   _fieldIntroOpen = true;
-  sfx(Sfx.unlock);
-  final scene = Art.story('field_open');
-  var go = false;
-  for (var i = 0; i < 4; i++) {
-    if (!context.mounted) {
-      _fieldIntroOpen = false;
-      return false;
-    }
-    final speaker = i.isEven ? 'bori' : 'dotori';
-    final last = i == 3;
-    var pressed = false;
-    await showStoryScene(
-      context,
-      title: i == 0 ? tr('story.field.t') : friendName(speaker),
-      art: Art.friend(Friends.byId(speaker), happy: true),
-      text: tr('story.field.$i'),
-      button: tr(last ? 'story.field.go' : 'story.next'),
-      onButton: () => pressed = true,
-      picture: i == 0 && scene.available ? scene : null,
-    );
-    if (last) go = pressed;
-  }
+  final go = await showTalkScene(context, TalkScene.byKey('field')!);
   // 끝까지 본 뒤에 표시 (중간에 꺼지면 다음에 처음부터)
   _fieldIntroOpen = false;
   if (context.mounted) game.markFieldIntroSeen();
   return go;
 }
-
-/// 이야기 한 장면 창: 친구 그림 + 말풍선처럼 한두 줄 + 버튼 (첫 만남 · 에피소드 · 이벤트 이야기 공용).
-Future<void> showStoryScene(
-  BuildContext context, {
-  required String title,
-  required ArtRef art,
-  required String text,
-  String? button,
-  String? reward,
-  Widget? extra,
-  ArtRef? picture,
-  VoidCallback? onButton,
-}) => showDialog<void>(
-  context: context,
-  builder: (ctx) => GameDialog(
-    banner: 'gold',
-    title: IconText(title, textAlign: TextAlign.center),
-    onClose: () => Navigator.pop(ctx),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // 특별 장면 그림이 있으면 그 그림, 아니면 친구 그림
-        if (picture != null)
-          StoryPicture(picture)
-        else
-          ArtImage(art, size: 110),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF8E6),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFD9BE8F), width: 2),
-          ),
-          child: ProseText(
-            text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.55,
-              color: Color(0xFF5E4A36),
-            ),
-          ),
-        ),
-        ?extra,
-        if (reward != null) ...[
-          const SizedBox(height: 10),
-          IconText(
-            reward,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
-          ),
-        ],
-      ],
-    ),
-    actionsAlignment: MainAxisAlignment.center,
-    actions: [
-      if (button != null)
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(minimumSize: const Size(160, 48)),
-            'button_green',
-          ),
-          onPressed: () {
-            onButton?.call();
-            Navigator.pop(ctx);
-          },
-          child: IconText(button, style: const TextStyle(fontSize: 17)),
-        ),
-    ],
-  ),
-);
 
 /// 여는 이야기 (D-122 → D-283 → D-315): 튜토리얼 앞에서 정원사와 일기 이야기를 먼저.
 Future<void> showStoryIntro(BuildContext context, GameState game) async {
@@ -545,40 +450,22 @@ Future<void> showChapterEnd(
   );
 }
 
-/// 새 친구 환영 창 (장식을 놓아 친구가 합류할 때, D-206).
-Future<void> showFriendJoined(BuildContext context, String friendId) {
-  sfx(Sfx.unlock);
-  final name = friendName(friendId);
-  return showStoryScene(
-    context,
-    title: tr('friend.joinTitle', {'name': name}),
-    art: Art.friend(Friends.byId(friendId), happy: true),
-    text: tr('friend.$friendId.line'),
-    button: tr('common.ok'),
-    reward: tr('friend.joinSub', {'name': name}),
-  );
+/// 새 친구 환영 (장식을 놓아 친구가 합류할 때, D-206 → D-329).
+Future<void> showFriendJoined(BuildContext context, String friendId) async {
+  final scene = TalkScene.byKey('join:$friendId');
+  if (scene != null) await showTalkScene(context, scene);
 }
 
-/// 친구 에피소드 시작 · 완성 창 (중간 단계는 위 알림으로).
+/// 친구 부탁 이야기의 시작 · 완성 (중간 단계는 위 알림으로). 완성하면 장면 뒤에 선물 카드.
 Future<void> showEpisodeScene(
   BuildContext context,
-  String friendId,
-  int step, {
+  String friendId, {
   bool done = false,
-}) {
-  sfx(done ? Sfx.levelup : Sfx.unlock);
-  return showStoryScene(
-    context,
-    title: done
-        ? tr('ep.done')
-        : tr('ep.title', {'name': friendName(friendId)}),
-    art: Art.friend(Friends.byId(friendId), happy: done),
-    text: tr('ep.$friendId.${done ? 3 : 0}'),
-    button: tr('common.ok'),
-    reward: done
-        ? '[[energy]] +${GameState.episodeReward.energy}'
-        : tr('ep.hint', {'name': friendName(friendId)}),
-  );
+}) async {
+  final scene = TalkScene.byKey('ep:$friendId:${done ? 3 : 0}');
+  if (scene != null) await showTalkScene(context, scene);
+  if (!done || !context.mounted) return;
+  RewardPopup.show(context, GameState.episodeReward, title: tr('ep.done'));
 }
 
 /// 월간 이벤트 이야기 (시작 · 10칸 · 20칸).
@@ -587,14 +474,9 @@ Future<void> showEventStory(
   GameState game,
   EventDef def,
   int act,
-) {
-  game.markEventStorySeen('${def.id}:$act');
-  final outfit = Art.outfitArt(Friends.byId(def.friend), def.outfit);
-  return showStoryScene(
-    context,
-    title: tr('event.name.${def.id}'),
-    art: outfit.available ? outfit : Art.friend(Friends.byId(def.friend)),
-    text: tr('event.story.${def.id}.$act'),
-    button: tr('common.ok'),
-  );
+) async {
+  final key = '${def.id}:$act';
+  game.markEventStorySeen(key);
+  final scene = TalkScene.byKey('ev:$key');
+  if (scene != null) await showTalkScene(context, scene);
 }

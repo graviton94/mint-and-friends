@@ -196,8 +196,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       },
       'diary': () => showDiaryPage(context, 5, found: true),
       'storyIntro': () => showStoryIntro(context, game),
-      'episodeStart': () => showEpisodeScene(context, 'kwak', 0),
-      'episodeDone': () => showEpisodeScene(context, 'pposong', 3, done: true),
+      'episodeStart': () => showEpisodeScene(context, 'kwak'),
+      'episodeDone': () => showEpisodeScene(context, 'pposong', done: true),
       'eventStory': () =>
           showEventStory(context, game, EventPass.events.first, 2),
       'diarySheet': () {
@@ -680,9 +680,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       case EpisodeEvent(:final friendId, :final step, :final done):
         if (step == 0 || done) {
-          _whenIdle(
-            () => showEpisodeScene(context, friendId, step, done: done),
-          );
+          _whenIdle(() => showEpisodeScene(context, friendId, done: done));
         } else {
           sfx(Sfx.unlock);
           TopToast.celebrate(

@@ -415,7 +415,14 @@ class _RewardView extends StatelessWidget {
                         right: -30,
                         top: -66,
                         child: Center(
-                          child: GameRibbon(gold: true, child: IconText(title)),
+                          // 제목이 길면(베트남어 '이야기 완성') 리본째 줄인다
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: GameRibbon(
+                              gold: true,
+                              child: IconText(title),
+                            ),
+                          ),
                         ),
                       ),
                   ],

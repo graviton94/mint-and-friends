@@ -13,7 +13,15 @@ import 'package:mint_and_friends/ui/widgets/prose_text.dart';
 /// 마지막 줄에 낱말 하나만 넘어가지 않게 ③ 계산한 줄 말고 저절로 더 꺾이지 않게.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const prefixes = ['story.', 'diary.p', 'diary.intro', 'ep.', 'event.story.'];
+  const prefixes = [
+    'story.',
+    'diary.p',
+    'diary.intro',
+    'ep.',
+    'evs.',
+    'eps.',
+    'joins.',
+  ];
 
   Future<void> fonts() async {
     for (final (family, file) in [
