@@ -18,6 +18,10 @@
   bg:   {img:path, kb:[[cx,cy,zoom],[cx,cy,zoom]], fx?:'sepia_in'|'dim'|'blur'} | {rec:shotId, ep?:ep, kb:[[x,y,w],[x,y,w]], from?:sec, fx?} | {color:'#rrggbb'}
   layer: {src, x, y, w, t0?, t1?, in?:'pop'|'fade'|'up'|'down'|'left'|'right'|'drop', out?:'fade'|'pop',
           loop?:'float'|'spin'|'pulse'|'twinkle'|'wiggle', to?:[x,y], move?:[t0,t1], rot?, op?, tint?:'#000000', text?:{key|ko..,size,color}}
+  콩트용 (KR04~, 없으면 예전과 똑같다):
+    layer: in:'slam' (크게 나타나 쾅), loop:'hop'|'breathe', flip:true, label:{ko..,size,color,dx,dy,maxw} (그림 위 글자, 함께 움직인다), fall:[t0,t1,각도]
+    shot:  shake:[[초,세기]], flash:[초], cam:[[초,cx,cy,배율],...], mute:true (그 장면만 음악 멈춤), sfx 항목 [초,이름,크기?,빠르기?]
+    에피소드: bgm_tempo (1.2 = 빠르게)
   좌표는 1080x1920 픽셀, x,y 는 가운데. t1 이 음수면 장면 끝에서부터.
 """
 import hashlib, json, math, os, re, subprocess, sys
@@ -216,7 +220,7 @@ def layer_state(L, t, dur):
     if t < t0 or t > t1:
         return None
     x, y, w = L['x'], L['y'], L['w']
-    op, rot, sc = L.get('op', 1.0), L.get('rot', 0), 1.0
+    op, rot, sc, sy = L.get('op', 1.0), L.get('rot', 0), 1.0, 1.0
     a = t - t0
     ind = L.get('ind', 0.45)
     kind = L.get('in', 'pop')
@@ -224,6 +228,9 @@ def layer_state(L, t, dur):
     if kind == 'pop':
         sc *= max(0.01, ease_out_back(k, 2.2)) if k < 1 else 1
         op *= min(1, k * 3)
+    elif kind == 'slam':
+        sc *= 1 + 1.6 * (1 - k) ** 2
+        op *= min(1, k * 4)
     elif kind == 'fade':
         op *= k
     elif kind in ('up', 'down', 'left', 'right', 'drop'):
@@ -262,11 +269,23 @@ def layer_state(L, t, dur):
         rot += math.sin((t + ph) * 7) * 6
     elif loop == 'shake':
         x += math.sin(t * 60) * 6 * min(1, a)
-    return x, y, w * sc, rot, op
+    elif loop == 'hop':  # 통통 걷기: 뛰고, 기울고, 바닥에서 납작
+        h = abs(math.sin((t + ph) * L.get('speed', 9)))
+        y -= h * 46
+        rot += math.sin((t + ph) * L.get('speed', 9)) * 4
+        sy *= 0.94 + 0.09 * h
+    elif loop == 'breathe':
+        sy *= 1 + 0.018 * math.sin((t + ph) * 5)
+    if 'fall' in L:  # 뒤로 꽈당
+        f0, f1, deg = L['fall']
+        e = max(0.0, min(1.0, (t - f0) / (f1 - f0))) ** 2
+        rot += deg * e
+        y += w * 0.2 * e
+    return x, y, w * sc, rot, op, sy
 
 
 def draw_layer(frame, L, st, lang, strings):
-    x, y, w, rot, op = st
+    x, y, w, rot, op, sy = st
     if w < 2 or op <= 0.01:
         return
     if 'text' in L:
@@ -277,12 +296,63 @@ def draw_layer(frame, L, st, lang, strings):
         im = text_img(lines, f, tuple(tx.get('color', [255, 251, 238])), stroke=tx.get('stroke', 8), stroke_fill=INK)
     else:
         im = sprite(L['src'], int(w), L.get('tint'))
+        if L.get('flip'):
+            im = ImageOps.mirror(im)
+        if 'label' in L:
+            tx, k = L['label'], w / L['w']
+            f = font(lang, max(8, int(tx.get('size', 60) * k)))
+            lines = [l for part in tx[lang].split('\n') for l in wrap(part, f, tx.get('maxw', 900) * k, lang)]
+            ti = text_img(lines, f, tuple(tx.get('color', [74, 46, 28])))
+            im = im.copy()
+            im.alpha_composite(ti, (max(0, int((im.width - ti.width) / 2 + tx.get('dx', 0) * k)), max(0, int((im.height - ti.height) / 2 + tx.get('dy', 0) * k))))
+    if sy != 1:  # 발은 바닥에 붙인 채 늘고 준다
+        h0 = im.height
+        im = im.resize((im.width, max(1, int(h0 * sy))), Image.BICUBIC)
+        y += (h0 - im.height) / 2
     if rot:
         im = im.rotate(-rot, resample=Image.BICUBIC, expand=True)
     if op < 1:
         im = im.copy()
         im.putalpha(im.split()[3].point(lambda v: int(v * op)))
-    frame.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
+    px, py = int(x - im.width / 2), int(y - im.height / 2)
+    if px < 0 or py < 0:  # 화면 왼쪽 · 위로 넘친 부분은 잘라 낸다
+        im = im.crop((max(0, -px), max(0, -py), im.width, im.height))
+        px, py = max(0, px), max(0, py)
+    if im.width and im.height and px < W and py < H:
+        frame.alpha_composite(im, (px, py))
+
+
+def cam_fx(fr, s, t):
+    """화면 전체: 확대 · 흔들림 · 번쩍."""
+    cx, cy, z = W / 2, H / 2, 1.0
+    cam = s.get('cam')
+    if cam:
+        a = b = cam[0]
+        for c in cam:
+            if c[0] <= t:
+                a = c
+            b = c
+            if c[0] > t:
+                break
+        e = smooth((t - a[0]) / (b[0] - a[0])) if b[0] > a[0] else 1
+        cx, cy, z = (lerp(a[i], b[i], e) for i in (1, 2, 3))
+    dx = dy = 0
+    for at, amp in s.get('shake', []):
+        q = t - at
+        if 0 <= q < 0.4:
+            z = max(z, 1.04)
+            dx += math.sin(q * 95) * amp * (1 - q / 0.4)
+            dy += math.cos(q * 80) * amp * (1 - q / 0.4)
+    if z > 1:
+        cw, ch = W / z, H / z
+        x = min(max(cx - cw / 2 + dx, 0), W - cw)
+        y = min(max(cy - ch / 2 + dy, 0), H - ch)
+        fr = fr.resize((W, H), Image.BICUBIC, box=(x, y, x + cw, y + ch))
+    for at in s.get('flash', []):
+        q = t - at
+        if 0 <= q < 0.25:
+            fr = Image.blend(fr, Image.new('RGBA', (W, H), (255, 255, 255, 255)), 0.85 * (1 - q / 0.25))
+    return fr
 
 
 def seq_layers(seq, dur):
@@ -345,8 +415,9 @@ def tts_path(tts_dir, lang, text):
     return os.path.join(tts_dir, lang, hashlib.sha1(text.encode()).hexdigest()[:10] + '.ogg')
 
 
-def load_audio(path):
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+def load_audio(path, tempo=None):
+    fx = ['-af', f'atempo={tempo}'] if tempo else []
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, *fx, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
 
 
@@ -413,6 +484,7 @@ def main():
             st = layer_state(L, t, p['dur'])
             if st:
                 draw_layer(fr, L, st, lang, strings)
+        fr = cam_fx(fr, s, t)
         if 'sub' in p:
             a0 = p['vo_at']
             a1 = a0 + p['vo_len'] + 0.2
@@ -447,14 +519,23 @@ def main():
             v = load_audio(p['vo_path'])
             i = int((p['t0'] + p['vo_at']) * SR)
             mix[i:i + len(v)] += v[:len(mix) - i] * VO_VOL
-        for at, name in p['shot'].get('sfx', []):
+        for at, name, *opt in p['shot'].get('sfx', []):
             sp = f'{ROOT}/assets/audio/{name}.ogg'
             if os.path.exists(sp):
                 v = load_audio(sp)
+                if len(opt) > 1:  # 빠르기 (높낮이도 함께)
+                    q = np.arange(0, len(v) - 1, opt[1])
+                    v = np.stack([np.interp(q, np.arange(len(v)), v[:, c]) for c in (0, 1)], 1).astype(np.float32)
                 i = int((p['t0'] + at) * SR)
-                mix[i:i + len(v)] += v[:len(mix) - i] * SFX_VOL
-    bgm = load_audio(f'{ROOT}/assets/audio/bgm_garden.ogg')
+                mix[i:i + len(v)] += v[:len(mix) - i] * SFX_VOL * (opt[0] if opt else 1)
+    bgm = load_audio(f'{ROOT}/assets/audio/bgm_garden.ogg', ep.get('bgm_tempo'))
     bgm = np.tile(bgm, (int(np.ceil(len(mix) / len(bgm))), 1))[:len(mix)] * BGM_VOL
+    for p in P:  # 웃긴 정적: 그 장면만 음악을 끈다
+        if p['shot'].get('mute'):
+            i0, i1, r = int(p['t0'] * SR), int((p['t0'] + p['dur']) * SR), int(SR * 0.03)
+            g = np.zeros(i1 - i0, np.float32)
+            g[:r] = np.linspace(1, 0, r)
+            bgm[i0:i1] *= g[:len(bgm) - i0, None]
     mix += bgm
     mix = mix[:int(total * SR)]
     fn = int(SR * 0.8)
