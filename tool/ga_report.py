@@ -35,8 +35,16 @@ def report(title, dims, mets, limit=40, order=None, filt=None):
     if not r.ok:
         print('  error', r.status_code, r.text[:300]); return
     print('  ' + ' | '.join(dims + mets))
-    for row in r.json().get('rows', []):
-        print('  ' + ' | '.join([v['value'] for v in row.get('dimensionValues', [])] + [v['value'] for v in row['metricValues']]))
+    rows = [([v['value'] for v in row.get('dimensionValues', [])], [v['value'] for v in row['metricValues']])
+            for row in r.json().get('rows', [])]
+    if 'country' in dims:  # 나라는 한국 / 그 외로만 남긴다 (리포트가 저장소에 쌓인다)
+        i, sums = dims.index('country'), {}
+        for d, m in rows:
+            k = tuple('한국' if j == i and x == 'South Korea' else '그 외' if j == i else x for j, x in enumerate(d))
+            sums[k] = [a + int(b) for a, b in zip(sums.get(k, [0] * len(m)), m)]
+        rows = [(list(k), [str(x) for x in v]) for k, v in sums.items()]
+    for d, m in rows:
+        print('  ' + ' | '.join(d + m))
 
 
 # ---------------------------------------------------------------- 봇 제외 (D-248)
@@ -49,7 +57,7 @@ report('[봇 제외] 날짜별 진짜 사용자 (앱을 켠 사람)', ['date'], 
        order={'dimension': {'dimensionName': 'date'}})
 report('[봇 제외] 날짜별 진짜 새 기기 (로그인 화면 처음 본 기기)', ['date'], ['totalUsers'], filt=NEW,
        order={'dimension': {'dimensionName': 'date'}})
-report('[봇 제외] 나라별 진짜 사용자', ['country'], ['totalUsers'], limit=15, filt=REAL,
+report('[봇 제외] 나라별 진짜 사용자', ['country'], ['totalUsers'], limit=250, filt=REAL,
        order={'metric': {'metricName': 'totalUsers'}, 'desc': True})
 report('[봇 제외] 앱 버전별 진짜 사용자 (보안 2단계 판단, D-222)', ['appVersion'], ['totalUsers'], filt=REAL,
        order={'metric': {'metricName': 'totalUsers'}, 'desc': True})
@@ -68,7 +76,8 @@ report('튜토리얼 · 첫 진행 깔때기', ['eventName'], ['totalUsers'],
 # 첫 실행 깔때기 (D-192): 기기마다 한 번씩 남는 funnel_* 를 순서대로, 한국 / 그 외로 나눠 (그 외는 심사 기기가 많다)
 FUNNEL = (['funnel_login_view', 'funnel_login_tap', 'funnel_login_ok', 'funnel_home_view']
           + [f'funnel_tut_{i}' for i in (1, 2, 3, 4, 5, 99)]
-          + ['funnel_first_spawn', 'funnel_first_merge', 'funnel_first_order']
+          + ['funnel_first_spawn', 'funnel_first_merge', 'funnel_first_order',
+             'funnel_upguide_start', 'funnel_upguide_sheet', 'funnel_upguide_done']  # 첫 강화 따라 하기 (D-327)
           + [f'funnel_play_{m}m' for m in (1, 3, 5, 10, 20, 30, 60)])
 r = s.post(URL, json={'dateRanges': RANGE, 'dimensions': [{'name': 'eventName'}, {'name': 'country'}],
                       'metrics': [{'name': 'totalUsers'}], 'limit': 1000,
@@ -85,7 +94,7 @@ if r.ok:
         print(f"  {ev[7:]:<14} {kr.get(ev, 0):>5} | {other.get(ev, 0):>5}")
 else:
     print('  error', r.status_code, r.text[:300])
-report('나라별 사용자', ['country'], ['activeUsers'], limit=15,
+report('나라별 사용자', ['country'], ['activeUsers'], limit=250,
        order={'metric': {'metricName': 'activeUsers'}, 'desc': True})
 # 재방문: 첫 접속일 묶음별 1일 · 7일 뒤
 body = {'dimensions': [{'name': 'cohort'}, {'name': 'cohortNthDay'}], 'metrics': [{'name': 'cohortActiveUsers'}],
