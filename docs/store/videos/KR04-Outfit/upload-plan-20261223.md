@@ -59,7 +59,7 @@
 민트앤프렌즈는 Android에서 무료로 시작할 수 있어요. (광고 · 인앱 구매 포함)
 프로필의 Google Play 링크에서 만나보세요.
 
-#민트앤프렌즈 #힐링게임 #머지게임 #정원꾸미기 #인디게임
+#민트앤프렌즈 #힐링게임 #머지게임 #퍼즐 #꾸미기
 ```
 **첫 댓글** ```
 꽃과 간식 중 무엇부터 합치고 싶나요?
@@ -89,7 +89,7 @@
 
 https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&hl=ko&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr04_outfit_ko
 
-#민트앤프렌즈 #힐링게임 #방치형게임 #농장꾸미기 #겨울
+#민트앤프렌즈 #힐링게임 #퍼즐 #꾸미기 #겨울
 ```
 **관련 영상** https://www.youtube.com/watch?v=ugO9s0wj3L8
 **첫 댓글**
@@ -106,7 +106,7 @@ https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriend
 
 프로필의 Google Play 링크에서 만나보세요.
 
-#민트앤프렌즈 #힐링게임 #방치형게임 #농장꾸미기 #겨울
+#민트앤프렌즈 #힐링게임 #퍼즐 #꾸미기 #겨울
 ```
 Instagram Story/프로필 연결용: https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&hl=ko&referrer=utm_source%3Dinstagram%26utm_medium%3Dorganic_social%26utm_campaign%3Dkr04_outfit_ko
 **Instagram 첫 댓글**
@@ -458,3 +458,6 @@ Threads 본문 후미 링크: https://play.google.com/store/apps/details?id=io.g
 ### 사장님이 정할 사항 (최대 2개)
 1. 오늘 KR03 A Instagram을 먼저 공개하고 4편 6개 언어는 오늘·내일 Shorts 공개. 후속 SNS 12건은 12/25~30 분산 추천. 기존 예약은 유지합니다.
 2. KR03 B(1/6) 추가 비교는 A의 72h 결과 후 진행 여부 결정(당장은 보류). KR01은 1/12·1/15 후보로 이동 추천. 위 일정은 사장님 직접 확정/게시하며, 기존 CSV 및 플랫폼 예약 변경 없음.
+
+### 12/23 17:40 KST 추가 반영
+사용자 지시로 한국어 게시 후보에 #퍼즐 #꾸미기 포함, 5개 상한 유지. KR04 릴스·Threads 모두 6개 언어(위 일정표). 캘린더에는 사장님 직접 게시 후보 21개 및 KR03 A/4편 6개 최초 공개의 24h/72h 읽기 전용 확인 14개를 별도 기록했다. 영상 공개나 플랫폼 예약을 한 것은 아니다. 후속 릴스·Threads는 실제 게시 확인 후 24/72시간 체크를 해당 공개 시간 기준으로 연결한다.
