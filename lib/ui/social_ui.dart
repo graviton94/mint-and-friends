@@ -1238,7 +1238,7 @@ class _LevelChip extends StatelessWidget {
       border: Border.all(color: const Color(0xFF4E8A2A), width: 1.2),
     ),
     child: Text(
-      'Lv.$level',
+      lvText(level),
       style: const TextStyle(fontSize: 12, color: Colors.white, height: 1.2),
     ),
   );

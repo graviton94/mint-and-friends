@@ -397,7 +397,7 @@ class _GardenSceneState extends State<GardenScene>
       if (w.replyTo != null) {
         w.replyIn -= dt;
         if (w.replyIn <= 0) {
-          _speak(e.key, pick('line.chatB', 3), hop: true);
+          _speak(e.key, pick(e.key, 'chatB', 3), hop: true);
           w.replyTo = null;
         }
       }
@@ -453,7 +453,7 @@ class _GardenSceneState extends State<GardenScene>
         if (decor != null) {
           w.visitingDecor = null;
           w.pauseLeft = 3;
-          w.say = tr('line.decor.${_rng.nextInt(2)}', {'decor': decor});
+          w.say = _shared(e.key, 'decor.${_rng.nextInt(2)}', {'decor': decor});
           w.speechLeft = 3;
           w.happyLeft = 0.6;
         }
@@ -477,7 +477,11 @@ class _GardenSceneState extends State<GardenScene>
 
   double _lifeTimer = 4;
 
-  String pick(String prefix, int n) => tr('$prefix.${_rng.nextInt(n)}');
+  /// 함께 쓰는 대사 (line.*). 존댓말 친구는 존댓말 한 벌에서 (D-342).
+  String _shared(String id, String key, [Map<String, Object?> p = const {}]) =>
+      tr(Friends.polite.contains(id) ? 'lineP.$key' : 'line.$key', p);
+  String pick(String id, String key, int n) =>
+      _shared(id, '$key.${_rng.nextInt(n)}');
 
   /// 친구 대사 하나: 성격 대사 위주, 가끔 시간대 · 물 · 계절 대사.
   String _lineFor(String id) {
@@ -486,7 +490,7 @@ class _GardenSceneState extends State<GardenScene>
     final inWater =
         w != null && area.water.any((z) => z.contains(w.pos.dx, w.pos.dy));
     final r = _rng.nextDouble();
-    if (inWater && r < 0.5) return pick('line.water', 2);
+    if (inWater && r < 0.5) return pick(id, 'water', 2);
     if (r < 0.25) {
       final h = DateTime.now().hour;
       final part = h < 11
@@ -496,7 +500,7 @@ class _GardenSceneState extends State<GardenScene>
           : h < 21
           ? 'evening'
           : 'night';
-      return pick('line.$part', 2);
+      return pick(id, part, 2);
     }
     final key = 'friend.$id.line.${_rng.nextInt(6)}';
     final t = tr(key);
@@ -557,7 +561,10 @@ class _GardenSceneState extends State<GardenScene>
       wb.pauseLeft = 3;
       wa.pose = 'wave';
       wa.poseLeft = 1.4;
-      _speak(a, tr('line.chatA.${_rng.nextInt(3)}', {'name': friendName(b)}));
+      _speak(
+        a,
+        _shared(a, 'chatA.${_rng.nextInt(3)}', {'name': friendName(b)}),
+      );
       wb.replyTo = a;
       wb.replyIn = 1.3;
     } else if (r < 0.6 && widget.area == game.currentArea) {
@@ -584,7 +591,7 @@ class _GardenSceneState extends State<GardenScene>
   /// 부탁을 들어준 친구는 깡충 뛰며 고맙다고 한다.
   void _onGameEvent(GameEvent e) {
     if (e is OrderDeliveredEvent && mounted) {
-      _speak(e.friendId, pick('line.thanks', 2), hop: true);
+      _speak(e.friendId, pick(e.friendId, 'thanks', 2), hop: true);
     }
     final placed = switch (e) {
       DecorPlacedEvent(:final area, :final slot) => (area, [slot]),

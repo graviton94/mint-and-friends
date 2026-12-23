@@ -929,7 +929,7 @@ class _PerkRow extends StatelessWidget {
                   child: FitLine(
                     def.maxLevel == 1
                         ? tr('seeds.${def.perk.name}')
-                        : '${tr('seeds.${def.perk.name}')}  Lv.$lv',
+                        : '${tr('seeds.${def.perk.name}')}  ${lvText(lv)}',
                     style: const TextStyle(fontSize: 16),
                   ),
                 ),

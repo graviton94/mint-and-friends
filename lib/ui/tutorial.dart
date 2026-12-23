@@ -694,3 +694,54 @@ class CoachGlove extends StatelessWidget {
     );
   }
 }
+
+/// 덮개 없이 손장갑만: 두 칸을 끌어 합치는 모습을 되풀이한다 (칸이 가득 찼을 때 · 만들러 가기).
+class CoachHand extends StatefulWidget {
+  const CoachHand({super.key, required this.from, this.to});
+  final Offset from;
+
+  /// 없으면 [from] 을 톡톡 누르는 모습.
+  final Offset? to;
+  @override
+  State<CoachHand> createState() => _CoachHandState();
+}
+
+class _CoachHandState extends State<CoachHand>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => LayoutBuilder(
+        builder: (_, box) {
+          // 화면 아래 끝이면 위에서 누르는 손으로
+          final flip = widget.from.dy > box.maxHeight - _GloveLayout.size - 8;
+          return CustomSingleChildLayout(
+            delegate: _GloveLayout(
+              widget.from,
+              widget.to,
+              _c.value,
+              flip: flip,
+            ),
+            child: CoachGlove(
+              down: flip,
+              pressed: widget.to == null
+                  ? _c.value > 0.5
+                  : _c.value > 0.15 && _c.value < 0.85,
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}

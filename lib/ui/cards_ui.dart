@@ -761,7 +761,7 @@ class FriendTile extends StatelessWidget {
             style: const TextStyle(fontSize: 14),
           ),
           Text(
-            has ? 'Lv.$level' : ' ',
+            has ? lvText(level) : ' ',
             style: const TextStyle(fontSize: 12, color: Color(0xFF5E6B5E)),
           ),
         ],

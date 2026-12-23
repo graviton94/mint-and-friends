@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
+import '../../game/format.dart';
 import '../../game/config.dart';
 import '../../game/event_garden.dart';
 import '../../game/game_state.dart';
@@ -360,7 +361,7 @@ class _GardenScreenState extends State<GardenScreen> {
                                 ),
                               ),
                               child: IconText(
-                                '[[star]]${game.stars}',
+                                '[[star]]${fmt(game.stars.toDouble())}',
                                 style: const TextStyle(fontSize: 17),
                               ),
                             ),

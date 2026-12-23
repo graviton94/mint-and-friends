@@ -6,8 +6,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../game/config.dart';
 import '../game/game_state.dart';
 import 'crash_service.dart';
+import 'paid_journal.dart';
 
 /// 저장 데이터 요약 (충돌 시 사용자에게 보여줌).
 class SaveSummary {
@@ -174,6 +176,30 @@ class SaveService extends ChangeNotifier {
   static final CloudStore _firestore = FirestoreCloudStore();
   final SharedPreferences _prefs;
   SharedPreferences get prefs => _prefs;
+  late final PaidJournal _paid = PaidJournal(_prefs);
+
+  /// 방금 지급한 결제를 기기 기록에 (D-341).
+  void recordPaid(GameState game, String id, String product) => _paid.add(
+    PaidEntry(
+      id: id,
+      product: product,
+      gems: game.lastPurchaseGems,
+      event: product == Offers.eventPass && game.lastPurchaseGems == 0
+          ? game.eventId
+          : null,
+      at: game.now,
+      count: game.purchaseCount,
+      owner: uid ?? _pendingUid ?? localOwner,
+    ),
+  );
+
+  /// 클라우드 저장으로 바꿔 불러온 뒤: 이 기기에서 산 것이 빠져 있으면 다시 준다.
+  bool _restorePaid(GameState game, String id) {
+    final n = _paid.restore(game, id);
+    if (n > 0) CrashService.issue('purchase_regrant', {'count': '$n'});
+    return n > 0;
+  }
+
   final CloudFetch? _fetchOverride;
   final CloudWrite? _writeOverride;
 
@@ -470,9 +496,11 @@ class SaveService extends ChangeNotifier {
       if (!game.loadJson(cloudJson)) {
         throw StateError('cloud save could not be loaded');
       }
+      final paid = _restorePaid(game, id);
       _prefs.setString(_key, game.encode());
       _prefs.setString(_ownerKey, id);
       onCloudLoaded?.call();
+      if (paid) await _writeCloud(id, game.encode(), game);
     } else {
       await _writeCloud(id, game.encode(), game);
     }
@@ -531,17 +559,20 @@ class SaveService extends ChangeNotifier {
         }
         _pendingUid = null;
         uid = newUid;
+        final paid = _restorePaid(game, newUid);
         saveLocal(game);
         status = SyncStatus.synced;
         lastCloudSave = DateTime.now();
         _markSynced(game);
         onCloudLoaded?.call();
+        if (paid) unawaited(upload(game));
       } else {
         _pendingUid = null;
         uid = newUid;
         saveLocal(game);
         await upload(game);
       }
+      _paid.adopt(newUid);
       // 붙은 뒤에는 이 기기 저장이 기준: 다시 붙을 때는 동기화 기록 · 지금 저장 시각으로 본다
       _bootSavedAt = null;
     } catch (e) {

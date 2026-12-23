@@ -323,7 +323,10 @@ class LevelUpEvent extends GameEvent {
 class MergedEvent extends GameEvent {
   final int cell;
   final int level;
-  MergedEvent(this.cell, this.level);
+
+  /// 자동 합치기가 합쳤다: 소리를 작게 (D-342).
+  final bool auto;
+  MergedEvent(this.cell, this.level, {this.auto = false});
 }
 
 /// 반짝 아이템을 합쳤다 (D-150): 선물이면 [reward], 무지개면 [rainbow].
@@ -341,7 +344,15 @@ class SpecialFoundEvent extends GameEvent {
 
   /// 이 종류를 처음 본다 (설명 알림)
   final bool first;
-  SpecialFoundEvent(this.cell, this.kind, {this.first = false});
+
+  /// 자동 놓기에서 나왔다: 소리는 작게, 진동은 없이 (D-114 · D-342).
+  final bool auto;
+  SpecialFoundEvent(
+    this.cell,
+    this.kind, {
+    this.first = false,
+    this.auto = false,
+  });
 }
 
 /// 바구니에서 한 단계 높은 아이템이 나왔다 (행운, D-080).
@@ -353,7 +364,15 @@ class LuckySpawnEvent extends GameEvent {
 
   /// 행운 부스트가 없었으면 안 나왔을 행운 (D-246): 글자를 늘 띄운다.
   final bool byBoost;
-  LuckySpawnEvent(this.cell, {this.jump = 1, this.byBoost = false});
+
+  /// 자동 놓기에서 나왔다: 소리는 작게, 진동은 없이 (D-114 · D-342).
+  final bool auto;
+  LuckySpawnEvent(
+    this.cell, {
+    this.jump = 1,
+    this.byBoost = false,
+    this.auto = false,
+  });
 }
 
 /// 에너지 절약 부스트가 터져 바구니 한 번이 무료였다 (D-246).
@@ -2914,11 +2933,18 @@ class GameState extends ChangeNotifier {
     }
     board[cell] = Item(_nextId++, chain, lvl, special: special);
     if (lucky) {
-      _events.add(LuckySpawnEvent(cell, jump: jump, byBoost: byBoost));
+      _events.add(
+        LuckySpawnEvent(cell, jump: jump, byBoost: byBoost, auto: at != null),
+      );
     }
     if (special != 0) {
       _events.add(
-        SpecialFoundEvent(cell, special, first: specialSeen.add(special)),
+        SpecialFoundEvent(
+          cell,
+          special,
+          first: specialSeen.add(special),
+          auto: at != null,
+        ),
       );
     }
     _trace('spawn', '${chain.name},$lvl,$basket');
@@ -3136,7 +3162,7 @@ class GameState extends ChangeNotifier {
       orders[0] = Order(o.id, o.friendId, b.chain, b.level, o.stars);
       _applyFirstOrderBonus();
     }
-    _events.add(MergedEvent(to, b.level));
+    _events.add(MergedEvent(to, b.level, auto: !manual));
     // 합치기에서도 반짝 (D-159): 직접 합칠 때만(자동 합치기 제외), 반짝을 쓴 합치기 결과는 보통 아이템
     final inTutorial = tutorial >= 0 && tutorial < 99;
     if (manual && !gift && !rainbow && !inTutorial) {
@@ -3221,6 +3247,29 @@ class GameState extends ChangeNotifier {
     if (it.isBubble || n > Chains.maxLevel(it.chain)) return null;
     if (n <= (highest[it.chain] ?? 1)) return null;
     return GameConfig.discoveryBonusOf(it.chain, n) * _coinMult;
+  }
+
+  /// 이 칸을 끌어다 합칠 수 있는 다른 칸 (없으면 null).
+  int? pairOf(int i) {
+    final a = board[i];
+    if (a == null ||
+        a.isBubble ||
+        !canTake(i) ||
+        a.level >= Chains.maxLevel(a.chain)) {
+      return null;
+    }
+    for (var j = 0; j < board.length; j++) {
+      final b = board[j];
+      if (j != i &&
+          b != null &&
+          !b.isBubble &&
+          isCellOpen(j) &&
+          b.chain == a.chain &&
+          b.level == a.level) {
+        return j;
+      }
+    }
+    return null;
   }
 
   /// 지금 손으로 합칠 수 있는 칸들 (같은 종류 · 같은 단계가 둘 이상, D-190).
@@ -3682,14 +3731,17 @@ class GameState extends ChangeNotifier {
         : (friends.toList()..sort());
     final chains = availableChains;
     if (_earlyOrder) {
-      final chain =
-          preferChain ??
-          (stat(Stat.orders) == 1 && chains.contains(Chain.snack)
-              ? Chain.snack
-              : Chain.flower);
+      // 이미 다른 친구가 부탁한 종류는 피한다 (같은 것을 별만 다르게 부탁하던 것)
+      final asked = {for (final o in orders) o.chain};
+      final snack =
+          chains.contains(Chain.snack) &&
+          !asked.contains(Chain.snack) &&
+          (stat(Stat.orders) == 1 || asked.contains(Chain.flower));
+      final chain = preferChain ?? (snack ? Chain.snack : Chain.flower);
       var lvl = spawnLevelOf(chain) + 2;
       while ((_findItem(chain, lvl) >= 0 ||
-              _recentOrders.contains('${chain.index}-$lvl')) &&
+              _recentOrders.contains('${chain.index}-$lvl') ||
+              orders.any((o) => o.chain == chain && o.level == lvl)) &&
           lvl < spawnLevelOf(chain) + 4) {
         lvl++;
       }
@@ -4768,6 +4820,7 @@ class GameState extends ChangeNotifier {
     final id = eventId ?? '';
     final old = EventPass.byId(id);
     final pass = eventPasses.contains(id);
+    if (pass) passSteps[id] = min(eventStep, EventPass.premium.length);
     var coins = 0, energyN = 0, starsN = 0, gemsN = 0;
     if (old != null) {
       for (final premium in [false, true]) {
@@ -5824,6 +5877,7 @@ class GameState extends ChangeNotifier {
     final full = p >= 1;
     final got = _tripCoinsNow(t, full ? t.reward : recallPreview(t));
     trips[slot] = null;
+    if (full) _bump(Stat.trips);
     // 쉬는 시간도 다녀온 만큼
     tripRest[t.friend] = now.add(
       Duration(seconds: (tripRestTime.inSeconds * p).round()),
@@ -5898,11 +5952,17 @@ class GameState extends ChangeNotifier {
   }
 
   /// 재단장: 여행 간 친구는 선물 없이 바로 돌아온다 (보낸 코인은 남은 코인으로 쳐 씨앗에, D-298).
-  double get tripCoinsOut =>
-      tripSlotsList.fold(0.0, (a, t) => a + (t?.cost ?? 0));
+  /// 이미 돌아와 기다리는 친구의 선물은 재단장 뒤에도 그대로 받는다 (D-341: 말없이 사라졌다).
+  /// 코인 선물만은 이번 회차 것이라 남은 코인으로 친다.
+  bool tripKeeps(Trip? t) => t != null && t.done(now) && t.reward.coins <= 0;
+
+  double get tripCoinsOut => tripSlotsList.fold(0.0, (a, t) {
+    if (t == null || tripKeeps(t)) return a;
+    return a + (t.done(now) ? tripRewardNow(t).coins : t.cost);
+  });
   void _recallTripsForRenew() {
     for (var i = 0; i < trips.length; i++) {
-      trips[i] = null;
+      if (!tripKeeps(trips[i])) trips[i] = null;
     }
   }
 
@@ -6506,6 +6566,61 @@ class GameState extends ChangeNotifier {
   /// 이미 되돌린 주문번호 (두 번 되돌리지 않게).
   final Set<String> revokedOrders = {};
 
+  /// 이 저장에 들어 있는 결제들 (D-341, PaidJournal 이 빠진 결제를 찾는 데 쓴다).
+  final Set<String> paidIds = {};
+
+  /// 불러온 저장이 [paidIds] 를 적는 버전에서 온 것인가.
+  bool paidKnown = true;
+
+  /// 지급하기 직전에 적는다. 이미 있으면 false.
+  bool notePaid(String id) {
+    if (!paidIds.add(id)) return false;
+    while (paidIds.length > 60) {
+      paidIds.remove(paidIds.first);
+    }
+    return true;
+  }
+
+  /// 결제는 됐는데 불러온 저장에 없던 것을 다시 준다 (화면 연출 없이).
+  void regrantPaid(String id, String product, {int gems = 0, String? event}) {
+    if (!notePaid(id)) return;
+    if (product == Starter.productId) {
+      if (!grantStarter()) {
+        purchaseCount++;
+        grantGemsInstead(Starter.gems * 2);
+      }
+    } else if (product == Offers.piggy) {
+      if (grantPiggy() <= 0) grantGemsInstead(max(gems, Piggy.minBreak));
+    } else if (product == Offers.eventPass) {
+      if (event != null && event == currentEvent?.id) {
+        grantEventPass();
+        if (id.startsWith('GPA.')) notePassOrder(id);
+      } else {
+        purchaseCount++;
+        grantGemsInstead(430);
+      }
+    } else if (product == Offers.energy) {
+      grantEnergyBundle();
+    } else if (product == Offers.milestone) {
+      grantMilestone();
+    } else {
+      purchaseCount++;
+      boughtPacks.add(product);
+      grantGems(gems);
+    }
+    _trace('regrant', '$product $id');
+  }
+
+  /// 이벤트 패스 주문번호 → 이벤트 (환불 때 그 달 패스만 거두려고, D-341).
+  final Map<String, String> passOrders = {};
+  void notePassOrder(String orderId) {
+    final id = eventId;
+    if (id != null && hasEventPass) passOrders[orderId] = id;
+  }
+
+  /// 끝난 이벤트에서 패스 보상을 몇 칸까지 받았나 (끝난 뒤 환불되면 되돌리려고).
+  final Map<String, int> passSteps = {};
+
   /// 환불이 이만큼 쌓이면 결제를 막는다 (D-068: 악용 방지, 문의로 풀어 준다).
   static const int refundBlockAfter = 2;
   bool get purchaseBlocked => revokedOrders.length >= refundBlockAfter;
@@ -6535,11 +6650,21 @@ class GameState extends ChangeNotifier {
       _clampBoostSeen();
       gems -= gemsGiven > 0 ? gemsGiven : Starter.gems;
     } else if (product == Offers.eventPass && gemsGiven == 0) {
-      // 이달 패스 회수 (D-140): 받은 프리미엄 다이아 · 부스트 · 의상도
-      final id = eventId;
+      // 패스 회수 (D-140): 받은 프리미엄 다이아 · 부스트 · 의상도.
+      // 그 결제가 산 달의 것만 (D-341: 지금 이벤트 것을 거둬 1월 환불에 2월 패스가 사라졌다).
+      // 어느 달인지 모르는 예전 결제는 주인을 모르는 패스 가운데 가장 나중 것
+      final id =
+          passOrders.remove(orderId) ??
+          eventPasses.where((e) => !passOrders.containsValue(e)).lastOrNull;
       if (id != null && eventPasses.remove(id)) {
         final def = EventPass.byId(id);
-        for (final i in eventClaimedPrem) {
+        final now = id == eventId;
+        final claimed = now
+            ? eventClaimedPrem.toList()
+            : [for (var i = 0; i < (passSteps.remove(id) ?? 0); i++) i];
+        // 끝난 이벤트인데 몇 칸 받았는지 모르면 의상만
+        if (!now && claimed.isEmpty) claimed.add(EventPass.premium.length - 1);
+        for (final i in claimed) {
           if (i >= EventPass.premium.length) continue;
           final r = EventPass.premium[i];
           final n = rewardAmount(r);
@@ -6560,7 +6685,7 @@ class GameState extends ChangeNotifier {
               break;
           }
         }
-        eventClaimedPrem.clear();
+        if (now) eventClaimedPrem.clear();
       }
     } else if (product == Offers.energy) {
       gems -= gemsGiven > 0 ? gemsGiven : EnergyBundle.gems;
@@ -7627,6 +7752,9 @@ class GameState extends ChangeNotifier {
         for (final e in _upgradeSeenLv.entries) e.key.name: e.value,
       },
       if (revokedOrders.isNotEmpty) 'revoked': revokedOrders.toList(),
+      if (paidIds.isNotEmpty || purchaseCount > 0) 'paid': paidIds.toList(),
+      if (passOrders.isNotEmpty) 'evPassOrd': passOrders,
+      if (passSteps.isNotEmpty) 'evPassSt': passSteps,
       'gemRefills': _gemRefillsToday,
       'econ': econVersion,
       'life': lifetimeCoins,
@@ -7966,6 +8094,22 @@ class GameState extends ChangeNotifier {
     revokedOrders
       ..clear()
       ..addAll([for (final x in (j['revoked'] as List?) ?? const []) '$x']);
+    paidKnown = j['paid'] is List;
+    paidIds
+      ..clear()
+      ..addAll([for (final x in (j['paid'] as List?) ?? const []) '$x']);
+    passOrders
+      ..clear()
+      ..addAll({
+        for (final e in ((j['evPassOrd'] as Map?) ?? const {}).entries)
+          '${e.key}': '${e.value}',
+      });
+    passSteps
+      ..clear()
+      ..addAll({
+        for (final e in ((j['evPassSt'] as Map?) ?? const {}).entries)
+          if (e.value is num) '${e.key}': (e.value as num).toInt(),
+      });
     _gemRefillsToday = (j['gemRefills'] as num?)?.toInt() ?? 0;
     lifetimeCoins = (j['life'] as num?)?.toDouble() ?? coins;
     renewCount = (j['renew'] as num?)?.toInt() ?? 1;

@@ -596,10 +596,44 @@ def sfx_bubble():
 
 
 def sfx_error():
-    b = buf(0.26)
-    for st, n in [(0, "A3"), (0.12, "F#3")]:
-        mix_into(b, pop(hz(midi(n)), dur=0.1, drop=1.12, drop_t=0.015, tau=0.04, h2=0.45), st, 0.7)
-    return lowpass(b, 1500)
+    """안 된다는 소리 (D-342): 작은 폰 스피커에서도 들리게 500~900Hz 의 나무 두 번 '똑-또'."""
+    b = buf(0.3)
+    for st, n, g in [(0, "G5", 0.9), (0.11, "D#5", 1.0)]:
+        f = hz(midi(n))
+        mix_into(b, pop(f, dur=0.12, drop=1.06, drop_t=0.012, tau=0.036, h2=0.3), st, g)
+        mix_into(b, marimba(f, 0.35, 0.18), st, 0.5)
+    return lowpass(b, 2600)
+
+
+def sfx_upgrade():
+    """강화 한 번 (D-342): 짧게 올라가는 두 음. 자주 나므로 레벨업 팡파르와 나눈다."""
+    b = buf(0.42)
+    for k, n in enumerate(["A5", "D6"]):
+        mix_into(b, marimba(hz(midi(n)), 0.6, 0.35), k * 0.07)
+        mix_into(b, kalimba(hz(midi(n)), 0.3, 0.32), k * 0.07)
+    mix_into(b, bell(hz(midi("F#6")), 0.14, 0.26), 0.14)
+    return small_room(b, 0.12)
+
+
+def sfx_area():
+    """정원 완성 (D-342): 가장 큰 순간. 두 번 굴러 올라가 넓게 퍼지는 화음 + 긴 반짝임."""
+    b = buf(3.0)
+    for k, n in enumerate(["D5", "F#5", "A5", "B5", "D6"]):
+        mix_into(b, marimba(hz(midi(n)), 0.6, 0.7), k * 0.09)
+        mix_into(b, kalimba(hz(midi(n)), 0.18, 0.5), k * 0.09)
+    for n in ["G4", "B4", "D5", "G5"]:
+        mix_into(b, marimba(hz(midi(n)), 0.4, 0.9), 0.52)
+        mix_into(b, bell(hz(midi(n) + 12), 0.16, 0.9), 0.52)
+    for k, n in enumerate(["A5", "D6", "F#6", "A6"]):
+        mix_into(b, marimba(hz(midi(n)), 0.5, 0.8), 0.9 + k * 0.07)
+        mix_into(b, bell(hz(midi(n)), 0.24, 1.6), 0.9 + k * 0.07)
+    for n in ["D4", "A4", "D5", "F#5"]:
+        mix_into(b, marimba(hz(midi(n)), 0.38, 1.3), 1.18)
+    swell = sum(pad_voice(hz(midi(n)), 1.5, attack=0.25, release=0.8, detune_cents=c)
+                for n in ["D4", "A4", "F#5"] for c in (-7, 7))
+    mix_into(b, lowpass(swell, 2400) * 0.07, 0.9)
+    sparkle(b, 1.1, 18, 1.4, 0.09, seed=31)
+    return small_room(b, 0.22)
 
 
 def sfx_open():
@@ -714,7 +748,7 @@ SFX = {
     "bubble": (sfx_bubble, -21), "error": (sfx_error, -21), "open": (sfx_open, -26),
     "deliver": (sfx_deliver, -18), "merge_big": (sfx_merge_big, -18), "unlock": (sfx_unlock, -19),
     "place": (sfx_place, -19), "splash": (sfx_splash, -20), "levelup": (sfx_levelup, -16),
-    "card_shine": (sfx_card_shine, -16),
+    "card_shine": (sfx_card_shine, -16), "upgrade": (sfx_upgrade, -21), "area": (sfx_area, -16),
 }
 SFX_VARIANTS = {"spawn": (sfx_spawn, -23), "merge": (sfx_merge, -22)}
 
@@ -778,21 +812,25 @@ def render_sfx(fn, lufs):
 
 
 def main():
+    """--check 재기만 · --only a,b 그 소리만 다시 · 아무것도 없으면 전부.
+
+    목록에 없는 파일(merge_t2~t6, spend: 만드는 코드가 없다)은 지우지 않는다 (D-342).
+    다시 만든 뒤에는 tool/audio_level.py 로 크기를 맞춘다.
+    """
     os.makedirs(OUT, exist_ok=True)
+    only = None
+    if "--only" in sys.argv:
+        only = set(sys.argv[sys.argv.index("--only") + 1].split(","))
     if "--check" not in sys.argv:
-        bgm = render_bgm()
-        encode(bgm, os.path.join(OUT, "bgm_garden.ogg"), 3)
-        names = {"bgm_garden"}
+        if only is None or "bgm_garden" in only:
+            encode(render_bgm(), os.path.join(OUT, "bgm_garden.ogg"), 3)
         for name, (fn, lufs) in SFX.items():
-            encode(render_sfx(fn, lufs), os.path.join(OUT, f"{name}.ogg"), 4)
-            names.add(name)
+            if only is None or name in only:
+                encode(render_sfx(fn, lufs), os.path.join(OUT, f"{name}.ogg"), 6)
         for name, (fn, lufs) in SFX_VARIANTS.items():
-            for v in range(3):
-                encode(render_sfx(lambda: fn(v), lufs), os.path.join(OUT, f"{name}_{v + 1}.ogg"), 4)
-                names.add(f"{name}_{v + 1}")
-        for f in os.listdir(OUT):  # 더 이상 만들지 않는 옛 파일 정리
-            if f.endswith(".ogg") and f[:-4] not in names:
-                os.remove(os.path.join(OUT, f))
+            if only is None or name in only:
+                for v in range(3):
+                    encode(render_sfx(lambda: fn(v), lufs), os.path.join(OUT, f"{name}_{v + 1}.ogg"), 4)
     check()
 
 

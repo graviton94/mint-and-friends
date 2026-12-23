@@ -231,5 +231,7 @@ String fmtDateTime(DateTime t) {
 /// Use Google Play's localized price; never present a Korean estimate as an
 /// Indonesian or Vietnamese price when the store hasn't returned product data yet.
 String storePriceLabel(String? localPrice, String krwFallback) =>
-    localPrice ??
-    (const {'id', 'vi'}.contains(L10n.instance.lang) ? '—' : krwFallback);
+    localPrice ?? (L10n.instance.lang == 'ko' ? krwFallback : '—');
+
+/// 'Lv.12' (es 'Nv.12' · vi 'Cấp 12'): 레벨 표기는 이 하나로 (D-342).
+String lvText(int n) => tr('common.lv', {'n': n});

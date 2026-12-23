@@ -293,7 +293,15 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       );
     };
     // 환불 확인용 결제 기록 (D-066)
+    widget.ads.onLateReward = () {
+      final ctx = _navKey.currentContext;
+      if (ctx != null && ctx.mounted) TopToast.show(ctx, tr('toast.adLate'));
+    };
+    widget.billing.onGranting = game.notePaid;
+    widget.billing.onGranted = (id, product) =>
+        save.recordPaid(game, id, product);
     widget.billing.onRecord = (order, product) {
+      if (product == Offers.eventPass) game.notePassOrder(order);
       final uid = auth.uid;
       if (uid != null) {
         unawaited(

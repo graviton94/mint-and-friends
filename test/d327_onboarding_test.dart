@@ -182,19 +182,14 @@ void main() {
       7: ('깜짝 손님', 8),
       8: ('쉬는 동안 수입', 9),
       9: ('자동 놓기', 10),
-      10: ('바구니 품질', null),
+      10: ('햇살 텃밭', 15), // 새 정원 (D-342)
     };
     for (final MapEntry(key: lv, value: (name, next)) in names.entries) {
       g.debugGainXp(Leveling.xpToNext(lv - 1) - g.xp);
       await settle(t);
       expect(g.level, lv);
       expect(text(name), findsWidgets, reason: '$lv');
-      expect(
-        text('다음 Lv.'),
-        next == null ? findsNothing : findsOneWidget,
-        reason: '$lv',
-      );
-      if (next != null) expect(text('다음 Lv.$next에는'), findsOneWidget);
+      expect(text('다음 Lv.$next에는'), findsOneWidget, reason: '$lv');
       final nav = t.state<NavigatorState>(find.byType(Navigator).first);
       // 이어지는 강화 창 · 부스트 맛보기도 닫고 다음 레벨로
       for (var i = 0; i < 4; i++) {

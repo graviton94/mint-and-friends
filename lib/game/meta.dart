@@ -33,6 +33,9 @@ enum Stat {
 
   /// 반짝 아이템을 합친 횟수 (D-150).
   specials,
+
+  /// 여행을 다 다녀온 횟수 (D-342).
+  trips,
 }
 
 // ------------------------------------------------------------------ 업적
@@ -304,11 +307,12 @@ class Achievements {
       grow: 1.6,
     ),
     AchievementDef(
-      'stored',
-      'storage',
+      // '정리 정돈'(보관함에 맡기기)은 그 창이 없어져 절대 깰 수 없었다 (D-342)
+      'trips',
+      'trip',
       AchKind.stat,
-      [5, 25, 100, 300, 1000],
-      stat: Stat.stored,
+      [1, 5, 20, 60, 150],
+      stat: Stat.trips,
       grow: 1.6,
     ),
     AchievementDef(

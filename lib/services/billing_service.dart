@@ -128,6 +128,10 @@ class BillingService extends ChangeNotifier {
   /// 지급한 소모형 결제 (주문번호, 상품): 환불 확인용으로 서버에 남긴다.
   void Function(String orderId, String product)? onRecord;
 
+  /// 지급 바로 앞 · 바로 뒤 (D-341: 저장에 결제 번호를 적고, 기기 기록을 남긴다).
+  void Function(String id)? onGranting;
+  void Function(String id, String product)? onGranted;
+
   /// 지급할 곳이 아직 연결되지 않아 기다리는 소모형 결제.
   final List<PurchaseDetails> _waiting = [];
 
@@ -281,6 +285,7 @@ class BillingService extends ChangeNotifier {
       // 먼저 기록하고 지급 (지급 도중 앱이 꺼져도 두 번 주지 않게)
       await ledger.mark(id);
       Analytics.instance.purchase(p.productID);
+      onGranting?.call(id);
       if (isStarter) {
         _onStarter?.call();
       } else if (_isOffer(p.productID)) {
@@ -288,6 +293,7 @@ class BillingService extends ChangeNotifier {
       } else {
         _onGems?.call(pack!);
       }
+      onGranted?.call(id, p.productID);
       // 환불 확인용 기록 (주문번호 GPA.… 가 있을 때만, D-066)
       final order = p.purchaseID;
       if (order != null && order.startsWith('GPA.')) {

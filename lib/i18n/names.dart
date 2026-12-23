@@ -51,7 +51,7 @@ String upgradeValue(UpgradeType t, int lv) {
     case UpgradeType.fruitPower:
       return '×${Upgrades.chainPower(lv).toStringAsFixed(2)}';
     case UpgradeType.basketTier:
-      return 'Lv.${1 + lv}';
+      return lvText(1 + lv);
     case UpgradeType.flowerSpark:
     case UpgradeType.snackSpark:
     case UpgradeType.teaSpark:

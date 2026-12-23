@@ -548,15 +548,22 @@ class _BoardViewState extends State<BoardView> {
         child: Center(child: child),
       );
     }
-    final row = sel ~/ GameConfig.cols;
-    final above = row >= GameConfig.rows ~/ 2;
-    // 높이는 카드가 정한다 (두 줄이면 높아진다, D-326): 고른 칸에 붙는 쪽만 맞춘다
-    final board = pad * 2 + GameConfig.rows * cell;
+    // 카드는 늘 맨 아래 줄에: 고른 칸 옆 줄을 덮으면 짝 대신 판매가 눌린다 (D-340).
+    // 고른 칸이나 그 짝이 아래 두 줄에 있으면 맨 위로, 위아래에 하나씩이면 가운데로
+    final rows = [
+      sel ~/ GameConfig.cols,
+      if (widget.game.pairOf(sel) case final p?) p ~/ GameConfig.cols,
+    ];
+    final low = rows.any((r) => r >= GameConfig.rows - 2);
+    final high = rows.any((r) => r < 2);
+    if (low && high) {
+      return Positioned.fill(left: 6, right: 6, child: Center(child: child));
+    }
     return Positioned(
       left: 6,
       right: 6,
-      top: above ? null : pad + (row + 1) * cell + 2,
-      bottom: above ? board - (pad + row * cell) + 2 : null,
+      top: low ? pad + 2 : null,
+      bottom: low ? null : pad + 2,
       child: child,
     );
   }
@@ -595,7 +602,7 @@ class _BoardViewState extends State<BoardView> {
         !target.isBubble &&
         target.level == dragItem.level &&
         target.chain == dragItem.chain;
-    final vault = GameConfig.isVault(i);
+    final vault = GameConfig.isVault(i) && !widget.game.inFirstYard;
     final base = vault
         ? const Color(0xFFE6E0F5) // 보관 칸: 연보라
         : (i ~/ GameConfig.cols + i % GameConfig.cols).isEven
@@ -693,7 +700,7 @@ class _BoardViewState extends State<BoardView> {
       hint: hint,
       now: game.now,
       // 시간당 코인: 모든 칸 오른쪽 아래 (D-211 복원, 글자는 최소 10px)
-      perHour: perHour,
+      perHour: widget.game.inFirstYard ? null : perHour,
     );
     _tiles[it.id] = (sig, w);
     return w;

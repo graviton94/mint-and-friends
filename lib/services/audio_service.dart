@@ -33,7 +33,9 @@ enum Sfx {
   splash(['splash']),
   bubble(['bubble']),
   open(['open']),
-  cardShine(['card_shine']); // 반짝 이상 사진 카드가 앞면으로 (D-338)
+  cardShine(['card_shine']), // 반짝 이상 사진 카드가 앞면으로 (D-338)
+  upgrade(['upgrade'], throttleMs: 60), // 강화 한 번 (D-342: 레벨업 팡파르와 나눔)
+  area(['area']); // 정원 완성 (D-342)
 
   const Sfx(this.files, {this.throttleMs = 40});
 
@@ -76,6 +78,7 @@ class AudioService extends ChangeNotifier {
   static const String _bgmAsset = 'audio/bgm_garden.ogg';
   static const double musicVolume = 0.45;
   static const double sfxVolume = 0.9;
+  static const double softScale = 0.35;
 
   bool _musicOn = true;
   bool _sfxOn = true;
@@ -215,7 +218,8 @@ class AudioService extends ChangeNotifier {
   }
 
   /// 효과음 재생. 같은 효과음은 [Sfx.throttleMs] 안에 한 번만, 여러 효과음은 겹쳐 난다.
-  void play(Sfx s) {
+  /// [soft]: 저절로 난 일(자동 놓기 · 자동 합치기)은 손으로 한 일의 1/3 크기로 (D-342).
+  void play(Sfx s, {bool soft = false}) {
     if (!enabled || !_sfxOn || !_ready) return;
     final now = _clock.elapsedMilliseconds;
     final last = _lastPlayed[s];
@@ -227,21 +231,21 @@ class AudioService extends ChangeNotifier {
         : assets[_random.nextInt(assets.length)];
     final p = _players[asset];
     if (p == null) return;
-    unawaited(_playOn(p, asset));
+    unawaited(_playOn(p, asset, soft ? sfxVolume * softScale : sfxVolume));
   }
 
-  Future<void> _playOn(AudioPlayer p, String asset) async {
+  Future<void> _playOn(AudioPlayer p, String asset, double volume) async {
     try {
       // 이미 넣어 둔 파일을 처음부터 다시 (파일 · 볼륨은 그대로)
       if (p.state == PlayerState.playing) await p.stop();
-      await p.setVolume(sfxVolume);
+      await p.setVolume(volume);
       await p.resume();
     } catch (e) {
       // 저지연 모드가 안 되는 기기: 일반 모드로 다시
       try {
         await p.play(
           AssetSource(asset),
-          volume: sfxVolume,
+          volume: volume,
           mode: PlayerMode.mediaPlayer,
         );
       } catch (e2) {
@@ -305,7 +309,8 @@ Sfx mergeSfx(int level) => switch (level) {
 };
 
 /// 짧게 쓰는 효과음 호출: `sfx(Sfx.merge)`.
-void sfx(Sfx s) => AudioService.instance.play(s);
+void sfx(Sfx s, {bool soft = false}) =>
+    AudioService.instance.play(s, soft: soft);
 
 /// 진동 세기: 톡(손으로 합치기) · 쿵(최고 단계 · 행운 · 레벨업 · 새 구역)
 /// · 쿵쿵(새 단계 발견 · 전설, D-190: 두 번 이어서).

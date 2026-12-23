@@ -1542,8 +1542,7 @@ List<String> tripRenewLines(GameState g) => [
 List<String> _tripRenewLines(GameState g) => [
   if (Trips.slotsFor(g.renewCount + 1) > g.tripSlots)
     g.tripSlots == 0 ? tr('trip.renewOpen') : tr('trip.renewSlot'),
-  if (g.tripSlotsList.any((t) => t != null))
-    tr('trip.renewBack', {'n': g.tripSlotsList.where((t) => t != null).length}),
+  if (g.tripsOut.isNotEmpty) tr('trip.renewBack', {'n': g.tripsOut.length}),
 ];
 
 /// 1.2.0 새 기능 큰 알림 (D-298). 배너 그림은 발주 전이라 여행지 + 친구로 대신 그린다.

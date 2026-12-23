@@ -336,14 +336,16 @@ class LandmarkRow extends StatelessWidget {
           leadingWidth: 56,
           fitText: lv == 0
               ? tr('landmark.$id')
-              : '${tr('landmark.$id')}  Lv.$lv',
+              : '${tr('landmark.$id')}  ${lvText(lv)}',
           fitStyle: const TextStyle(fontSize: 17),
           leading: ArtImage(Art.landmark(area, lv), size: 56),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FitLine(
-                lv == 0 ? tr('landmark.$id') : '${tr('landmark.$id')}  Lv.$lv',
+                lv == 0
+                    ? tr('landmark.$id')
+                    : '${tr('landmark.$id')}  ${lvText(lv)}',
                 maxLines: 2,
                 style: const TextStyle(fontSize: 17),
               ),
@@ -878,7 +880,7 @@ class _FriendLevelRow extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FitLine(
-                    '${friendName(def.id)}  Lv.$lv',
+                    '${friendName(def.id)}  ${lvText(lv)}',
                     maxLines: 1,
                     style: const TextStyle(fontSize: 17),
                   ),
@@ -1146,7 +1148,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
     if (_holding) return _stop();
     if (tap && widget.canBuy && widget.buy()) {
       haptic(Haptic.tick);
-      sfx(Sfx.levelup);
+      sfx(Sfx.upgrade);
     }
   }
 
@@ -1161,7 +1163,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
     if (!widget.buy()) return _stop();
     _bought++;
     haptic(Haptic.tick);
-    if (_bought == 1) sfx(Sfx.levelup);
+    if (_bought == 1) sfx(Sfx.upgrade);
     if (widget.stopAfter?.call() ?? false) {
       sfx(Sfx.levelup);
       return _stop();
@@ -1425,7 +1427,7 @@ Future<void> showUpgradeAmount(
                       ),
                       if (ok)
                         FitLine.oneLine(
-                          'Lv.${lv + p.n}',
+                          lvText(lv + p.n),
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.1,
@@ -1485,7 +1487,9 @@ Future<void> showUpgradeAmount(
                   child: Column(
                     children: [
                       FitLine.oneLine(
-                        n > 0 ? 'Lv.$lv → Lv.${lv + n}' : 'Lv.$lv',
+                        n > 0
+                            ? '${lvText(lv)} → ${lvText(lv + n)}'
+                            : lvText(lv),
                         style: const TextStyle(fontSize: 20),
                       ),
                       const SizedBox(height: 2),
@@ -1522,7 +1526,7 @@ Future<void> showUpgradeAmount(
                           final from = game.lv(t);
                           final got = game.buyUpgradeN(t, n);
                           if (got <= 0) return;
-                          sfx(got >= 2 ? Sfx.unlock : Sfx.levelup);
+                          sfx(got >= 2 ? Sfx.unlock : Sfx.upgrade);
                           haptic(Haptic.tick);
                           if (got >= 2) {
                             TopToast.celebrate(
@@ -1692,7 +1696,7 @@ class _BasketTierCard extends StatelessWidget {
     return _LevelPulse(
       type: t,
       level: lv * 100 + game.basketStep,
-      label: 'Lv.$lv',
+      label: lvText(lv),
       child: _upgradeCard(
         focused: focused,
         child: Column(
@@ -1709,7 +1713,10 @@ class _BasketTierCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _NameChevron('${upgradeTitle(t)}  Lv.$lv', on: true),
+                        _NameChevron(
+                          '${upgradeTitle(t)}  ${lvText(lv)}',
+                          on: true,
+                        ),
                         FitLine(
                           maxed
                               ? upgradeValue(t, lv)
@@ -1825,7 +1832,7 @@ class _ChainCard extends StatelessWidget {
     return _LevelPulse(
       type: t,
       level: lv,
-      label: 'Lv.$lv',
+      label: lvText(lv),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -1837,7 +1844,7 @@ class _ChainCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _NameChevron('$name  Lv.$lv', on: !locked && !maxed),
+                    _NameChevron('$name  ${lvText(lv)}', on: !locked && !maxed),
                     FitLine.oneLine(effect, style: _kEffect),
                     if (every != null && !locked && !maxed) ...[
                       const SizedBox(height: 3),
@@ -2006,12 +2013,12 @@ class _UtilityCard extends StatelessWidget {
     final lv = game.lv(t);
     final maxed = game.upgradeMaxed(t);
     final every = Upgrades.milestoneEvery(t);
-    final title = '${upgradeTitle(t)}  Lv.$lv';
+    final title = '${upgradeTitle(t)}  ${lvText(lv)}';
     return _LevelPulse(
       key: t == focus ? focusKey : null,
       type: t,
       level: lv,
-      label: 'Lv.$lv',
+      label: lvText(lv),
       child: Container(
         decoration: t == focus
             ? BoxDecoration(
@@ -3942,7 +3949,7 @@ class _FriendCard extends StatelessWidget {
                   FittedBox(
                     child: Text(
                       has
-                          ? '${friendName(def.id)}  Lv.$flv'
+                          ? '${friendName(def.id)}  ${lvText(flv)}'
                           : tr('book.unknown'),
                       style: const TextStyle(fontSize: 15),
                     ),
@@ -4162,7 +4169,7 @@ Future<void> showItemInfo(
                 ),
         ),
         IconText(
-          '${chainName(chain)} · Lv.$level',
+          '${chainName(chain)} · ${lvText(level)}',
           style: const TextStyle(fontSize: 17),
         ),
         const SizedBox(height: 6),
@@ -5197,7 +5204,8 @@ class StarterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = billing.starter;
     final price = storePriceLabel(d?.price, '₩${fmtInt(Starter.krw)}');
-    final showKrwComparison = !const {'id', 'vi'}.contains(L10n.instance.lang);
+    // 줄 그은 원화 정가는 원화로 살 때만 (D-342: 현지 가격 옆에 원화가 나와 비교가 안 됐다)
+    final showKrwComparison = price.contains('₩');
     final hours =
         Starter.boosts.values.fold(0, (a, b) => a + b.inMinutes) ~/ 60;
     final pct = (100 - 100 * Starter.krw / Starter.worthKrw).round();
@@ -5827,7 +5835,7 @@ class _BoostRow extends StatelessWidget {
           child: FilledButton(
             style: framedButton(
               FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               frame,
             ),

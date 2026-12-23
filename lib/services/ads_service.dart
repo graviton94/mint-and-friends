@@ -20,7 +20,7 @@ class AdsService extends ChangeNotifier {
   DateTime _startedAt = DateTime.now();
   DateTime? _lastInterstitial;
 
-  bool get rewardedReady => isAdFree() || _rewarded != null;
+  bool get rewardedReady => isAdFree() || _owed || _rewarded != null;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -122,8 +122,25 @@ class AdsService extends ChangeNotifier {
   /// 광고가 아직 없을 때 불러오기를 기다리는 시간.
   static Duration rewardedWait = const Duration(seconds: 8);
 
+  /// 다 봤는데 너무 늦게 도착한 보상 (D-341). 다음 광고 버튼에서 광고 없이 바로 준다.
+  bool _owed = false;
+  bool get rewardOwed => _owed;
+  VoidCallback? onLateReward;
+
+  @visibleForTesting
+  void lateReward() {
+    _owed = true;
+    notifyListeners();
+    onLateReward?.call();
+  }
+
   Future<bool> showRewarded() async {
     if (isAdFree()) return true;
+    if (_owed) {
+      _owed = false;
+      notifyListeners();
+      return true;
+    }
     // 아직 못 불러왔으면 (앱을 막 켠 직후 휴식 보상 창 등) 바로 불러 조금 기다린다.
     // 전에는 곧바로 false 라서 '2배'를 눌러도 가끔 아무 일도 없었다
     if (_rewarded == null) {
@@ -163,8 +180,9 @@ class AdsService extends ChangeNotifier {
     await ad.show(
       onUserEarnedReward: (_, _) {
         earned = true;
-        // 창을 닫은 뒤에 온 보상 알림: 기다리던 것을 바로 끝낸다
-        if (dismissed && !done.isCompleted) done.complete(true);
+        // 창을 닫은 뒤에 온 보상 알림: 기다리던 것을 바로 끝낸다.
+        // 이미 '못 받음' 으로 끝났으면 다음 번에 주게 적어 둔다
+        if (dismissed) done.isCompleted ? lateReward() : done.complete(true);
       },
     );
     return done.future;
