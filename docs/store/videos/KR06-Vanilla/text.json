@@ -40,5 +40,215 @@
    "smile": "물 위에, 웃는 얼굴이 가득해요.",
    "end": "민트앤프렌즈, 구글 플레이에서 만나요."
   }
+ },
+ "en": {
+  "look": [
+   "One clear morning,",
+   "Vanilla looked into the pond"
+  ],
+  "ask": [
+   "W-what kind of friend…",
+   "am I?"
+  ],
+  "come": [
+   "Friends heard that,",
+   "and came closer"
+  ],
+  "mint": [
+   "You're like cocoa,",
+   "a warm-hearted friend!"
+  ],
+  "lav": [
+   "You always care for us first.",
+   "A kind friend, meow."
+  ],
+  "thanks": [
+   "Th-thank you…",
+   "I love you all, too!"
+  ],
+  "smile": [
+   "Smiling faces",
+   "filled the water"
+  ],
+  "who": [
+   "Vanilla",
+   "Mint",
+   "Lavender"
+  ],
+  "tag": "A cozy idle farm decorating game",
+  "say": {
+   "look": "One clear morning, Vanilla looked into the pond.",
+   "come": "Friends heard that, and came closer.",
+   "smile": "Smiling faces filled the water.",
+   "end": "Mint & Friends. See you on Google Play."
+  }
+ },
+ "ja": {
+  "look": [
+   "よく晴れた朝、バニラが",
+   "池をのぞきこみました"
+  ],
+  "ask": [
+   "わ、わたしって…",
+   "どんな友だちかな？"
+  ],
+  "come": [
+   "それを聞いたみんなが、",
+   "そっとやってきました"
+  ],
+  "mint": [
+   "ココアみたいに",
+   "心があったかい友だちだよ！"
+  ],
+  "lav": [
+   "いつも気づかってくれる",
+   "やさしい友だちニャ。"
+  ],
+  "thanks": [
+   "あ、ありがとう…",
+   "わたしもみんなが大好き！"
+  ],
+  "smile": [
+   "水の上に、",
+   "笑顔がいっぱいです"
+  ],
+  "who": [
+   "バニラ",
+   "ミント",
+   "ラベンダー"
+  ],
+  "tag": "放置系 癒しの農園づくりゲーム",
+  "say": {
+   "look": "よく晴れた朝、バニラが池をのぞきこみました。",
+   "come": "それを聞いたみんなが、そっとやってきました。",
+   "smile": "水の上に、笑顔がいっぱいです。",
+   "end": "ミント＆フレンズ、Google Playで会いましょう。"
+  }
+ },
+ "es": {
+  "look": [
+   "Una mañana clara,",
+   "Vainilla se miró en el estanque"
+  ],
+  "ask": [
+   "¿Q-qué clase de amistad…",
+   "doy yo?"
+  ],
+  "come": [
+   "Al oírlo, sus amigos",
+   "se acercaron despacito"
+  ],
+  "mint": [
+   "¡Eres como el cacao,",
+   "tienes un corazón cálido!"
+  ],
+  "lav": [
+   "Siempre nos cuidas",
+   "con mucho cariño, miau."
+  ],
+  "thanks": [
+   "G-gracias…",
+   "¡Yo también los quiero mucho!"
+  ],
+  "smile": [
+   "El agua se llenó",
+   "de caras sonrientes"
+  ],
+  "who": [
+   "Vainilla",
+   "Mint",
+   "Lavanda"
+  ],
+  "tag": "Juego idle relajante para decorar tu granja",
+  "say": {
+   "look": "Una mañana clara, Vainilla se miró en el estanque.",
+   "come": "Al oírlo, sus amigos se acercaron despacito.",
+   "smile": "El agua se llenó de caras sonrientes.",
+   "end": "Mint & Friends. Nos vemos en Google Play."
+  }
+ },
+ "id": {
+  "look": [
+   "Di pagi yang cerah,",
+   "Vanilla menatap ke kolam"
+  ],
+  "ask": [
+   "A-aku ini…",
+   "teman seperti apa, ya?"
+  ],
+  "come": [
+   "Mendengar itu,",
+   "teman-teman mendekat"
+  ],
+  "mint": [
+   "Kamu seperti cokelat hangat,",
+   "hatimu hangat sekali!"
+  ],
+  "lav": [
+   "Kamu selalu peduli duluan.",
+   "Teman yang baik, meong."
+  ],
+  "thanks": [
+   "M-makasih…",
+   "Aku juga sayang kalian!"
+  ],
+  "smile": [
+   "Di atas air,",
+   "penuh wajah tersenyum"
+  ],
+  "who": [
+   "Vanilla",
+   "Mint",
+   "Lavender"
+  ],
+  "tag": "Game idle santai menghias kebun",
+  "say": {
+   "look": "Di pagi yang cerah, Vanilla menatap ke kolam.",
+   "come": "Mendengar itu, teman-teman mendekat.",
+   "smile": "Di atas air, penuh wajah tersenyum.",
+   "end": "Mint & Friends. Sampai jumpa di Google Play."
+  }
+ },
+ "vi": {
+  "look": [
+   "Một sáng trong lành,",
+   "Vanilla ngắm mình dưới ao"
+  ],
+  "ask": [
+   "M-mình là…",
+   "người bạn thế nào nhỉ?"
+  ],
+  "come": [
+   "Nghe vậy, các bạn",
+   "khẽ bước lại gần"
+  ],
+  "mint": [
+   "Bạn giống như ca cao,",
+   "trái tim thật ấm áp!"
+  ],
+  "lav": [
+   "Bạn luôn quan tâm mọi người.",
+   "Một người bạn tốt, meo."
+  ],
+  "thanks": [
+   "C-cảm ơn…",
+   "Mình cũng quý các bạn lắm!"
+  ],
+  "smile": [
+   "Mặt nước ngập tràn",
+   "những nụ cười"
+  ],
+  "who": [
+   "Vanilla",
+   "Mint",
+   "Lavender"
+  ],
+  "tag": "Game nhàn rỗi thư giãn trang trí nông trại",
+  "say": {
+   "look": "Một sáng trong lành, Vanilla ngắm mình dưới ao.",
+   "come": "Nghe vậy, các bạn khẽ bước lại gần.",
+   "smile": "Mặt nước ngập tràn những nụ cười.",
+   "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
+  }
  }
 }

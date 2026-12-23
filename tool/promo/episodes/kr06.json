@@ -6,28 +6,48 @@
    "id": "look",
    "sample": true,
    "vo": {
-    "ko": "맑은 아침, 바닐라가 연못을 들여다봤어요."
+    "ko": "맑은 아침, 바닐라가 연못을 들여다봤어요.",
+    "en": "One clear morning, Vanilla looked into the pond.",
+    "ja": "よく晴れた朝、バニラが池をのぞきこみました。",
+    "es": "Una mañana clara, Vainilla se miró en el estanque.",
+    "id": "Di pagi yang cerah, Vanilla menatap ke kolam.",
+    "vi": "Một sáng trong lành, Vanilla ngắm mình dưới ao."
    }
   },
   {
    "id": "come",
    "sample": true,
    "vo": {
-    "ko": "그 말을 들은 친구들이 살며시 다가왔어요."
+    "ko": "그 말을 들은 친구들이 살며시 다가왔어요.",
+    "en": "Friends heard that, and came closer.",
+    "ja": "それを聞いたみんなが、そっとやってきました。",
+    "es": "Al oírlo, sus amigos se acercaron despacito.",
+    "id": "Mendengar itu, teman-teman mendekat.",
+    "vi": "Nghe vậy, các bạn khẽ bước lại gần."
    }
   },
   {
    "id": "smile",
    "sample": true,
    "vo": {
-    "ko": "물 위에, 웃는 얼굴이 가득해요."
+    "ko": "물 위에, 웃는 얼굴이 가득해요.",
+    "en": "Smiling faces filled the water.",
+    "ja": "水の上に、笑顔がいっぱいです。",
+    "es": "El agua se llenó de caras sonrientes.",
+    "id": "Di atas air, penuh wajah tersenyum.",
+    "vi": "Mặt nước ngập tràn những nụ cười."
    }
   },
   {
    "id": "end",
    "sample": true,
    "vo": {
-    "ko": "민트앤프렌즈, 구글 플레이에서 만나요."
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "ja": "ミント＆フレンズ、Google Playで会いましょう。",
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "id": "Mint & Friends. Sampai jumpa di Google Play.",
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play."
    }
   }
  ]
