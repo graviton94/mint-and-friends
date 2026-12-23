@@ -872,6 +872,11 @@ void main() {
     Tuning.forestOpen = Platform.environment['SIM_FOREST'] == '1';
     // D-282: SIM_CLOUD 1 = 9장 구름 정원도 열림
     Tuning.cloudOpen = Platform.environment['SIM_CLOUD'] == '1';
+    // D-333: SIM_CH 10 ~ 12 = 그 장까지 모두 열림
+    final ch = int.tryParse(Platform.environment['SIM_CH'] ?? '') ?? 0;
+    Tuning.bambooOpen = ch >= 10;
+    Tuning.candyOpen = ch >= 11;
+    Tuning.springOpen = ch >= 12;
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
     final ps = double.tryParse(Platform.environment['PATH_SCALE'] ?? '');

@@ -82,10 +82,21 @@ Future<void> main() async {
   if (Uri.base.queryParameters['orchard'] == '1') Tuning.orchardOpen = true;
   if (Uri.base.queryParameters['forest'] == '1') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.friends.addAll(['monggeul', 'bangul']); game.eventStorySeen.add('meet:8'); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } game.placed = {0,1,2,3,4,5,6,7}; }
   if (Uri.base.queryParameters['cloud'] == '1') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.friends.addAll(['monggeul', 'bangul', 'porong']); game.eventStorySeen..add('meet:8')..add('meet:9'); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } game.placed = {0,1,2,3,4,5,6,7}; }
+  // ?ch=12: 12장까지 열고 그 정원을 다 꾸민 모습 (친구도 그때까지 모두, D-333)
+  final chQ = int.tryParse(Uri.base.queryParameters['ch'] ?? '') ?? 0;
+  if (chQ > 0) { Tuning.orchardOpen = Tuning.forestOpen = Tuning.cloudOpen = Tuning.bambooOpen = Tuning.candyOpen = Tuning.springOpen = true; }
   if (Uri.base.queryParameters['ev'] != null) { EventPass.debugEvent = EventPass.events.first; }
   final area = int.tryParse(Uri.base.queryParameters['area'] ?? '') ?? -1;
   if (area >= 0) { game.currentArea = area; game.placed = {0,1,2,3,4,5,6}; game.level = 30; game.friends.addAll(['dotori','mochi','danpung','kongtteok']); }
   else { game.currentArea = 1; game.placed = {0, 2, 5}; }
+  if (chQ > 0) {
+    game.currentArea = chQ - 1; game.level = 60; game.placed = {0, 1, 2, 3, 4, 5, 6, 7}; game.landmarks[chQ - 1] = int.tryParse(Uri.base.queryParameters['lv'] ?? '') ?? 30;
+    for (var a = 0; a < chQ; a++) { for (final d in Garden.areaAt(a).decor) { if (d.bringsFriend != null) game.friends.add(d.bringsFriend!); } }
+    game.eventStorySeen..addAll(GameState.chapterScenes.values)..addAll([for (final l in GameState.midScenes.values) for (final (_, k) in l) k])..addAll(GameState.endScenes.values)..addAll(GameState.epilogue);
+    game.diaryFound.addAll([for (var i = 0; i < chQ; i++) i]);
+    final dst = int.tryParse(Uri.base.queryParameters['ds'] ?? '') ?? 0;
+    if (dst > 0) for (var i = 0; i < 8; i++) { game.decorStyle['${chQ - 1}:$i'] = dst; }
+  }
   if (Uri.base.queryParameters['fx'] == '1') game.effectOn = Starter.effect;
   game.friends.addAll(['dubu', 'kwak', 'nabi']);
   game.deliveries.addAll({'bori': 7, 'dubu': 4, 'kwak': 2});

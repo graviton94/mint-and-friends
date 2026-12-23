@@ -80,6 +80,14 @@ class Tuning {
   static bool cloudOpen = false;
   static bool cloudInvite = false;
 
+  /// 10장 대나무 찻집 · 11장 과자 마을 · 12장 온천 마을 (D-333): 원격 area_(구역)_open · area_(구역)_invite.
+  static bool bambooOpen = false;
+  static bool bambooInvite = false;
+  static bool candyOpen = false;
+  static bool candyInvite = false;
+  static bool springOpen = false;
+  static bool springInvite = false;
+
   /// 친구 여행 (D-298): 켜기 · 비용(시간당 수입 × 시간) · 코인 선물 배율 · 인기 여행지 덮어쓰기.
   /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298).
   /// 0.35(21분치)는 지갑에 1.5~2번치밖에 없어 너무 비쌌다 (가벼운 유저는 한 번도 못 보내는 날도) → 0.2(12분치), D-305.
@@ -152,6 +160,12 @@ class Tuning {
     'area_mushroom_forest_invite': (0, 1, (v) => forestInvite = v >= 1),
     'area_cloud_garden_open': (0, 1, (v) => cloudOpen = v >= 1),
     'area_cloud_garden_invite': (0, 1, (v) => cloudInvite = v >= 1),
+    'area_bamboo_garden_open': (0, 1, (v) => bambooOpen = v >= 1),
+    'area_bamboo_garden_invite': (0, 1, (v) => bambooInvite = v >= 1),
+    'area_candy_village_open': (0, 1, (v) => candyOpen = v >= 1),
+    'area_candy_village_invite': (0, 1, (v) => candyInvite = v >= 1),
+    'area_hot_spring_open': (0, 1, (v) => springOpen = v >= 1),
+    'area_hot_spring_invite': (0, 1, (v) => springInvite = v >= 1),
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
     'trip_coin_return': (0, 5, (v) => tripCoinReturn = v.toDouble()),
@@ -194,6 +208,12 @@ class Tuning {
     'area_mushroom_forest_invite': 0,
     'area_cloud_garden_open': 0,
     'area_cloud_garden_invite': 0,
+    'area_bamboo_garden_open': 0,
+    'area_bamboo_garden_invite': 0,
+    'area_candy_village_open': 0,
+    'area_candy_village_invite': 0,
+    'area_hot_spring_open': 0,
+    'area_hot_spring_invite': 0,
     'trip_open': 1,
     'trip_cost_hours': 0.2,
     'trip_coin_return': 1.0,

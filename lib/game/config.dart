@@ -1503,6 +1503,10 @@ class Friends {
     FriendDef('bangul', '🦌', FriendBuff.offline, 0.01),
     // 9장 구름 정원 (바람지기 레몬밤)
     FriendDef('porong', '🦉', FriendBuff.lucky, 0.002),
+    // 10장 대나무 찻집 (찻집지기 진저) · 11장 과자 마을 (축제 대장 히비스커스) · 12장 온천 마을 (온천지기 루이보스)
+    FriendDef('danbi', '🐾', FriendBuff.autoMerge, 0.01),
+    FriendDef('malang', '🐷', FriendBuff.starBonus, 0.007),
+    FriendDef('dalong', '🐵', FriendBuff.offline, 0.01),
   ];
 
   /// 처음부터 있던 친구 (그림 걱정 없이 도감에 보인다).
@@ -1748,6 +1752,63 @@ class Garden {
       landmarkX: 0.42,
       landmarkY: 0.56,
     ),
+    // 10장 대나무 찻집 (D-333): 원격 area_bamboo_garden_open 으로 연다. 찻상을 놓으면 진저가 온다. 배경의 석등 · 다과상은 장식과 겹쳐도 된다 (사용자 결정).
+    AreaDef(
+      'bamboo_garden',
+      '🎋',
+      0xFFCDE9C9,
+      0xFF9CCB72,
+      [
+        DecorDef('tea_set', '🍵', 0.62, 0.74, bringsFriend: 'danbi'),
+        DecorDef('bamboo_bench', '🎋', 0.17, 0.80),
+        DecorDef('bonsai', '🌲', 0.37, 0.88),
+        DecorDef('tea_bushes', '🌿', 0.68, 0.50),
+        DecorDef('bamboo_fountain', '⛲', 0.22, 0.57),
+        DecorDef('rock_garden', '🪨', 0.80, 0.88),
+        DecorDef('stone_lantern', '🏮', 0.88, 0.62),
+        DecorDef('paper_lanterns', '🏮', 0.82, 0.40),
+      ],
+      landmarkX: 0.44,
+      landmarkY: 0.55,
+    ),
+    // 11장 과자 마을 (D-333): 원격 area_candy_village_open 으로 연다. 컵케이크를 놓으면 히비스커스가 온다.
+    AreaDef(
+      'candy_village',
+      '🍭',
+      0xFFF9CFE6,
+      0xFFBFEBC6,
+      [
+        DecorDef('cupcakes', '🧁', 0.16, 0.78, bringsFriend: 'malang'),
+        DecorDef('lollipop', '🍭', 0.37, 0.86),
+        DecorDef('candy_lamp', '🍬', 0.88, 0.62),
+        DecorDef('donut_swing', '🍩', 0.67, 0.50),
+        DecorDef('macaron_tower', '🍪', 0.83, 0.42),
+        DecorDef('ice_cream_cart', '🍨', 0.80, 0.88),
+        DecorDef('choco_fountain', '🍫', 0.59, 0.74),
+        DecorDef('gingerbread_house', '🏠', 0.20, 0.53),
+      ],
+      landmarkX: 0.44,
+      landmarkY: 0.55,
+    ),
+    // 12장 온천 마을 (D-333): 원격 area_hot_spring_open 으로 연다. 온천 등불을 켜면 루이보스가 온다.
+    AreaDef(
+      'hot_spring',
+      '♨️',
+      0xFFCFE4F2,
+      0xFFF0D9B5,
+      [
+        DecorDef('onsen_lantern', '🏮', 0.20, 0.54, bringsFriend: 'dalong'),
+        DecorDef('wash_buckets', '🪣', 0.37, 0.88),
+        DecorDef('yuzu_basket', '🍊', 0.88, 0.63),
+        DecorDef('parasols', '⛱️', 0.16, 0.79),
+        DecorDef('steam_rocks', '♨️', 0.67, 0.51),
+        DecorDef('milk_cart', '🥛', 0.80, 0.88),
+        DecorDef('hot_spring_pool', '♨️', 0.60, 0.74),
+        DecorDef('bathhouse_hut', '🛖', 0.83, 0.42),
+      ],
+      landmarkX: 0.44,
+      landmarkY: 0.55,
+    ),
   ];
 
   static const int coreAreas = 4;
@@ -1763,11 +1824,17 @@ class Garden {
     'orchard',
     'mushroom_forest',
     'cloud_garden',
+    'bamboo_garden',
+    'candy_village',
+    'hot_spring',
   };
   static bool Function(AreaDef a) storyOpen = (a) => switch (a.id) {
     'orchard' => Tuning.orchardOpen,
     'mushroom_forest' => Tuning.forestOpen,
     'cloud_garden' => Tuning.cloudOpen,
+    'bamboo_garden' => Tuning.bambooOpen,
+    'candy_village' => Tuning.candyOpen,
+    'hot_spring' => Tuning.springOpen,
     _ => true,
   };
 
@@ -1971,6 +2038,9 @@ class Landmarks {
     'orchard': 'barn',
     'mushroom_forest': 'mushroom_house',
     'cloud_garden': 'balloon',
+    'bamboo_garden': 'pagoda',
+    'candy_village': 'candy_castle',
+    'hot_spring': 'bathhouse',
   };
 
   /// [area] 번째 구역의 랜드마크 (처음 가는 구역만, 순환 회차는 없음).
@@ -2020,6 +2090,12 @@ enum SetEffect {
   friendGift,
   // 9장 구름 정원 세트 (D-282): 랜드마크 강화 비용 할인
   landmarkCost,
+  // 10장 대나무 찻집 세트 (D-333): 여행에서 가져오는 코인
+  tripCoins,
+  // 11장 과자 마을 세트 (D-333): 부탁 코인
+  orderCoins,
+  // 12장 온천 마을 세트 (D-333): 여행 뒤 쉬는 시간
+  tripRest,
 }
 
 /// 꾸밈 효과: 무과금(고급 · 코인)으로 완성하면 과금(특별 · 다이아) 완성의 40%.
@@ -2062,6 +2138,9 @@ class DecorSets {
     SetEffect.sparkle: 0.005,
     SetEffect.friendGift: 0.25,
     SetEffect.landmarkCost: 0.10,
+    SetEffect.tripCoins: 0.20,
+    SetEffect.orderCoins: 0.05,
+    SetEffect.tripRest: 0.20,
   };
 
   /// 이야기 구역 세트 (D-170): 처음 간 자리에서만 센다 (자리가 저장본마다 달라서 id 로).
@@ -2069,6 +2148,9 @@ class DecorSets {
     'orchard': SetEffect.sparkle,
     'mushroom_forest': SetEffect.friendGift,
     'cloud_garden': SetEffect.landmarkCost,
+    'bamboo_garden': SetEffect.tripCoins,
+    'candy_village': SetEffect.orderCoins,
+    'hot_spring': SetEffect.tripRest,
   };
 
   /// 이야기 구역 특별 디자인 가격의 구역 번호 (과수원 = 7번째 구역: 80 + 40 × 6 = 320).
@@ -2076,6 +2158,9 @@ class DecorSets {
     'orchard': 6,
     'mushroom_forest': 7,
     'cloud_garden': 8,
+    'bamboo_garden': 9,
+    'candy_village': 10,
+    'hot_spring': 11,
   };
 }
 

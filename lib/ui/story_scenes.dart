@@ -1114,8 +1114,7 @@ const List<TalkScene> chapterMids = [
   ),
 ];
 
-/// 10 ~ 12장 첫 만남 (D-318). 그 구역을 [Garden.areas] 에 넣으면 저절로 나온다.
-/// 그림은 content/updates/u4 ~ u6 에서 함께 옮긴다.
+/// 10 ~ 12장 첫 만남 (D-318). 구역은 원격으로 연다 (D-333).
 const List<TalkScene> laterMeets = [
   TalkScene(
     key: 'meet:10',

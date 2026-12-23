@@ -25,14 +25,7 @@ void main() {
   };
   final scenes = [...TalkScene.mids, ...laterMeets, ...laterMids];
 
-  /// 앱에 들어 있거나, 아직 안 연 장이면 비축 그림에 있어야 한다.
-  bool art(String path) =>
-      File('assets/art/$path').existsSync() ||
-      [
-        'u4_bamboo_garden',
-        'u5_candy_village',
-        'u6_hot_spring',
-      ].any((u) => File('content/updates/$u/art/$path').existsSync());
+  bool art(String path) => File('assets/art/$path').existsSync();
 
   setUp(() {
     Garden.ready = (_) => true;

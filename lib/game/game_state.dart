@@ -2674,9 +2674,7 @@ class GameState extends ChangeNotifier {
     _fillOrders();
     _maybeFriendGift();
     _deliverPendingLetter();
-    _maybeOrchardInvite();
-    _maybeForestInvite();
-    _maybeCloudInvite();
+    _maybeInvites();
     _earn(incomePerSec * idleMult * dt);
     _sampleEarn(dt);
     _regenEnergy(dt);
@@ -3842,7 +3840,7 @@ class GameState extends ChangeNotifier {
       Upgrades.chainPower(lv(Upgrades.powerOf(o.chain))) *
       _incomeMult *
       _coinMult *
-      (1 + buff(FriendBuff.orderCoins));
+      (1 + buff(FriendBuff.orderCoins) + fx(SetEffect.orderCoins));
 
   /// 부탁에 보이는 별 = 실제로 받는 별 (D-267). 회차 보너스와 온실 세트는 고정 배율이라 미리 곱해 보여 준다.
   /// 단풍 · 무지개 · 첫 부탁 보장 같은 운 · 특수 보너스만 그 위에 더해진다.
@@ -4257,6 +4255,9 @@ class GameState extends ChangeNotifier {
     'orchard',
     'mushroom_forest',
     'cloud_garden',
+    'bamboo_garden',
+    'candy_village',
+    'hot_spring',
   ];
 
   /// 1부 마지막 장 (눈꽃 마을).
@@ -4397,61 +4398,35 @@ class GameState extends ChangeNotifier {
     _trace('letter', '$id,$lv');
   }
 
-  /// 8장 초대장 (D-280): 원격으로 초대(또는 열기)를 켜면, 7장(빈 지도)을 읽은 사람에게 한 번. 타임이 보낸다.
-  void _maybeForestInvite() {
-    if (!(Tuning.forestInvite || Tuning.forestOpen)) return;
-    if (!diaryFound.contains(mapPage)) return;
-    if (!eventStorySeen.add('invite:8')) return;
-    addMail(
-      Mail(
-        id: 'story-invite8',
-        kind: MailKind.notice,
-        from: 'gardener',
-        titleKey: 'story.invite8Title',
-        bodyKey: 'story.invite8',
-        reward: const Reward(energy: 30),
-        at: now,
-      ),
-    );
-    _trace('invite', '8');
-  }
+  /// 7 ~ 12장 초대장 (D-128): 원격으로 초대(또는 열기)를 켜면, 앞 장을 읽은 사람에게 장마다 한 번. 캐모마일이 보낸다.
+  static bool _inviting(int chapter) => switch (chapter) {
+    7 => Tuning.orchardInvite || Tuning.orchardOpen,
+    8 => Tuning.forestInvite || Tuning.forestOpen,
+    9 => Tuning.cloudInvite || Tuning.cloudOpen,
+    10 => Tuning.bambooInvite || Tuning.bambooOpen,
+    11 => Tuning.candyInvite || Tuning.candyOpen,
+    12 => Tuning.springInvite || Tuning.springOpen,
+    _ => false,
+  };
 
-  /// 9장 초대장 (D-282): 원격으로 초대(또는 열기)를 켜면, 8장(지도 첫 조각)을 읽은 사람에게 한 번.
-  void _maybeCloudInvite() {
-    if (!(Tuning.cloudInvite || Tuning.cloudOpen)) return;
-    if (!diaryFound.contains(mapPage + 1)) return;
-    if (!eventStorySeen.add('invite:9')) return;
-    addMail(
-      Mail(
-        id: 'story-invite9',
-        kind: MailKind.notice,
-        from: 'gardener',
-        titleKey: 'story.invite9Title',
-        bodyKey: 'story.invite9',
-        reward: const Reward(energy: 30),
-        at: now,
-      ),
-    );
-    _trace('invite', '9');
-  }
-
-  /// 7장 초대장 (D-128): 원격으로 초대(또는 열기)를 켜면, 1부를 다 읽은 사람에게 한 번.
-  void _maybeOrchardInvite() {
-    if (!(Tuning.orchardInvite || Tuning.orchardOpen)) return;
-    if (!diaryFound.contains(part1Last)) return;
-    if (!eventStorySeen.add('invite:7')) return;
-    addMail(
-      Mail(
-        id: 'story-invite7',
-        kind: MailKind.notice,
-        from: 'gardener',
-        titleKey: 'story.invite7Title',
-        bodyKey: 'story.invite7',
-        reward: const Reward(energy: 30),
-        at: now,
-      ),
-    );
-    _trace('invite', '7');
+  void _maybeInvites() {
+    for (var ch = part1Last + 2; ch <= diaryAreas.length; ch++) {
+      if (!_inviting(ch)) continue;
+      if (!diaryFound.contains(ch - 2)) continue;
+      if (!eventStorySeen.add('invite:$ch')) continue;
+      addMail(
+        Mail(
+          id: 'story-invite$ch',
+          kind: MailKind.notice,
+          from: 'gardener',
+          titleKey: 'story.invite${ch}Title',
+          bodyKey: 'story.invite$ch',
+          reward: const Reward(energy: 30),
+          at: now,
+        ),
+      );
+      _trace('invite', '$ch');
+    }
   }
 
   /// 이야기 구역에 처음 들어와서 보는 장면 (구역 id → 본 표시 키): 2~6장 첫 만남 (D-283) · 7장 재회 · 8장 첫 만남 (D-280).
@@ -5027,6 +5002,64 @@ class GameState extends ChangeNotifier {
   }
 
   String? outfitOf(String friendId) => outfits[friendId];
+
+  // ---------------------------------------------------------------- 정원에 나오는 친구 (D-334)
+
+  /// 늘 정원에 있는 '가장 아끼는 친구' 수.
+  static const int gardenFavorites = 3;
+
+  /// 이 친구를 얼마나 아끼는가: 지금 입힌 옷 · 사 준 옷 · 올린 레벨 · 쌓은 하트.
+  double friendBond(String id) =>
+      (outfitOf(id) != null ? 3 : 0) +
+      min(5, _ownedOutfitsOf(id).length) +
+      friendLevel(id) * 0.1 +
+      affection(id) * 0.02;
+
+  /// 정원 [area] 에 나와 있을 친구, 많아야 [max] 명 (꼭 있어야 하는 친구가 더 많으면 그만큼).
+  /// ① 부탁을 든 친구 · 여행에서 돌아온 친구 · 이 정원에 사는 친구 ② 가장 아끼는 친구 셋
+  /// ③ 남은 자리는 한 시간마다 바뀌고, 아끼는 친구일수록 자주 뽑힌다 (누구나 언젠가는 나온다).
+  /// 여행 간 친구는 빠진다 (D-309).
+  Set<String> gardenFriends(AreaDef area, int max) {
+    final all = [
+      for (final f in Friends.all)
+        if (friends.contains(f.id) && !tripOut(f.id)) f.id,
+    ];
+    if (all.length <= max) return all.toSet();
+    final out = <String>{
+      for (final o in orders)
+        if (all.contains(o.friendId)) o.friendId,
+      for (final f in all)
+        if (tripReadySlot(f) != null) f,
+      for (final d in area.decor)
+        if (all.contains(d.bringsFriend)) d.bringsFriend!,
+    };
+    final bond = {for (final f in all) f: friendBond(f)};
+    // 같으면 부탁을 더 많이 들어준 친구, 그것도 같으면 먼저 만난 친구
+    int byBond(String a, String b) {
+      final c = bond[b]!.compareTo(bond[a]!);
+      if (c != 0) return c;
+      final d = (deliveries[b] ?? 0).compareTo(deliveries[a] ?? 0);
+      return d != 0 ? d : all.indexOf(a).compareTo(all.indexOf(b));
+    }
+
+    out.addAll((all.toList()..sort(byBond)).take(gardenFavorites));
+    // 친구마다 시간별 제비를 따로 뽑는다: 한 명이 여행을 떠나도 나머지 자리는 그대로
+    final hour = now.millisecondsSinceEpoch ~/ 3600000;
+    final top = bond.values.reduce((a, b) => a > b ? a : b);
+    final draw = {
+      for (final f in all)
+        f: pow(
+          Random(hour * 1009 + Friends.all.indexWhere((d) => d.id == f) * 7919)
+              .nextDouble(),
+          1 / (1 + (top > 0 ? bond[f]! / top : 0)),
+        ).toDouble(),
+    };
+    final rest = all.where((f) => !out.contains(f)).toList()
+      ..sort((a, b) => draw[b]!.compareTo(draw[a]!));
+    out.addAll(rest.take(max - out.length < 0 ? 0 : max - out.length));
+    return out;
+  }
+
   bool ownsOutfit(String friendId, String outfit) =>
       ownedOutfits.contains('$friendId:$outfit');
 
@@ -5453,6 +5486,13 @@ class GameState extends ChangeNotifier {
   /// 보내는 값: 지금 시간당 수입 × [Tuning.tripCostHours].
   double get tripCost => hourlyIncome * Tuning.tripCostHours;
 
+  /// 코인 선물 한 번 (대나무 찻집 세트만큼 더, D-333).
+  double get tripCoinGift =>
+      tripCost * Tuning.tripCoinReturn * (1 + fx(SetEffect.tripCoins));
+
+  /// 다녀온 뒤 쉬는 시간 (온천 마을 세트만큼 짧게, D-333).
+  Duration get tripRestTime => Trips.rest * (1 - fx(SetEffect.tripRest));
+
   /// 여행 간 친구가 돌아오는 때.
   DateTime? tripEndOf(String friend) {
     for (final t in tripSlotsList) {
@@ -5597,7 +5637,7 @@ class GameState extends ChangeNotifier {
                 postcards: tripPopular(dest) ? Tuning.tripPopularPostcards : 1,
               );
       case TripGift.coins:
-        return TripReward(coins: tripCost * Tuning.tripCoinReturn * m);
+        return TripReward(coins: tripCoinGift * m);
       case TripGift.stars:
         return TripReward(stars: (_tripStars * m).round());
       case TripGift.energy:
@@ -5772,7 +5812,7 @@ class GameState extends ChangeNotifier {
     trips[slot] = null;
     // 쉬는 시간도 다녀온 만큼
     tripRest[t.friend] = now.add(
-      Duration(seconds: (Trips.rest.inSeconds * p).round()),
+      Duration(seconds: (tripRestTime.inSeconds * p).round()),
     );
     if (got.coins > 0) _earn(got.coins, live: false);
     stars += got.stars;

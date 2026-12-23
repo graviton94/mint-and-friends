@@ -630,7 +630,9 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
               IconText(
                 tr('trip.info', {
                   'h': Trips.length.inHours,
-                  'r': Trips.rest.inHours,
+                  'r': (game.tripRestTime.inMinutes / 60)
+                      .toStringAsFixed(1)
+                      .replaceFirst('.0', ''),
                 }),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 14, color: _soft),
@@ -975,9 +977,7 @@ class _DestPick extends StatelessWidget {
     if (g.tripRepeat(f, dest) == TripRepeat.fresh) return r;
     final k = g.tripPopular(dest) ? 2.0 : 1.0;
     return switch (g.tripGiftKind(dest)) {
-      TripGift.coins => TripReward(
-        coins: g.tripCost * Tuning.tripCoinReturn * k,
-      ),
+      TripGift.coins => TripReward(coins: g.tripCoinGift * k),
       TripGift.energy => TripReward(energy: (Trips.energyGift * k).round()),
       TripGift.gems => TripReward(gems: (Trips.gemGift * k).round()),
       _ => r,

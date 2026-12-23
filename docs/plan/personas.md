@@ -49,7 +49,7 @@
 | 히비스커스 | Hibiscus | ハイビスカス | Hibisco | Hibiscus | Hibiscus | "꿀꿀!" · "별 다섯 개!" / en "Oink!" "Five stars!" · ja "ブヒッ!" "星五つ!" · es "¡Oinc!" "¡Cinco estrellas!" · vi "Ụt ịt!" · id "Oink!" |
 | 루이보스 | Rooibos | ルイボス | Rooibos | Rooibos | Rooibos | 첫마디 "있잖아!" / en "Guess what!" · ja "ねえねえ!" · es "¡Oye, oye!" · vi "Nè nè!" · id "Eh, tahu nggak!" |
 
-## 아직 안 연 구역 이름 (10~12장)
+## 10~12장 구역 이름 (앱에 있음, 원격으로 연다)
 
 | ko | en | ja | es | vi | id |
 |---|---|---|---|---|---|

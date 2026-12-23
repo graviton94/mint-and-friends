@@ -290,28 +290,15 @@ class _GardenSceneState extends State<GardenScene>
     return w;
   }
 
-  /// 지금 정원에 나와 있는 친구: 부탁을 든 친구 먼저, 나머지는 한 시간마다 바뀌는 순서로 [GardenScene.maxFriends] 까지.
-  Set<String> _shownFriends() {
-    // 여행 간 친구는 정원에서 빠진다 (돌아와 보상을 기다리는 친구는 나와 있다, D-309)
-    final all = [
-      for (final f in game.friends.toList()..sort())
-        if (!game.tripOut(f)) f,
-    ];
-    if (all.length <= GardenScene.maxFriends) return all.toSet();
-    final out = <String>{
-      for (final o in game.orders)
-        if (all.contains(o.friendId)) o.friendId,
-      for (final f in all)
-        if (game.tripReadySlot(f) != null) f,
-    };
-    final hour = DateTime.now().millisecondsSinceEpoch ~/ 3600000;
-    final rest = all.where((f) => !out.contains(f)).toList()
-      ..shuffle(Random(hour));
-    for (final f in rest) {
-      if (out.length >= GardenScene.maxFriends) break;
-      out.add(f);
+  /// 지금 정원에 나와 있는 친구 (순서는 [GameState.gardenFriends]). 매 프레임 다시 고르지 않는다.
+  Set<String> _shown = {};
+  double _shownAt = -1;
+  Set<String> _shownFriends({required bool entered}) {
+    if (entered || _shownAt < 0 || _t - _shownAt >= 0.5) {
+      _shownAt = _t;
+      _shown = game.gardenFriends(_def, GardenScene.maxFriends);
     }
-    return out;
+    return _shown;
   }
 
   /// 부탁을 든 친구가 자기 자리에서 서성이는 범위 (씬 대비).
@@ -387,7 +374,7 @@ class _GardenSceneState extends State<GardenScene>
         w.target = _randomSpot();
       }
     }
-    final shown = _shownFriends();
+    final shown = _shownFriends(entered: entered);
     for (final id in shown) {
       _walkers.putIfAbsent(
         id,
