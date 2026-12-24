@@ -53,7 +53,7 @@
 - 스페인어: cacao 와 chocolate caliente, hongo · paleta · carpa.
 
 법률
-- 환불 문구(`shop.refundNote`, `shop.refundShort`): 독일어 · 터키어는 "환불은 Google Play 정책과 사는 나라의 법을 따른다"로 바꿨다 (사용자 승인 12-24). 근거: [Google Play 의 유럽 환불 안내](https://support.google.com/googleplay/answer/15576634), [터키 원격 계약](https://www.mondaq.com/distance-sales-contracts-under-turkish-law-2026/1846208). 법률 전문가 확인은 받지 않았다. 영 · 일 · 스 · 인니 · 베트남어에는 한국 기준 7일이 남아 있다.
+- 환불 문구(`shop.refundNote`, `shop.refundShort`): 한국어를 뺀 일곱 언어는 "환불은 Google Play 정책과 사는 나라의 법을 따른다"로 바꿨다 (사용자 승인 12-24). 근거: [Google Play 의 유럽 환불 안내](https://support.google.com/googleplay/answer/15576634), [터키 원격 계약](https://www.mondaq.com/distance-sales-contracts-under-turkish-law-2026/1846208). 법률 전문가 확인은 받지 않았다. 한국어만 국내 기준(7일 안 청약철회)을 그대로 둔다.
 - 구독 안내(`shop.body`)와 계정 삭제 확인(`account.deleteConfirm`).
 
 ## 스토어 준비물
