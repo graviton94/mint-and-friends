@@ -89,7 +89,7 @@ def main():
         for season in SEASONS if args.season == 'all' else (args.season,):
             bundle = verify_season(season, args.root)
             shot_count = sum(len(x['phoneScreenshots']) for x in bundle.values())
-            print(f'{season}: {len(bundle)} locales, {shot_count} phone screenshots, 6 feature graphics, 2 icon sources; pass')
+            print(f'{season}: {len(bundle)} locales, {shot_count} phone screenshots, {len(bundle)} feature graphics, 2 icon sources; pass')
     except ValueError as exc:
         parser.exit(1, f'{exc}\n')
 
