@@ -3,7 +3,7 @@
 전체 홍보 자료 가이드: `docs/PROMO_GUIDE.md`
 
 1번 표지는 `tool/store_cover_season.py`, 2~8번은 이 폴더 도구로 만든다.
-결과는 `docs/store/season/<계절>/<언어>_<1~7>.jpg` (= 스토어 2~8번). 4계절 × 6개 언어.
+결과는 `docs/store/season/<계절>/<언어>_<1~7>.jpg` (= 스토어 2~8번). 4계절 × 8개 언어.
 
 GitHub Actions 는 쓰지 않는다. Claude 세션(또는 로컬)에서 돌리면 Actions 시간이 들지 않는다.
 테스트 세이브만 쓰는 미리보기 앱으로 찍으니 실제 세이브 · 원격 설정은 건드리지 않는다.
@@ -26,7 +26,7 @@ GitHub Actions 는 쓰지 않는다. Claude 세션(또는 로컬)에서 돌리�
 W=<작업 폴더>
 tool/promo/sync_preview.sh $W/app                  # 지금 코드로 미리보기를 :8766 에 띄움
 tool/promo/store/capture.sh $W common ko en ja es id vi
-python3 tool/promo/store/gen.py $W                 # 4계절 × 6언어 → docs/store/season
+python3 tool/promo/store/gen.py $W                 # 4계절 × 8언어 → docs/store/season
 ```
 
 ## 매달 8번만 (이달의 이벤트)
@@ -34,13 +34,13 @@ python3 tool/promo/store/gen.py $W                 # 4계절 × 6언어 → docs
    제목의 이벤트 이름은 게임 번역(`event.name.<id>`)에서 자동으로 가져온다.
 2. 이벤트 안내 화면만 찍는다: `tool/promo/store/capture.sh $W ko en ja es id vi`
    (`ev=<id>` 를 붙이면 event.json 과 다른 이벤트도 찍을 수 있음)
-3. 8번만 만든다: `python3 tool/promo/store/gen.py $W --only 8` → 4계절 × 6언어의 `<언어>_7.jpg` 만 바뀜.
+3. 8번만 만든다: `python3 tool/promo/store/gen.py $W --only 8` → 4계절 × 8언어의 `<언어>_7.jpg` 만 바뀜.
 4. 스토어 올리기는 따로 확인받고 한다 (`docs/PROMO_GUIDE.md` 4번: Store season 워크플로).
 
 예) 2월 코코아: `"id": "cocoa", "sticker": "dubu_cocoa_happy"`, 날짜 2월 1일 ~ 2월 28일.
 
 ## 터키어 tr · 독일어 de (D-380)
-`docs/store/season` 에 다른 언어와 같이 들어 있다. Play 에 그 언어 등록정보가 없으면 업로드 때 건너뛴다.
+`docs/store/season` 에 다른 언어와 같이 들어 있다. Play 등록정보는 12-25 에 추가했다. 계절 교체 때 다른 언어와 함께 바뀐다.
 표지(`shot_de` · `shot_tr`)는 다른 언어와 같은 설명형이라 `store_cover_season.py`(포스터형)로 덮어쓰지 않는다.
 다시 만들 때:
 ```
