@@ -6,7 +6,8 @@ import os
 import sys
 
 LANGS = [('ko', '한국어', 'ko-KR'), ('en', '영어', 'en-US'), ('ja', '일본어', 'ja-JP'),
-         ('es', '스페인어', 'es-419'), ('id', '인도네시아어', 'id'), ('vi', '베트남어', 'vi')]
+         ('es', '스페인어', 'es-419'), ('id', '인도네시아어', 'id'), ('vi', '베트남어', 'vi'),
+         ('de', '독일어', 'de-DE'), ('tr', '터키어', 'tr-TR')]
 SEASONS = ['spring', 'summer', 'autumn', 'winter']
 SHOTS = 8
 VIDEOS = ['First-Decoration']  # 영상 이름 (파일: <이름>-<언어>.mp4)

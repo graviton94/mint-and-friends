@@ -25,8 +25,10 @@ def main() -> int:
     ap.add_argument('--en', help='title (English)')
     ap.add_argument('--ja', help='title (Japanese)')
     ap.add_argument('--es', help='title (Spanish)')
+    for l in ('id', 'vi', 'de', 'tr'):  # 없으면 영어로 보인다
+        ap.add_argument(f'--{l}', dest=f'title_{l}', help=f'title ({l})')
     ap.add_argument('--body', help='optional body text (all languages)')
-    for l in ('ko', 'en', 'ja', 'es'):
+    for l in ('ko', 'en', 'ja', 'es', 'id', 'vi', 'de', 'tr'):
         ap.add_argument(f'--body-{l}', dest=f'body_{l}', help=f'body text ({l}), shown in the notice detail; \\n for new lines')
     ap.add_argument('--coins', type=int, default=0)
     ap.add_argument('--energy', type=int, default=0)
@@ -75,9 +77,12 @@ def main() -> int:
         doc['title_ja'] = a.ja
     if a.es:
         doc['title_es'] = a.es
+    for l in ('id', 'vi', 'de', 'tr'):
+        if getattr(a, f'title_{l}'):
+            doc[f'title_{l}'] = getattr(a, f'title_{l}')
     if a.body:
         doc['body'] = a.body.replace('\\n', '\n')
-    for l in ('ko', 'en', 'ja', 'es'):
+    for l in ('ko', 'en', 'ja', 'es', 'id', 'vi', 'de', 'tr'):
         b = getattr(a, f'body_{l}')
         if b:
             doc[f'body_{l}'] = b.replace('\\n', '\n')

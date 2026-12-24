@@ -58,7 +58,9 @@ def notes(version):
             t = t.split('\n\n')[0]  # 선물 안내 문단은 빼고
             while len(t) > 500 and '\n' in t:  # Play 한도 500자: 줄 단위로 줄인다
                 t = t.rsplit('\n', 1)[0]
-            out.append({'language': code, 'text': t[:500]})
+            # 스페인어 등록정보는 세 곳: 하나만 쓰면 스페인 · 미국에서는 영어로 보인다
+            for c in (['es-419', 'es-ES', 'es-US'] if l == 'es' else [code]):
+                out.append({'language': c, 'text': t[:500]})
     return out
 
 
@@ -190,7 +192,7 @@ def listing(apply=False):
         print('nothing committed' if apply else 'dry run: nothing changed')
 
 
-LISTING_LANG = {'en': 'en-US', 'ko': 'ko-KR', 'ja': 'ja-JP', 'es': 'es-419', 'de': 'de-DE', 'tr': 'tr-TR'}
+LISTING_LANG = {'en': 'en-US', 'ko': 'ko-KR', 'ja': 'ja-JP', 'es': 'es-419', 'id': 'id', 'vi': 'vi', 'de': 'de-DE', 'tr': 'tr-TR'}
 
 
 def products(apply=False):
@@ -312,9 +314,9 @@ def product_texts(apply=False):
                  {l: {'title': v[0][:55], 'description': v[1][:200]} for l, v in t.items()}, p['productId'])
     sub = text['subscription']
     for p in ok(s.get(f'{API}/subscriptions')).get('subscriptions', []):
-        if p['productId'] == sub['id']:
+        if p['productId'] == sub['productId']:
             push(p['productId'], 'subscriptions', p.get('listings', []),
-                 {l: {'title': v['name'], 'benefits': v['benefits'], 'description': v['desc']} for l, v in sub.items() if l != 'id'}, p['productId'])
+                 {l: {'title': v['name'], 'benefits': v['benefits'], 'description': v['desc']} for l, v in sub.items() if l != 'productId'}, p['productId'])
     print('done' if apply else 'dry run: nothing changed')
 
 

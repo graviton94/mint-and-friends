@@ -23,7 +23,10 @@
 | 스페인어 | es | 있음 Mint & Friends: Jardín Fusión | sp 8/8 · su 8/8 · au 8/8 · wi 8/8 | 있음 |
 | 인도네시아어 | id | 있음 Mint & Friends: Kebun Santai | sp 8/8 · su 8/8 · au 8/8 · wi 8/8 | 있음 |
 | 베트남어 | vi | 있음 Mint & Friends: Vườn Bình Yên | sp 8/8 · su 8/8 · au 8/8 · wi 8/8 | 있음 |
+| 독일어 | de | 있음 Mint & Friends: Merge-Garten | sp 8/8 · su 8/8 · au 8/8 · wi 8/8 | 없음 |
+| 터키어 | tr | 있음 Mint & Friends: Bahçe Oyunu | sp 8/8 · su 8/8 · au 8/8 · wi 8/8 | 없음 |
 
 ## 빠진 자료
 
-- 없음
+- de: 영상 videos/First-Decoration/First-Decoration-de.mp4
+- tr: 영상 videos/First-Decoration/First-Decoration-tr.mp4

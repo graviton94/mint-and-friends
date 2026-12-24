@@ -62,7 +62,7 @@ def main():
         check(set(products['oneTime'])==set(store['productText']['oneTime']), f'{lang}: IAP ID mismatch')
         for pid, values in products['oneTime'].items():
             check(set(values)=={lang} and isinstance(values[lang],list) and len(values[lang])==2 and all(values[lang]), f'{lang}: IAP fields {pid}')
-        check(products['subscription']['id']==store['productText']['subscription']['id'],f'{lang}: subscription ID')
+        check(products['subscription']['id']==store['productText']['subscription']['productId'],f'{lang}: subscription ID')
         check(set(products['subscription'][lang])==set(store['productText']['subscription']['en']), f'{lang}: subscription field drift')
         pp=load(folder/f'promo-store-text-{lang}.json')
         check(set(pp)==set(promo) and all(set(pp[k])==set(promo[k]) for k in pp if k in promo),f'{lang}: store shot text keys')

@@ -92,7 +92,7 @@
    "shots": "id",
    "title": "Mint & Friends: Kebun Santai",
    "short": "Gabungkan bunga dan camilan, hias kebun, dan kumpulkan koin saat offline.",
-   "full": "Di rerumputan, kamu menemukan sepotong buku harian yang sobek.\n“Seekor kelinci kecil mengintip dari balik pagar dan memperhatikanku lama sekali.”\n\nKe mana perginya pekebun pertama kebun ini? Bersama Mint si kelinci, buat kebun yang kosong berbunga lagi dan temukan sisa buku hariannya.\n\n■ Tinggal gabungkan\nGeser dua bunga, camilan, daun teh, atau serbuk bintang yang sama untuk membuat benda yang lebih cantik. Setiap benda tumbuh sampai 30 tingkat, dari tunas kecil hingga harta legendaris.\n\n■ Permintaan teman\nBerikan benda yang diminta teman-temanmu, lalu kumpulkan bintang dan koin. Naikkan level teman sampai 60 agar bantuannya makin besar.\n\n■ Kebunmu sendiri\nTujuh kebun: Halaman Cerah, Kolam Berkilau, Kebun Sayur Cerah, Bukit Bintang, Pantai Ombak, Desa Salju, dan Kebun Apel. Pasang hiasan dengan bintang dan pilih desain yang kamu suka. Ada juga hiasan musiman dan kostum teman.\n\n■ Tetap tumbuh saat kamu pergi\nKebun mengumpulkan koin walau aplikasi ditutup, sampai batas waktu pengumpulan. Tingkatkan keranjang dan hasil kebun, lalu renovasi kebun untuk mendapat Benih Emas yang menambah penghasilan selamanya.\n\n■ Liburan teman\nKirim teman berlibur, dan ia pulang membawa hadiah serta kartu pos. Kumpulkan kartu pos untuk mendapat kartu foto yang membantu kebunmu.\n\n■ Cerita di balik kebun\nSetiap kali satu area selesai, kamu menemukan satu halaman buku harian. Makin akrab dengan teman, makin banyak surat yang datang.\n\n■ Acara baru setiap bulan\nSelesaikan misi harian untuk mendapat kenang-kenangan bulan itu dan kostum khusus.\n\n■ Bersama teman\nTambah teman dengan kode, kirim hadiah energi setiap hari, dan kunjungi kebun mereka.\n\nPermainan santai untuk waktu luangmu.\n\nGratis dimainkan. Ada pembelian opsional di dalam aplikasi (permata, Paket Kebun Tunas, langganan Pas Kebun). Berisi iklan: iklan berhadiah yang kamu pilih sendiri, dan kadang iklan singkat setelah memasang hiasan (tidak ada dengan Pas Kebun).",
+   "full": "Di rerumputan, kamu menemukan sepotong buku harian yang sobek.\n“Seekor kelinci kecil mengintip dari balik pagar dan memperhatikanku lama sekali.”\n\nKe mana perginya pekebun pertama kebun ini? Bersama Mint si kelinci, buat kebun yang kosong berbunga lagi dan temukan sisa buku hariannya.\n\n■ Tinggal gabungkan\nGeser dua bunga, camilan, daun teh, atau serbuk bintang yang sama untuk membuat benda yang lebih cantik. Setiap benda tumbuh sampai 30 tingkat, dari tunas kecil hingga harta legendaris.\n\n■ Permintaan teman\nBerikan benda yang diminta teman-temanmu, lalu kumpulkan bintang dan koin. Naikkan level teman sampai 60 agar bantuannya makin besar.\n\n■ Kebunmu sendiri\nTujuh kebun: Halaman Cerah, Kolam Berkilau, Kebun Sayur Cerah, Bukit Bintang, Pantai Ombak, Desa Salju, dan Kebun Apel. Pasang hiasan dengan bintang dan pilih desain yang kamu suka. Ada juga hiasan musiman dan kostum teman.\n\n■ Tetap tumbuh saat kamu pergi\nKebun mengumpulkan koin walau aplikasi ditutup, sampai batas waktu pengumpulan. Tingkatkan keranjang dan hasil kebun, lalu renovasi kebun untuk mendapat Benih Emas yang menambah penghasilan selamanya.\n\n■ Liburan teman\nKirim teman berlibur, dan ia pulang membawa hadiah serta kartu pos. Kumpulkan kartu pos untuk mendapat kartu foto yang membantu kebunmu.\n\n■ Cerita di balik kebun\nSetiap kali satu area selesai, kamu menemukan satu halaman buku harian. Makin akrab dengan teman, makin banyak surat yang datang.\n\n■ Acara baru setiap bulan\nSelesaikan misi harian untuk mendapat kenang-kenangan bulan itu dan kostum khusus.\n\n■ Bersama teman\nTambah teman dengan kode, kirim hadiah energi setiap hari, dan kunjungi kebun mereka.\n\nPermainan santai untuk waktu luangmu.\n\nGratis dimainkan. Ada pembelian opsional di dalam aplikasi (berlian, Paket Kebun Tunas, langganan Pas Kebun). Berisi iklan: iklan berhadiah yang kamu pilih sendiri, dan kadang iklan singkat setelah memasang hiasan (tidak ada dengan Pas Kebun).",
    "lens": {
     "title": 28,
     "short": 73,
@@ -503,6 +503,14 @@
     "tr": [
      "Biraz Elmas (50)",
      "50 elmas. İlk elmas satın alımında iki katı."
+    ],
+    "id": [
+     "Sedikit Berlian (50)",
+     "50 berlian. Pembelian berlian pertama dapat dua kali lipat."
+    ],
+    "vi": [
+     "Một ít kim cương (50)",
+     "50 kim cương. Nhận gấp đôi ở lần mua kim cương đầu tiên."
     ]
    },
    "gems_100": {
@@ -529,6 +537,14 @@
     "tr": [
      "Bir Avuç Elmas (100)",
      "Bahçe mağazasında enerji, güçlendirme, altın, kıyafet ve süsler için 100 elmas."
+    ],
+    "id": [
+     "Segenggam Berlian (100)",
+     "100 berlian untuk toko kebun: energi, bonus, paket koin, pakaian, hiasan, dan lainnya."
+    ],
+    "vi": [
+     "Nắm kim cương (100)",
+     "100 kim cương cho cửa hàng trong vườn: năng lượng, tăng tốc, gói xu, trang phục, đồ trang trí và nhiều hơn nữa."
     ]
    },
    "gems_430": {
@@ -555,6 +571,14 @@
     "tr": [
      "Bir Sepet Elmas (430)",
      "430 elmas; Bir Avuç Elmas paketine göre yaklaşık 1,4 kat değer. Enerji, güçlendirme, altın ve kıyafetlerde kullan."
+    ],
+    "id": [
+     "Sekeranjang Berlian (430)",
+     "430 berlian, sekitar 1,4x lebih hemat dari Segenggam Berlian. Untuk energi, bonus, paket koin, dan pakaian."
+    ],
+    "vi": [
+     "Giỏ kim cương (430)",
+     "430 kim cương, lợi hơn Nắm kim cương khoảng 1,4 lần. Dùng cho năng lượng, tăng tốc, gói xu và trang phục."
     ]
    },
    "gems_900": {
@@ -581,6 +605,14 @@
     "tr": [
      "Elmas Kesesi (900)",
      "900 elmas; Bir Avuç Elmas paketine göre yaklaşık 1,7 kat değer. Enerji ve mevsimlik kıyafetler için."
+    ],
+    "id": [
+     "Kantong Berlian (900)",
+     "900 berlian, sekitar 1,7x lebih hemat dari Segenggam Berlian. Cukup untuk isi energi dan pakaian musiman."
+    ],
+    "vi": [
+     "Túi kim cương (900)",
+     "900 kim cương, lợi hơn Nắm kim cương khoảng 1,7 lần. Thoải mái nạp năng lượng và mua trang phục theo mùa."
     ]
    },
    "gems_2000": {
@@ -607,6 +639,14 @@
     "tr": [
      "Elmas Kutusu (2.000)",
      "2.000 elmas; Bir Avuç Elmas paketinin iki kat değeri. Kasa alanı ve mevsimlik süs setleri için."
+    ],
+    "id": [
+     "Kotak Berlian (2.000)",
+     "2.000 berlian, 2x lebih hemat dari Segenggam Berlian. Cukup untuk petak gudang, set hiasan musiman, dan lainnya."
+    ],
+    "vi": [
+     "Hộp kim cương (2.000)",
+     "2.000 kim cương, lợi gấp 2 lần Nắm kim cương. Đủ cho ô kho bảo vật, bộ trang trí theo mùa và nhiều hơn nữa."
     ]
    },
    "gems_6000": {
@@ -633,6 +673,14 @@
     "tr": [
      "Elmas Sandığı (6.000)",
      "6.000 elmas; Bir Avuç Elmas paketinin üç kat değeri. Bahçenin her köşesini süslemek için."
+    ],
+    "id": [
+     "Peti Berlian (6.000)",
+     "6.000 berlian, 3x lebih hemat dari Segenggam Berlian. Persediaan besar untuk menghias seluruh kebunmu."
+    ],
+    "vi": [
+     "Rương kim cương (6.000)",
+     "6.000 kim cương, lợi gấp 3 lần Nắm kim cương. Thoải mái trang trí mọi khu trong vườn."
     ]
    },
    "gems_14000": {
@@ -659,6 +707,14 @@
     "tr": [
      "Elmas Küpü (14.000)",
      "14.000 elmas; Bir Avuç Elmas paketine göre yaklaşık 3,4 kat değer."
+    ],
+    "id": [
+     "Belanga Berlian (14.000)",
+     "14.000 berlian, sekitar 3,4x lebih hemat dari Segenggam Berlian. Paling hemat untuk yang lama merawat kebun."
+    ],
+    "vi": [
+     "Hũ kim cương (14.000)",
+     "14.000 kim cương, lợi hơn Nắm kim cương khoảng 3,4 lần. Lợi nhất cho người chăm vườn lâu dài."
     ]
    },
    "starter_2900": {
@@ -685,6 +741,14 @@
     "tr": [
      "Filiz Bahçesi Paketi",
      "Hesap başına bir kez: 7 günlük Bahçe Bileti, 100 elmas, 100 enerji, güçlendirme paketi, mevsimlik bahçe efekti ve Mint'in Yıldız Perisi kıyafeti."
+    ],
+    "id": [
+     "Paket Kebun Tunas",
+     "Sekali per akun: Pas Kebun 7 hari, 100 berlian, 100 energi, paket bonus, efek kebun musiman, dan pakaian Mint “Peri Cahaya Bintang”."
+    ],
+    "vi": [
+     "Gói Vườn Mầm Non",
+     "Một lần mỗi tài khoản: Thẻ Vườn 7 ngày, 100 kim cương, 100 năng lượng, gói tăng tốc, hiệu ứng vườn theo mùa và trang phục Tiên Ánh Sao của Mint."
     ]
    },
    "piggy_5900": {
@@ -711,6 +775,14 @@
     "tr": [
      "Elmas Kumbarası",
      "Kumbaranı kır ve isteklerden biriken elmasların tamamını al (en fazla 900)."
+    ],
+    "id": [
+     "Celengan Berlian",
+     "Pecahkan celengan dan ambil semua berlian yang terkumpul dari permintaan (maks. 900)."
+    ],
+    "vi": [
+     "Heo đất kim cương",
+     "Đập heo để nhận toàn bộ kim cương đã tích lũy từ các yêu cầu (tối đa 900)."
     ]
    },
    "energy_3900": {
@@ -737,6 +809,14 @@
     "tr": [
      "Enerji Dolum Paketi",
      "300 enerji, 100 elmas ve 60 dakikalık enerji tasarrufu güçlendirmesi. Günde bir kez."
+    ],
+    "id": [
+     "Paket Isi Energi",
+     "300 energi, 100 berlian, dan bonus Hemat Energi 60 menit. Sekali sehari."
+    ],
+    "vi": [
+     "Gói nạp năng lượng",
+     "300 năng lượng, 100 kim cương và 60 phút tiết kiệm năng lượng. Mỗi ngày một lần."
     ]
    },
    "milestone_4900": {
@@ -763,6 +843,14 @@
     "tr": [
      "Büyüme Paketi",
      "250 elmas, 200 enerji, 8 saatlik altın ve 2 saatlik altın güçlendirmesi."
+    ],
+    "id": [
+     "Paket Pencapaian",
+     "250 berlian, 200 energi, koin untuk 8 jam, dan bonus koin 2x selama 2 jam."
+    ],
+    "vi": [
+     "Gói cột mốc",
+     "250 kim cương, 200 năng lượng, lượng xu của 8 giờ và 2 giờ nhân đôi xu."
     ]
    },
    "event_pass_5900": {
@@ -789,11 +877,19 @@
     "tr": [
      "Aylık Etkinlik Bileti",
      "Bu ayın bilet ödüllerini açar: özel arkadaş kıyafeti, 110 elmas, enerji ve güçlendirmeler."
+    ],
+    "id": [
+     "Pas Bulanan",
+     "Membuka hadiah pas bulan ini: pakaian eksklusif teman, 110 berlian, energi, dan bonus."
+    ],
+    "vi": [
+     "Thẻ tháng",
+     "Mở phần thưởng thẻ của tháng này: trang phục riêng của một bạn thú, 110 kim cương, năng lượng và tăng tốc."
     ]
    }
   },
   "subscription": {
-   "id": "garden_pass_1m",
+   "productId": "garden_pass_1m",
    "en": {
     "name": "Garden Pass (1 month)",
     "benefits": [
@@ -853,6 +949,26 @@
      "2 ek kasa alanı"
     ],
     "desc": "Aylık bilet: reklamsız ödüller, günlük elmaslar ve daha fazla istek."
+   },
+   "id": {
+    "name": "Pas Kebun (1 bulan)",
+    "benefits": [
+     "Hadiah iklan tanpa menonton iklan",
+     "10 berlian setiap hari",
+     "+10 permintaan bintang per hari",
+     "2 petak gudang tambahan"
+    ],
+    "desc": "Pas bulanan: hadiah tanpa iklan, berlian harian, dan lebih banyak permintaan."
+   },
+   "vi": {
+    "name": "Thẻ Vườn (1 tháng)",
+    "benefits": [
+     "Nhận quà quảng cáo mà không cần xem",
+     "10 kim cương mỗi ngày",
+     "Thêm 10 yêu cầu sao mỗi ngày",
+     "Thêm 2 ô kho bảo vật"
+    ],
+    "desc": "Thẻ tháng: nhận quà không cần quảng cáo, kim cương mỗi ngày, thêm yêu cầu."
    }
   }
  }
