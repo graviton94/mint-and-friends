@@ -4539,11 +4539,18 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 1.2.0 친구 여행 소개 (D-298): 첫 재단장을 했거나 Lv8 이상인 기존 유저에게 한 번.
+  /// 친구 여행 소개 (D-298 · D-345): 정말 보낼 수 있게 됐을 때 한 번.
+  /// 예전에 '첫 재단장을 하면 열려요' 창만 본 유저에게는 열렸다고 다시 알린다.
+  static const String tripNotice = 'trip:notice', tripOpened = 'trip:open';
   bool get tripNoticeDue =>
-      Tuning.tripOpen &&
-      !eventStorySeen.contains('trip:notice') &&
-      (renewCount >= Trips.openRenewCount || level >= 8);
+      tripsOpen &&
+      !eventStorySeen.contains(tripOpened) &&
+      (renewCount < Trips.openRenewCount ||
+          !eventStorySeen.contains(tripNotice));
+  void markTripNotice() {
+    eventStorySeen.add(tripNotice);
+    markBigNotice(tripOpened);
+  }
 
   /// 이달 이벤트 끝나기 하루 전 알림 (그달 마지막 날, 한 번).
   bool get eventLastDayDue {
@@ -5527,7 +5534,7 @@ class GameState extends ChangeNotifier {
   int tripCardsMade = 0;
 
   bool get tripsOpen => Tuning.tripOpen && tripSlots > 0;
-  int get tripSlots => Trips.slotsFor(renewCount);
+  int get tripSlots => Trips.slotsFor(renewCount, areaTop);
 
   /// 자리 수에 맞춘 여행 목록 (회차가 올라 자리가 늘면 빈 자리를 붙인다).
   List<Trip?> get tripSlotsList {

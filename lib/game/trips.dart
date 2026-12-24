@@ -19,8 +19,13 @@ class Trips {
   /// 1회차 재단장 뒤 열리고, 회차마다 자리 +1 (최대 3).
   static const int openRenewCount = 2;
   static const int maxSlots = 3;
-  static int slotsFor(int renewCount) =>
-      renewCount < openRenewCount ? 0 : min(maxSlots, renewCount - 1);
+  static int slotsFor(int renewCount, [int areaTop = 0]) =>
+      renewCount < openRenewCount
+      ? (areaTop >= openArea ? 1 : 0)
+      : min(maxSlots, renewCount - 1);
+
+  /// 첫 회차에도 네 번째 정원에 닿으면 한 자리로 열린다 (D-345).
+  static const int openArea = 3;
 
   /// 여행지마다 이 순서로 선물이 돈다 (엽서 10번에 2번, D-298 시뮬로 주 1장 안팎).
   static const List<TripGift> cycle = [

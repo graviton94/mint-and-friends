@@ -38,6 +38,7 @@ import 'field_ui.dart';
 import 'levelup_ui.dart';
 import 'renew_ui.dart';
 import 'share_card.dart';
+import 'area_done_ui.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
 import 'theme.dart';
@@ -481,7 +482,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 한 줄 알림에 다 붙이면 글씨가 너무 작아지고, 줄바꿈한 '오늘 끝' 문구는 잘려 안 보였다 (D-146)
         // 전달 한 번에 알림은 최대 둘 (D-211: 고마워 · 호감도 · 오늘 끝 · 축하 카드가 한꺼번에 떠 지저분했다)
         _lastDeliverAt = DateTime.now();
-        _toast('$thanks  [[xp]]+$xp$heart');
+        // 친구가 직접 고맙다고 하고 별은 별 칸으로 날아간다 (D-344). 친구가 안 보일 때만 한 줄 알림
+        final at = _toLocal(_spots.at?.call(friendId));
+        if (at == null) {
+          _toast('$thanks  [[xp]]+$xp$heart');
+        } else if (stars > 0) {
+          final r = Reward(stars: stars);
+          setState(() => _held = _plus(_held, r));
+          Future.delayed(const Duration(milliseconds: 420), () {
+            if (mounted) _flyFrom(at, 46, r, n: min(3, stars), ms: 520);
+          });
+        }
         if (!game.ordersDoneToday) _allDoneShown = false;
         final allDone = game.ordersDoneToday && !_allDoneShown;
         // 오늘 다 끝났으면 창 하나가 알려 주니 '오늘 끝' 한 줄은 뺀다
@@ -723,23 +734,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case AreaCompletedEvent(:final area):
         _areaFlow = true;
         haptic(Haptic.big);
-        _toast(tr('toast.areaDone', {'name': areaName(Garden.areaAt(area))}));
-        // 완성한 구역 자랑 카드 (장식 · 친구가 모두 있는 정원) → 첫 구역이면 새싹 정원 패키지 (한 번만)
+        // 정원 완성 축하 → 원하면 자랑 카드 (D-344). 카드는 축하하는 동안 그려 둔다
         final card = Future.delayed(
-          const Duration(milliseconds: 300),
+          const Duration(milliseconds: 1200),
           () => renderShareCard(game, ShareKind.area, area: area),
         );
         card.ignore(); // 그리다 실패하면 창에서 다시 다룬다
-        Future.delayed(const Duration(milliseconds: 1900), () async {
+        Future.delayed(const Duration(milliseconds: 1700), () async {
           if (!mounted) return;
-          // 완성 자랑 카드: n회차에 다시 꾸민 구역도 띄운다 (D-277, 예전 D-178 은 첫 번만)
-          await showShareDialog(
-            context,
-            game,
-            ShareKind.area,
-            area: area,
-            image: card,
-          );
+          final share = await showAreaDone(context, game, area);
+          if (share && mounted) {
+            await showShareDialog(
+              context,
+              game,
+              ShareKind.area,
+              area: area,
+              image: card,
+            );
+          }
           if (!mounted) return;
           // 마무리 이야기가 있는 구역은 꾸미기 창을 닫아 장면이 바로 이어지게 (D-317)
           final def = Garden.areaAt(area);
@@ -3285,12 +3297,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (!game.bigNoticeFree) return;
     // 1.2.0 새 기능 (D-298): 친구 여행 소개 한 번
     if (game.tripNoticeDue) {
-      game.markBigNotice('trip:notice');
-      showTripNotice(
-        context,
-        game,
-        onGo: game.tripsOpen ? () => showTripSheet(context, game) : null,
-      );
+      game.markTripNotice();
+      showTripNotice(context, game, onGo: () => showTripSheet(context, game));
       return;
     }
     final ev = game.currentEvent;
@@ -3398,7 +3406,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 전달하는 아이템이 판 칸에서 정원(친구) 쪽으로 날아간다 (D-152: 어느 아이템이 나가는지 보이게).
   final List<_Flight> _flights = [];
   int _flightId = 0;
-  void _flyToGarden(int cell) {
+  final _spots = FriendSpots();
+  void _flyToGarden(int cell, [String? friend]) {
     final it = cell >= 0 ? game.board[cell] : null;
     final board = _rectOf(_kBoard);
     final garden = _rectOf(_kGarden);
@@ -3411,7 +3420,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           pad + (cell % GameConfig.cols + 0.5) * size,
           pad + (cell ~/ GameConfig.cols + 0.5) * size,
         );
-    final to = Offset(garden.center.dx, garden.top + garden.height * 0.45);
+    final spot = friend == null ? null : _spots.at?.call(friend);
+    final to =
+        _toLocal(spot) ??
+        Offset(garden.center.dx, garden.top + garden.height * 0.45);
     final f = _Flight(
       _flightId++,
       Art.item(it.chain, it.level),
@@ -3447,6 +3459,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           pad + (cell % GameConfig.cols + 0.5) * size,
           pad + (cell ~/ GameConfig.cols + 0.3) * size,
         );
+    _flyFrom(from, size, r);
+  }
+
+  /// 화면 좌표 → 홈 화면 안 좌표 ([_rectOf] 와 같은 기준).
+  Offset? _toLocal(Offset? global) {
+    if (global == null) return null;
+    final g = _rectOf(_kGarden);
+    final box = _kGarden.currentContext?.findRenderObject() as RenderBox?;
+    if (g == null || box == null) return null;
+    return g.topLeft + box.globalToLocal(global);
+  }
+
+  /// 보상 그림 [n]개가 [from] 에서 그 재화 칸으로 (D-159 · D-344).
+  void _flyFrom(Offset from, double size, Reward r, {int n = 4, int ms = 750}) {
+    void release() => setState(() => _held = _plus(_held, r, -1));
     final (art, key) = r.gems > 0
         ? (Art.icon('diamond'), _kGems)
         : r.stars > 0
@@ -3457,13 +3484,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final to = _rectOf(key)?.center;
     if (to == null) return release();
     // 몇 개가 조금씩 어긋나 날아간다
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < n; i++) {
       Future.delayed(Duration(milliseconds: 70 * i), () {
         if (!mounted) return;
         final f = _Flight(
           _flightId++,
           art,
-          from + Offset((i - 1.5) * size * 0.18, 0),
+          from + Offset((i - (n - 1) / 2) * size * 0.18, 0),
           to,
           size * 0.42,
         );
@@ -3473,7 +3500,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         });
       });
     }
-    Future.delayed(const Duration(milliseconds: 900), () {
+    Future.delayed(Duration(milliseconds: ms - 60 + 70 * (n - 1)), () {
       if (!mounted) return;
       sfx(Sfx.coin);
       release();
@@ -4071,6 +4098,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         onOrderTap: _onOrderTap,
         orderTopInset: 50,
         coachOrder: _tut == 3,
+        spots: _spots,
         // 다녀온 친구 선물 (D-309)
         onTripClaim: (slot) {
           sfx(Sfx.tap);
@@ -4478,7 +4506,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (i >= game.orders.length) return;
     final o = game.orders[i];
     if (game.canDeliver(i)) {
-      _flyToGarden(game.deliverCellOf(i));
+      _flyToGarden(game.deliverCellOf(i), o.friendId);
       game.deliver(i);
     } else if (!game.orderGivesStars(o) && !game.firstDayStarsDone) {
       _quotaDialog(o.friendId);

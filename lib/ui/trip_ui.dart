@@ -1585,13 +1585,13 @@ Future<void> showTripNotice(
     ),
     tag: tr('trip.noticeTag'),
     title: tr('trip.noticeTitle'),
-    period: game.tripsOpen ? tr('trip.noticeOpen') : tr('trip.noticeLocked'),
+    period: tr('trip.noticeOpen'),
     rewards: [
       (Art.icon(tripIcon), tr('trip.noticeR1')),
       (Art.icon(postcardIcon), tr('trip.noticeR2')),
       (Art.icon('garden_album'), tr('trip.noticeR3')),
     ],
-    cta: game.tripsOpen ? tr('trip.noticeGo') : tr('levelUp.ok'),
+    cta: tr('trip.noticeGo'),
     onGo: onGo,
   );
 }

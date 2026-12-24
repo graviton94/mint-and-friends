@@ -13,6 +13,7 @@ import '../../game/format.dart';
 import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
+import '../widgets/fit_line.dart';
 import '../widgets/icon_text.dart';
 import '../widgets/prose_text.dart';
 import '../../game/sky.dart';
@@ -51,7 +52,15 @@ class GardenScene extends StatefulWidget {
     this.onLandmarkTap,
     this.onTripClaim,
     this.coachOrder = false,
+    this.spots,
+    this.party = false,
   });
+
+  /// 친구가 지금 서 있는 화면 자리를 밖에 알려 준다 (D-344: 전달한 아이템이 그 친구에게 날아가게).
+  final FriendSpots? spots;
+
+  /// 정원 완성 축하 (D-344): 장식이 차례로 반짝이고 친구들이 번갈아 깡충 뛴다.
+  final bool party;
 
   /// 첫 안내 중: 전달할 수 있는 말풍선을 손장갑이 가리킨다 (D-323).
   final bool coachOrder;
@@ -103,6 +112,11 @@ class GardenScene extends StatefulWidget {
   State<GardenScene> createState() => _GardenSceneState();
 }
 
+/// [GardenScene] 이 채우는 친구 자리 (화면 좌표, 친구 가슴께). 안 보이면 null.
+class FriendSpots {
+  Offset? Function(String id)? at;
+}
+
 class _Walker {
   Offset pos;
   Offset target;
@@ -141,6 +155,20 @@ class _GardenSceneState extends State<GardenScene>
 
   /// 방금 놓은 장식 (D-323): 그 자리에 반짝임과 이름표를 잠깐. 값은 놓은 시각.
   final Map<int, double> _justPlaced = {};
+
+  /// 고맙다고 말하는 친구 (D-344): 끝나는 시각, 받은 것 한 줄. 그동안 자리에 남아 있다.
+  final Map<String, ({double from, double to, String gain})> _thanks = {};
+
+  /// 아이템이 친구에게 닿는 데 걸리는 시간 · 인사하는 시간 (초).
+  static const double thanksDelay = 0.42, thanksFor = 1.5;
+
+  /// 새로 온 부탁의 말풍선은 앞 친구의 인사가 끝난 뒤에 나온다.
+  final Map<int, double> _orderBorn = {};
+
+  /// 완성 축하에서 앞줄에 서는 친구 수 · 크기.
+  static const int partyFriends = 5;
+  static const double partyScale = 1.75;
+  Size _canvas = Size.zero;
   static const double placedShow = 2.0;
   StreamSubscription<GameEvent>? _sub;
   Duration _last = Duration.zero;
@@ -208,6 +236,30 @@ class _GardenSceneState extends State<GardenScene>
   @override
   void initState() {
     super.initState();
+    widget.spots?.at = (id) {
+      if (!mounted) return null;
+      final w = _walkers[id];
+      final box = context.findRenderObject() as RenderBox?;
+      if (w == null || box == null || !box.hasSize || _canvas == Size.zero) {
+        return null;
+      }
+      final l = (box.size.width - _canvas.width) / 2;
+      final t = (box.size.height - _canvas.height) * widget.focusY;
+      final unit = min(_canvas.width, _canvas.height * 1.6);
+      return box.localToGlobal(
+        Offset(
+          l + gx(w.pos.dx, _canvas.width),
+          t + w.pos.dy * _canvas.height - unit * GardenScene.friendK * 0.5,
+        ),
+      );
+    };
+    if (widget.party) {
+      for (var i = 0; i < _def.decor.length; i++) {
+        Future.delayed(Duration(milliseconds: 450 + 130 * i), () {
+          if (mounted) _justPlaced[i] = _t;
+        });
+      }
+    }
     _ticker = createTicker(_onTick)..start();
     _sub = game.events.listen(_onGameEvent);
   }
@@ -296,8 +348,13 @@ class _GardenSceneState extends State<GardenScene>
   Set<String> _shownFriends({required bool entered}) {
     if (entered || _shownAt < 0 || _t - _shownAt >= 0.5) {
       _shownAt = _t;
-      _shown = game.gardenFriends(_def, GardenScene.maxFriends);
+      _shown = game.gardenFriends(
+        _def,
+        widget.party ? partyFriends : GardenScene.maxFriends,
+      );
+      if (widget.party) _shown = _shown.take(partyFriends).toSet();
     }
+    if (_thanks.isNotEmpty) return {..._shown, ..._thanks.keys};
     return _shown;
   }
 
@@ -376,12 +433,46 @@ class _GardenSceneState extends State<GardenScene>
     }
     final shown = _shownFriends(entered: entered);
     for (final id in shown) {
+      if (!_walkers.containsKey(id)) _warm(id);
       _walkers.putIfAbsent(
         id,
         () => _Walker(_randomSpot(), _randomSpot(), _rng.nextDouble() * 2),
       );
     }
     _walkers.removeWhere((id, _) => !shown.contains(id));
+
+    _thanks.removeWhere((_, v) => _t > v.to);
+    for (final e in _thanks.entries) {
+      final w = _walkers[e.key];
+      if (w == null) continue;
+      w.pauseLeft = max(w.pauseLeft, 0.2);
+      // 받는 순간 한 번, 조금 뒤 한 번 더 깡충
+      final k = _t - e.value.from;
+      if (k >= 0 && w.happyLeft <= 0 && k < 0.9) w.happyLeft = 0.6;
+    }
+    if (widget.party) {
+      // 앞줄에 나란히 (장식에 가려지지 않게)
+      final ids = _walkers.keys.toList();
+      for (var i = 0; i < ids.length; i++) {
+        final n = ids.length;
+        final w = _walkers[ids[i]]!;
+        w.pos = Offset(0.5 + (i - (n - 1) / 2) * min(0.2, 0.7 / n), 0.955);
+        w.target = w.pos;
+        w.pauseLeft = 1;
+        w.facingRight = w.pos.dx < 0.5;
+      }
+    }
+    if (widget.party && _t > 0.5) {
+      final ids = _walkers.keys.toList();
+      for (var i = 0; i < ids.length; i++) {
+        final w = _walkers[ids[i]]!;
+        // 0.18초씩 어긋나 번갈아 뛴다
+        final k = (_t - 0.5 - i * 0.18) % 1.7;
+        if (_t - 0.5 > i * 0.18 && k < 0.05 && w.happyLeft <= 0) {
+          w.happyLeft = 0.6;
+        }
+      }
+    }
 
     _lifeTimer -= dt;
     if (_lifeTimer <= 0) {
@@ -507,6 +598,16 @@ class _GardenSceneState extends State<GardenScene>
     return t == key ? friendLine(id) : t;
   }
 
+  /// 깡충 뛰는 그림을 미리 불러 둔다 (처음 뛸 때 그림이 잠깐 사라지지 않게).
+  void _warm(String id) {
+    final a = Art.friend(
+      Friends.byId(id),
+      happy: true,
+      outfit: game.outfitOf(id),
+    );
+    if (a.available) precacheImage(AssetImage(a.path), context);
+  }
+
   void _speak(String id, String text, {bool hop = false}) {
     final w = _walkers[id];
     if (w == null) return;
@@ -591,7 +692,27 @@ class _GardenSceneState extends State<GardenScene>
   /// 부탁을 들어준 친구는 깡충 뛰며 고맙다고 한다.
   void _onGameEvent(GameEvent e) {
     if (e is OrderDeliveredEvent && mounted) {
-      _speak(e.friendId, pick(e.friendId, 'thanks', 2), hop: true);
+      final home = widget.onOrderTap != null;
+      _speak(
+        e.friendId,
+        tr('friend.${e.friendId}.thanks.${_rng.nextInt(2)}'),
+        hop: !home,
+      );
+      if (home) {
+        _thanks[e.friendId] = (
+          from: _t + thanksDelay,
+          to: _t + thanksDelay + thanksFor,
+          gain:
+              '[[coin]]+${fmt(e.coins)}${e.affectionUp ? '  [[heart]]+1' : ''}',
+        );
+        for (final o in game.orders) {
+          _orderBorn.putIfAbsent(o.id, () => _t + thanksDelay + thanksFor);
+        }
+        if (_orderBorn.length > 40) {
+          final ids = {for (final o in game.orders) o.id};
+          _orderBorn.removeWhere((id, _) => !ids.contains(id));
+        }
+      }
     }
     final placed = switch (e) {
       DecorPlacedEvent(:final area, :final slot) => (area, [slot]),
@@ -925,9 +1046,11 @@ class _GardenSceneState extends State<GardenScene>
       final f = Friends.byId(e.key);
       final wk = e.value;
       final p = px(wk.pos.dx, wk.pos.dy);
-      final sz = unit * GardenScene.friendK;
+      final sz = unit * GardenScene.friendK * (widget.party ? partyScale : 1);
       final walking = wk.pauseLeft <= 0 && wk.happyLeft <= 0;
-      final inWater = area.water.any((w) => w.contains(wk.pos.dx, wk.pos.dy));
+      final inWater =
+          !widget.party &&
+          area.water.any((w) => w.contains(wk.pos.dx, wk.pos.dy));
       // 물속에서는 통통 뛰지 않고 살랑살랑 떠 있는다
       final bob = inWater
           ? sin(_t * 3 + wk.pos.dx * 10) * sz * 0.025
@@ -1227,6 +1350,10 @@ class _GardenSceneState extends State<GardenScene>
   // ---------------------------------------------------------------- 부탁 말풍선
 
   List<Widget> _orderLayer(Size s, Rect visible) {
+    _canvas = s;
+    for (final o in game.orders) {
+      _orderBorn.putIfAbsent(o.id, () => _t);
+    }
     final unit = min(s.width, s.height * 1.6);
     final sz = unit * GardenScene.friendK;
     final multi = game.openBaskets.length > 1;
@@ -1267,6 +1394,8 @@ class _GardenSceneState extends State<GardenScene>
       final o = game.orders[i];
       final ready = game.canDeliver(i);
       final stars = game.orderGivesStars(o);
+      final born = _t - (_orderBorn[o.id] ?? 0);
+      if (born < 0) continue;
       out.add(
         Positioned(
           key: ValueKey('order-$i'),
@@ -1277,26 +1406,30 @@ class _GardenSceneState extends State<GardenScene>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => widget.onOrderTap!(i),
-            child: _OrderBubble(
-              item: Art.item(o.chain, o.level),
-              // 바구니가 여럿이면 어느 바구니에서 나오는지
-              basket: game.openBaskets.length > 1
-                  ? Art.icon(Chains.basketIcon[game.basketOf(o.chain)])
-                  : null,
-              label: ready
-                  ? tr('order.deliverShort')
-                  : stars
-                  ? '[[star]]${game.orderShownStars(o)}'
-                  : '[[coin]]${fmt(game.orderCoins(o))}',
-              ready: ready,
-              dim: !stars && !ready,
-              tailX: (items[k].fx - (cx[k] - bw / 2)) / bw,
-              below: items[k].below,
+            child: Transform.scale(
+              scale: Curves.easeOutBack.transform((born / 0.3).clamp(0.0, 1.0)),
+              child: _OrderBubble(
+                item: Art.item(o.chain, o.level),
+                // 바구니가 여럿이면 어느 바구니에서 나오는지
+                basket: game.openBaskets.length > 1
+                    ? Art.icon(Chains.basketIcon[game.basketOf(o.chain)])
+                    : null,
+                label: ready
+                    ? tr('order.deliverShort')
+                    : stars
+                    ? '[[star]]${game.orderShownStars(o)}'
+                    : '[[coin]]${fmt(game.orderCoins(o))}',
+                ready: ready,
+                dim: !stars && !ready,
+                tailX: (items[k].fx - (cx[k] - bw / 2)) / bw,
+                below: items[k].below,
+              ),
             ),
           ),
         ),
       );
     }
+    out.addAll(_thanksLayer(s, visible));
     // 첫 안내: 전달할 말풍선을 손장갑이 톡톡 (D-323). 말풍선 한가운데 아래를 가리킨다
     final hand = widget.coachOrder
         ? items.indexWhere((it) => game.canDeliver(it.i))
@@ -1311,6 +1444,75 @@ class _GardenSceneState extends State<GardenScene>
           width: CoachGlove.size,
           height: CoachGlove.size,
           child: IgnorePointer(child: CoachGlove(pressed: bob < 0.3)),
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// 부탁을 받은 친구의 짧은 인사 (D-344): 머리 위 말풍선 + 받은 코인이 떠오른다.
+  List<Widget> _thanksLayer(Size s, Rect visible) {
+    final unit = min(s.width, s.height * 1.6);
+    final out = <Widget>[];
+    for (final e in _thanks.entries) {
+      final wk = _walkers[e.key];
+      final k = _t - e.value.from;
+      if (wk == null || k < 0) continue;
+      final p = Offset(gx(wk.pos.dx, s.width), wk.pos.dy * s.height);
+      final head = p.dy - unit * GardenScene.friendK * 1.05;
+      const w = 168.0;
+      final left = (p.dx - w / 2)
+          .clamp(visible.left + 4, max(visible.left + 4, visible.right - w - 4))
+          .toDouble();
+      final bottom = head.clamp(
+        visible.top + widget.orderTopInset + 40,
+        visible.bottom - 8,
+      );
+      final show = Curves.easeOutBack.transform((k / 0.22).clamp(0.0, 1.0));
+      final fade = ((thanksFor - k) / 0.2).clamp(0.0, 1.0);
+      out.add(
+        Positioned(
+          left: left,
+          bottom: s.height - bottom.toDouble(),
+          width: w,
+          child: Opacity(
+            opacity: fade,
+            child: Transform.scale(
+              scale: show,
+              alignment: Alignment((p.dx - left) / w * 2 - 1, 1),
+              child: Align(
+                alignment: Alignment(
+                  ((p.dx - left) / w * 2 - 1).clamp(-1.0, 1.0).toDouble(),
+                  1,
+                ),
+                heightFactor: 1,
+                child: _Bubble(text: wk.say, oneLine: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      // 받은 코인 · 하트: 친구 옆에서 떠오른다
+      out.add(
+        Positioned(
+          left: p.dx - 70,
+          top: p.dy - 6 - 16 * Curves.easeOut.transform((k / 0.8).clamp(0, 1)),
+          width: 140,
+          child: Opacity(
+            opacity: fade,
+            child: IconText(
+              e.value.gain,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                color: Colors.white,
+                shadows: [
+                  Shadow(color: Color(0xFF5A3A1E), blurRadius: 3),
+                  Shadow(color: Color(0xFF5A3A1E), blurRadius: 3),
+                ],
+              ),
+            ),
+          ),
         ),
       );
     }
@@ -1381,7 +1583,7 @@ class _GardenSceneState extends State<GardenScene>
           child: CustomPaint(painter: _PlacedPainter(k)),
         ),
       );
-      if (!one) continue;
+      if (!one || widget.party) continue;
       // 이름표: 장식 아래 (화면 밖으로 나가지 않게)
       const w = 170.0;
       out.add(
@@ -1578,8 +1780,16 @@ class _Shadow extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, this.tailX, this.down = false});
+  const _Bubble({
+    required this.text,
+    this.tailX,
+    this.down = false,
+    this.oneLine = false,
+  });
   final String text;
+
+  /// 짧은 인사: 줄을 나누지 않는다 (길면 글씨를 조금 줄인다).
+  final bool oneLine;
 
   /// 꼬리가 위로 (말풍선이 친구 아래에 있을 때).
   final bool down;
@@ -1588,6 +1798,7 @@ class _Bubble extends StatelessWidget {
   final double? tailX;
 
   static const double _tail = 9;
+  static const _style = TextStyle(fontSize: 13, color: Color(0xFF3A3A3A));
 
   // 몸통과 꼬리를 한 덩어리로 그린다 (D-134: 꼬리 그림을 따로 붙이면 작은 크기에서
   // 외곽선 굵기 · 회색 띠가 몸통과 어긋나 꼬리가 떨어져 보였다)
@@ -1602,11 +1813,9 @@ class _Bubble extends StatelessWidget {
         down ? 9 : 9 + _tail,
       ),
       // 말풍선 안도 같은 줄바꿈 규칙 (꾸미는 말로 줄이 끝나지 않게 · 고르게)
-      child: ProseText(
-        text,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 13, color: Color(0xFF3A3A3A)),
-      ),
+      child: oneLine
+          ? FitLine.oneLine(text, textAlign: TextAlign.center, style: _style)
+          : ProseText(text, textAlign: TextAlign.center, style: _style),
     ),
   );
 }

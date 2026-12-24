@@ -297,7 +297,8 @@ class OrderQuota {
   /// 설치한 날(플레이 1일째) 부탁으로 받는 별 상한 (D-208): 첫날 2구역 초중반까지.
   /// 다 받으면 부탁은 코인만 주고 계속 온다 (D-187 처럼 부탁이 사라지지 않게).
   /// D-315: 앞마당이 첫 접속에 끝나므로 40 → 70 (앞마당 약 40 + 길 9 + 연못 첫 장식 18).
-  static int firstDayStars = 70;
+  /// D-346: 70 → 110 (연못 장식 3개째 이야기까지 첫날에). 7 · 14 · 30일째 진도는 거의 같다.
+  static int firstDayStars = 110;
   static const int perAd = 2;
   static const int pass = 2;
 

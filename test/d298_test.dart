@@ -21,8 +21,12 @@ void main() {
 
   setUp(() => now = DateTime(2026, 12, 21, 10));
 
-  test('첫 재단장 뒤 열리고 회차마다 자리 +1, 최대 3', () {
+  test('네 번째 정원이나 첫 재단장 뒤 열리고 회차마다 자리 +1, 최대 3', () {
     expect(Trips.slotsFor(1), 0);
+    expect(Trips.slotsFor(1, Trips.openArea - 1), 0);
+    expect(Trips.slotsFor(1, Trips.openArea), 1); // 별빛 언덕 (D-345)
+    expect(Trips.slotsFor(2, Trips.openArea), 1);
+    expect(Trips.slotsFor(3, Trips.openArea), 2);
     expect(Trips.slotsFor(2), 1);
     expect(Trips.slotsFor(3), 2);
     expect(Trips.slotsFor(4), 3);
