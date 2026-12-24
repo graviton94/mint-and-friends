@@ -41,7 +41,7 @@ class StageBeat {
   final String? pose, face;
 }
 
-/// 친구가 아닌 것들의 [StageItem.id]. 그 밖에 'd:장식' · 'i:아이템_단계' · 'k:아이콘' · 's:이야기 소품' · 'u:화면 그림'.
+/// 친구가 아닌 것들의 [StageItem.id]. 그 밖에 'd:장식' · 'i:아이템_단계' · 'k:아이콘' · 'u:화면 그림'.
 abstract final class StageArt {
   static const String page = '*page', leaf = '*leaf';
 }
@@ -124,7 +124,6 @@ class StageItem {
         'd' => 'decor',
         'i' => 'items',
         'k' => 'icons',
-        's' => 'story',
         _ => 'ui',
       }}/${id.substring(2)}.webp',
       '',
