@@ -64,6 +64,10 @@ class EventGardens {
   /// 이 레벨부터 들어간다 (이벤트와 같이).
   static const int minLevel = 3;
 
+  /// 앱을 열 때 이벤트 정원부터 보이는 날수 (D-354). 그 뒤에는 본 정원이 먼저이고,
+  /// 이벤트 정원은 옆으로 넘겨서 그달 말까지 꾸밀 수 있다.
+  static const int homeDays = 7;
+
   static const List<EventGardenDef> all = [
     EventGardenDef('onsen', [
       // 부탁 든 친구 셋은 x 0.18 · 0.5 · 0.82 에 서고 말풍선이 그 위를 덮는다 → 장식은 그 사이 줄(0.34 · 0.66)과

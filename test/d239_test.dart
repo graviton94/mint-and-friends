@@ -223,6 +223,28 @@ void main() {
     expect(g.homeArea, g.currentArea);
   });
 
+  test('이벤트 정원이 먼저 보이는 건 첫 7일만, 그 뒤엔 본 정원 (꾸미기는 그달 내내, D-354)', () {
+    now = DateTime(2027, 1, 3, 21);
+    final g = make();
+    g.level = 10;
+    EventPass.debugEvent = EventPass.byId('onsen');
+    final ev = EventGardens.of('onsen')!;
+    g.markEventNotice('onsen');
+    expect(g.homeArea, ev.view);
+    now = DateTime(2027, 1, 9, 23);
+    expect(g.homeArea, ev.view); // 7일째
+    now = DateTime(2027, 1, 10, 1);
+    expect(g.homeArea, g.currentArea); // 8일째
+    final g2 = make()..loadJson(g.toJson());
+    expect(g2.homeArea, g2.currentArea);
+    // 옆으로 넘겨서 볼 수 있고, 별로 계속 꾸밀 수 있다
+    expect(g.eventGardensVisible, [ev]);
+    expect(g.editable(ev.view), isTrue);
+    g.stars = 5000;
+    expect(g.placeAt(ev.view, 0), isTrue);
+    EventPass.debugEvent = null;
+  });
+
   test('장식 값 = 유저마다의 하루 별 수입 기준, 처음 연 날 정해져 그대로', () {
     expect(EventGardens.steps.fold(0.0, (a, b) => a + b), closeTo(8, 1e-9));
     final g = make();

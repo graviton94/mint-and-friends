@@ -1181,6 +1181,9 @@ class GameState extends ChangeNotifier {
   /// 본 이벤트 이야기 ('onsen:0' · 'onsen:1' · 'onsen:2').
   final Set<String> eventStorySeen = {};
 
+  /// 이달 이벤트 정원이 기본 정원이 된 날 ('onsen' → '2027-01-03', D-354).
+  final Map<String, String> eventHomeFrom = {};
+
   /// 모은 기념품 · 배지 (이벤트 id).
   final Set<String> souvenirs = {};
 
@@ -4245,14 +4248,23 @@ class GameState extends ChangeNotifier {
   /// 메인 화면 정원 창에 띄울 구역 (null = 지금 꾸미는 구역을 따라간다).
   int? showcaseArea;
 
+  /// 이벤트 정원이 먼저 보이는 기간인지: 큰 알림을 본 날부터 [EventGardens.homeDays] 일.
+  bool eventHomeFresh(String event) {
+    final from = DateTime.tryParse(eventHomeFrom[event] ?? '');
+    if (from == null) return true;
+    final today = DateTime(now.year, now.month, now.day);
+    return (today.difference(from).inHours / 24).round() <
+        EventGardens.homeDays;
+  }
+
   /// 메인 화면이 처음 보여 줄 구역: 고른 대표 정원 (이번 회차에 닿은 곳만), 아니면 지금 구역.
   int get homeArea {
-    // 이달 이벤트 정원을 다 꾸미기 전에는 그 정원이 기본 (D-240)
+    // 이달 이벤트 정원을 다 꾸미기 전에는 그 정원이 기본, 첫 7일만 (D-240 · D-354)
     final a = showcaseArea;
     // 졸업 정원 · 지난 이벤트 정원을 대표로 고르면 그대로 (D-266)
     if (a != null && a > currentArea && showcaseAllowed(a)) return a;
     final ev = eventGardenActive;
-    if (ev != null) return ev.view;
+    if (ev != null && eventHomeFresh(ev.event)) return ev.view;
     return a != null && a >= 0 && a <= currentArea ? a : currentArea;
   }
 
@@ -4673,7 +4685,13 @@ class GameState extends ChangeNotifier {
 
   /// 이달 이벤트 큰 알림을 봤다 (그달 한 번, D-240).
   void markEventNotice(String id) {
-    if (eventStorySeen.add('$id:notice')) notifyListeners();
+    if (!eventStorySeen.add('$id:notice')) return;
+    eventHomeFrom[id] = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).toIso8601String().substring(0, 10);
+    notifyListeners();
   }
 
   // ---- 큰 알림 창 (D-243): 그달 첫 알림 말고는 하루에 하나만
@@ -8062,6 +8080,7 @@ class GameState extends ChangeNotifier {
       // D-352: 없으면 그 전 저장 → 이미 연 편지 · 모습을 불러올 때 옛 레벨로 채운다
       'letters': lettersSent.toList(),
       if (eventStorySeen.isNotEmpty) 'evStory': eventStorySeen.toList(),
+      if (eventHomeFrom.isNotEmpty) 'evHome': eventHomeFrom,
       'packs': boughtPacks.toList(),
       if (invitedBy != null) 'invitedBy': invitedBy,
       if (invitedAt != null) 'invitedAt': invitedAt!.millisecondsSinceEpoch,
@@ -8652,6 +8671,12 @@ class GameState extends ChangeNotifier {
     eventStorySeen
       ..clear()
       ..addAll(strs('evStory'));
+    eventHomeFrom
+      ..clear()
+      ..addAll({
+        if (j['evHome'] case final Map m)
+          for (final e in m.entries) '${e.key}': '${e.value}',
+      });
     // 이야기가 생기기 전에 이미 끝낸 구역의 페이지는 조용히 채워 둔다 (선물 없이, 일기장에서 읽을 수 있게)
     // (D-140) 예전에는 재단장 한 번이면 1부 전체를 채웠다. 재단장은 정원을 그대로 두므로
     // 아직 끝내지 않은 구역의 페이지는 다시 뺀다 → 그 구역을 끝낼 때 페이지 · 선물이 제대로 온다.
