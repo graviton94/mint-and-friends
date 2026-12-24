@@ -1,0 +1,706 @@
+[
+  {
+    "key": "feature.offlineCap",
+    "file": "i18n",
+    "now": "[[moon]] Zeit für Offline-Einnahmen",
+    "fix": "[[moon]] Offline-Zeit",
+    "why": "강화명 Offline-Zeit와 용어 통일",
+    "level": "should"
+  },
+  {
+    "key": "tut.decorNow",
+    "file": "i18n",
+    "now": "Wir haben genug [[star]] Sterne!\nTippe auf Dekorieren, dann geht’s los!",
+    "fix": "Genug [[star]] Sterne!\nTippe auf Dekorieren! Erste Deko aufstellen!",
+    "why": "첫 장식을 놓는다는 핵심 안내가 누락됨",
+    "level": "must"
+  },
+  {
+    "key": "feature.autoMerge.desc",
+    "file": "i18n",
+    "now": "Fügt Gleiches von selbst zusammen\nBis zu Stufen, die du schon kennst",
+    "fix": "Fügt Gleiches von selbst zusammen\nNur bis zu bekannten Stufen",
+    "why": "직접 발견한 단계까지만이라는 제한을 명확히 함",
+    "level": "must"
+  },
+  {
+    "key": "tip.wardrobe",
+    "file": "i18n",
+    "now": "Tippe im Album auf Freunde,\num neue Outfits anzuprobieren.",
+    "fix": "Tippe im Album auf Freunde\nund zieh ihnen neue Outfits an.",
+    "why": "플레이어가 아닌 친구에게 옷을 입힌다는 뜻으로 수정",
+    "level": "must"
+  },
+  {
+    "key": "guide.upItem",
+    "file": "i18n",
+    "now": "Hey, schau mal!\nTippe auf: {name}!",
+    "fix": "Hey, schau mal!\nTipp auf {name}!",
+    "why": "auf 뒤 불필요한 콜론 제거",
+    "level": "should"
+  },
+  {
+    "key": "shop.body",
+    "file": "i18n",
+    "now": "• Werbebelohnungen sofort, ganz ohne Video\n• Täglich [[diamond]]{gems}\n• Energielimit +{energy}\n• Täglich +{quota} Sternwünsche pro Freund\n• {cells} Schließfächer\n• Monatlich · jederzeit kündbar",
+    "fix": "• Werbebelohnung sofort, ohne Video\n• Täglich [[diamond]]{gems}\n• Energielimit +{energy}\n• Täglich +{quota} Sternwünsche\n• {cells} Schließfächer\n• Verlängert sich monatlich · jederzeit kündbar",
+    "why": "자동 갱신 명시; 별 부탁 총량 모드에 따라 친구당이 아닌 전체 증가일 수 있어 오해 방지",
+    "level": "must"
+  },
+  {
+    "key": "shop.refundShort",
+    "file": "i18n",
+    "now": "Erstattung nach Google-Play-Regeln",
+    "fix": "Google-Play-Regeln + Landesrecht",
+    "why": "Google Play 정책뿐 아니라 거주국 법도 따른다는 승인 취지 반영",
+    "level": "must"
+  },
+  {
+    "key": "pass.quota",
+    "file": "i18n",
+    "now": "Tägliche Wünsche +{n}",
+    "fix": "Sternwünsche/Tag +{n}",
+    "why": "일반 부탁이 아닌 별 부탁 횟수라는 중요한 혜택 명시",
+    "level": "must"
+  },
+  {
+    "key": "shop.outfitSaved",
+    "file": "i18n",
+    "now": "Die neuen Outfits sind im Schrank!\nNach dem ersten Treffen passen sie.",
+    "fix": "Die Outfits sind im Schrank!\nBeim ersten Treffen anziehen.",
+    "why": "'옷이 맞는다'가 아니라 만나면 입는다는 뜻",
+    "level": "must"
+  },
+  {
+    "key": "shop.setMonths",
+    "file": "i18n",
+    "now": "Nur Monat {from}–{to}",
+    "fix": "Monate {from}–{to}",
+    "why": "여러 달을 범위로 나타낼 때 복수형 사용",
+    "level": "should"
+  },
+  {
+    "key": "story.kongtteok.10",
+    "file": "i18n",
+    "now": "Fünfunddreißig Kerne in den Backen, neuer Rekord! Ich hab sogar geübt, dabei zu reden.\nDampfe ffön… oh, da sind zwei rausgefallen.",
+    "fix": "Fünfunddreißig Kerne in den Backen, neuer Rekord! Ich hab sogar geübt, dabei zu reden.\nD-dangke… oh, zwei sind rausgefallen.",
+    "why": "‘고, 고마어’는 씨앗을 문 채 감사 인사를 더듬는 말인데 Dampfe ffön은 뜻이 없음",
+    "level": "must"
+  },
+  {
+    "key": "story.reunion.2",
+    "file": "i18n",
+    "now": "Und dich lerne ich nun endlich auch kennen. Du hast also mein ganzes Tagebuch gefunden.",
+    "fix": "Endlich! Du pflegst nun den Garten und hast alle Seiten meines Tagebuchs gefunden.",
+    "why": "'새 정원사'라고 부르는 부분이 누락됨; 성별 미상이라 문구 선택 검토",
+    "level": "must"
+  },
+  {
+    "key": "story.open.2",
+    "file": "i18n",
+    "now": "Hallo! Du bist also neu hier.\nIch bin Mint!",
+    "fix": "Hi! Du übernimmst den Garten.\nIch bin Mint!",
+    "why": "새로 정원을 맡은 사람이라는 의미를 성별 중립적인 문장으로 복원",
+    "level": "must"
+  },
+  {
+    "key": "story.porong.10",
+    "file": "i18n",
+    "now": "Dank dir steht der Wolkengarten in voller Blüte. Ich bringe dich im Heißluftballon zum nächsten Kartenteil. Den Wind lese ich!",
+    "fix": "Dank dir blüht der Wolkengarten! Ich bringe dich im Heißluftballon zum nächsten Kartenteil. Ich kenne den Wind!",
+    "why": "독일어 Den Wind lese ich는 직역 표현",
+    "level": "should"
+  },
+  {
+    "key": "story.field.3",
+    "file": "i18n",
+    "now": "Jede Erneuerung: ein Andenken!\nDer Garten geht auch als Startbild!",
+    "fix": "Jede Erneuerung: ein Andenken!\nWähl ihn auch als Startbild!",
+    "why": "Der Garten geht auch als Startbild는 부자연스러움",
+    "level": "should"
+  },
+  {
+    "key": "diary.p9",
+    "file": "i18n",
+    "now": "Der Teeduft führte uns zu einem kleinen Teehaus im Bambuswald. Ginger hatte es ganz allein gehütet und immer zwei Tassen hingestellt. Vor der zweiten sitzt jetzt Matcha. Unter einer Untertasse lag das dritte Kartenteil. Zwei fehlen noch. Dieses hier roch süß.",
+    "fix": "Der Teeduft führte uns zu einem kleinen Teehaus im Bambuswald. Ginger hatte es ganz allein gehütet und immer zwei Tassen hingestellt. Dort sitzt jetzt Matcha. Unter einer Untertasse lag das dritte Kartenteil. Zwei fehlen noch. Dieses hier roch süß.",
+    "why": "두 번째 찻잔 자리라는 뜻으로 표현 자연화",
+    "level": "should"
+  },
+  {
+    "key": "story.starry_hillEnd.0",
+    "file": "i18n",
+    "now": "Wir alle hier! Mein Wunsch ist wahr!\nOh, und hier ist das Tagebuch!",
+    "fix": "Zusammen Sterne gesehen! Wunsch erfüllt!\nOh, hier ist das Tagebuch!",
+    "why": "함께 별을 보며 소원이 이루어졌다는 핵심 복원",
+    "level": "must"
+  },
+  {
+    "key": "story.seaside1.2",
+    "file": "i18n",
+    "now": "Den Brief hat sie fest umarmt,\nals sie von hier fortging~",
+    "fix": "Den Brief hielt sie ganz fest,\nals sie von hier fortging~",
+    "why": "편지를 꼭 품었다는 뜻이 umarmt(껴안다)로 어색함",
+    "level": "should"
+  },
+  {
+    "key": "story.snow_villageEnd.0",
+    "file": "i18n",
+    "now": "Hier ist die letzte Seite!\nDie Gärtnerin wollte sie dir geben.",
+    "fix": "Die letzte Seite!\nDie Gärtnerin bat mich, sie dir zu geben.",
+    "why": "정원사가 바닐라에게 전해 달라고 부탁했다는 의미 누락",
+    "level": "must"
+  },
+  {
+    "key": "story.snow_villageEnd.go",
+    "file": "i18n",
+    "now": "Warten wir auf sie!",
+    "fix": "Einladung abwarten!",
+    "why": "정원사가 아닌 초대장을 기다린다는 뜻을 명확히 함",
+    "level": "must"
+  },
+  {
+    "key": "story.cloud_gardenEnd.2",
+    "file": "i18n",
+    "now": "Gelandet, direkt an der Wetterfahne!\nUnd hier ist das zweite Teil!",
+    "fix": "Lemon Balm landete an der Wetterfahne!\nDas zweite Teil ist hier!",
+    "why": "레몬밤이 착륙했다는 행동과 주어를 복원",
+    "level": "must"
+  },
+  {
+    "key": "story.meet10.3",
+    "file": "i18n",
+    "now": "Unter der Untertasse lag was!\nMacht’s hier schön, dann seht ihr’s!",
+    "fix": "Glitzerpapier unterm Teller!\nDekoriert hier, dann zeig ich’s!",
+    "why": "반짝이는 종이와 찻집 꾸미기라는 단서 보존",
+    "level": "must"
+  },
+  {
+    "key": "story.meet4.2",
+    "file": "i18n",
+    "now": "Hauruck! Ich bin Pepper! Ziel für heute: hundertmal Sternenstaub sammeln!",
+    "fix": "Hauruck! Ich bin Pepper! Heute: hundert Sternenstaubkörner sammeln!",
+    "why": "100개를 hundertmal(100회)로 잘못 번역함",
+    "level": "must"
+  },
+  {
+    "key": "story.hot_springEnd.2",
+    "file": "i18n",
+    "now": "Als alle Teile passten, erschien\nmitten auf der Karte eine Blume.",
+    "fix": "Als fünf Teile passten, erschien\nmitten auf der Karte eine Blume.",
+    "why": "다섯 조각이라는 수량 누락",
+    "level": "must"
+  },
+  {
+    "key": "eps.nabi3.2",
+    "file": "i18n",
+    "now": "…Danke, miau.\nJetzt darf ich mich verlaufen, miau.",
+    "fix": "…Danke, miau.\nVerlaufen ist jetzt okay, miau.",
+    "why": "길을 잃어도 괜찮다는 말이 ‘길을 잃어도 된다’로 어색함",
+    "level": "should"
+  },
+  {
+    "key": "eps.kwak3.0",
+    "file": "i18n",
+    "now": "Geschafft!\nDer ganze Teich in einem Zug! Quak!",
+    "fix": "Geschafft!\nDen Teich in einem Zug! Quak, quak!",
+    "why": "캐릭터의 두 번 꽥꽥 말버릇 반영",
+    "level": "should"
+  },
+  {
+    "key": "eps.dotori0.2",
+    "file": "i18n",
+    "now": "Wir suchen zusammen!\nBessere Freunde schaffen das!",
+    "fix": "Wir suchen zusammen!\nAls enge Freunde klappt’s!",
+    "why": "‘더 친해지면’ 표현을 자연스럽게 다듬음",
+    "level": "should"
+  },
+  {
+    "key": "eps2.dubu0.1",
+    "file": "i18n",
+    "now": "Ich verschlaf ihn immer…\nUnd wenn ich wieder einschlafe…?",
+    "fix": "Im Winterschlaf verpass ich’s…\nUnd wenn ich einschlafe…?",
+    "why": "생일을 놓친 이유가 겨울잠이라는 캐릭터 설정이 누락",
+    "level": "must"
+  },
+  {
+    "key": "eps2.kwak3.2",
+    "file": "i18n",
+    "now": "Du hast mich angefeuert, so ging’s.\nUnd jetzt lernst du es, quak!",
+    "fix": "Dein Anfeuern half mir.\nDu bist mein nächster Schüler, quak!",
+    "why": "다음 학생이라는 정확한 대사로 복원",
+    "level": "must"
+  },
+  {
+    "key": "eps2.dotori0.2",
+    "file": "i18n",
+    "now": "Dann basteln wir Namensschilder!\nBessere Freunde schaffen alle!",
+    "fix": "Dann basteln wir Namensschilder!\nAls Freunde schaffen wir’s!",
+    "why": "Bessere Freunde schaffen alle(모든 사람을 만들다)라는 불완전한 문장",
+    "level": "must"
+  },
+  {
+    "key": "story.danbi.3",
+    "file": "i18n",
+    "now": "Beim ersten Mal müssen von meinem Ingwertee alle husten.\nDu sogar zweimal. Hehe, aber ausgetrunken hast nur du!",
+    "fix": "Beim ersten Mal husten alle vom Ingwertee.\nDu sogar zweimal. Hehe, als Erster hast du ausgetrunken!",
+    "why": "너만 마셨다는 독일어보다 처음 다 마셨다는 뜻을 명확히 함",
+    "level": "must"
+  },
+  {
+    "key": "eps2.danpung0.2",
+    "file": "i18n",
+    "now": "Haha, du machst es ja täglich!\nBessere Freunde planen neu!",
+    "fix": "Haha, jeden Tag das Gleiche!\nAls Freunde tüfteln wir neu!",
+    "why": "Bessere Freunde planen neu는 주어·행위가 직역투",
+    "level": "should"
+  },
+  {
+    "key": "eps2.pposong0.2",
+    "file": "i18n",
+    "now": "Verteilen wir sie zusammen! Als\nbessere Freunde schaffen wir alle!",
+    "fix": "Verteilen wir sie zusammen! Als\nenge Freunde schaffen wir’s!",
+    "why": "‘더 친해지면 초대장을 모두 전할 수 있다’의 alle 대상이 불명확",
+    "level": "should"
+  },
+  {
+    "key": "ep2.pposong.2",
+    "file": "i18n",
+    "now": "N-nur noch eine. Die will ich mit Worten überbringen.",
+    "fix": "N-nur noch eine. Die überbringe ich persönlich.",
+    "why": "mit Worten überbringen 직역을 자연스럽게 조정",
+    "level": "should"
+  },
+  {
+    "key": "eps2.bogeul3.2",
+    "file": "i18n",
+    "now": "Ich schrieb von deinem Garten~\nMan kennt ihn übers Meer~",
+    "fix": "Ich schrieb vom Garten~\nJetzt auch überm Meer bekannt~",
+    "why": "Man kennt ihn übers Meer 직역투 수정",
+    "level": "should"
+  },
+  {
+    "key": "eps2.bangul0.2",
+    "file": "i18n",
+    "now": "Es gibt den perfekten Platz!\nBessere Freunde finden ihn!",
+    "fix": "Es gibt den perfekten Platz!\nAls Freunde finden wir ihn!",
+    "why": "Bessere Freunde finden ihn 표현이 직역투",
+    "level": "should"
+  },
+  {
+    "key": "eps2.danbi0.2",
+    "file": "i18n",
+    "now": "Zu jeder Tasse ein Name!\nBessere Freunde finden ihn.",
+    "fix": "Zu jeder Tasse ein Name!\nAls Freunde finden wir ihn.",
+    "why": "Bessere Freunde 찾기 표현 어색",
+    "level": "should"
+  },
+  {
+    "key": "eps2.dalong3.0",
+    "file": "i18n",
+    "now": "Jetzt darf ich’s endlich sagen!\nDas Fest heute ist für dich!",
+    "fix": "Weißt du was? Ich darf’s sagen!\nDas Fest ist für dich!",
+    "why": "루이보스 고유 말버릇 복원",
+    "level": "should"
+  },
+  {
+    "key": "mail.comp312Title",
+    "file": "i18n",
+    "now": "Neue Verbesserungen",
+    "fix": "Upgrade-Umstellung",
+    "why": "강화 시스템의 개편이라는 내용을 제목에 명시",
+    "level": "must"
+  },
+  {
+    "key": "mail.comp312",
+    "file": "i18n",
+    "now": "Verbesserungen haben jetzt kleinere Stufen. Deine Freunde und bisherigen Verbesserungen haben wir auf die neue Zählung umgestellt. Wundere dich also nicht über andere Zahlen. Danke, dass du dabei bist!",
+    "fix": "Verbesserungen haben jetzt kleinere Stufen. Deine Freundes- und Verbesserungsstufen wurden angepasst. Wundere dich nicht über die neuen Zahlen. Danke, dass du dabei bist!",
+    "why": "친구 자체가 새 기준으로 옮겨진 것이 아니라 친구·강화 레벨 조정",
+    "level": "must"
+  },
+  {
+    "key": "lore.flower.6",
+    "file": "i18n",
+    "now": "„Er liebt mich, er liebt mich nicht“ – immer Liebe!",
+    "fix": "„Liebt mich, liebt mich nicht“ – liebt mich immer!",
+    "why": "꽃잎점의 '늘 좋아한다' 의미를 복원",
+    "level": "should"
+  },
+  {
+    "key": "friend.mochi.line.3",
+    "file": "i18n",
+    "now": "Heute gibt es Matcha Latte.",
+    "fix": "Heute gibt’s Matcha-Latte.",
+    "why": "독일어 합성 명사 표기 자연화",
+    "level": "should"
+  },
+  {
+    "key": "trip.s.dubu.recall",
+    "file": "i18n",
+    "now": "Gähn… {place}… Gerade schlief ich ein… Ich komme…",
+    "fix": "Gähn… {place}… Fast eingenickt… Ich komme…",
+    "why": "잠들려던 참이라는 의미 복원",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.kwak.hot_spring.0",
+    "file": "i18n",
+    "now": "In der Therme darf man nicht schwimmen… Ich bin nur getrieben, quak.",
+    "fix": "In der Therme kein Schwimmen… Ich hab mich treiben lassen, quak.",
+    "why": "Ich bin getrieben은 수동·떠밀림의 의미로 어색",
+    "level": "should"
+  },
+  {
+    "key": "trip.s.kwak.half",
+    "file": "i18n",
+    "now": "Quak! Das hab ich schon erobert. Nur ein kleines Geschenk!",
+    "fix": "Quak! Diese Woche schon erobert. Nur ein kleines Geschenk!",
+    "why": "이번 주에 재방문했다는 보상 조건 누락",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.dotori.half",
+    "file": "i18n",
+    "now": "Psst! Hier war ich schon! Es gibt nur ein kleines Geschenk!",
+    "fix": "Psst! War diese Woche hier! Nur ein kleines Geschenk!",
+    "why": "이번 주 재방문이라는 보상 조건 누락",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.bori.mushroom_forest.0",
+    "file": "i18n",
+    "now": "Der Pilzwald war dunkel, aber voller Glühwürmchen!",
+    "fix": "Glühwürmchen wiesen im Pilzwald den Weg!",
+    "why": "반딧불이 길을 밝혀 줬다는 핵심 의미 누락",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.bori.orchard.1",
+    "file": "i18n",
+    "now": "Ich hab einen Apfel gepflückt. Die zweite Hälfte ist für dich!",
+    "fix": "Apfel gepflückt, die Hälfte gegessen. Der Rest ist für dich!",
+    "why": "반은 먹었다는 내용 누락",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.bogeul.first",
+    "file": "i18n",
+    "now": "Neu entdeckt: {place}~ Die Muscheln staunen~",
+    "fix": "Neu: {place}~ Geschichten für Muscheln~",
+    "why": "조개에게 들려줄 이야기가 생겼다는 의미를 복원",
+    "level": "must"
+  },
+  {
+    "key": "trip.o.monggeul.ocean",
+    "file": "i18n",
+    "now": "Ich als Meeresentdecker! Endlich wieder ein Abenteuer.",
+    "fix": "Als Meeresentdeckerin! Endlich wieder ein Abenteuer.",
+    "why": "캐모마일 여성형 직업명 일치",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.monggeul.bamboo_garden.0",
+    "file": "i18n",
+    "now": "Im Bambus-Teehaus blieb ich lange. Matchas Traum ist wahr geworden.",
+    "fix": "Im Bambus-Teehaus blieb ich lange. Matchas Traum ging in Erfüllung.",
+    "why": "독일어 관용표현 ein Traum geht in Erfüllung",
+    "level": "should"
+  },
+  {
+    "key": "trip.d.bangul.mushroom_forest.0",
+    "file": "i18n",
+    "now": "Der Nebel ging, der Weg kam! Ich bin vorausgegangen!",
+    "fix": "Der Nebel lichtete sich! Ich ging voran!",
+    "why": "'안개가 갔다, 길이 왔다'는 기계 직역을 자연스럽게 수정",
+    "level": "should"
+  },
+  {
+    "key": "trip.d.danpung.pond.0",
+    "file": "i18n",
+    "now": "Ich hab im Teich Sterne gezählt und einen Frosch erschreckt!",
+    "fix": "Ich zählte gespiegelte Sterne und erschreckte einen Frosch!",
+    "why": "연못에 비친 별을 셌다는 뜻으로 복원",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.porong.half",
+    "file": "i18n",
+    "now": "Schuhu! Hier war ich schon. Es gibt nur ein kleines Geschenk.",
+    "fix": "Schuhu! Diese Woche war ich hier. Nur ein kleines Geschenk.",
+    "why": "이번 주에 재방문하면 보상이 줄어드는 조건 복원",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.dalong.half",
+    "file": "i18n",
+    "now": "Weißt du was? Hier war ich schon! Diesmal nur ein kleines Geschenk!",
+    "fix": "Weißt du was? Diese Woche war ich hier! Nur ein kleines Geschenk!",
+    "why": "이번 주 재방문 조건 복원",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.dalong.yard.0",
+    "file": "i18n",
+    "now": "Weißt du was? Ich hab im Hof am Schwanz vom Baum gehangen. Der Garten stand kopf!",
+    "fix": "Weißt du was? Ich hing im Hof mit meinem Schwanz am Baum. Der Garten stand kopf!",
+    "why": "나무 꼬리처럼 오해되는 구조를 꼬리로 나무에 매달린다는 뜻으로 자연화",
+    "level": "should"
+  },
+  {
+    "key": "trip.d.dalong.orchard.0",
+    "file": "i18n",
+    "now": "Weißt du was? Ich hab am Schwanz vom Apfelbaum gehangen und Äpfel gepflückt!",
+    "fix": "Weißt du was? Am Schwanz baumelnd hab ich vom Apfelbaum Äpfel gepflückt!",
+    "why": "꼬리로 매달려 사과를 땄다는 뜻으로 표현 자연화",
+    "level": "should"
+  },
+  {
+    "key": "social.codeHint",
+    "file": "i18n",
+    "now": "Freundescode",
+    "fix": "8 Zeichen",
+    "why": "친구 코드 입력란에 8자리 조건 표시 복원",
+    "level": "must"
+  },
+  {
+    "key": "settings.sfx",
+    "file": "i18n",
+    "now": "Effekte",
+    "fix": "Sounds",
+    "why": "시각 효과가 아니라 효과음이라는 의미 명확화",
+    "level": "must"
+  },
+  {
+    "key": "social.needSignIn",
+    "file": "i18n",
+    "now": "Freunde brauchen ein Online-Konto.\nVerknüpfe eins unter Einstellungen → Konto.",
+    "fix": "Für Freunde: Online-Konto nötig.\nVerknüpfe eins unter Einstellungen → Konto.",
+    "why": "온라인 계정을 친구들이 필요로 하는 것처럼 잘못 전달됨",
+    "level": "must"
+  },
+  {
+    "key": "line.evening.0",
+    "file": "i18n",
+    "now": "Was für ein Abendrot.",
+    "fix": "Schönes Abendrot!",
+    "why": "감탄 문장에 예쁘다는 뜻 복원",
+    "level": "should"
+  },
+  {
+    "key": "renew.resetShort",
+    "file": "i18n",
+    "now": "Gegenstände (alle)\nSterne\nMünzen\nKorbstufe\nEinnahmen\nDeko · Gebiete\nGekaufte Felder",
+    "fix": "Items (auch Fächer)\nSterne\nMünzen\nKorbstufe\nMünz-Upgrades\nDeko · Gebiete\nMünzfelder",
+    "why": "보관함 아이템까지 초기화되며 코인 강화·코인으로 연 칸을 명확히 유지",
+    "level": "must"
+  },
+  {
+    "key": "settings.notifyExact",
+    "file": "i18n",
+    "now": "Kommt etwas zu spät? Pünktliche Hinweise erlauben",
+    "fix": "Meldungen spät? Pünktliche Hinweise erlauben",
+    "why": "늦게 오는 대상이 알림이라는 의미 명확히 함",
+    "level": "should"
+  },
+  {
+    "key": "landmark.charmUp",
+    "file": "i18n",
+    "now": "Mehr Münzen aus Wünschen, Geschenken, Besuchen",
+    "fix": "Mehr Münzen aus Wünschen, Geschenken, Gästen",
+    "why": "손님의 코인 보너스를 방문에 대한 보너스로 오해하지 않게 수정",
+    "level": "must"
+  },
+  {
+    "key": "event.quest.ad",
+    "file": "i18n",
+    "now": "{n} Video ansehen",
+    "fix": "{n}× Video sehen",
+    "why": "1회와 복수 회수 모두 어색하지 않도록 중립적인 횟수 표기",
+    "level": "must"
+  },
+  {
+    "key": "income.multTotal",
+    "file": "i18n",
+    "now": "Alle Multiplikatoren",
+    "fix": "Gesamtfaktor",
+    "why": "각 배율을 곱한 총 배율이라는 뜻을 명확히 함",
+    "level": "must"
+  },
+  {
+    "key": "board.stuckPickBtn",
+    "file": "i18n",
+    "now": "Günstigsten Verkauf zeigen",
+    "fix": "Günstigstes wählen",
+    "why": "'가장 저렴한 판매'가 아니라 덜 아까운 아이템 고르기",
+    "level": "must"
+  },
+  {
+    "key": "area.reveal",
+    "file": "i18n",
+    "now": "Ein neuer Garten öffnet!",
+    "fix": "Ein neuer Garten ist da!",
+    "why": "‘Garten öffnet’는 독일어에서 부자연스러운 자동사 용법",
+    "level": "should"
+  },
+  {
+    "key": "item.fruit.17",
+    "file": "i18n",
+    "now": "Apfelschorle",
+    "fix": "Apfelbrause",
+    "why": "탄산 애플 사이다를 물 섞은 주스(Apfelschorle)로 오역하지 않게 함. 알코올 의미도 피함",
+    "level": "should"
+  },
+  {
+    "key": "evg.doneGot",
+    "file": "i18n",
+    "now": "Alle 8 dekoriert! Du erhältst eine Regenbogen-Fotokarte",
+    "fix": "Alle 8 dekoriert! Regenbogen-Fotokarte erhalten!",
+    "why": "이미 받은 보상인데 미래/현재형으로 안내됐음",
+    "level": "must"
+  },
+  {
+    "key": "update.settings",
+    "file": "i18n",
+    "now": "Auf neue Version updaten",
+    "fix": "Jetzt aktualisieren",
+    "why": "독일어 버튼에 불필요한 영어식 updaten 대신 자연스러운 동사",
+    "level": "should"
+  },
+  {
+    "key": "evs.bloom2.2",
+    "file": "i18n",
+    "now": "Was für ein tolles Picknick!\nSchön, der Frühling mit euch!",
+    "fix": "Was für ein tolles Picknick!\nWie schön, Frühling mit euch!",
+    "why": "독일어에서 어색한 문장 배열을 자연스럽게 조정",
+    "level": "should"
+  },
+  {
+    "key": "evs.bloom1.1",
+    "file": "i18n",
+    "now": "Pepper, deine Backen platzen ja!\nTun wir die auch in den Korb!",
+    "fix": "Pepper, deine Backen platzen ja!\nPack die Brote in den Korb!",
+    "why": "die의 선행사가 볼로 읽힐 수 있으므로 샌드위치임을 명시",
+    "level": "must"
+  },
+  {
+    "key": "field.renewOpen",
+    "file": "i18n",
+    "now": "[[party]] Der Erinnerungsgarten öffnet",
+    "fix": "[[party]] Erinnerungsgarten ist frei",
+    "why": "Garten öffnet는 독일어 자동사 표현이 부자연스러움",
+    "level": "should"
+  },
+  {
+    "key": "why.boostFull",
+    "file": "i18n",
+    "now": "Zeit ist voll (bis zu {n} Min.). Verbrauche erst etwas",
+    "fix": "Zeitlimit (bis {n} Min.). Warte erst ein wenig",
+    "why": "시간을 소비하라는 직역 대신 잠시 사용 후 다시 켠다는 뜻",
+    "level": "should"
+  },
+  {
+    "key": "evs.cocoa1.t",
+    "file": "i18n",
+    "now": "Marshmallow-Schaum",
+    "fix": "Marshmallow-Bad",
+    "why": "떠 있는 마시멜로를 거품으로 오역했으므로 수정",
+    "level": "must"
+  },
+  {
+    "key": "patch.1.2.4",
+    "file": "i18n",
+    "now": "• Neue Freunde, ihre Geschichten und Monatsevents erlebst du jetzt als richtige Szenen\n• Neue Sprüche für alle Freunde\n• Wunschblasen überlappen beim Öffnen eines Gartens nicht mehr\n• Am 1. Januar beginnt das Winterliche Thermalbad-Teefest\n\nAls Update-Geschenk gibt es Energie!",
+    "fix": "• Neue Freunde, ihre Geschichten und Monatsevents erlebst du jetzt als richtige Szenen\n• Neue Sprüche für alle Freunde\n• Wunschblasen überlappen beim Öffnen eines Gartens nicht mehr\n• Am 1. Januar beginnt das Winter-Teefest im Onsen\n\nAls Update-Geschenk gibt es Energie!",
+    "why": "공식 이벤트 명칭과 패치 안내 통일",
+    "level": "must"
+  },
+  {
+    "key": "patch.1.3.0",
+    "file": "i18n",
+    "now": "• Fotostudio: Zieh Freunden Outfits an und fotografiere sie in deinem Garten\n• Alle Freunde haben eine zweite Geschichte\n• Jede Woche ein neues Thema im Erinnerungsgarten\n• Ist ein Garten fertig, führt dich seine Geschichte zum nächsten\n• Garten 4 bis 6 brauchen weniger Sterne, ab Garten 8 etwas mehr\n• Nach einer Erneuerung kosten bekannte Deko und Wege nur die Hälfte\n• Volle Energie bringt größere Wünsche mit mehr Sternen\n• Freundereisen gibt es ab Garten 4\n• Neue Post mit kleinen Nachrichten deiner Freunde\n• Neue Musik bei Nacht und in Geschichten\n\nAls Update-Geschenk gibt es Energie!",
+    "fix": "• Fotostudio: Zieh Freunden Outfits an und fotografiere sie in deinem Garten\n• Alle Freunde haben eine zweite Geschichte\n• Jede Woche ein neues Thema im Erinnerungsgarten\n• Garten fertig: Feier, Geschichte und weiter zum nächsten\n• Gärten 4–6 brauchen weniger Sterne, ab Garten 8 etwas mehr\n• Nach einer Erneuerung kosten alte Deko und Wege halb so viele Sterne\n• Volle Energie bringt größere Wünsche mit mehr Sternen\n• Freundereisen gibt es ab Garten 4\n• Neue Post mit kleinen Nachrichten deiner Freunde\n• Neue Musik bei Nacht und in Geschichten\n\nAls Update-Geschenk gibt es Energie!",
+    "why": "완료 축하 흐름, 별 비용 절반 의미 누락 및 복수형 오류 수정",
+    "level": "must"
+  },
+  {
+    "key": "patch.1.1.2",
+    "file": "i18n",
+    "now": "• Benachrichtigungen kommen bei geschlossener App nicht mehr zu spät\n• Das Event findest du jetzt unten links im Garten, mit den verbleibenden Tagen\n• Event-Ansicht: Stempel auf abgeholten Schritten, eigene Farben je Event und eine strahlende letzte Belohnung\n• Die Gartenansicht ist größer, und du kannst dich seitlich umsehen\n• Das Menü ist jetzt 4 × 2 groß, aus „Geschenke“ wurde „Posteingang“\n• Rote Punkte zeigen nur noch, was du gerade tun kannst\n• Abgeschnittene Texte auf schmalen Handys korrigiert\n• Sparschwein-Balken, Tipps zu Verbesserungen und Tasten im Posteingang sind besser lesbar\n\nAls Update-Geschenk gibt es Energie!",
+    "fix": "• Benachrichtigungen kommen bei geschlossener App nicht mehr zu spät\n• Das Event findest du jetzt unten links im Garten, mit den verbleibenden Tagen\n• Event-Ansicht: Stempel auf abgeholten Schritten, Event-Farben, strahlende Schlussbelohnung\n• Größere Gartenansicht zum seitlichen Umsehen\n• Das Menü ist jetzt 4 × 2 groß, aus „Geschenke“ wurde „Posteingang“\n• Rote Punkte nur bei verfügbaren Aktionen, neue Spielschalter\n• Textumbrüche bei kleinen Displays und langen Sprachen korrigiert\n• Sparschwein-Balken, Tipps zu Verbesserungen und Tasten im Posteingang sind besser lesbar\n\nAls Update-Geschenk gibt es Energie!",
+    "why": "설정 스위치 변경 및 긴 언어 줄바꿈 안내가 누락된 과거 패치 복원",
+    "level": "must"
+  },
+  {
+    "key": "patch.1.2.1",
+    "file": "i18n",
+    "now": "• Jeder Garten hat eine neue Geschichte. Mit jeder Deko geht sie weiter\n• Im Tagebuch kannst du alle gesehenen Geschichten noch einmal erleben\n• Neuer Auftakt der Geschichte und Geschenke für die ersten drei Tage\n• Verbesserungen in kleineren Schritten. Tippe auf den Namen und nimm mehrere auf einmal\n• Freunde erreichen jetzt Lv60. Je 4 Wünsche gibt es ein Herz, für eine ganze Reise 2\n• Kommt ein Freund von der Reise zurück, tippe auf das Geschenk über seinem Kopf\n• Die Lautstärketasten regeln immer die Medienlautstärke\n\nAls Update-Geschenk gibt es Energie!",
+    "fix": "• Jeder Garten hat eine neue Geschichte. Mit jeder Deko geht sie weiter\n• Im Tagebuch kannst du alle gesehenen Geschichten noch einmal erleben\n• Neuer Auftakt der Geschichte und Geschenke für die ersten drei Tage\n• Verbesserungen in kleineren Schritten. Tippe auf den Namen und nimm mehrere auf einmal\n• Freunde erreichen jetzt Lv60. Pro 4 Wünsche ein Herz, pro ganzer Reise 2\n• Kommt ein Freund von der Reise zurück, tippe auf das Geschenk über seinem Kopf\n• Die Lautstärketasten regeln immer die Medienlautstärke\n\nAls Update-Geschenk gibt es Energie!",
+    "why": "Je 4 Wünsche gibt es는 어색한 문법으로 '4개당' 표현 수정",
+    "level": "should"
+  },
+  {
+    "key": "patch.1.0.29",
+    "file": "i18n",
+    "now": "• „Alle abholen“ in der Post ist jetzt leicht zu finden\n• Farben und Schrift bei „Dekorieren“ und „Shop“ überarbeitet\n• Jubelkarten nach erfüllten Wünschen überlappen nicht mehr\n• Das „x2“-Video für Offline-Einnahmen startet jetzt zuverlässig\n• Verbesserungen der Einnahmen sind nach einer Erneuerung nicht mehr zu teuer\n• Du kannst den Garten erneuern, sobald du mindestens 3 Goldene Samen hast",
+    "fix": "• „Alle abholen“ in der Post ist jetzt leicht zu finden\n• Farben und Schrift bei „Dekorieren“ und „Shop“ überarbeitet\n• Jubelkarten nach erfüllten Wünschen überlappen nicht mehr\n• Das „x2“-Video für Offline-Einnahmen startet jetzt zuverlässig\n• Produktions- und Einnahme-Upgrades sind nach Erneuerung nicht mehr zu teuer\n• Du kannst den Garten erneuern, sobald du mindestens 3 Goldene Samen hast",
+    "why": "생산력과 수입 두 강화 종류를 반영",
+    "level": "must"
+  },
+  {
+    "key": "locale.full",
+    "file": "store",
+    "now": "Du findest ein zerrissenes Tagebuchblatt im Gras.\n„Ein kleiner Hase hat den Kopf über den Zaun gestreckt und lange zugeschaut.“\n\nWohin ist die Gärtnerin verschwunden, die diesen Garten einst angelegt hat? Lass den leeren Garten gemeinsam mit Mint wieder aufblühen und finde die übrigen Tagebuchseiten.\n\n■ Einfach zusammenfügen\nZiehe zwei gleiche Blumen, Leckereien, Teeblätter oder Portionen Sternenstaub zusammen, um etwas noch Schöneres zu erschaffen. Jede Reihe wächst über 30 Stufen: vom kleinen Keimling bis zum legendären Schatz.\n\n■ Wünsche deiner Freunde\nSage, Basil, Lavender … Erfülle die Wünsche deiner Freunde und sammle Sterne und Münzen. Erhöhe die Freundschaftsstufe bis auf 60, um größere Hilfsboni zu erhalten.\n\n■ Dein eigener Garten\nSieben Gärten warten auf dich: Sonniger Hof, Funkelteich, Sonniges Gemüsebeet, Sternenlichthügel, Wellenstrand, Schneeflockendorf und Apfelgarten. Stelle mit Sternen Dekorationen auf und wähle für jeden Platz zwischen Standard, Deluxe und Spezial. Saisonale Dekorationen und Outfits wechseln im Laufe des Jahres.\n\n■ Wächst auch in deiner Abwesenheit\nDein Garten verdient auch bei geschlossener App Münzen. Verbessere Korb, Produktion und Einkommen und erneuere deinen Garten, um Goldene Samen für dauerhaft mehr Einkommen zu erhalten.\n\n■ Freunde auf Reisen\nSchicke einen Freund auf Reisen. Er bringt Geschenke und eine Postkarte zurück. Sammle Postkarten, um Fotokarten zu erhalten, die deinem Garten helfen.\n\n■ Jeden Tag ein bisschen\nAnmeldegeschenke, Tagesmarkt, tägliche Wunschbelohnungen, Briefe deiner Tierfreunde, Hunderte Erfolge und sanfte Hinweise bei voller Energie (nie nachts).\n\n■ Verborgene Geschichten im Garten\nJedes Mal, wenn du ein Gebiet fertigstellst, entdeckst du eine Seite aus dem Tagebuch der Gärtnerin, die diesen Garten einst gepflegt hat. Wenn du deinen Freunden näherkommst, schreiben sie dir Briefe über sich selbst.\n\n■ Jeden Monat ein neues Event\nErfülle tägliche Aufgaben, erklimme die Belohnungsstufen und sichere dir das Erinnerungsstück des Monats und ein exklusives Outfit.\n\n■ Gemeinsam mit Freunden\nFüge Freunde per Code hinzu, verschenke täglich Energie und besuche ihre Gärten.\n\nEin Wohlfühlspiel für ruhige Momente in einem bewegten Alltag.\n\nKostenlos spielbar. Optionale In-App-Käufe (Diamanten, Keimling-Gartenpaket, Gartenpass-Abonnement). Enthält Werbung: freiwillige Werbevideos für Belohnungen und gelegentlich kurze Werbung nach dem Dekorieren (keine Werbung mit Gartenpass).",
+    "fix": "Du findest ein zerrissenes Tagebuchblatt im Gras.\n„Ein kleiner Hase hat den Kopf über den Zaun gestreckt und lange zugeschaut.“\n\nWohin ist die Gärtnerin verschwunden, die diesen Garten einst angelegt hat? Lass den leeren Garten gemeinsam mit Mint wieder aufblühen und finde die übrigen Tagebuchseiten.\n\n■ Einfach zusammenfügen\nZiehe zwei gleiche Blumen, Leckereien, Teeblätter oder Portionen Sternenstaub zusammen, um etwas noch Schöneres zu erschaffen. Jede Reihe wächst über 30 Stufen: vom kleinen Keimling bis zum legendären Schatz.\n\n■ Wünsche deiner Freunde\nSage, Basil, Lavender … Erfülle die Wünsche deiner Freunde und sammle Sterne und Münzen. Erhöhe die Freundesstufen bis 60 für größere Hilfsboni.\n\n■ Dein eigener Garten\nSieben Gärten warten auf dich: Sonniger Hof, Funkelteich, Sonniges Gemüsebeet, Sternenlichthügel, Wellenstrand, Schneeflockendorf und Apfelgarten. Stelle mit Sternen Dekorationen auf und wähle für jeden Platz zwischen Standard, Deluxe und Spezial. Saisonale Dekorationen und Outfits wechseln im Laufe des Jahres.\n\n■ Wächst auch in deiner Abwesenheit\nDein Garten verdient auch bei geschlossener App Münzen. Verbessere Korb, Produktion und Einkommen und erneuere deinen Garten, um Goldene Samen für dauerhaft mehr Einkommen zu erhalten.\n\n■ Freunde auf Reisen\nSchicke einen Freund auf Reisen. Er bringt Geschenke und eine Postkarte zurück. Sammle Postkarten, um Fotokarten zu erhalten, die deinem Garten helfen.\n\n■ Jeden Tag ein bisschen\nGeschenke für 7 Besuchstage, Tagesmarkt, tägliche Wunschbelohnungen, Geschenkbriefe deiner Tierfreunde, Hunderte Erfolge und sanfte Hinweise bei voller Energie (nie nachts).\n\n■ Verborgene Geschichten im Garten\nJedes Mal, wenn du ein Gebiet fertigstellst, entdeckst du eine Seite aus dem Tagebuch der Gärtnerin, die diesen Garten einst gepflegt hat. Wenn du deinen Freunden näherkommst, schreiben sie dir Briefe über sich selbst.\n\n■ Jeden Monat ein neues Event\nErfülle tägliche Aufgaben, steige Stufe für Stufe auf und hol dir das Erinnerungsstück des Monats und ein exklusives Outfit.\n\n■ Gemeinsam mit Freunden\nFüge Freunde per Code hinzu, verschenke täglich Energie und besuche ihre Gärten.\n\nEin Wohlfühlspiel für ruhige Momente in einem bewegten Alltag.\n\nKostenlos spielbar. Optionale In-App-Käufe (Diamanten, Keimling-Gartenpaket, Gartenpass-Abonnement). Enthält Werbung: freiwillige Werbevideos für Belohnungen und gelegentlich kurze Werbung nach dem Dekorieren (keine Werbung mit Gartenpass).",
+    "why": "7일 출석 선물과 도움 효과의 친구 레벨 의미 복원",
+    "level": "must"
+  },
+  {
+    "key": "productText.subscription.de.benefits.2",
+    "file": "store",
+    "now": "Täglich +2 Sternwünsche pro Freund",
+    "fix": "Täglich mehr Sternwünsche",
+    "why": "친구당 +2가 총량 모드에서는 오해될 수 있어 확인 전 안전한 설명으로 수정",
+    "level": "must"
+  },
+  {
+    "key": "productText.oneTime.milestone_4900.de.1",
+    "file": "store",
+    "now": "250 Diamanten, 200 Energie, Münzen für 8 Stunden und 2 Stunden Münz-Boost.",
+    "fix": "250 Diamanten, 200 Energie, Münzen für 8 Std. und 2 Std. doppelte Münzen.",
+    "why": "코인 2배 2시간의 효과 누락 복원",
+    "level": "must"
+  },
+  {
+    "key": "productText.oneTime.gems_50.de.1",
+    "file": "store",
+    "now": "50 Diamanten. Doppelter Bonus beim ersten Diamantenkauf.",
+    "fix": "50 Diamanten. Beim 1. Diamantenkauf doppelt so viele.",
+    "why": "‘Doppelter Bonus’는 보너스만 두 배라는 오해 가능. 실제 총 다이아 두 배 뜻으로 수정",
+    "level": "must"
+  },
+  {
+    "key": "2.s",
+    "file": "promo",
+    "now": "Füge gleiche Dinge zusammen und hilf deinen Freunden",
+    "fix": "Füge Gleiches zusammen und erfülle Freundeswünsche",
+    "why": "친구를 도와준다는 일반 표현 대신 부탁을 들어주는 실제 플레이를 명시",
+    "level": "should"
+  },
+  {
+    "key": "social.added",
+    "file": "i18n",
+    "now": "{name} ist jetzt dabei!",
+    "fix": "Neu befreundet: {name}!",
+    "why": "친구 추가가 완료되었다는 원문 의미",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.dotori.recall",
+    "file": "i18n",
+    "now": "{place}… Wo waren die Eicheln noch? Gut, ich komme!",
+    "fix": "{place}… Eicheln versteckt! Wo noch mal… Ich komme!",
+    "why": "도토리 숨기던 행동 및 장소를 복원",
+    "level": "must"
+  }
+]

@@ -1,0 +1,666 @@
+[
+  {
+    "key": "tut.spawner",
+    "file": "i18n",
+    "now": "Şu [[basket]] sepete bir dokun!\nHer [[energy]]{n} bir tohum verir. Haydi, üç kez deneyelim!",
+    "fix": "Şu [[basket]] sepete dokun!\n[[energy]]{n} harca, bir tohum al. Haydi, üç kez!",
+    "why": "에너지 자체가 씨앗을 주는 표현 대신 에너지 소모량 조건을 명시",
+    "level": "must"
+  },
+  {
+    "key": "order.wantsNote",
+    "file": "i18n",
+    "now": "Oyun alanında yap",
+    "fix": "Öğeleri birleştir",
+    "why": "합쳐 만들라는 핵심 안내가 빠짐",
+    "level": "must"
+  },
+  {
+    "key": "feature.energyAd.desc",
+    "file": "i18n",
+    "now": "Enerjin azalınca reklam izleyip [[energy]] doldur",
+    "fix": "Enerjin azalınca reklam izle, [[energy]] dolsun",
+    "why": "아이콘을 목적어로 취급한 문법 수정",
+    "level": "should"
+  },
+  {
+    "key": "upgrade.friendsNote",
+    "file": "i18n",
+    "now": "① Bir arkadaşının her {d} isteğini karşıladığında [[heart]] kalbi +1 olur\n② [[coin]] Altın harcayıp seviyesini yükselt, etkisi artsın (kalp sayısı kadar)\n③ Sv. {m} olunca o arkadaştan günde +1 yıldız isteği gelir",
+    "fix": "① Arkadaşının her {d} isteğinde [[heart]] +1\n② [[coin]] Altınla seviyesini yükselt (kalp sayısına kadar)\n③ Sv. {m} olunca o arkadaştan günde +1 yıldız isteği gelir",
+    "why": "하트 수는 효과가 아니라 레벨 상한이며 아이콘 뒤 kalbi 중복 제거",
+    "level": "must"
+  },
+  {
+    "key": "tip.boost",
+    "file": "i18n",
+    "now": "Menüdeki Güçlendir’den açabilirsin.\nElindekini kullan, reklam izle veya elmas harca.",
+    "fix": "Menüdeki Güçlendirmeler’den aç.\nElindekini kullan, reklam izle veya elmas harca.",
+    "why": "기능명 Güçlendirmeler와 통일",
+    "level": "should"
+  },
+  {
+    "key": "start.tip.10",
+    "file": "i18n",
+    "now": "Kar Tanesi Köyü’nde kar yağınca\nçay daha çok altın kazandırır",
+    "fix": "Kar Tanesi Köyü’nde kar yağınca\nçay yaprağı geliri artar",
+    "why": "차잎 아이템 의미 명시",
+    "level": "must"
+  },
+  {
+    "key": "order.recipe",
+    "file": "i18n",
+    "now": "Aynı iki öğe birleşince bir üstü olur",
+    "fix": "Aynı iki öğe birleşince seviye atlar",
+    "why": "bir üstü olur의 불명확한 표현 정리",
+    "level": "should"
+  },
+  {
+    "key": "shop.refundShort",
+    "file": "i18n",
+    "now": "İade: Google Play kuralları",
+    "fix": "Google Play, ülke yasaları",
+    "why": "환불 맥락에서 Google Play 정책 및 거주국 법률 병기",
+    "level": "must"
+  },
+  {
+    "key": "shop.body",
+    "file": "i18n",
+    "now": "• Reklam ödüllerini izlemeden hemen al\n• Her gün [[diamond]]{gems}\n• Enerji sınırı +{energy}\n• Her arkadaştan günde +{quota} yıldız isteği\n• {cells} kasa alanı\n• Aylık yenilenir · istediğin zaman iptal et",
+    "fix": "• Reklam izlemeden ödülleri al\n• Her gün [[diamond]]{gems}\n• Enerji sınırı +{energy}\n• Günde +{quota} yıldız isteği\n• {cells} kasa alanı\n• Aylık yenilenir · istediğin zaman iptal et",
+    "why": "광고 혜택 정확화 및 친구마다 추가 지급 오해를 방지; 개발 세션의 실제 한도 확인 필요",
+    "level": "must"
+  },
+  {
+    "key": "special.popGift",
+    "file": "i18n",
+    "now": "Hediye!",
+    "fix": "Altın!",
+    "why": "황금 ışıltı UI 용어와 일치",
+    "level": "must"
+  },
+  {
+    "key": "notify.trip.body",
+    "file": "i18n",
+    "now": "{name} gezisinden hediye getirdi: {place}. Karşılamaya gel!",
+    "fix": "{name} hediye getirdi. Gezi yeri: {place}. Karşılamaya gel!",
+    "why": "선물의 이름이 여행지로 읽히는 콜론 오류",
+    "level": "must"
+  },
+  {
+    "key": "notifyAsk.quiet",
+    "file": "i18n",
+    "now": "Akşam {end12} ile sabah {start} arası bildirim gelmez",
+    "fix": "Gece {end12} ile sabah {start} arası bildirim gelmez",
+    "why": "밤 시간을 Akşam으로 번역한 부정확성",
+    "level": "should"
+  },
+  {
+    "key": "story.invite7",
+    "file": "i18n",
+    "now": "Seni çok beklettim, değil mi? Elma bahçesinde çiçekler tamamen açtı. Tepelerin ardındaki yol da artık açık. Mint yolu biliyor, birlikte gelin. Yolda yersiniz diye biraz atıştırmalık da koydum.",
+    "fix": "Seni çok beklettim, değil mi? Elma bahçesinde çiçekler tamamen açtı. Tepelerin ardındaki yol da artık açık. Mint yolu biliyor, onunla gel. Yolda yersin diye biraz atıştırmalık da koydum.",
+    "why": "단수 플레이어에게 갑작스럽게 복수형 사용하지 않음",
+    "level": "should"
+  },
+  {
+    "key": "story.invite8",
+    "file": "i18n",
+    "now": "Haritanın ilk parçası nerede, sanırım biliyorum. Tepenin altındaki Mantar Ormanı’nda. Sis çok yoğun, tek başıma gitmeye biraz korkuyorum. O ormanda yolları iyi bilen bir arkadaş yaşıyormuş. Haydi, birlikte gidelim. Yol için atıştırmalık da hazırladım.",
+    "fix": "Haritanın ilk parçasının nerede olduğunu biliyorum galiba. Tepenin altındaki Mantar Ormanı’nda. Sis çok yoğun, tek başıma gitmeye korkuyorum. Orada yolları iyi bilen bir arkadaş yaşıyormuş. Haydi birlikte gidelim. Yol için atıştırmalık da hazırladım.",
+    "why": "터키어 간접의문 어순과 조건문을 자연스럽게 수정",
+    "level": "must"
+  },
+  {
+    "key": "story.meet9.3",
+    "file": "i18n",
+    "now": "Doğru. Bu bahçeyi o yıldız tozu açtırdı. Rüzgâr gülünü dikerseniz rüzgâr sizi parçaya götürür!",
+    "fix": "Doğru. O yıldız tozuyla çiçek açtı. Rüzgâr gülünü dikerseniz sizi parçaya götürür!",
+    "why": "스타더스트가 꽃피웠다는 표현의 문법 수정",
+    "level": "must"
+  },
+  {
+    "key": "story.dalong.5",
+    "file": "i18n",
+    "now": "Baksana, bütün söylentileri bilirim ama senin sırrını kimseye söylemedim.\nDilim kaşınınca bir kayaya anlattım. Kayalar ağzı sıkı olur.",
+    "fix": "Baksana, tüm söylentileri bilirim ama sırrını kimseye söylemedim.\nİçimde tutamayınca bir kayaya anlattım. Kayalar sır tutar.",
+    "why": "Dilim kaşınınca 직역과 Kayalar ağzı sıkı olur 문법 수정",
+    "level": "must"
+  },
+  {
+    "key": "eps.danbi3.2",
+    "file": "i18n",
+    "now": "Öyleyse bulaşık da birlikte!\nBu çayın adını sen koy!",
+    "fix": "Hadi bulaşıkları da yıkayalım!\nAdını sen koy!",
+    "why": "설거지를 같이 하자는 불완전 문장 수정",
+    "level": "must"
+  },
+  {
+    "key": "eps.malang0.1",
+    "file": "i18n",
+    "now": "Ama yapacak iş dağ gibi…\nTadına bakmayı on kez yaptım bile!",
+    "fix": "Ama yapacak iş dağ gibi…\nOn kez tattım bile!",
+    "why": "Tadına bakmayı yaptım 문법 오류",
+    "level": "must"
+  },
+  {
+    "key": "eps.dalong0.1",
+    "file": "i18n",
+    "now": "Herkes ayrı ayrı gelip gidiyor…\nHiç hep birlikte olmadık da.",
+    "fix": "Herkes ayrı ayrı gelip gidiyor…\nHiç bir araya gelemedik.",
+    "why": "문법 및 자연스러운 표현",
+    "level": "must"
+  },
+  {
+    "key": "eps2.bangul0.1",
+    "file": "i18n",
+    "now": "Orman artık aydınlık ama…\ngece geç gelenleri merak ediyorum.",
+    "fix": "Orman artık aydınlık ama…\ngece gelenler için kaygılanıyorum.",
+    "why": "merak etmek(궁금하다) 대신 걱정하다",
+    "level": "must"
+  },
+  {
+    "key": "eps2.dalong0.0",
+    "file": "i18n",
+    "now": "Baksana! Bir sırrım var!\nDilim şimdiden kaşınıyor!",
+    "fix": "Baksana! Bir sırrım var!\nAğzımda tutamıyorum!",
+    "why": "혀가 간지럽다는 직역 대신 비밀을 말하고 싶은 구어체",
+    "level": "should"
+  },
+  {
+    "key": "eps2.dalong3.1",
+    "file": "i18n",
+    "now": "Sonuna kadar tuttun ha…\nFena değilsin, miyav.",
+    "fix": "Sonuna dek dayandın ha…\nFena değilsin, miyav.",
+    "why": "무엇을 참았는지 모호한 tuttun 대신 자연스러운 인내 표현",
+    "level": "should"
+  },
+  {
+    "key": "eps2.dalong3.2",
+    "file": "i18n",
+    "now": "Ağzım patlayacak sandım!\nBunu bütün köye yayabilirsin!",
+    "fix": "Patlayacağım sandım!\nBunu bütün köye yayabilirsin!",
+    "why": "입이 터질 줄 알았다는 직역 대신 터질 듯 참았다는 터키어 표현",
+    "level": "should"
+  },
+  {
+    "key": "friend.kwak.line.1",
+    "file": "i18n",
+    "now": "Vak vak! Suda çırpınasım var!",
+    "fix": "Vak vak! Su sıçratasım var!",
+    "why": "çırpınmak은 물에 빠져 허우적거리는 느낌",
+    "level": "should"
+  },
+  {
+    "key": "ep2.kwak.1",
+    "file": "i18n",
+    "now": "Mint çırpınmayı öğrendi! Ama suyun hepsi bana geldi, vak vak.",
+    "fix": "Mint su sıçratmayı öğrendi! Ama bütün su bana geldi, vak vak.",
+    "why": "물장구는 허우적거리기와 다름",
+    "level": "must"
+  },
+  {
+    "key": "mail.gift.bangul.2",
+    "file": "i18n",
+    "now": "Gizli teslimat tamamlandı!",
+    "fix": "Gizlice bırakıyorum!",
+    "why": "배달 완료가 아니라 선물 살며시 남긴다는 말투",
+    "level": "must"
+  },
+  {
+    "key": "mail.gift.dalong.1",
+    "file": "i18n",
+    "now": "Baksana, bugün harikaydın!",
+    "fix": "Baksana, bugün de sağ ol!",
+    "why": "고맙다는 직접 의미 누락",
+    "level": "must"
+  },
+  {
+    "key": "mail.gift.dalong.2",
+    "file": "i18n",
+    "now": "Baksana, sana gizli hediye!",
+    "fix": "Baksana, gizlice bıraktım!",
+    "why": "몰래 두고 가는 행동 누락",
+    "level": "must"
+  },
+  {
+    "key": "friend.pposong.line.3",
+    "file": "i18n",
+    "now": "Kulaklığım kulaklarımı ısıtıyor.",
+    "fix": "Kulak ısıtıcım sıcacık.",
+    "why": "kulaklık은 헤드폰으로 해석될 수 있음",
+    "level": "should"
+  },
+  {
+    "key": "friend.danbi.line.2",
+    "file": "i18n",
+    "now": "Kuyruğuma sarınınca atkıya gerek kalmıyor.",
+    "fix": "Kuyruğumu sarınca atkıya gerek kalmıyor.",
+    "why": "내가 꼬리에 감긴다는 kuyruğuma sarınınca 문법 수정",
+    "level": "must"
+  },
+  {
+    "key": "ep.doneSub",
+    "file": "i18n",
+    "now": "{name} hikâyesini sonuna kadar dinledin",
+    "fix": "{name}: Tüm hikâyeyi dinledin",
+    "why": "친구 이름 뒤 가변 격조사를 피하고 이야기를 끝까지 들었다는 의미 유지",
+    "level": "must"
+  },
+  {
+    "key": "story.meet2.0",
+    "file": "i18n",
+    "now": "Vay, gölet ışıl ışıl! Biri suda çırpınıp duruyor.",
+    "fix": "Vay, gölet ışıl ışıl! Biri su sıçratıyor.",
+    "why": "물장구를 허우적거림으로 오역하여 다음 농담 의미가 사라짐",
+    "level": "must"
+  },
+  {
+    "key": "story.pond2.3",
+    "file": "i18n",
+    "now": "Gö-göleti süslemeyi bitirelim…\nO zaman cesaret edeceğim, söz!",
+    "fix": "Gö-göleti süsleyip bitirirsen…\nO zaman cesaret edeceğim, söz!",
+    "why": "정원을 꾸며 주면이라는 조건 복원",
+    "level": "must"
+  },
+  {
+    "key": "story.bamboo_garden2.go",
+    "file": "i18n",
+    "now": "Yarın yine geliriz!",
+    "fix": "Yarın da geleceğim!",
+    "why": "말차 1인칭 약속을 복수형으로 바꾼 오류",
+    "level": "must"
+  },
+  {
+    "key": "story.meet11.3",
+    "file": "i18n",
+    "now": "Şenlik yerini tamamen süsleyin,\nbirincilik ödülü harita parçası!",
+    "fix": "Şenlik alanını süsleyin,\nödül olarak parçayı vereyim!",
+    "why": "지도 조각을 주겠다는 약속의 동사 누락",
+    "level": "must"
+  },
+  {
+    "key": "eps.kwak3.2",
+    "file": "i18n",
+    "now": "…Destek olduğun için sağ ol.\nÇalıştığım aramızda kalsın, olur mu?",
+    "fix": "…Destek olduğun için sağ ol.\nYüzme çalışmam aramızda kalsın?",
+    "why": "연습 자체가 비밀이라는 의미 유지, 불완전한 문장 수정",
+    "level": "should"
+  },
+  {
+    "key": "eps.kongtteok0.0",
+    "file": "i18n",
+    "now": "Hop! Yanağa çekirdek doldurma\nyarışmasına gireceğim!",
+    "fix": "Hop! Yanağa tohum doldurma\nyarışmasına gireceğim!",
+    "why": "씨앗 경연의 tohum 용어 통일",
+    "level": "should"
+  },
+  {
+    "key": "eps.pposong3.2",
+    "file": "i18n",
+    "now": "Evet! Birlikte yaptık, sağ ol.\nKa-kakao içer misin?",
+    "fix": "Evet! Yardımın için sağ ol.\nKa-kakao içer misin?",
+    "why": "같이 만들어 줘서 고맙다는 주체 명확화",
+    "level": "must"
+  },
+  {
+    "key": "trip.cardRule",
+    "file": "i18n",
+    "now": "Arkadaş, kıyafet ve popüler hafta arttıkça kart güzelleşir",
+    "fix": "Farklı dost, kıyafet ve popüler hafta: iyi kart",
+    "why": "다양한 친구·옷·인기 주간 조건과 카드 품질을 복원",
+    "level": "must"
+  },
+  {
+    "key": "trip.recallSay",
+    "file": "i18n",
+    "now": "{place} gezim daha bitmedi… Ama yine de geliyorum!",
+    "fix": "{place} gezim sürüyor… Yine de geliyorum!",
+    "why": "여행지 격 안전 구문 및 자연스러운 표현",
+    "level": "should"
+  },
+  {
+    "key": "trip.o.kwak.summer",
+    "file": "i18n",
+    "now": "Yaz kıyafetimle yüzme antrenmanı… yani, gösterisi yaptım!",
+    "fix": "Yaz kıyafetimle yüzme antrenmanı… yani, gösteri yaptım!",
+    "why": "gösterisi yaptım의 잘못된 명사 형태 수정",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.kwak.bamboo_garden.0",
+    "file": "i18n",
+    "now": "Bambu oluğun tıkırtısıyla havalı bir dans ettim, vak vak!",
+    "fix": "Bambu oluğunun sesiyle havalı bir dans ettim, vak vak!",
+    "why": "합성명사 Bambu oluğu의 속격 어미 수정",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.nabi.orchard.1",
+    "file": "i18n",
+    "now": "Düşen elmayı pati yumruğuyla durdurdum, miyav.",
+    "fix": "Düşen elmayı patimle durdurdum, miyav.",
+    "why": "pati yumruğu 직역 정리",
+    "level": "should"
+  },
+  {
+    "key": "trip.d.dotori.pond.0",
+    "file": "i18n",
+    "now": "Gölet kenarındaki taşlara meşe palamudu sakladım. Bu bir sır!",
+    "fix": "Gölet kenarında taş arasına meşe palamudu sakladım. Sır!",
+    "why": "돌 자체가 아닌 돌 틈에 보관함",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.mochi.yard.0",
+    "file": "i18n",
+    "now": "Avludaki bankta bir fincan çay. Çiçeklere karşı pek hoş.",
+    "fix": "Avludaki bankta bir çay. Çiçeklere bakmak pek hoştu.",
+    "why": "두 번째 문장에 동사가 없어 의미 불명확",
+    "level": "should"
+  },
+  {
+    "key": "trip.o.pposong.picnic",
+    "file": "i18n",
+    "now": "Bahar kıyafetini… ilk kez giydim… Çok yakışmış, öyle dediler.",
+    "fix": "Bahar kıyafetimi… ilk kez giydim… Herkes yakıştı dedi.",
+    "why": "자기 옷을 착용했으므로 목적격 소유어미 수정",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.bangul.cloud_garden.1",
+    "file": "i18n",
+    "now": "Bulutların üstünde bahçenin haritasını aklıma çizdim!",
+    "fix": "Bulutların üstünde bahçe haritasını zihnimde çizdim!",
+    "why": "aklıma çizdim 부자연스러움",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.danbi.yard.1",
+    "file": "i18n",
+    "now": "Bankta kuyruğuma sarınıp dinlendim. Güneş çay gibi sıcacıktı.",
+    "fix": "Bankta kuyruğumu sarıp dinlendim. Güneş çay gibi sıcacıktı.",
+    "why": "자기 꼬리가 자신에게 감긴 것이 아니라 꼬리를 두름",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.malang.mushroom_forest.1",
+    "file": "i18n",
+    "now": "Ormanda kamp şenliği! Marshmallow’ları nar gibi kızarttım!",
+    "fix": "Ormanda kamp şenliği! Marshmallowları nar gibi kızarttım!",
+    "why": "일반 외래어에는 아포스트로피 사용하지 않음",
+    "level": "must"
+  },
+  {
+    "key": "lore.snack.12",
+    "file": "i18n",
+    "now": "En büyük dilim, bugün doğan arkadaşın.",
+    "fix": "En büyük dilim, doğum günü olanın.",
+    "why": "‘오늘 태어난 친구’로 오역됨",
+    "level": "must"
+  },
+  {
+    "key": "lore.tea.25",
+    "file": "i18n",
+    "now": "Altın rengi çayı yalnızca özel günlerde dökülür.",
+    "fix": "Altın rengi çay yalnızca özel günlerde dökülür.",
+    "why": "피동태 목적격 오류 수정, 따르는 행동 유지",
+    "level": "must"
+  },
+  {
+    "key": "lore.fruit.4",
+    "file": "i18n",
+    "now": "Beyaz yaprakları tatlı tatlı kokar.",
+    "fix": "Beyaz taç yapraklar tatlı kokar.",
+    "why": "꽃잎을 일반 잎으로 번역한 문제 개선",
+    "level": "must"
+  },
+  {
+    "key": "social.codeHint",
+    "file": "i18n",
+    "now": "Arkadaş kodu",
+    "fix": "8 haneli kod",
+    "why": "친구 코드 8자리 누락",
+    "level": "must"
+  },
+  {
+    "key": "renew.startRevisit",
+    "file": "i18n",
+    "now": "Tamamladığın bölgelerde süsler yarı yıldıza",
+    "fix": "Eski bölgelerde süsler yarı yıldız fiyatına",
+    "why": "반값 원문 명확화",
+    "level": "should"
+  },
+  {
+    "key": "seeds.energyJar",
+    "file": "i18n",
+    "now": "Enerji kavanozu",
+    "fix": "Enerji sınırı",
+    "why": "최대 에너지 대신 에너지 병이라는 오역",
+    "level": "must"
+  },
+  {
+    "key": "board.stuckPickBtn",
+    "file": "i18n",
+    "now": "Satması en kolay öğeyi seç",
+    "fix": "En az kıymetli öğeyi seç",
+    "why": "팔기 쉬운 물건이 아닌 덜 아까운 물건",
+    "level": "must"
+  },
+  {
+    "key": "login.subtitle",
+    "file": "i18n",
+    "now": "Çiçekleri ve lezzetleri birleştir,\nhayvan dostlarınla bahçeni süsle",
+    "fix": "Çiçeklerle atıştırmalıkları birleştir,\ndostlarınla bahçeni süsle",
+    "why": "간식 용어 통일, 불필요한 lezzet 사용 수정",
+    "level": "should"
+  },
+  {
+    "key": "keep.royal",
+    "file": "i18n",
+    "now": "Bahçenin Kralı",
+    "fix": "Bahçe Kralı",
+    "why": "outfit.royal 및 여행 대사 이름과 동일",
+    "level": "must"
+  },
+  {
+    "key": "card.fx.orderStars",
+    "file": "i18n",
+    "now": "Yıldız isteği yıldızı {v}",
+    "fix": "İstek yıldızı {v}",
+    "why": "Yıldız isteği yıldızı 중복 용어",
+    "level": "should"
+  },
+  {
+    "key": "evs.bloom2.1",
+    "file": "i18n",
+    "now": "Burnuma bir yaprak kondu…\nGıdıklıyor… ama hoş…",
+    "fix": "Burnuma çiçek yaprağı kondu…\nGıdıklıyor… hoş…",
+    "why": "꽃잎 의미 복원",
+    "level": "must"
+  },
+  {
+    "key": "evs.bloom2.0",
+    "file": "i18n",
+    "now": "Hop! Bütün çiçekler açtı!\nYapraklar yağmur gibi yağıyor!",
+    "fix": "Hop! Bütün çiçekler açtı!\nÇiçek yaprakları yağıyor!",
+    "why": "꽃잎(taç yaprak) 명확화",
+    "level": "must"
+  },
+  {
+    "key": "studio.shoot",
+    "file": "i18n",
+    "now": "Şak!",
+    "fix": "Çıt!",
+    "why": "사진 촬영 의성어 click 느낌 대신 Şak(때리는 소리) 사용 수정",
+    "level": "should"
+  },
+  {
+    "key": "patch.1.0.19",
+    "file": "i18n",
+    "now": "• Otomatik birleştirme ve yerleştirme, sırası gelen alanı dolarak önceden gösteriyor\n• Oyun alanı çukur görünümlü yeni bir şekle kavuştu\n• Kutlama konfetileri daha net ve canlı\n• Yeni keşfettiğin öğeler koleksiyonun en üstünde toplanıyor\n• Başarım ödülleri artık ilerlemenle birlikte büyüyor\n• Alabileceğin bir geliştirme olunca kırmızı nokta çıkıyor\n\nGüncelleme hediyesi olarak biraz enerji gönderiyoruz!",
+    "fix": "• Otomatik birleştirme ve yerleştirmenin sıradaki alanı önceden dolarak gösterilir\n• Alanlar çukur görünümlü yeni bir şekle kavuştu\n• Kutlama konfetileri daha net ve canlı\n• Yeni keşfettiğin öğeler koleksiyonun en üstünde toplanıyor\n• Başarım ödülleri artık ilerlemenle birlikte büyüyor\n• Alabileceğin bir geliştirme olunca kırmızı nokta çıkıyor\n\nGüncelleme hediyesi olarak biraz enerji gönderiyoruz!",
+    "why": "자동 동작 예정 칸을 미리 표시한다는 문법 오류 수정",
+    "level": "must"
+  },
+  {
+    "key": "3.t",
+    "file": "promo",
+    "now": "Her arkadaşın<br>bir hikâyesi var",
+    "fix": "Her arkadaşla<br>ilk karşılaşma",
+    "why": "첫 만남 이야기라는 제목의 핵심을 보완",
+    "level": "must"
+  },
+  {
+    "key": "3.s",
+    "file": "promo",
+    "now": "Bahçe arkadaşların, her biri kendi sesiyle",
+    "fix": "Her dostun huyu, konuşması farklı",
+    "why": "다른 성격과 말투가 핵심인데 kendi sesiyle는 실제 성우/목소리로 오해될 수 있음",
+    "level": "must"
+  },
+  {
+    "key": "7.t",
+    "file": "promo",
+    "now": "Giydir ve<br>gülümse!",
+    "fix": "Giydir ve<br>poz ver!",
+    "why": "사진 촬영 기능의 동작 명확화",
+    "level": "should"
+  },
+  {
+    "key": "productText.subscription.tr.benefits.0",
+    "file": "store",
+    "now": "Reklam izlemeden reklam ödülleri",
+    "fix": "Reklam izlemeden ödül al",
+    "why": "중복된 reklam ödülleri 를 자연스럽게 수정",
+    "level": "should"
+  },
+  {
+    "key": "productText.subscription.tr.benefits.2",
+    "file": "store",
+    "now": "Arkadaş başına günde +2 yıldız isteği",
+    "fix": "Günde daha fazla yıldız isteği",
+    "why": "현행 cap 활성화에 따라 추가 횟수/친구별 여부가 달라질 수 있음; 불확실한 유료 혜택 숫자를 명시하지 않음",
+    "level": "must"
+  },
+  {
+    "key": "social.recNote",
+    "file": "i18n",
+    "now": "Yakında oynamış, seviyesi sana yakın oyuncular",
+    "fix": "Yeni oynamış, seviyesi sana yakın oyuncular",
+    "why": "Yakında(곧) 아닌 최근 플레이 의미",
+    "level": "must"
+  },
+  {
+    "key": "evs.onsen0.0",
+    "file": "i18n",
+    "now": "Lapa lapa kar yağdı!\nHaydi, birlikte kaplıca çay partisi!",
+    "fix": "Lapa lapa kar yağdı!\nKaplıcada çay partisi yapalım!",
+    "why": "서술어 빠진 문법 수정",
+    "level": "must"
+  },
+  {
+    "key": "patch.1.2.2",
+    "file": "i18n",
+    "now": "• Hızlı sürüklesen de öğeler doğru tutuluyor\n• Koyduğun süsü hemen bahçende görebilirsin\n• Daha az seviye ve ipucu penceresi, daha akıcı oyun\n• Geliştirme ve tasarım ekranları daha okunaklı\n• İlk iki bahçede arkadaşların daha sık istekte bulunuyor\n• Kullanılamayan düğmeler artık nedenini söylüyor\n\nGüncelleme hediyesi olarak biraz enerji gönderiyoruz!",
+    "fix": "• Hızlı sürüklesen de öğeler doğru tutuluyor\n• Koyduğun süsü hemen bahçende görebilirsin\n• Daha az seviye atlama ve ipucu penceresi, akıcı oyun\n• Geliştirme ve tasarım ekranları daha okunaklı\n• İlk iki bahçede arkadaşların daha sık istekte bulunuyor\n• Kullanılamayan düğmeler nedenini söylüyor\n\nGüncelleme hediyesi olarak biraz enerji gönderiyoruz!",
+    "why": "레벨 수를 줄인 것이 아니라 레벨업 창을 줄인 것",
+    "level": "must"
+  },
+  {
+    "key": "story.cloud_gardenEnd.2",
+    "file": "i18n",
+    "now": "Lemon Balm rüzgâr gülüne indi!\nİkinci parça da burada!",
+    "fix": "Lemon Balm indi!\nİkinci parça burada!",
+    "why": "풍향계 위에 내려앉는 의미 오류를 지면 착지로 수정; 이전 맥락 유지",
+    "level": "must"
+  },
+  {
+    "key": "trip.d.dubu.starry_hill.0",
+    "file": "i18n",
+    "now": "Yıldız sayıyordum… yüzde uyuyup kalmışım…",
+    "fix": "Yıldız sayarken… yüzüncüde uyuyakaldım…",
+    "why": "yüzde(백분율) 오해 대신 100번째를 정확히 표기",
+    "level": "must"
+  },
+  {
+    "key": "lore.flower.18",
+    "file": "i18n",
+    "now": "Toprağa göre renk değiştiren bir kaprisli.",
+    "fix": "Rengi toprağa göre değişen kaprisli çiçek.",
+    "why": "명사 없이 쓰인 bir kaprisli 구문 수정",
+    "level": "must"
+  },
+  {
+    "key": "notice.gpSub",
+    "file": "i18n",
+    "now": "Aylık · istediğin zaman iptal et",
+    "fix": "Aylık üyelik · dilediğinde iptal",
+    "why": "구독 의미 누락을 보완하고 시간 제한 없음 명시",
+    "level": "must"
+  },
+  {
+    "key": "renew.resetShort",
+    "file": "i18n",
+    "now": "Öğeler (kasa dâhil)\nYıldızlar\nAltın\nSepet seviyesi\nGeliştirmeler\nSüsler · bölgeler\nAçılan alanlar",
+    "fix": "Öğeler (kasa dâhil)\nYıldız\nAltın\nSepet seviyesi\nAltınla gelişim\nSüs ve bölge\nAltınla açılan alan",
+    "why": "재단장 초기화는 코인으로 얻은 강화와 칸만 해당된다는 의미를 복구",
+    "level": "must"
+  },
+  {
+    "key": "item.snack.23",
+    "file": "i18n",
+    "now": "Katlı pasta",
+    "fix": "3 kat pasta",
+    "why": "3단 케이크의 수치 복구",
+    "level": "must"
+  },
+  {
+    "key": "share.legendTitle",
+    "file": "i18n",
+    "now": "Karşınızda {name}!",
+    "fix": "İşte {name}!",
+    "why": "정중 복수형 Karşınızda 대신 친근한 말투",
+    "level": "should"
+  },
+  {
+    "key": "market.helper",
+    "file": "i18n",
+    "now": "{name} isteğine bir seviye uzakta",
+    "fix": "{name}: isteğe bir seviye kaldı",
+    "why": "동적 이름의 격 어미 오류 방지",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.danpung.first",
+    "file": "i18n",
+    "now": "İlk {place} gezim! Yıldızlar buradan başka görünüyor!",
+    "fix": "İlk {place} gezim! Orada yıldızlar farklıydı!",
+    "why": "여행지에서 별이 다르게 보였다는 과거 의미",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.dotori.recall",
+    "file": "i18n",
+    "now": "{place}… Palamudum neredeydi? Tamam, geliyorum!",
+    "fix": "{place}… Palamut sakladım! Nereye? Geliyorum!",
+    "why": "도토리를 숨기던 행동과 까먹는 성격 복원",
+    "level": "must"
+  },
+  {
+    "key": "ep2.kwak.2",
+    "file": "i18n",
+    "now": "Bugün suda duruyoruz! Önce Mint’in kulakları yüzdü. Vak vak!",
+    "fix": "Bugün su üstündeyiz! Mint’in kulakları önce yüzdü. Vak vak!",
+    "why": "수영이 아니라 물에 뜨는 연습이라는 원뜻 명확화",
+    "level": "must"
+  },
+  {
+    "key": "trip.s.bogeul.first",
+    "file": "i18n",
+    "now": "İlk {place} gezim~ Güzel masal~",
+    "fix": "İlk {place}~ Kabuğa öyküm var~",
+    "why": "조개에게 들려 줄 이야기가 생겼다는 원문 복원",
+    "level": "must"
+  }
+]
