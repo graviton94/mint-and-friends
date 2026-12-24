@@ -1,4 +1,4 @@
-# 터키어 · 독일어 언어 모듈 키트 (검수용 초안)
+# 터키어 · 독일어 언어 모듈 키트 V2 (검수용 초안)
 
 2026-12-24 · 기준 브랜치 `ccr-dfef2a86-bm7r83` · 원본 커밋 `f1baf78e09d503ae4803bedc736eccd0d306f194`.
 
@@ -9,9 +9,20 @@
 | 스토어 원고 | [LISTING-tr-TR.md](tr/LISTING-tr-TR.md) | [LISTING-de-DE.md](de/LISTING-de-DE.md) |
 | 스크린샷 2–8 문구 | [promo-store-text-tr.json](tr/promo-store-text-tr.json) | [promo-store-text-de.json](de/promo-store-text-de.json) |
 | 1·2월 이벤트 문구 | [promo-event-tr.json](tr/promo-event-tr.json) | [promo-event-de.json](de/promo-event-de.json) |
+| 4계절 표지/배너 문구 | [TR](tr/promo-season-text-tr.json) | [DE](de/promo-season-text-de.json) |
+| 용어집 | [TR](tr/GLOSSARY-tr.md) | [DE](de/GLOSSARY-de.md) |
 | 검증 | [qa-tr.json](tr/qa-tr.json) | [qa-de.json](de/qa-de.json) |
 
+V2: v1 대비 TR 851개 + DE 482개 = 총 1,333개 문구 실질 수정. 시작 안내, 결제/환불/계정, 아이템, 정원/계절/여행/친구 대사, 신버전 패치, 고정 이름 및 수치 오류를 집중 교정했다. 원본 번역 기준에 이어 v2의 비교 기준은 6f28193fbb6f0495880bc771bcc0426d22203e23이다.
+
 두 언어 각각 영어 기준 3,764개 문자열과 변수/아이콘 925개 출현을 보존했다. 구조적으로 누락·추가·빈 문자열·토큰 불일치·허용되지 않은 UI 이모지는 0건. 자동 번역+수동 교정으로 작성했으며 원어민 감수, 게임 실행, 레이아웃 검증은 아직 하지 않았다. 출시 가능한 번역이라고 판단하지 말 것.
+
+## 개발 세션에 전달할 내용
+
+**[복사해서 쓸 개발 세션 프롬프트](DEVELOPMENT_HANDOFF.md)** — 실기기 검수, 기존 6언어 회귀, 앱 적용, 시즌 자동 업로드 분리 및 출시 게이트.
+
+- python3 docs/localization/verify_locale_kit.py: 키·변수·아이콘·줄바꿈·일회성 상품 ID·구독·스크린샷/계절 문구 구조 검사. 현재 원본에서 두 언어 통과.
+- [실제 폰트 글리프 검사](font-coverage.json): Jua는 터키어·독일어 필수 글자 일부 누락. 기존 NunitoVi는 모든 언어권 액센트 지원; →/①②③ fallback 렌더 검수 필요.
 
 ## 개발 세션 적용 순서 (추후 별도 승인)
 1. 최신 브랜치 fetch/merge 후 EN/KO 키 변경점 비교. 출시되지 않은 스토리와 상품/정원 명칭 포함 전체 번역을 원어민이 감수한다. 이름 및 용어 통일, 플레이어 호칭, 안내 및 대사, 개인정보/결제/구독 조건을 확인한다.

@@ -1,0 +1,13 @@
+{
+  "locale": "de",
+  "logo_brand": "Mint & Friends",
+  "feature_tag": "Zusammenfügen, helfen, gestalten!",
+  "banner_tag": "Gestalte deinen eigenen Garten",
+  "story_end_card": "Entspanntes Garten- und Sammelspiel",
+  "seasons": {
+    "spring": {"tag": "Der Frühling blüht in deinem Garten!", "only": "Nur im Frühling", "end": "Bis 31.05."},
+    "summer": {"tag": "Sommer am Meer!", "only": "Nur im Sommer", "end": "Bis 31.08."},
+    "autumn": {"tag": "Ein gemütlicher Herbstgarten!", "only": "Nur im Herbst", "end": "Bis 30.11."},
+    "winter": {"tag": "Ein verschneiter Wintergarten!", "only": "Nur im Winter", "end": "Bis 28.02."}
+  }
+}

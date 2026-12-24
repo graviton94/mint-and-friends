@@ -1,0 +1,13 @@
+{
+  "locale": "tr",
+  "logo_brand": "Mint & Friends",
+  "feature_tag": "Birleştir, yardım et, bahçeni süsle!",
+  "banner_tag": "Birleştir ve bahçeni süsle",
+  "story_end_card": "Rahatlatıcı bahçe süsleme oyunu",
+  "seasons": {
+    "spring": {"tag": "Bahçende bahar çiçek açtı!", "only": "Bahara özel", "end": "31.05’e dek"},
+    "summer": {"tag": "Sahilde yaz tatili!", "only": "Yaza özel", "end": "31.08’e dek"},
+    "autumn": {"tag": "Sıcacık bir sonbahar bahçesi!", "only": "Sonbahara özel", "end": "30.11’e dek"},
+    "winter": {"tag": "Karla kaplı kış bahçesi!", "only": "Kışa özel", "end": "28.02’ye dek"}
+  }
+}

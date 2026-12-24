@@ -18,3 +18,10 @@ Merge → zusammenfügen; request → Wunsch; coins → Münzen; diamonds → Di
 - `de` in bestehende Sprachregistrierung und Sprachwahl aufnehmen, Test und Preview bauen, deutsche Screenshots/Feature-Grafik erstellen. Keine Änderungen an Spielcode, Remote Config, Veröffentlichung, Store oder realen Spielständen in diesem Paket.
 
 `promo-store-text-de.json` entspricht dem Schlüsselschema der Screenshot-Textdatei `tool/promo/store/text/en.json`; `promo-event-de.json` enthält Januar- und Februar-Texte für die entsprechenden Eventkonfigurationen. Deutsche Spielansichten und Grafiken sind noch nicht erstellt.
+
+## V2 – gezielte redaktionelle Revision (2026-12-24)
+Referenz-Commit: 6f28193fbb6f0495880bc771bcc0426d22203e23. Zusätzlich 480 Schlüssel direkt bearbeitet, davon 479 tatsächlich geändert. Schwerpunkt: Einstiegsdialoge, Bedienung, Benachrichtigungen, Konto, Käufe und Erstattung, Freundereisen, Figurenstimmen, fehlende Sätze und fehlerhafte Übersetzungen (z. B. Quack→Quak, Mint als Name, Pop→Platzen lassen). Alle 3.764 Schlüssel stimmen mit EN/KO überein. Platzhalter-/Icon-Multiset und kanonische Figuren-Namen geprüft; keine neu eingeführten verbotenen UI-Emoji und keine sichtbaren Markerreste.
+
+Siehe GLOSSARY-de.md für Terminologie, du-Stimme und konkrete Lektoratsfragen. Die bestehenden Store-/Screenshot-/Event-Entwürfe wurden übernommen und bleiben unveröffentlicht. Der gesamte Text wurde nicht von Muttersprachlern lektoriert. Test auf echter Vorschau/kleinen Displays sowie technische Integration und rechtliche Prüfung fehlen weiterhin.
+
+Weitere V2-Korrekturen: Stufe-2-Wahrscheinlichkeit, Begrüßung am 3. Tag sowie Patch 1.0.11. Insgesamt 482 gegenüber V1 geänderte Spieltexte; numerische Unterschiede sowie Token und Zeilenumbrüche erneut geprüft. `promo-season-text-de.json` ergänzt die Textentwürfe für saisonale Store-Grafiken und den Video-Endtitel; Bilder wurden nicht erstellt.
