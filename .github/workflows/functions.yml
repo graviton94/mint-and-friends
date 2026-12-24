@@ -2,8 +2,10 @@ name: Functions
 
 # Cloud Functions (functions/, Python) 와 Firestore 규칙을 배포한다.
 # 프로젝트 id 는 FIREBASE_SERVICE_ACCOUNT 시크릿에서 읽는다. 비밀 값은 찍지 않는다.
+# 개발 브랜치에서만 배포한다: 다른 브랜치에 올린 시험 규칙 · 함수가 운영 서버에 올라가지 않게 (손으로 돌릴 때도).
 on:
   push:
+    branches: [ccr-dfef2a86-bm7r83]
     paths:
       - 'functions/**'
       - 'firebase.json'
@@ -20,6 +22,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/ccr-dfef2a86-bm7r83'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
