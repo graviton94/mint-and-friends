@@ -175,6 +175,12 @@ class DiscoveryEvent extends GameEvent {
   DiscoveryEvent(this.chain, this.level, this.bonus, {this.cell = -1});
 }
 
+/// 쉬는 동안 모인 코인을 받았다: 홈에서 코인이 코인 칸으로 날아간다 (D-349).
+class CoinsHomeEvent extends GameEvent {
+  CoinsHomeEvent(this.coins);
+  final double coins;
+}
+
 class MaxMergeEvent extends GameEvent {
   final double payout;
   MaxMergeEvent(this.payout);
@@ -661,6 +667,9 @@ class GameState extends ChangeNotifier {
 
   /// 미리보기 · 테스트용: 이벤트를 직접 흘려보낸다.
   void debugEmit(GameEvent e) => _events.add(e);
+
+  /// 이미 넣은 코인이 코인 칸으로 날아가는 모습만 (D-349).
+  void showCoinsHome(double coins) => _events.add(CoinsHomeEvent(coins));
 
   double coins = 0;
 

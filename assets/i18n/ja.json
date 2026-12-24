@@ -3431,5 +3431,8 @@
   "areaDone.title": "{name} 完成!",
   "areaDone.ok": "やったね!",
   "areaDone.next": "次は{name}",
-  "areaDone.path": "[[star]] {n}個で道を作れます"
+  "areaDone.path": "[[star]] {n}個で道を作れます",
+  "ep.doneSub": "{name}のお話を最後まで聞きました",
+  "checkIn.week": "7日分ぜんぶ達成！",
+  "checkIn.weekSub": "7回も会いに来てくれました"
 }

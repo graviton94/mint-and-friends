@@ -16,6 +16,7 @@ import 'game/config.dart'
     show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy, Friends, Gems;
 import 'game/format.dart';
 import 'game/game_state.dart';
+import 'game/sky.dart';
 import 'i18n/l10n.dart';
 import 'i18n/names.dart';
 import 'services/ads_service.dart';
@@ -30,6 +31,7 @@ import 'services/save_service.dart';
 import 'services/social_service.dart';
 import 'ui/account_ui.dart';
 import 'ui/home_screen.dart';
+import 'ui/offline_ui.dart';
 import 'ui/prompts_ui.dart';
 import 'ui/sheets.dart';
 import 'ui/social_ui.dart';
@@ -663,13 +665,19 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       if (auth.signedIn) game.tick(dt.clamp(0, 1)); // 긴 공백은 오프라인 보상으로 처리
     });
     _autosave?.cancel();
+    _syncNight();
     _autosave = Timer.periodic(const Duration(seconds: 5), (_) {
+      _syncNight();
       if (auth.signedIn) {
         save.saveLocal(game);
         DevLog.instance.maybeTick(game);
       }
     });
   }
+
+  /// 정원 하늘이 밤이면 배경 음악도 밤 곡으로 (D-349).
+  void _syncNight() =>
+      AudioService.instance.night = SkyClock.partOf(game.now) == DayPart.night;
 
   void _stop() {
     _loop?.cancel();
@@ -770,87 +778,49 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       'away': reward.away.inMinutes,
       'full': reward.full ? 1 : 0,
     });
-    final doubled = await showDialog<bool>(
-      context: ctx,
-      barrierDismissible: false,
-      builder: (ctx) {
-        _offlineDialog = ctx;
-        return GameDialog(
-          banner: 'gold',
-          title: IconText(
-            tr('offline.hello.${Random().nextInt(3)}'),
-            textAlign: TextAlign.center,
-          ),
-          content: PopupHero(
-            art: GlowHalo(child: ArtImage(Art.icon('moon'), size: 84)),
-            big: '[[coin]]${fmt(reward.coins)}',
-            note: reward.full
-                ? tr('offline.full', {'time': fmtDuration(reward.cap)})
-                : tr('offline.timeOf', {
-                    'time': fmtDuration(reward.away),
-                    'max': fmtDuration(reward.cap),
-                  }),
-          ),
-          actions: [
-            DialogAdButton(
-              label: tr('reward.times', {'n': 2}),
-              sub: '[[coin]]${fmt(reward.coins * 2)}',
-              adFree: adFree,
-              onTap: () async {
-                // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
-                if (adBusy) return;
-                adBusy = true;
-                // 아직 불러오는 중이면 기다린다고 먼저 알린다
-                if (!widget.ads.rewardedReady) {
-                  TopToast.show(ctx, tr('toast.adLoading'));
-                }
-                final ok = await widget.ads.showRewarded();
-                adBusy = false;
-                if (ok && !doubledGiven) {
-                  doubledGiven = true;
-                  game.grantOffline(reward);
-                  save.saveLocal(game);
-                  Analytics.instance.log('offline_x2', {
-                    'away': reward.away.inMinutes,
-                  });
-                }
-                if (!ctx.mounted) {
-                  if (ok) {
-                    _celebrate(
-                      Reward(coins: (reward.coins * 2).round()),
-                      tr('reward.ad'),
-                    );
-                  }
-                  return;
-                }
-                if (ok) {
-                  Navigator.pop(ctx, true);
-                } else {
-                  TopToast.show(ctx, tr('toast.adRetry'));
-                  Analytics.instance.adUnavailable();
-                  // 광고를 봤는데 보상이 안 온 경우 (D-243 · D-245)
-                  Analytics.instance.log('offline_x2_fail', {
-                    'ready': widget.ads.rewardedReady ? 1 : 0,
-                  });
-                }
-              },
-            ),
-            DialogPlainButton(
-              label: '${tr('offline.take')}  [[coin]]${fmt(reward.coins)}',
-              onTap: () => Navigator.pop(ctx, false),
-            ),
-          ],
-        );
+    final doubled = await showOfflineWelcome(
+      ctx,
+      reward: reward,
+      adFree: adFree,
+      onOpen: (d) => _offlineDialog = d,
+      onAd: (ctx) async {
+        // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
+        if (adBusy) return;
+        adBusy = true;
+        // 아직 불러오는 중이면 기다린다고 먼저 알린다
+        if (!widget.ads.rewardedReady) {
+          TopToast.show(ctx, tr('toast.adLoading'));
+        }
+        final ok = await widget.ads.showRewarded();
+        adBusy = false;
+        if (ok && !doubledGiven) {
+          doubledGiven = true;
+          game.grantOffline(reward);
+          save.saveLocal(game);
+          Analytics.instance.log('offline_x2', {'away': reward.away.inMinutes});
+        }
+        if (!ctx.mounted) {
+          if (ok) game.showCoinsHome(reward.coins * 2);
+          return;
+        }
+        if (ok) {
+          Navigator.pop(ctx, true);
+        } else {
+          TopToast.show(ctx, tr('toast.adRetry'));
+          Analytics.instance.adUnavailable();
+          // 광고를 봤는데 보상이 안 온 경우 (D-243 · D-245)
+          Analytics.instance.log('offline_x2_fail', {
+            'ready': widget.ads.rewardedReady ? 1 : 0,
+          });
+        }
       },
     );
     _offlineDialog = null;
     if (gen != _loadGen && !doubledGiven) return; // 그 사이 다른 저장을 불러왔다
     final x2 = doubledGiven || doubled == true; // 두 배는 광고가 끝난 자리에서 이미 넣었다
     save.saveLocal(game);
-    _celebrate(
-      Reward(coins: (reward.coins * (x2 ? 2 : 1)).round()),
-      tr(x2 ? 'reward.ad' : 'reward.offline'),
-    );
+    // 같은 금액을 창으로 또 보여 주지 않고, 코인이 위 코인 칸으로 날아간다
+    game.showCoinsHome(reward.coins * (x2 ? 2 : 1));
   }
 
   /// 결제 · 광고 보상 축하 창 (결제는 화면 밖에서 끝나므로 맨 위 내비게이터에 띄운다).
@@ -901,12 +871,6 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       goods: goodsOf(r, gemArt: gemArt),
       sub: r.gems > 0 ? tr('goods.nowGems', {'n': fmtInt(game.gems)}) : null,
     );
-  }
-
-  void _celebrate(Reward r, String title, {ArtRef? art, String? sub}) {
-    final ctx = _navKey.currentContext;
-    if (ctx == null) return;
-    RewardPopup.show(ctx, r, title: title, art: art, sub: sub);
   }
 
   // ---------------------------------------------------------------- 설정 / 계정

@@ -343,6 +343,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   void _onEvent(GameEvent e) {
     switch (e) {
+      case CoinsHomeEvent(:final coins):
+        final r = Reward(coins: coins.round());
+        setState(() => _held = _plus(_held, r));
+        final box = _rectOf(_kGarden);
+        _flyFrom(box?.center ?? Offset.zero, 74, r, n: 7, ms: 750);
       // 반짝 아이템 (D-150)
       case SpecialMergeEvent(:final cell, :final reward, :final rainbow):
         // 판 위 그 칸에서 터지는 연출은 BoardView 가 맡는다 (D-159). 여기서는 소리와 보상이 날아가는 것만

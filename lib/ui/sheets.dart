@@ -33,6 +33,7 @@ import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/reward_popup.dart';
+import 'widgets/wear_pop.dart';
 import 'widgets/sprout_scrollbar.dart';
 import '../services/prompt_service.dart';
 import '../services/update_service.dart';
@@ -987,16 +988,15 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
     );
 
 /// 오른쪽 위 빨간 점 (크기를 바꾸지 않는다).
-Widget dotted(bool on, Widget child) => !on
-    ? child
-    : Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.passthrough,
-        children: [
-          child,
-          const Positioned(right: -3, top: -3, child: RedDot()),
-        ],
-      );
+Widget dotted(bool on, Widget child) => Stack(
+  clipBehavior: Clip.none,
+  fit: StackFit.passthrough,
+  children: [
+    child,
+    // 점이 사라져도 아래 카드가 새로 만들어지지 않게 늘 같은 모양으로 감싼다 (D-349)
+    if (on) const Positioned(right: -3, top: -3, child: RedDot()),
+  ],
+);
 
 // ---------------------------------------------------------------- 강화 카드 (D-182)
 // 사슬마다 생산력 · 반짝을 한 카드에, 안 연 사슬은 얇은 한 줄, 편의 강화는 두 칸 타일.
@@ -3255,7 +3255,10 @@ class _OutfitCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          ArtImage(Art.friend(def, outfit: id), size: 84),
+          WearPop(
+            on: current,
+            child: ArtImage(Art.friend(def, outfit: id), size: 84),
+          ),
           const SizedBox(height: 6),
           WhyTap(
             why: current

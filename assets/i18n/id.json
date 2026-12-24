@@ -3431,5 +3431,8 @@
   "areaDone.title": "{name} selesai!",
   "areaDone.ok": "Hore!",
   "areaDone.next": "Berikutnya: {name}",
-  "areaDone.path": "[[star]] {n} untuk membuat jalan"
+  "areaDone.path": "[[star]] {n} untuk membuat jalan",
+  "ep.doneSub": "Kamu mendengar kisah {name} sampai akhir",
+  "checkIn.week": "7 kunjungan lengkap!",
+  "checkIn.weekSub": "Terima kasih sudah datang"
 }

@@ -95,6 +95,31 @@ class RewardPopup {
     return done.future;
   }
 
+  /// 노력해서 받은 큰 보상 (이야기 완성 · 이벤트 마지막 칸 · 출석 7일째):
+  /// 산 것과 같은 축하. 꽃가루가 터지고, 누를 때까지 남는다.
+  static Future<bool> showBig(
+    BuildContext context,
+    Reward r, {
+    required String title,
+    List<Goods> goods = const [],
+    String? sub,
+  }) {
+    haptic(Haptic.big);
+    final done = Completer<bool>();
+    _open(
+      context,
+      r,
+      title: title,
+      sub: sub,
+      goods: goods,
+      ok: tr('levelUp.ok'),
+      gold: true,
+      party: true,
+      done: done,
+    );
+    return done.future;
+  }
+
   static void _open(
     BuildContext context,
     Reward r, {
@@ -107,6 +132,7 @@ class RewardPopup {
     String? action,
     String? ok,
     bool gold = false,
+    bool party = false,
     Completer<bool>? done,
   }) {
     final overlay =
@@ -118,7 +144,13 @@ class RewardPopup {
       return;
     }
     _live?.remove();
-    sfx(goods.isEmpty ? Sfx.coin : Sfx.levelup);
+    sfx(
+      party
+          ? Sfx.cardShine
+          : goods.isEmpty
+          ? Sfx.coin
+          : Sfx.levelup,
+    );
     final items = <(ArtRef, String)>[
       if (r.coins > 0) (Art.coin, fmt(r.coins.toDouble())),
       if (r.energy > 0) (Art.icon('energy'), '${r.energy}'),
@@ -145,6 +177,7 @@ class RewardPopup {
         action: action,
         ok: ok,
         gold: gold,
+        party: party,
         onClose: close,
         onAction: () => close(true),
       ),
@@ -181,9 +214,13 @@ class _RewardView extends StatelessWidget {
     this.onAction,
     this.ok,
     this.gold = false,
+    this.party = false,
   });
   final String? ok;
   final bool gold;
+
+  /// 노력해서 받은 큰 보상: 꽃가루.
+  final bool party;
   final String title;
   final ArtRef? art;
   final String? sub;
@@ -218,7 +255,7 @@ class _RewardView extends StatelessWidget {
           alignment: Alignment.topCenter,
           children: [
             // 산 물건이 있으면 꽃가루 (창 뒤에, 글자 · 버튼을 가리지 않게)
-            if (goods.isNotEmpty)
+            if (goods.isNotEmpty || party)
               const Positioned(
                 top: -120,
                 child: IgnorePointer(child: ConfettiBurst(width: 230)),

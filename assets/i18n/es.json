@@ -3431,5 +3431,8 @@
   "areaDone.title": "¡{name} listo!",
   "areaDone.ok": "¡Yupi!",
   "areaDone.next": "Siguiente: {name}",
-  "areaDone.path": "[[star]] {n} para abrir el camino"
+  "areaDone.path": "[[star]] {n} para abrir el camino",
+  "ep.doneSub": "Escuchaste toda la historia de {name}",
+  "checkIn.week": "¡7 visitas completas!",
+  "checkIn.weekSub": "Gracias por venir a vernos"
 }

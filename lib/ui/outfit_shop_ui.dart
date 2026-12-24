@@ -14,6 +14,7 @@ import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/reward_popup.dart';
+import 'widgets/wear_pop.dart';
 
 const _ink = Color(0xFF5A3A22);
 const _line = Color(0xFFE2D3B5);
@@ -412,7 +413,13 @@ class _FriendCard extends StatelessWidget {
             style: const TextStyle(fontSize: 14, color: Color(0xFF6B5638)),
           ),
           const SizedBox(height: 4),
-          Opacity(opacity: met ? 1 : 0.55, child: ArtImage(art, size: 84)),
+          WearPop(
+            on: wearing,
+            child: Opacity(
+              opacity: met ? 1 : 0.55,
+              child: ArtImage(art, size: 84),
+            ),
+          ),
           SizedBox(
             height: 18,
             child: met

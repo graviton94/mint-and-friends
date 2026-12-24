@@ -774,6 +774,69 @@ def decode(path):
     return np.frombuffer(out, dtype=np.float32).reshape(-1, ch).T
 
 
+# 이야기 장면 곡 (느린 오르골)
+STORY_PROG = [[("Dadd9", 4)], [("Bm7", 4)], [("Gmaj7", 4)], [("A7sus", 2), ("A7", 2)],
+              [("D6", 4)], [("F#m7", 4)], [("Gmaj7", 4)], [("Em7", 2), ("A7", 2)],
+              [("Gmaj7", 4)], [("A", 4)], [("F#m7", 4)], [("Bm7", 4)],
+              [("Em9", 4)], [("F#m7", 4)], [("Gmaj7", 4)], [("Asus", 2), ("A7", 2)]]
+STORY_MEL = ["A5:1.5 F#5:.5 D5:2", "B4:1 D5:1 F#5:2", "B5:1.5 A5:.5 F#5:1 D5:1", "E5:3 r:1",
+             "A5:1.5 F#5:.5 D5:1 A5:1", "C#6:1.5 A5:.5 F#5:2", "B5:1 A5:1 G5:1 F#5:1", "E5:1 F#5:1 E5:2",
+             "B5:2 D6:1 B5:1", "C#6:1.5 B5:.5 A5:2", "A5:1 F#5:1 C#5:2", "D5:1.5 E5:.5 F#5:2",
+             "G5:1 F#5:1 E5:1 B4:1", "A4:1 C#5:1 F#5:2", "D5:1 F#5:1 A5:1 B5:1", "A5:3 r:1"]
+
+
+
+def render_quiet(kind):
+    """조용한 편곡 (D-349): story 느린 오르골(이야기 장면) · night 밤 정원."""
+    r2 = np.random.default_rng(11)
+    story = kind == "story"
+    bpm = 70 if story else 82
+    beat, bar = 60 / bpm, 240 / bpm
+    if story:
+        prog, mel = STORY_PROG, STORY_MEL
+    else:
+        prog = A_PROG + B_PROG + A_PROG
+        mel = MEL_A + MEL_B + MEL_A[:4] + MEL_A2_TAIL
+    loop_len = int(round(len(prog) * bar * SR)); total = loop_len + 10 * SR
+    bus = {k: np.zeros(total) for k in ("lead", "soft", "arp", "bass")}
+    pad = np.zeros((2, total))
+    for b, (ch, ml) in enumerate(zip(prog, mel)):
+        t0 = b * bar; bt = 0.0
+        for name, nb in ch:
+            cs = t0 + bt * beat; notes, root = chord_notes(name)
+            for m in notes:
+                for det, p in [(-6, -0.6), (6, 0.6)]:
+                    y = pad_voice(hz(m), nb * beat, attack=1.1, release=1.8, detune_cents=det + r2.normal(0, 1)) * (0.045 if story else 0.05)
+                    i = int(cs * SR); seg = pan2(y, p); j = min(total, i + seg.shape[1]); pad[:, i:j] += seg[:, :j - i]
+            rb = 36 + ((root - 36) % 12); rb -= 12 if rb > 45 else 0
+            mix_into(bus["bass"], pluck_bass(hz(rb), 0.55, nb * beat * 0.8), cs)
+            bt += nb
+        for nb_, d, m in parse_bar(ml):
+            st = t0 + nb_ * beat + r2.normal(0, 0.008); v = r2.uniform(0.85, 1) * (1 if nb_ in (0, 2) else 0.88)
+            if story:
+                mix_into(bus["lead"], bell(hz(m + 12), 0.30 * v, 2.4), st)
+                mix_into(bus["soft"], kalimba(hz(m), 0.42 * v, 2.0), st)
+            else:
+                mix_into(bus["soft"], kalimba(hz(m), 0.55 * v, 1.8), st)
+                mix_into(bus["lead"], marimba(hz(m), 0.28 * v, 1.2, 0.4), st)
+        order = [0, 2, 1, 3, 2, 1, 3, 2]
+        for k in range(8):
+            if not story and k % 2: continue
+            src = ch[-1][0] if k >= 4 else ch[0][0]; ns = chord_notes(src, lo=57)[0]
+            mix_into(bus["arp"], kalimba(hz(ns[order[k] % len(ns)]), (0.17 if k % 2 == 0 else 0.11), 1.4), t0 + k * 0.5 * beat + r2.normal(0, 0.008))
+    lead, soft, arp = lowpass(bus["lead"], 5200), lowpass(bus["soft"], 3800), lowpass(bus["arp"], 2600)
+    bass, pd = lowpass(bus["bass"], 500), highpass(lowpass(pad, 1300), 120)
+    dry = pan2(lead, 0.2) * 0.8 + pan2(soft, -0.12) * 0.85 + pan2(arp, 0.3) * 0.8 + pan2(bass, 0) * 0.6 + pd
+    wet = apply_reverb(pan2(lead, 0.2) * 0.8 + pan2(soft, -0.12) * 0.55 + pan2(arp, 0.3) * 0.5 + pd * 0.4, reverb_ir(3.4))
+    n = max(total, wet.shape[1]); mx = np.zeros((2, n)); mx[:, :total] += dry; mx[:, :wet.shape[1]] += wet * 0.42
+    loop = mx[:, :loop_len].copy(); tail = mx[:, loop_len:]
+    for k in range(0, tail.shape[1], loop_len):
+        s = tail[:, k:k + loop_len]; loop[:, :s.shape[1]] += s
+    tri = compress(highpass(np.concatenate([loop] * 3, axis=1), 40), thresh_db=-24, ratio=1.8)
+    return normalize(tri[:, loop_len:2 * loop_len], -19.0, peak_db=-2)
+
+
+
 def check():
     print(f"{'file':<16}{'ch':>3}{'dur s':>8}{'KB':>8}{'peak dB':>9}{'rms dB':>8}{'LUFS':>7}  clip")
     total = 0
@@ -824,6 +887,9 @@ def main():
     if "--check" not in sys.argv:
         if only is None or "bgm_garden" in only:
             encode(render_bgm(), os.path.join(OUT, "bgm_garden.ogg"), 3)
+        for kind in ("story", "night"):
+            if only is None or f"bgm_{kind}" in only:
+                encode(render_quiet(kind), os.path.join(OUT, f"bgm_{kind}.ogg"), 3)
         for name, (fn, lufs) in SFX.items():
             if only is None or name in only:
                 encode(render_sfx(fn, lufs), os.path.join(OUT, f"{name}.ogg"), 6)

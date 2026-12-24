@@ -4,6 +4,7 @@ import '../art/art.dart';
 import '../game/event_pass.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
+import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'sheets.dart';
 import 'story_talk.dart';
@@ -78,60 +79,62 @@ Future<void> showDiaryPage(
 }) {
   final scene = replay ? TalkScene.forDiaryPage(page) : null;
   if (found) sfx(Sfx.unlock);
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      banner: 'gold',
-      title: IconText(
-        found ? tr('diary.found') : tr('diary.title'),
-        textAlign: TextAlign.center,
-      ),
-      onClose: () => Navigator.pop(ctx),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 장 일러스트가 들어왔으면 큰 그림, 아니면 일기장 아이콘
-          if (Art.story('ch${page + 1}').available)
-            StoryPicture(
-              Art.story('ch${page + 1}'),
-              memory: page <= GameState.part1Last,
-            )
-          else
-            ArtImage(_diaryIcon, size: 64),
-          const SizedBox(height: 8),
-          DiaryPaper(page: page),
-          // 그 장의 첫 만남 장면 다시 보기 (D-283)
-          if (scene != null) ...[
-            const SizedBox(height: 10),
-            FilledButton(
-              style: framedButton(
-                FilledButton.styleFrom(minimumSize: const Size(170, 46)),
-                'button_green',
+  return AudioService.instance.duringStory(
+    () => showDialog<void>(
+      context: context,
+      builder: (ctx) => GameDialog(
+        banner: 'gold',
+        title: IconText(
+          found ? tr('diary.found') : tr('diary.title'),
+          textAlign: TextAlign.center,
+        ),
+        onClose: () => Navigator.pop(ctx),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 장 일러스트가 들어왔으면 큰 그림, 아니면 일기장 아이콘
+            if (Art.story('ch${page + 1}').available)
+              StoryPicture(
+                Art.story('ch${page + 1}'),
+                memory: page <= GameState.part1Last,
+              )
+            else
+              ArtImage(_diaryIcon, size: 64),
+            const SizedBox(height: 8),
+            DiaryPaper(page: page),
+            // 그 장의 첫 만남 장면 다시 보기 (D-283)
+            if (scene != null) ...[
+              const SizedBox(height: 10),
+              FilledButton(
+                style: framedButton(
+                  FilledButton.styleFrom(minimumSize: const Size(170, 46)),
+                  'button_green',
+                ),
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  for (final k in scene.chapter) {
+                    if (!context.mounted) return;
+                    await showTalkScene(context, TalkScene.byKey(k)!);
+                  }
+                },
+                child: IconText(
+                  tr('story.replay'),
+                  style: const TextStyle(fontSize: 16),
+                ),
               ),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                for (final k in scene.chapter) {
-                  if (!context.mounted) return;
-                  await showTalkScene(context, TalkScene.byKey(k)!);
-                }
-              },
-              child: IconText(
-                tr('story.replay'),
-                style: const TextStyle(fontSize: 16),
+            ],
+            if (found) ...[
+              const SizedBox(height: 10),
+              // 보상 줄은 한 줄로 (숫자만 다음 줄로 넘어가지 않게)
+              FitLine(
+                '${tr('diary.reward')}  [[energy]] +${GameState.diaryReward(page).energy}'
+                '${GameState.diaryReward(page).gems > 0 ? '  [[diamond]] +${GameState.diaryReward(page).gems}' : ''}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
               ),
-            ),
+            ],
           ],
-          if (found) ...[
-            const SizedBox(height: 10),
-            // 보상 줄은 한 줄로 (숫자만 다음 줄로 넘어가지 않게)
-            FitLine(
-              '${tr('diary.reward')}  [[energy]] +${GameState.diaryReward(page).energy}'
-              '${GameState.diaryReward(page).gems > 0 ? '  [[diamond]] +${GameState.diaryReward(page).gems}' : ''}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
-            ),
-          ],
-        ],
+        ),
       ),
     ),
   );
@@ -465,7 +468,12 @@ Future<void> showEpisodeScene(
   final scene = TalkScene.byKey('ep:$friendId:${done ? 3 : 0}');
   if (scene != null) await showTalkScene(context, scene);
   if (!done || !context.mounted) return;
-  RewardPopup.show(context, GameState.episodeReward, title: tr('ep.done'));
+  RewardPopup.showBig(
+    context,
+    GameState.episodeReward,
+    title: tr('ep.done'),
+    sub: tr('ep.doneSub', {'name': friendName(friendId)}),
+  );
 }
 
 /// 월간 이벤트 이야기 (시작 · 10칸 · 20칸).

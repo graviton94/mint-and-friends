@@ -51,6 +51,15 @@ enum Sfx {
   String get asset => assets.first;
 }
 
+/// 배경 음악 (D-349): 낮 정원 · 밤 정원 · 이야기 장면(느린 오르골).
+enum Bgm {
+  garden,
+  night,
+  story;
+
+  String get asset => 'audio/bgm_$name.ogg';
+}
+
 /// BGM 과 효과음 재생. 앱 전체에서 하나만 쓴다([AudioService.instance]).
 ///
 /// 소리가 안 나는 환경(테스트, 플러그인 없음 등)에서는 조용히 아무것도 하지 않는다.
@@ -75,7 +84,6 @@ class AudioService extends ChangeNotifier {
   static const String _sfxKey = 'audio_sfx_on';
   static const String _hapticKey = 'haptic_on';
   static const String _mergeHintKey = 'merge_hint_on';
-  static const String _bgmAsset = 'audio/bgm_garden.ogg';
   static const double musicVolume = 0.45;
   static const double sfxVolume = 0.9;
   static const double softScale = 0.35;
@@ -95,7 +103,15 @@ class AudioService extends ChangeNotifier {
 
   bool _ready = false;
   Future<void>? _initFuture;
+  // 정원 곡과 이야기 곡은 플레이어가 따로다: 이야기가 끝나면 정원 곡이 멈춘 자리에서 이어진다
   AudioPlayer? _music;
+  AudioPlayer? _storyMusic;
+  final Map<AudioPlayer, double> _volume = {};
+  Bgm? _loaded; // 정원 플레이어에 넣은 곡
+  bool _night = false;
+  int _story = 0; // 지금 열려 있는 이야기 창 수
+  bool _storyMode = false;
+  int _switch = 0; // 마지막 곡 바꾸기 번호 (더 새 요청이 오면 앞의 것은 멈춘다)
   bool _musicStarted = false; // startMusic 이 불렸고 아직 끄지 않음
   bool _lifecyclePaused = false;
   // 효과음 파일마다 전용 플레이어 (D-206): 파일 · 볼륨을 처음에 한 번만 정한다.
@@ -150,19 +166,24 @@ class AudioService extends ChangeNotifier {
       await step('volume', () => p.setVolume(sfxVolume));
       _players[asset] = p;
     }
-    final m = AudioPlayer(playerId: 'bgm');
-    await step('bgmLoop', () => m.setReleaseMode(ReleaseMode.loop));
-    await step('bgmVolume', () => m.setVolume(musicVolume));
-    if (sfxCtx != null) {
-      await step('bgmContext', () => m.setAudioContext(sfxCtx!));
+    Future<AudioPlayer> bgm(String id) async {
+      final m = AudioPlayer(playerId: id);
+      await step('bgmLoop', () => m.setReleaseMode(ReleaseMode.loop));
+      await step('bgmVolume', () => m.setVolume(musicVolume));
+      if (sfxCtx != null) {
+        await step('bgmContext', () => m.setAudioContext(sfxCtx!));
+      }
+      return m;
     }
-    _music = m;
+
+    _music = await bgm('bgm');
+    _storyMusic = await bgm('bgm_story');
     _ready = _players.isNotEmpty;
     // 에셋을 임시 파일로 미리 풀어 둬서 첫 재생 지연을 줄인다 (실패해도 재생은 된다).
     await step(
       'preload',
       () => Future.wait([
-        AudioCache.instance.load(_bgmAsset),
+        for (final b in Bgm.values) AudioCache.instance.load(b.asset),
         for (final s in Sfx.values)
           for (final a in s.assets) AudioCache.instance.load(a),
       ]),
@@ -221,6 +242,7 @@ class AudioService extends ChangeNotifier {
   /// [soft]: 저절로 난 일(자동 놓기 · 자동 합치기)은 손으로 한 일의 1/3 크기로 (D-342).
   void play(Sfx s, {bool soft = false}) {
     if (!enabled || !_sfxOn || !_ready) return;
+    if (soft && _storyMode) return; // 이야기를 볼 때 뒤에서 저절로 나는 소리는 쉰다
     final now = _clock.elapsedMilliseconds;
     final last = _lastPlayed[s];
     if (last != null && now - last < s.throttleMs) return;
@@ -256,38 +278,117 @@ class AudioService extends ChangeNotifier {
 
   String? lastError;
 
-  /// BGM 반복 재생 시작(음악이 꺼져 있으면 아무것도 안 함).
+  /// 지금 들려야 하는 곡.
+  Bgm get track => _storyMode
+      ? Bgm.story
+      : _night
+      ? Bgm.night
+      : Bgm.garden;
+
+  /// 정원 하늘이 밤인지 (홈 화면이 알려 준다).
+  set night(bool v) {
+    if (_night == v) return;
+    _night = v;
+    if (_musicStarted) unawaited(startMusic());
+  }
+
+  /// 이야기 창이 열려 있는 동안 [show] 이야기 곡. 창이 잇달아 열리면 끊지 않고 이어진다.
+  Future<T> duringStory<T>(Future<T> Function() show) async {
+    _story++;
+    _setStory(true);
+    try {
+      return await show();
+    } finally {
+      _story--;
+      if (!enabled) {
+        _storyMode = _story > 0;
+      } else {
+        Timer(const Duration(milliseconds: 700), () {
+          if (_story == 0) _setStory(false);
+        });
+      }
+    }
+  }
+
+  void _setStory(bool on) {
+    if (_storyMode == on) return;
+    _storyMode = on;
+    if (_musicStarted) unawaited(startMusic());
+  }
+
+  /// 들려야 하는 곡을 튼다 (음악이 꺼져 있으면 아무것도 안 함). 다른 곡이 나오고 있으면 부드럽게 바꾼다.
   Future<void> startMusic() async {
     if (!enabled) return;
     await init();
     _musicStarted = true;
-    final m = _music;
-    if (!_musicOn || m == null || _lifecyclePaused) return;
-    if (m.state == PlayerState.playing) return;
+    final garden = _music, story = _storyMusic;
+    if (!_musicOn || garden == null || story == null || _lifecyclePaused) {
+      return;
+    }
+    final my = ++_switch;
+    bool stale() => my != _switch || !_musicOn || _lifecyclePaused;
+    final want = track;
+    final on = want == Bgm.story ? story : garden;
+    final off = want == Bgm.story ? garden : story;
     try {
-      if (m.state == PlayerState.paused) {
-        await m.resume();
-      } else {
-        await m.play(AssetSource(_bgmAsset), volume: musicVolume);
+      if (off.state == PlayerState.playing) {
+        if (!await _fade(off, 0, stale)) return;
+        await off.pause();
       }
+      final change = on == garden && _loaded != want;
+      if (change && on.state == PlayerState.playing) {
+        if (!await _fade(on, 0, stale)) return;
+      }
+      if (stale()) return;
+      if (change || (on == story && on.state != PlayerState.playing)) {
+        // 이야기 곡은 늘 처음부터, 정원 곡은 낮밤이 바뀔 때만 처음부터
+        final first = change && _loaded == null;
+        if (on == garden) _loaded = want;
+        _volume[on] = first ? musicVolume : 0;
+        await on.play(AssetSource(want.asset), volume: _volume[on]);
+      } else if (on.state != PlayerState.playing) {
+        await on.resume();
+      }
+      await _fade(on, musicVolume, stale);
     } catch (e) {
       lastError = 'bgm:$e';
     }
   }
 
+  /// 소리를 0.5초쯤에 걸쳐 [to] 로. 그 사이 더 새 요청이 오면 멈추고 false.
+  Future<bool> _fade(AudioPlayer p, double to, bool Function() stale) async {
+    const steps = 10;
+    final from = _volume[p] ?? musicVolume;
+    for (var i = 1; i <= steps && from != to; i++) {
+      if (stale()) return false;
+      final v = from + (to - from) * i / steps;
+      _volume[p] = v;
+      await p.setVolume(v);
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+    }
+    return !stale();
+  }
+
   Future<void> _stopMusic() async {
-    try {
-      await _music?.stop();
-    } catch (_) {}
+    _switch++;
+    for (final p in [_music, _storyMusic]) {
+      try {
+        await p?.stop();
+      } catch (_) {}
+    }
+    _loaded = null;
   }
 
   /// 앱이 백그라운드로 갈 때.
   Future<void> pauseMusic() async {
     _lifecyclePaused = true;
     if (!enabled) return;
-    try {
-      if (_music?.state == PlayerState.playing) await _music?.pause();
-    } catch (_) {}
+    _switch++;
+    for (final p in [_music, _storyMusic]) {
+      try {
+        if (p?.state == PlayerState.playing) await p?.pause();
+      } catch (_) {}
+    }
   }
 
   /// 앱이 다시 앞으로 올 때.

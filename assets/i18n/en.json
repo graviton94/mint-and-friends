@@ -3431,5 +3431,8 @@
   "areaDone.title": "{name} complete!",
   "areaDone.ok": "Yay!",
   "areaDone.next": "Next: {name}",
-  "areaDone.path": "[[star]] {n} to build the path"
+  "areaDone.path": "[[star]] {n} to build the path",
+  "ep.doneSub": "You heard {name}'s whole story",
+  "checkIn.week": "7 visits complete!",
+  "checkIn.weekSub": "Thank you for coming to see us"
 }

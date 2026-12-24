@@ -3431,5 +3431,8 @@
   "areaDone.title": "Hoàn thành {name}!",
   "areaDone.ok": "Tuyệt quá!",
   "areaDone.next": "Tiếp theo: {name}",
-  "areaDone.path": "Gom [[star]] {n} để làm đường"
+  "areaDone.path": "Gom [[star]] {n} để làm đường",
+  "ep.doneSub": "Bạn đã nghe hết câu chuyện của {name}",
+  "checkIn.week": "Đủ 7 lần ghé thăm!",
+  "checkIn.weekSub": "Cảm ơn bạn đã đến chơi"
 }

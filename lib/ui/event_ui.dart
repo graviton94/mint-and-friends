@@ -779,18 +779,22 @@ class _RewardCell extends StatelessWidget {
               final b = (game.gems, game.energy, game.stars, game.coins);
               if (game.claimEventStep(i, premium: premium) == null) return;
               sfx(Sfx.unlock);
-              RewardPopup.show(
-                context,
-                Reward(
-                  gems: game.gems - b.$1,
-                  energy: game.energy - b.$2,
-                  stars: game.stars - b.$3,
-                  coins: (game.coins - b.$4).round(),
-                ),
-                title: tr('reward.got'),
-                art: art,
-                sub: big ? label : null,
+              final got = Reward(
+                gems: game.gems - b.$1,
+                energy: game.energy - b.$2,
+                stars: game.stars - b.$3,
+                coins: (game.coins - b.$4).round(),
               );
+              if (big) {
+                RewardPopup.showBig(
+                  context,
+                  got,
+                  title: tr('reward.got'),
+                  goods: [Goods(art, label)],
+                );
+                return;
+              }
+              RewardPopup.show(context, got, title: tr('reward.got'), art: art);
             }
           : locked
           ? onLocked

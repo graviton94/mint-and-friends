@@ -454,17 +454,19 @@ const Map<String, Color> _nameColors = {
 /// 장면을 끝까지 보면 true (중간에 닫혀도 마지막 줄까지 갔으면 true).
 Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {
   sfx(Sfx.unlock);
-  final done = await showGeneralDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: const Color(0xFF2B2118),
-    transitionDuration: const Duration(milliseconds: 350),
-    pageBuilder: (ctx, _, _) => Material(
-      type: MaterialType.transparency,
-      child: _TalkView(scene: scene),
+  final done = await AudioService.instance.duringStory(
+    () => showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: const Color(0xFF2B2118),
+      transitionDuration: const Duration(milliseconds: 350),
+      pageBuilder: (ctx, _, _) => Material(
+        type: MaterialType.transparency,
+        child: _TalkView(scene: scene),
+      ),
+      transitionBuilder: (ctx, a, _, child) =>
+          FadeTransition(opacity: a, child: child),
     ),
-    transitionBuilder: (ctx, a, _, child) =>
-        FadeTransition(opacity: a, child: child),
   );
   return done ?? false;
 }
