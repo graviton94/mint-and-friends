@@ -38,7 +38,7 @@ class FieldThemes {
         'ferris_wheel', 'camp_tent',
         'lighthouse', 'snow_lantern', 'acorn_lamp', 'stone_lantern', //
         'paper_lanterns', 'candy_lamp', 'onsen_lantern',
-        'ev_onsen_lantern', 'ev_cocoa_lamp',
+        'ev_onsen_lantern', 'ev_cocoa_lamp', 'ev_bloom_lamp',
       },
     ),
     FieldTheme(
@@ -51,7 +51,7 @@ class FieldThemes {
         'mushroom_bed', 'bird_feeder', 'hut', 'cactus',
         'apple_crates', 'beehive', 'apple_tree', 'cider_press', 'scarecrow', //
         'wheelbarrow', 'berry_bush', 'tea_bushes', 'yuzu_basket',
-        'ev_onsen_yuzu',
+        'ev_onsen_yuzu', 'ev_bloom_buds', 'ev_bloom_honey',
       },
     ),
     FieldTheme(
@@ -77,7 +77,7 @@ class FieldThemes {
         'tent', 'rowboat', 'fountain',
         'swing', 'sled', 'ice_rink', 'kite_pole', 'rainbow_arch', //
         'balloon_cart', 'donut_swing', 'ice_cream_cart', 'cupcakes',
-        'lollipop', 'macaron_tower', 'sandcastle',
+        'lollipop', 'macaron_tower', 'sandcastle', 'ev_bloom_pinwheel',
       },
     ),
     FieldTheme(
@@ -90,7 +90,8 @@ class FieldThemes {
         'mushroom_bed', 'sunflower_field', 'bamboo', 'glasshouse',
         'winter_tree', 'apple_tree', 'giant_mushroom', 'berry_bush', //
         'mossy_log', 'fairy_ring', 'bonsai', 'tea_bushes',
-        'ev_onsen_bamboo', 'ev_onsen_camellia',
+        'ev_onsen_bamboo', 'ev_onsen_camellia', 'ev_bloom_tree', //
+        'ev_bloom_buds',
       },
     ),
     FieldTheme(
@@ -102,7 +103,8 @@ class FieldThemes {
         'tent', 'camp_tent', 'campfire', 'log_chair', 'lantern', //
         'telescope', 'fishing_spot',
         'deck_chair', 'surf_rack', 'igloo', 'sled', 'cocoa_stand', //
-        'acorn_lamp', 'mossy_log', 'stump_table', 'ev_cocoa_marsh',
+        'acorn_lamp', 'mossy_log', 'stump_table', 'ev_cocoa_marsh', //
+        'ev_bloom_mat',
       },
     ),
     FieldTheme(
@@ -116,7 +118,7 @@ class FieldThemes {
         'snowman', 'igloo', 'giant_mushroom', 'fairy_ring', //
         'mushroom_stools', 'leaf_well', 'acorn_lamp', 'cloud_sheep',
         'rainbow_arch', 'gingerbread_house', 'macaron_tower', 'lollipop',
-        'ev_onsen_snowbunny', 'ev_cocoa_snowman',
+        'ev_onsen_snowbunny', 'ev_cocoa_snowman', 'ev_bloom_arch',
       },
     ),
     FieldTheme(
@@ -130,7 +132,7 @@ class FieldThemes {
         'parasol', 'deck_chair', 'swing', 'stump_table', //
         'mushroom_stools', 'cloud_bench', 'bamboo_bench', 'tea_set',
         'hot_spring_pool', 'steam_rocks', 'donut_swing', 'pie_table',
-        'ev_onsen_bench', 'ev_onsen_pool', 'ev_cocoa_bench',
+        'ev_onsen_bench', 'ev_onsen_pool', 'ev_cocoa_bench', 'ev_bloom_mat',
       },
     ),
     FieldTheme(
@@ -143,7 +145,7 @@ class FieldThemes {
         'big_tree', 'bird_feeder', 'sunflower_field',
         'lighthouse', 'seagull_post', 'weather_vane', 'cloud_bench', //
         'cloud_sheep', 'sundial', 'cloud_fountain', 'kite_pole',
-        'rainbow_arch', 'balloon_cart',
+        'rainbow_arch', 'balloon_cart', 'ev_bloom_pinwheel',
       },
     ),
     FieldTheme(
@@ -170,7 +172,8 @@ class FieldThemes {
         'chimney_cottage', 'cocoa_stand', 'pie_table', 'tea_set', //
         'gingerbread_house', 'onsen_lantern', 'steam_rocks',
         'hot_spring_pool', 'bathhouse_hut', 'milk_cart',
-        'ev_onsen_pool', 'ev_onsen_tea', 'ev_cocoa_stand', 'ev_cocoa_table',
+        'ev_onsen_pool', 'ev_onsen_tea', 'ev_cocoa_stand', 'ev_cocoa_table', //
+        'ev_bloom_tea', 'ev_bloom_lamp',
       },
     ),
     FieldTheme(
@@ -184,7 +187,8 @@ class FieldThemes {
         'parasol', 'cocoa_stand', 'pie_table', 'mushroom_stools', //
         'tea_set', 'paper_lanterns', 'parasols', 'cupcakes',
         'ice_cream_cart', 'rainbow_arch', 'milk_cart',
-        'ev_onsen_tea', 'ev_cocoa_table', 'ev_cocoa_cookies',
+        'ev_onsen_tea', 'ev_cocoa_table', 'ev_cocoa_cookies', //
+        'ev_bloom_tea', 'ev_bloom_arch',
       },
     ),
   ];

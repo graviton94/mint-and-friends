@@ -149,7 +149,11 @@ enum StageAir {
   final String art;
 
   static StageAir of(String area) => switch (area) {
-    'yard' || 'orchard' || 'candy_village' || 'bamboo_garden' => petal,
+    'yard' ||
+    'orchard' ||
+    'candy_village' ||
+    'bamboo_garden' ||
+    'ev_bloom' => petal,
     'greenhouse' => butterfly,
     'snow_village' || 'hot_spring' || 'ev_onsen' || 'ev_cocoa' => snow,
     'starry_hill' || 'mushroom_forest' => glow,

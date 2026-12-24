@@ -222,7 +222,7 @@ Future<void> showEventNotice(
     }),
     rewards: [
       // 이벤트 정원이 있는 달만 (D-240)
-      if (EventGardens.of(def.id) case final g?)
+      if (EventGardens.of(def.id) case final g? when EventGardens.ready(g))
         (Art.areaIcon(g.area), areaName(g.area)),
       (Art.icon('garden_album'), tr('notice.rwCard')),
       (
@@ -247,7 +247,8 @@ Future<void> showEventLastDay(
   EventDef def, {
   VoidCallback? onGo,
 }) {
-  final g = EventGardens.of(def.id);
+  final open = EventGardens.of(def.id);
+  final g = open != null && EventGardens.ready(open) ? open : null;
   final f = Friends.byId(def.friend);
   final look = Art.outfitArt(f, def.outfit);
   return showBigNotice(

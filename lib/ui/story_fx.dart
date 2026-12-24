@@ -187,7 +187,8 @@ class StageSet {
     'yard' ||
     'pond' ||
     'greenhouse' ||
-    'orchard' => const StageSet(front: 'berry_bush', sun: true),
+    'orchard' ||
+    'ev_bloom' => const StageSet(front: 'berry_bush', sun: true),
     'bamboo_garden' => const StageSet(front: 'tea_bushes', sun: true),
     'mushroom_forest' || 'starry_hill' => const StageSet(front: 'berry_bush'),
     _ => const StageSet(sun: true),
