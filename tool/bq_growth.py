@@ -17,13 +17,15 @@ if not r.ok:
 DS = f"{project}.analytics_{r.json()['analyticsProperty']['id']}"
 SQL = f"""
 WITH ev AS (
-  SELECT user_pseudo_id u, event_date d, event_name e, event_timestamp t, event_params p,
+  SELECT user_pseudo_id u, event_date d, event_name e, event_timestamp t, event_params p, event_params,
     (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') sid,
     (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'engagement_time_msec') eng
   FROM `{DS}.events_*`
   WHERE _TABLE_SUFFIX >= FORMAT_DATE('%Y%m%d', DATE_SUB(CURRENT_DATE(), INTERVAL {DAYS} DAY))
 ),
-real AS (SELECT DISTINCT u FROM ev WHERE e = 'funnel_login_view'),
+-- 새로 들어온 사람(첫 화면을 본 기기) + 오래 한 사람(하루 기록의 레벨 10 이상). 심사 로봇은 뺀다
+real AS (SELECT DISTINCT u FROM ev WHERE e = 'funnel_login_view'
+  OR (e = 'daily_snapshot' AND (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'level') >= 10)),
 snap AS (
   SELECT u, d,
     ARRAY_AGG(STRUCT(
@@ -135,3 +137,38 @@ for rn in range(1, 10):
     c = [sum(x['renew'] == rn for x in v) for v in by.values() if any(x['renew'] == rn for x in v) and any(x['renew'] == rn + 1 for x in v)]
     if c:
         print(f'R{rn}: n{len(c)} median {med(c)} min {min(c)} max {max(c)}')
+
+# ---- 클라우드 저장: 회차마다 하루 평균 (이름 · uid 는 찍지 않는다)
+import json
+docs, tok = [], ''
+while True:
+    q = s.get(f'https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/users',
+              params={'pageSize': 300, 'mask.fieldPaths': 'data', **({'pageToken': tok} if tok else {})})
+    if not q.ok:
+        print('saves', q.status_code, q.text[:200]); break
+    q = q.json()
+    docs += q.get('documents', [])
+    tok = q.get('nextPageToken')
+    if not tok:
+        break
+G = {}
+for d in docs:
+    raw = d.get('fields', {}).get('data', {}).get('stringValue')
+    if not raw:
+        continue
+    v = json.loads(raw)
+    t = v.get('stats') or {}
+    dp = t.get('daysPlayed') or 0
+    if (v.get('level') or 0) < 8 or dp < 2:
+        continue
+    age = (time.time() - time.mktime(time.strptime(d['updateTime'][:19], '%Y-%m-%dT%H:%M:%S'))) / 86400
+    G.setdefault(v.get('renew') or 1, []).append(dict(
+        dp=dp, lv=v['level'], ar=(v.get('area') or 0) + 1, best=max(v.get('areaBest') or 0, v.get('area') or 0) + 1,
+        pl=len(v.get('placed') or []), sd=(t.get('orderStars') or 0) / dp, od=(t.get('orders') or 0) / dp,
+        ed=(t.get('energySpent') or 0) / dp, st=v.get('stars') or 0, on=age < 7, dec=(t.get('decor') or 0) / dp))
+print(f'\n[cloud saves, level 8+] round | saves | active 7d | days played | level | garden now (best) | '
+      'order stars/day median (max) | orders/day | energy/day | decor/day | stars held')
+for rn, g in sorted(G.items()):
+    m = lambda k: st.median([x[k] for x in g])
+    print(f"R{rn} | {len(g)} | {sum(x['on'] for x in g)} | {m('dp'):.0f} | {m('lv'):.0f} | {m('ar'):.0f} ({m('best'):.0f}) | "
+          f"{m('sd'):.0f} ({max(x['sd'] for x in g):.0f}) | {m('od'):.0f} | {m('ed'):.0f} | {m('dec'):.1f} | {m('st'):.0f}")
