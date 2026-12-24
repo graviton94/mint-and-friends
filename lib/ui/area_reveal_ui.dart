@@ -12,6 +12,7 @@ import '../services/audio_service.dart';
 import 'story_talk.dart' show friendTagColor;
 import 'widgets/fit_line.dart';
 import 'widgets/rich_dialog.dart';
+import 'widgets/round_frame.dart';
 
 /// 정원 그림 한 장: 안개 너머로 흐릿하던 것이 [clear] 만큼 또렷해진다.
 /// 앞의 '다음 정원' 창(흐릿한 채)과 공개 창(또렷해짐)이 같은 그림이라 이어져 보인다.
@@ -170,16 +171,23 @@ class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
         idle: () => _idle.value,
       ),
       // 카메라가 한 걸음 물러나듯
-      band: ClipRect(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, child) => Transform.scale(
-            scale:
-                1.14 - 0.14 * Curves.easeOutCubic.transform(_seg(_t, 0, 1700)),
-            child: child,
+      band: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRect(
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (_, child) => Transform.scale(
+                scale:
+                    1.14 -
+                    0.14 * Curves.easeOutCubic.transform(_seg(_t, 0, 1700)),
+                child: child,
+              ),
+              child: GardenView(widget.def, clear: _clear),
+            ),
           ),
-          child: GardenView(widget.def, clear: _clear),
-        ),
+          const StageShade(),
+        ],
       ),
       front: LayoutBuilder(
         builder: (_, c) {
@@ -189,7 +197,6 @@ class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
               animation: Listenable.merge([_c, _idle]),
               builder: (_, _) => Stack(
                 children: [
-                  _frame,
                   _spot(w, h),
                   for (var i = 0; i < widget.cast.length; i++)
                     ..._friend(i, w, h),
@@ -211,57 +218,6 @@ class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
       },
     );
   }
-
-  /// 그림 가장자리의 옅은 그늘: 그림은 창 안쪽 깊이, 친구는 그 앞에 서 보인다.
-  static const _frame = Positioned.fill(
-    child: Stack(
-      children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 34,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x473A2A10), Color(0x003A2A10)],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          bottom: 0,
-          left: 0,
-          width: 14,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0x293A2A10), Color(0x003A2A10)],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: 14,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerRight,
-                end: Alignment.centerLeft,
-                colors: [Color(0x293A2A10), Color(0x003A2A10)],
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 
   /// 친구들이 서는 자리에 번지는 빛 (그림에서 친구를 떼어 놓는다).
   Widget _spot(double w, double h) => Positioned(

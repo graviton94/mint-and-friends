@@ -37,6 +37,7 @@ import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/ui/trip_ui.dart';
 import 'package:mint_and_friends/ui/widgets/design_width.dart';
 
+import 'corners.dart';
 import 'store_prices.dart';
 
 /// 첫 재단장을 한 유저가 이번 주 주제에 어울리는 장식을 [n]개 놓은 졸업 정원.
@@ -209,10 +210,25 @@ void main() {
         // 첫 재단장 앞: '졸업 정원이 열려요' 한 줄 (안내 시트 · 확인 창)
         'renewGuideFirst': (c, g, b) {
           g.renewCount = 1;
+          g.gardens.clear();
+          g.keepsakes.clear();
           showRenewGuide(c, g, onRenew: () {});
         },
         'renewConfirmFirst': (c, g, b) {
           g.renewCount = 1;
+          showRenewConfirm(c, g, adFree: false);
+        },
+        // 조건을 다 채운 안내 창 · 기념품 모두 보기 · 두 번째부터의 확인 창 (D-367)
+        'renewGuideReady': (c, g, b) {
+          _renewReady(g);
+          showRenewGuide(c, g, onRenew: () {});
+        },
+        'keepsakes': (c, g, b) {
+          g.keepsakes.addAll(['k1', 'k2']);
+          showKeepsakes(c, g);
+        },
+        'renewConfirmLater': (c, g, b) {
+          _renewReady(g);
           showRenewConfirm(c, g, adFree: false);
         },
         'renewStart': (c, g, b) => showRenewStart(c, g),
@@ -638,7 +654,11 @@ void main() {
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 300));
         }
+        // 둥근 테두리와 그림의 모서리가 맞는지 (D-366)
+        Iterable<String> corners(String at) =>
+            cornerFaults(tester).map((s) => '$at: $s');
         final found = <String>{...badBreaks(tester).map((s) => 'home: $s')};
+        if (lang == 'ko') found.addAll(corners('home'));
         final homeEx = tester.takeException();
         if (homeEx != null) found.add('home: 넘침/오류 $homeEx'.split('\n').first);
         for (final e in screens.entries) {
@@ -652,6 +672,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 300));
           }
           found.addAll(badBreaks(tester).map((s) => '${e.key}: $s'));
+          if (lang == 'ko') found.addAll(corners(e.key));
           final ex = tester.takeException();
           if (ex != null) found.add('${e.key}: 넘침/오류 $ex'.split('\n').first);
         }
@@ -668,6 +689,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 300));
           }
           found.addAll(badBreaks(tester).map((s) => '${e.key}: $s'));
+          if (lang == 'ko') found.addAll(corners(e.key));
           final ex = tester.takeException();
           if (ex != null) found.add('${e.key}: 넘침/오류 $ex'.split('\n').first);
         }
@@ -692,4 +714,13 @@ void _tripSetup(GameState g) {
   g.tripSlotsList;
   g.sendTrip(0, g.friends.first, g.tripDests.last.id);
   g.postcards[g.tripDests.first.id] = [const Postcard('dubu', '', true)];
+}
+
+/// 재단장 조건을 모두 채운 3회차 (D-367).
+void _renewReady(GameState g) {
+  g.renewCount = 3;
+  g.keepsakes.addAll(['k1', 'k2']);
+  g.currentArea = g.areaBest = g.renewNeedArea;
+  g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+  g.lifetimeCoins = Renewal.coinsForSeeds(g.seedsClaimed + 48) * 1.01;
 }

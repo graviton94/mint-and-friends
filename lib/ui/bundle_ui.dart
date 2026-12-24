@@ -406,17 +406,22 @@ class BundleCard extends StatelessWidget {
           height: compact ? 66 : 104,
           child: Stack(
             fit: StackFit.expand,
+            // 그림과 덮개를 1px 넘치게 그리고 점 단위로 자른다 (아래 끝에 실선이 비치지 않게)
+            clipBehavior: Clip.hardEdge,
             children: [
-              d.band(card: true),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0xF2FFFBF0),
-                      Color(0xD9FFFBF0),
-                      Color(0x00FFFBF0),
-                    ],
-                    stops: [0, 0.42, 0.66],
+              Positioned.fill(bottom: -1, child: d.band(card: true)),
+              const Positioned.fill(
+                bottom: -1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xF2FFFBF0),
+                        Color(0xD9FFFBF0),
+                        Color(0x00FFFBF0),
+                      ],
+                      stops: [0, 0.42, 0.66],
+                    ),
                   ),
                 ),
               ),

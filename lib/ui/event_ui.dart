@@ -67,7 +67,7 @@ Future<void> showEventSheet(
           borderRadius: BorderRadius.circular(18),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
+          padding: const EdgeInsets.fromLTRB(2, 2, 2, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

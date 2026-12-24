@@ -8,6 +8,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 // ignore: implementation_imports
 import 'package:google_mobile_ads/src/ad_instance_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mint_and_friends/ui/renew_guide_ui.dart';
 import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
@@ -387,6 +388,21 @@ void main() {
         );
       }
     });
+  });
+
+  test('재단장하면 늘어나는 여행 자리: 첫 회차는 네 번째 정원에서 이미 열려 있다', () {
+    final g = GameState();
+    int slots(int run, int area) {
+      g.renewCount = run;
+      g.areaBest = g.currentArea = area;
+      return renewTripSlots(g);
+    }
+
+    expect(slots(1, 1), 0, reason: '아직 네 번째 정원 전');
+    expect(slots(1, 3), 0);
+    expect(slots(2, 0), 1);
+    expect(slots(3, 0), 1);
+    expect(slots(4, 0), 0, reason: '셋이 끝');
   });
 }
 

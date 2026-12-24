@@ -2338,7 +2338,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         ),
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(7),
+                        borderRadius: BorderRadius.circular(6.5),
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(

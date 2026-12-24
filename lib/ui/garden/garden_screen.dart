@@ -420,7 +420,9 @@ class _GardenScreenState extends State<GardenScreen> {
                                         ),
                                       ),
                                       child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(
+                                          5.5,
+                                        ),
                                         child: Align(
                                           alignment: Alignment.centerLeft,
                                           child: FractionallySizedBox(

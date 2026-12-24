@@ -1053,7 +1053,10 @@ class _PickTile extends StatelessWidget {
                 Expanded(
                   child: photo
                       ? ClipRRect(
-                          borderRadius: BorderRadius.circular(9),
+                          // 바깥 14 - 안쪽 여백 5 - 테두리
+                          borderRadius: BorderRadius.circular(
+                            pick.on ? 6.5 : 7.5,
+                          ),
                           child: art,
                         )
                       : art,

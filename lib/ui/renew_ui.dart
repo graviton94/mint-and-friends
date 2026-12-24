@@ -10,8 +10,8 @@ import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'cards_ui.dart';
+import 'renew_guide_ui.dart';
 import 'reveal_ui.dart';
-import 'field_ui.dart';
 import 'garden/garden_scene.dart';
 import 'share_card.dart';
 import 'share_flow.dart';
@@ -20,152 +20,102 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'trip_ui.dart' show tripIcon;
 import 'widgets/top_toast.dart';
-import 'widgets/why_tap.dart';
-import 'trip_ui.dart';
+import 'widgets/rich_dialog.dart';
+import 'widgets/round_frame.dart';
 
-/// 재단장 조건 한 줄: 글 + 얇은 막대, 다 되면 체크 (D-251).
-class _CondRow extends StatelessWidget {
-  const _CondRow({required this.text, required this.value});
-  final String text;
-  final double value;
-
-  @override
-  Widget build(BuildContext context) {
-    final done = value >= 1;
-    return Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IconText(
-            '${done ? '[[check]] ' : ''}$text',
-            style: TextStyle(
-              fontSize: 14,
-              color: done ? Palette.primary : const Color(0xFF5A3E12),
-            ),
-          ),
-          const SizedBox(height: 3),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: value.clamp(0.0, 1.0).toDouble(),
-              minHeight: 7,
-              backgroundColor: const Color(0x33C98B1C),
-              color: done ? Palette.primary : const Color(0xFFE0A21E),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+export 'renew_guide_ui.dart'
+    show showKeepsakes, showRenewConfirm, showRenewGuide;
 
 /// 정원 재단장 (D-031): 강화 화면 맨 위 한 줄 · 안내 시트 · 확인 창 · 황금 씨앗 강화 시트.
 
-/// 다음 회차에 좋아지는 것 / 이번 회차 혜택을 같은 모양 숫자 세 칸으로 (D-265).
-/// 안내 시트 · 확인 창 · 새 회차 창이 함께 쓴다.
+/// 다음 회차에 좋아지는 것 / 이번 회차 혜택 칸 (D-265 → D-367: 다른 창들과 같은 흰 칸).
+/// 안내 창 · 새 회차 창이 함께 쓴다.
 class RenewGains extends StatelessWidget {
   const RenewGains({super.key, required this.tiles});
 
   /// (그림, 라벨, 숫자)
   final List<(String, String, String)> tiles;
 
-  /// 재단장하면 다음 회차에 달라지는 것: 영구 수입 · 부탁 별 · 지나온 구역 장식.
-  static List<(String, String, String)> next(GameState g) => [
-    (
-      'golden_seed',
-      tr('renew.gainIncome'),
-      '×${g.seedMultiplierAfterRenew.toStringAsFixed(1)}',
-    ),
-    (
-      'star',
-      tr('renew.gainStars'),
-      '+${(GameConfig.roundStarBonus(g.renewCount + 1) * 100).round()}%',
-    ),
-    ('star', tr('renew.gainRevisit'), tr('renew.gainHalf')),
-  ];
+  /// 재단장하면 다음 회차에 달라지는 것: 영구 수입 · 부탁 별 · 지나온 구역 장식 · 여행 자리(없으면 바구니 상한).
+  static List<(String, String, String)> next(GameState g) {
+    // 조건을 다 채우기 전에는 채웠을 때 받을 씨앗으로 (×1.0 은 좋아지는 것으로 보이지 않는다)
+    final seeds = max(g.renewSeedsPreview, g.renewMinSeeds);
+    final cap = Upgrades.basketTierCap(g.renewCount + 1);
+    return [
+      (
+        'golden_seed',
+        tr('renew.gainIncome'),
+        '×${(1 + Renewal.seedIncome * (g.seedsTotal + seeds)).toStringAsFixed(1)}',
+      ),
+      (
+        'star',
+        tr('renew.gainStars'),
+        '+${(GameConfig.roundStarBonus(g.renewCount + 1) * 100).round()}%',
+      ),
+      ('decorate', tr('renew.gainRevisit'), '[[star]]½'),
+      if (renewTripSlots(g) > 0)
+        (tripIcon, tr('renew.gainTrip'), '+${renewTripSlots(g)}')
+      else if (cap > Upgrades.basketTierCap(g.renewCount))
+        ('basket', tr('renew.gainCap'), 'Lv.$cap'),
+    ];
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF7E2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF0DDA8)),
-              ),
-              child: Column(
-                children: [
-                  ArtImage(Art.icon(tiles[i].$1), size: 26),
-                  const SizedBox(height: 2),
-                  FitLine(
-                    tiles[i].$2,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      height: 1.15,
-                      color: Color(0xFF7A5A22),
-                    ),
-                  ),
-                  FitLine.oneLine(
-                    tiles[i].$3,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: Color(0xFF4A3A28),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
+  Widget build(BuildContext context) => RichTiles(perRow: tiles.length, [
+    for (final (icon, label, value) in tiles)
+      RichTile(art: Art.icon(icon), label: label, value: value),
+  ]);
 }
 
-/// 재단장 조건 세 줄 (값 0~1): 구역 · 바구니 등급 · 씨앗(번 코인).
-List<(String, double)> _conds(GameState game) {
-  final tier = game.lv(UpgradeType.basketTier);
+/// 재단장 조건 하나: 그림 · 짧은 이름 · 숫자(3/6) · 채운 정도(0~1) · 무엇을 하면 되는지 한 줄.
+typedef RenewCond = ({
+  ArtRef art,
+  String label,
+  String count,
+  double value,
+  String hint,
+});
+
+/// 재단장 조건 셋: 구역 · 바구니 등급 · 씨앗(번 코인).
+List<RenewCond> renewConds(GameState game) {
+  final tier = min(game.lv(UpgradeType.basketTier), Renewal.needBasketTier);
+  final area = min(game.currentArea + 1, game.renewNeedArea + 1);
+  // 씨앗 수는 숨기고 번 코인만 (D-266): 목표를 넘으면 목표치로 (900B/16.2B 처럼 보이지 않게)
+  final enough = game.renewSeedsPreview >= game.renewMinSeeds;
+  final coins = fmt(
+    enough
+        ? game.renewCoinsTarget
+        : min(game.lifetimeCoins, game.renewCoinsTarget),
+  );
+  final target = fmt(game.renewCoinsTarget);
   return [
     (
-      tr('renew.condArea', {
-        'now': min(game.currentArea + 1, game.renewNeedArea + 1),
-        'n': game.renewNeedArea + 1,
-      }),
-      (game.currentArea + 1) / (game.renewNeedArea + 1),
+      art: Art.areaIcon(Garden.areaAt(game.renewNeedArea)),
+      label: tr('renew.mArea'),
+      count: '$area/${game.renewNeedArea + 1}',
+      value: (game.currentArea + 1) / (game.renewNeedArea + 1),
+      hint: tr('renew.condArea', {'now': area, 'n': game.renewNeedArea + 1}),
     ),
     (
-      tr('renew.condTier', {
-        'now': min(tier, Renewal.needBasketTier),
-        'n': Renewal.needBasketTier,
-      }),
-      tier / Renewal.needBasketTier,
+      art: Art.icon('basket'),
+      label: tr('renew.mTier'),
+      count: '$tier/${Renewal.needBasketTier}',
+      value: tier / Renewal.needBasketTier,
+      hint: tr('renew.condTier', {'now': tier, 'n': Renewal.needBasketTier}),
     ),
     (
-      tr('renew.condSeeds', {
+      art: Art.icon('coin'),
+      label: tr('renew.mCoins'),
+      count: '$coins/$target',
+      value: enough ? 1.0 : game.lifetimeCoins / game.renewCoinsTarget,
+      hint: tr('renew.condSeeds', {
         'have': min(game.renewSeedsPreview, game.renewMinSeeds),
         'n': game.renewMinSeeds,
-        // 씨앗 수는 숨기고 번 코인만 (D-266): 목표를 넘으면 목표치로 (900B/16.2B 처럼 보이지 않게)
-        'c': fmt(
-          game.renewSeedsPreview >= game.renewMinSeeds
-              ? game.renewCoinsTarget
-              : min(game.lifetimeCoins, game.renewCoinsTarget),
-        ),
-        't': fmt(game.renewCoinsTarget),
+        'c': coins,
+        't': target,
       }),
-      game.renewSeedsPreview >= game.renewMinSeeds
-          ? 1.0
-          : game.lifetimeCoins / game.renewCoinsTarget,
     ),
   ];
 }
@@ -185,14 +135,14 @@ class RenewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ready = game.canRenew;
-    final conds = _conds(game);
-    final done = conds.where((c) => c.$2 >= 1).length;
-    final weakest = conds.reduce((a, b) => a.$2 <= b.$2 ? a : b);
+    final conds = renewConds(game);
+    final done = conds.where((c) => c.value >= 1).length;
+    final weakest = conds.reduce((a, b) => a.value <= b.value ? a : b);
     final sub = ready
         ? tr('renew.readyShort', {'n': game.renewSeedsPreview})
         : '${tr('renew.condCount', {'k': done, 'n': conds.length})} · '
-              '${weakest.$1.split('\n').first}';
-    final value = ready ? 1.0 : weakest.$2.clamp(0.0, 1.0).toDouble();
+              '${weakest.hint.split('\n').first}';
+    final value = ready ? 1.0 : weakest.value.clamp(0.0, 1.0).toDouble();
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -300,59 +250,6 @@ class RenewCard extends StatelessWidget {
   }
 }
 
-/// 안내 시트 한 칸: 흰 바탕 · 갈색 소제목.
-class _Sec extends StatelessWidget {
-  const _Sec({required this.title, required this.child, this.trailing});
-  final String title;
-  final Widget child;
-
-  /// 소제목 오른쪽 작은 글 (회차 등).
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 8),
-    padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: IconText(
-                title,
-                style: const TextStyle(fontSize: 16, color: Color(0xFF7A5A22)),
-              ),
-            ),
-            if (trailing != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1C9),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE9C46A)),
-                ),
-                child: Text(
-                  trailing!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF8A4A08),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        child,
-      ],
-    ),
-  );
-}
-
 /// 기념품 그림 (옷은 그 친구가 입은 모습).
 ArtRef keepsakeArt(Keepsake k) => switch (k.kind) {
   KeepsakeKind.outfit => Art.friend(Friends.byId(k.friend), outfit: k.id),
@@ -374,470 +271,6 @@ Widget keepsakeImage(Keepsake k, double size) =>
         ),
       )
     : ArtImage(keepsakeArt(k), size: size);
-
-/// 회차 기념품 작은 길 (D-265): 받은 것 초록 테두리 · 다음 것 금빛 고리.
-class KeepsakeRoad extends StatelessWidget {
-  const KeepsakeRoad({super.key, required this.game});
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = game.nextKeepsake;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            // 기념품이 늘어도 한 줄에 6개까지, 넘치면 다음 줄 (D-278).
-            const perRow = 6;
-            final all = Renewal.keepsakes;
-            final d = min(46.0, box.maxWidth / perRow - 6);
-            Widget cell(Keepsake k) => SizedBox(
-              width: box.maxWidth / perRow,
-              child: Column(
-                children: [
-                  Container(
-                    width: d,
-                    height: d,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: game.hasKeepsake(k)
-                          ? const Color(0xFFEAF6DF)
-                          : const Color(0xFFFFF3D0),
-                      border: Border.all(
-                        color: game.hasKeepsake(k)
-                            ? Palette.primary
-                            : const Color(0xFFE9C46A),
-                        width: 2.5,
-                      ),
-                      boxShadow: k == next
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x88E0A21E),
-                                spreadRadius: 3,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: Opacity(
-                      opacity: game.hasKeepsake(k) || k == next ? 1 : 0.55,
-                      child: keepsakeImage(
-                        k,
-                        k.kind == KeepsakeKind.background ? d - 5 : d - 8,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${k.done}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF7A6A52),
-                    ),
-                  ),
-                ],
-              ),
-            );
-            return Column(
-              children: [
-                for (var i = 0; i < all.length; i += perRow)
-                  Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final k in all.skip(i).take(perRow)) cell(k),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 4),
-        IconText(
-          next == null
-              ? tr('keep.allDone')
-              : tr('keep.next', {'n': next.done, 'name': tr(next.nameKey)}),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13.5, color: Color(0xFF6B5A44)),
-        ),
-      ],
-    );
-  }
-}
-
-/// 재단장 안내 시트 (D-265): 조건 → 좋아지는 것 → 기념품 → 씨앗 · 앨범 · 졸업 정원 → 재단장.
-Future<void> showRenewGuide(
-  BuildContext context,
-  GameState game, {
-  required VoidCallback onRenew,
-}) => showGameSheet(context, game, () {
-  final ready = game.canRenew;
-  Widget smallButton(String label, VoidCallback onTap, {bool dot = false}) =>
-      Expanded(
-        child: FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              fixedSize: const Size.fromHeight(48),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF4A3A22),
-            ),
-            'button_white',
-          ),
-          onPressed: onTap,
-          // 빨간 점이 숫자를 가리지 않게 글 오른쪽에 자리를 둔다
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: dotted(
-              dot,
-              Padding(
-                padding: EdgeInsets.only(right: dot ? 18 : 0, top: 2),
-                child: IconText(
-                  label,
-                  maxLines: 1,
-                  style: const TextStyle(fontSize: 15),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-  final small = [
-    if (game.renewCount > 1 || game.seeds > 0)
-      smallButton(
-        '[[golden_seed]] ${tr('renew.seedsButton', {'n': game.seeds})}',
-        () => showSeedSheet(context, game),
-        dot: game.seedDot,
-      ),
-    if (game.gardens.isNotEmpty)
-      smallButton(
-        '[[$gardenAlbumIcon]] ${tr('gardens.title')}',
-        () => showGardenAlbum(context, game),
-      ),
-    if (game.fieldOpen)
-      smallButton('[[party]] ${tr('field.title')}', () {
-        final nav = Navigator.of(context);
-        nav.pop();
-        nav.push(
-          MaterialPageRoute<void>(builder: (_) => FieldEditor(game: game)),
-        );
-      }),
-  ];
-  return SheetFrame(
-    // 회차는 조건 칸 오른쪽 딱지에 (320 폭에서 제목이 두 줄로 꺾이던 것)
-    title: tr('renew.title'),
-    icon: 'golden_seed',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Sec(
-          title: tr('renew.condTitle'),
-          trailing: tr('renew.round', {'n': game.renewCount}),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final c in _conds(game)) _CondRow(text: c.$1, value: c.$2),
-              if (ready) ...[
-                const SizedBox(height: 6),
-                IconText(
-                  tr('renew.preview', {
-                    'n': game.renewSeedsPreview + game.renewSavingsSeeds,
-                  }),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFF8A4A08),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        _Sec(
-          title: tr('renew.gainTitle'),
-          child: Column(
-            children: [
-              RenewGains(tiles: RenewGains.next(game)),
-              TripRenewNote(game: game),
-            ],
-          ),
-        ),
-        _Sec(
-          title: tr('keep.title'),
-          child: KeepsakeRoad(game: game),
-        ),
-        // 버튼이 셋이면 두 줄 (좁은 폰 · 긴 언어에서 글씨가 너무 작아지지 않게)
-        for (final row in [small.take(2).toList(), small.skip(2).toList()])
-          if (row.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (var i = 0; i < row.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  row[i],
-                ],
-              ],
-            ),
-          ],
-        const SizedBox(height: 8),
-        WhyTap(
-          why: ready ? null : tr('why.renewCond'),
-          child: FilledButton(
-            style: framedButton(
-              FilledButton.styleFrom(
-                minimumSize: const Size(0, 52),
-                fixedSize: const Size.fromHeight(52),
-                backgroundColor: const Color(0xFFF2C14E),
-                foregroundColor: const Color(0xFF5A3A08),
-              ),
-              'button_gold',
-            ),
-            onPressed: ready
-                ? () {
-                    Navigator.pop(context);
-                    onRenew();
-                  }
-                : null,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: IconText(
-                '[[renew]] ${tr('renew.open')}',
-                maxLines: 1,
-                style: const TextStyle(fontSize: 18),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-});
-
-/// 재단장 확인 창. 광고를 보면 씨앗 1.5배. 결과: null(취소) · false(그냥) · true(광고).
-/// D-265: 좋아지는 것은 숫자 세 칸, '처음부터 다시 · 남는 것' 은 접어 두고 첫 재단장에만 펼친다.
-Future<bool?> showRenewConfirm(
-  BuildContext context,
-  GameState game, {
-  required bool adFree,
-}) {
-  final base = game.renewSeedsPreview;
-  final save = game.renewSavingsSeeds;
-  final n = base + save;
-  final adN = (base * Renewal.adBonus).round() + save;
-  final keep = Renewal.keepsakeAt(game.renewCount);
-  var open = game.renewCount == 1;
-  // 버려지는 것 · 남는 것: 한 줄이 좁은 폭에서 꺾이지 않게 위아래로 (D-178)
-  Widget column(String title, String body, Color bg, Color ink) => SizedBox(
-    width: double.infinity,
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: TextStyle(fontSize: 15, color: ink)),
-          const SizedBox(height: 6),
-          // 줄줄이 목록 대신 짧은 칩 (D-254)
-          Wrap(
-            spacing: 5,
-            runSpacing: 5,
-            children: [
-              for (final t in body.split('\n'))
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: IconText(
-                    t,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF4A3A2A),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-  Widget chip(String t) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF3C9),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFFF2C14E)),
-    ),
-    child: IconText(
-      t,
-      style: const TextStyle(fontSize: 13, color: Color(0xFF5A3A08)),
-    ),
-  );
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => GameDialog(
-        banner: 'gold',
-        title: IconText(tr('renew.title'), textAlign: TextAlign.center),
-        onClose: () => Navigator.pop(ctx),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PopupHero(
-              // 낮은 화면(640)에서는 그림을 빼서 버튼까지 한 화면에 (D-202)
-              art: MediaQuery.sizeOf(ctx).height < 720
-                  ? const SizedBox.shrink()
-                  : GlowHalo(
-                      size: 120,
-                      child: ArtImage(Art.frame('renew_hero'), size: 104),
-                    ),
-              big: '[[golden_seed]] +$n',
-            ),
-            // 남은 코인 씨앗 (D-277)
-            if (save > 0)
-              IconText(
-                tr('renew.savings', {'n': save}),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF8A4A08)),
-              ),
-            const SizedBox(height: 6),
-            RenewGains(tiles: RenewGains.next(game)),
-            TripRenewNote(game: game),
-            const SizedBox(height: 8),
-            // 졸업 선물 미리 보기 (D-252) + 이번 회차 기념품 (D-265)
-            IconText(
-              tr('renew.giftTitle'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF8A4A08)),
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                if (keep != null) chip('[[party]] ${tr(keep.nameKey)}'),
-                chip(tr('party.card')),
-                chip(
-                  '[[diamond]] ${Renewal.giftGems + (game.renewCount == 1 ? Renewal.firstGiftGems : 0)}',
-                ),
-                chip('[[energy]] ${Renewal.giftEnergy}'),
-                chip(
-                  tr('party.boostShort', {'n': Renewal.giftBoost.inMinutes}),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // 처음부터 다시 · 남는 것: 접은 한 줄 (D-265)
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() => open = !open),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4ECDC),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FitLine(
-                        tr('renew.foldTitle'),
-                        maxLines: 2,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF5A4A32),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      tr(open ? 'renew.foldHide' : 'renew.foldShow'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF8A4A08),
-                      ),
-                    ),
-                    Icon(
-                      open
-                          ? Icons.expand_less_rounded
-                          : Icons.expand_more_rounded,
-                      color: const Color(0xFF8A4A08),
-                      size: 20,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (open) ...[
-              const SizedBox(height: 6),
-              column(
-                tr('renew.resetTitle'),
-                tr('renew.resetChips'),
-                const Color(0xFFFBE9E4),
-                const Color(0xFFA2462E),
-              ),
-              const SizedBox(height: 6),
-              column(
-                tr('renew.keepTitle'),
-                tr('renew.keepChips'),
-                const Color(0xFFE6F2DC),
-                const Color(0xFF3E7A38),
-              ),
-              // 정원도 처음부터 (D-178): 앨범에 남고, 산 디자인은 다시 놓으면 그대로
-              for (final note in [
-                tr('renew.gardenNote'),
-                tr('renew.capNote', {
-                  'n': Upgrades.basketTierCap(game.renewCount + 1),
-                }),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: IconText(
-                    note,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF6B5A44),
-                    ),
-                  ),
-                ),
-            ],
-          ],
-        ),
-        actions: [
-          DialogAdButton(
-            label: tr('reward.times', {'n': '1.5'}),
-            sub: '[[golden_seed]] +$adN',
-            adFree: adFree,
-            onTap: () => Navigator.pop(ctx, true),
-          ),
-          DialogPlainButton(
-            label: '${tr('renew.do')}  [[golden_seed]] +$n',
-            onTap: () => Navigator.pop(ctx, false),
-          ),
-        ],
-      ),
-    ),
-  );
-}
 
 /// 황금 씨앗 영구 강화 시트.
 /// [guide]: 재단장 직후 안내 (D-261) — 지금 심을 수 있는 강화에 금빛 테두리 · 맨 위 안내 한 줄.
@@ -1220,7 +653,7 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
                 tr('renew.gainStars'),
                 '+${(GameConfig.roundStarBonus(game.renewCount) * 100).round()}%',
               ),
-              ('star', tr('renew.gainRevisit'), tr('renew.gainHalf')),
+              ('decorate', tr('renew.gainRevisit'), '[[star]]½'),
             ],
           ),
           if (ready > 0) ...[
@@ -1423,161 +856,166 @@ class _RenewPartyState extends State<_RenewParty>
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: Container(
-              margin: const EdgeInsets.all(12),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: RoundFrame(
+                radius: 26,
+                line: const Color(0xFFC98B1C),
                 // 파티 배경 그림 아래는 잔디 색으로 이어진다
                 color: const Color(0xFFBEC94D),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: const Color(0xFFC98B1C), width: 3),
-              ),
-              child: Stack(
-                children: [
-                  // 파티 배경 그림: 폭에 맞춰 위쪽, 아래 가장자리는 잔디 색으로 스르르 사라진다 (D-254)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (r) => const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
-                        stops: [0, 0.62, 1],
-                      ).createShader(r),
-                      child: Image.asset(
-                        'assets/art/frames/renew_party_bg.webp',
-                        fit: BoxFit.fitWidth,
+                child: Stack(
+                  children: [
+                    // 파티 배경 그림: 폭에 맞춰 위쪽, 아래 가장자리는 잔디 색으로 스르르 사라진다 (D-254)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (r) => const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white,
+                            Colors.white,
+                            Color(0x00FFFFFF),
+                          ],
+                          stops: [0, 0.62, 1],
+                        ).createShader(r),
+                        child: Image.asset(
+                          'assets/art/frames/renew_party_bg.webp',
+                          fit: BoxFit.fitWidth,
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(painter: _ConfettiPainter(_fall)),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(painter: _ConfettiPainter(_fall)),
+                      ),
                     ),
-                  ),
-                  SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 52, 16, 16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 제목 판 (D-252): 배경 그림의 아치 · 깃발 위에서도 글이 잘 보이게
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              IconText(
-                                tr(
-                                  g.round == 1
-                                      ? 'party.titleFirst'
-                                      : 'party.title',
-                                  {'n': g.round},
-                                ),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  color: Color(0xFF8A4A08),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              IconText(
-                                tr('party.sub'),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFF6B5A44),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              // 예전 완료 창의 영구 수입 줄 (D-252: 3단계로 줄이며 여기로)
-                              Center(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: IconText(
-                                    '[[coin]] ${tr('renew.income')} ×${widget.game.seedMultiplier.toStringAsFixed(1)}',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Color(0xFF8A4A08),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Center(
-                          child: GlowHalo(
-                            size: short ? 110 : 150,
-                            child: ArtImage(
-                              Art.frame('renew_grad'),
-                              size: short ? 96 : 132,
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 52, 16, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 제목 판 (D-252): 배경 그림의 아치 · 깃발 위에서도 글이 잘 보이게
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              borderRadius: BorderRadius.circular(18),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        LayoutBuilder(
-                          builder: (context, c) {
-                            final cols = c.maxWidth < 300 ? 2 : 3;
-                            final w = (c.maxWidth - 8 * (cols - 1)) / cols;
-                            return Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              runSpacing: 8,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                for (var i = 0; i < tiles.length; i++)
-                                  _GiftTile(
-                                    width: w,
-                                    open: CurvedAnimation(
-                                      parent: _open,
-                                      curve: Interval(
-                                        i / (tiles.length + 2),
-                                        (i + 3) / (tiles.length + 2),
+                                IconText(
+                                  tr(
+                                    g.round == 1
+                                        ? 'party.titleFirst'
+                                        : 'party.title',
+                                    {'n': g.round},
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    color: Color(0xFF8A4A08),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                IconText(
+                                  tr('party.sub'),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Color(0xFF6B5A44),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                // 예전 완료 창의 영구 수입 줄 (D-252: 3단계로 줄이며 여기로)
+                                Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: IconText(
+                                      '[[coin]] ${tr('renew.income')} ×${widget.game.seedMultiplier.toStringAsFixed(1)}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Color(0xFF8A4A08),
                                       ),
                                     ),
-                                    art: tiles[i].$1,
-                                    label: tiles[i].$2,
-                                    value: tiles[i].$3,
                                   ),
+                                ),
                               ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        FilledButton(
-                          style: framedButton(
-                            FilledButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 56),
-                              backgroundColor: const Color(0xFFF2C14E),
-                              foregroundColor: const Color(0xFF5A3A08),
                             ),
-                            'button_gold',
                           ),
-                          onPressed: () => Navigator.pop(context),
-                          child: IconText(
-                            tr('party.openCard'),
-                            style: const TextStyle(fontSize: 18),
+                          const SizedBox(height: 6),
+                          Center(
+                            child: GlowHalo(
+                              size: short ? 110 : 150,
+                              child: ArtImage(
+                                Art.frame('renew_grad'),
+                                size: short ? 96 : 132,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          LayoutBuilder(
+                            builder: (context, c) {
+                              final cols = c.maxWidth < 300 ? 2 : 3;
+                              final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+                              return Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (var i = 0; i < tiles.length; i++)
+                                    _GiftTile(
+                                      width: w,
+                                      open: CurvedAnimation(
+                                        parent: _open,
+                                        curve: Interval(
+                                          i / (tiles.length + 2),
+                                          (i + 3) / (tiles.length + 2),
+                                        ),
+                                      ),
+                                      art: tiles[i].$1,
+                                      label: tiles[i].$2,
+                                      value: tiles[i].$3,
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton(
+                            style: framedButton(
+                              FilledButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 56),
+                                backgroundColor: const Color(0xFFF2C14E),
+                                foregroundColor: const Color(0xFF5A3A08),
+                              ),
+                              'button_gold',
+                            ),
+                            onPressed: () => Navigator.pop(context),
+                            child: IconText(
+                              tr('party.openCard'),
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

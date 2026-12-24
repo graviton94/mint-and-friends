@@ -555,7 +555,7 @@ class _ShowcaseCard extends StatelessWidget {
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(7),
               child: SizedBox(
                 width: 88,
                 height: 58,
@@ -6586,10 +6586,22 @@ class PassTotals extends StatelessWidget {
               value,
               style: const TextStyle(fontSize: 20, color: Palette.primary),
             ),
-            IconText(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF6B5A44)),
+            // 말마다 줄 수가 달라도 세 칸 높이는 같게
+            SizedBox(
+              height: 30,
+              child: Center(
+                child: FitLine(
+                  label,
+                  maxLines: 2,
+                  minScale: 0.85,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.15,
+                    color: Color(0xFF6B5A44),
+                  ),
+                ),
+              ),
             ),
           ],
         ),

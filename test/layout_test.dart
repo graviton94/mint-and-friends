@@ -190,10 +190,25 @@ void main() {
         // 첫 재단장 앞: '졸업 정원이 열려요' 한 줄 (안내 시트 · 확인 창)
         'renewGuideFirst': (c, g, b) {
           g.renewCount = 1;
+          g.gardens.clear();
+          g.keepsakes.clear();
           showRenewGuide(c, g, onRenew: () {});
         },
         'renewConfirmFirst': (c, g, b) {
           g.renewCount = 1;
+          showRenewConfirm(c, g, adFree: false);
+        },
+        // 조건을 다 채운 안내 창 · 기념품 모두 보기 · 두 번째부터의 확인 창 (D-367)
+        'renewGuideReady': (c, g, b) {
+          _renewReady(g);
+          showRenewGuide(c, g, onRenew: () {});
+        },
+        'keepsakes': (c, g, b) {
+          g.keepsakes.addAll(['k1', 'k2']);
+          showKeepsakes(c, g);
+        },
+        'renewConfirmLater': (c, g, b) {
+          _renewReady(g);
           showRenewConfirm(c, g, adFree: false);
         },
         'renewStart': (c, g, b) => showRenewStart(c, g),
@@ -388,4 +403,13 @@ void _tripSetup(GameState g) {
   g.tripSlotsList;
   g.sendTrip(0, g.friends.first, g.tripDests.last.id);
   g.postcards[g.tripDests.first.id] = [const Postcard('dubu', '', true)];
+}
+
+/// 재단장 조건을 모두 채운 3회차 (D-367).
+void _renewReady(GameState g) {
+  g.renewCount = 3;
+  g.keepsakes.addAll(['k1', 'k2']);
+  g.currentArea = g.areaBest = g.renewNeedArea;
+  g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+  g.lifetimeCoins = Renewal.coinsForSeeds(g.seedsClaimed + 48) * 1.01;
 }

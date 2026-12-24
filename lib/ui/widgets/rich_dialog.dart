@@ -6,6 +6,7 @@ import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
 import 'why_tap.dart';
+import 'round_frame.dart';
 
 /// 판촉 · 안내 큰 창 (D-276): 위는 그림 띠(배너 그림 또는 색 바탕 + 큰 그림), 빨간 꼬리표,
 /// 큰 제목, 칸 묶음, 두 줄 버튼(이름 + 가격), 아래 '다음에'. 정원 패스 끝 알림과 같은 틀.
@@ -126,48 +127,25 @@ class RichDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: _crested(
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBF0),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
-              boxShadow: const [
-                BoxShadow(color: Color(0x55000000), blurRadius: 24),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
+          RoundFrame(
+            radius: 24,
+            line: const Color(0xFFF0D9A0),
+            shadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24)],
             child: _pinned(
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Stack(
+                    clipBehavior: Clip.none,
                     children: [
                       AspectRatio(
                         aspectRatio:
                             bandRatio ?? (size.height < 700 ? 2.6 : 2.1),
-                        child: band,
+                        child: ClipRect(child: band),
                       ),
                       // 아래로 갈수록 종이색으로 번지게
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  const Color(0x00FFFBF0),
-                                  const Color(0x00FFFBF0),
-                                  const Color(0xFFFFFBF0)
-                                      .withValues(alpha: 0.95),
-                                ],
-                                stops: [0, fadeFrom, 1],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      PaperFade(from: fadeFrom),
                       if (tag != null)
                         Positioned(
                           left: 12,
@@ -431,12 +409,17 @@ class RichTile extends StatelessWidget {
         children: [
           ArtImage(art, size: short ? 28 : 34),
           if (value != null)
-            FitLine.oneLine(
-              value!,
-              style: const TextStyle(
-                fontSize: 19,
-                height: 1.2,
-                color: Color(0xFF3E8E4E),
+            SizedBox(
+              height: 24,
+              child: Center(
+                child: FitLine.oneLine(
+                  value!,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    height: 1.2,
+                    color: Color(0xFF3E8E4E),
+                  ),
+                ),
               ),
             ),
           const SizedBox(height: 2),

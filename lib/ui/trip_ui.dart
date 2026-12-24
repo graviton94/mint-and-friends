@@ -21,6 +21,7 @@ import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/why_tap.dart';
+import 'widgets/round_frame.dart';
 
 /// 친구 여행 (D-298): 자리 · 인기 여행지 · 엽서. 시안 B4fe…/m4.
 const _ink = Color(0xFF5A3D1C);
@@ -245,7 +246,7 @@ class _PopularTile extends StatelessWidget {
               border: Border.all(color: const Color(0xFFF0A92A), width: 2),
             ),
             padding: const EdgeInsets.all(2),
-            child: _areaBg(area),
+            child: _areaBg(area, radius: 10),
           ),
         ),
         Positioned(
@@ -762,64 +763,60 @@ class _FriendPick extends StatelessWidget {
     final dim = away || rest != null;
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: SizedBox(
         width: 62,
-        decoration: BoxDecoration(
+        child: RoundFrame(
+          radius: 15,
+          line: selected ? const Color(0xFF6AB04C) : Colors.white,
           color: selected ? const Color(0xFFF1FBE6) : Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: selected ? const Color(0xFF6AB04C) : Colors.white,
-            width: 3,
-          ),
-          boxShadow: const [BoxShadow(color: _line, offset: Offset(0, 2))],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Opacity(
-                opacity: dim ? 0.4 : 1,
-                child: ArtImage(
-                  tripFriendArt(friend, game.outfitOf(friend) ?? ''),
-                  size: 60,
+          shadow: const [BoxShadow(color: _line, offset: Offset(0, 2))],
+          child: Stack(
+            children: [
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Opacity(
+                  opacity: dim ? 0.4 : 1,
+                  child: ArtImage(
+                    tripFriendArt(friend, game.outfitOf(friend) ?? ''),
+                    size: 60,
+                  ),
                 ),
               ),
-            ),
-            if (recommended && !dim)
-              Positioned(top: 3, right: 3, child: _RecTag()),
-            // 양끝 둥근 캡슐 둘: 위에 남은 시간, 아래에 여행 중 / 쉬는 중 (D-306)
-            if (dim)
-              Positioned(
-                top: 3,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: _Pill(
-                    _hmm(
-                      (away ? game.tripEndOf(friend) : rest)?.difference(
-                        game.now,
+              if (recommended && !dim)
+                Positioned(top: 3, right: 3, child: _RecTag()),
+              // 양끝 둥근 캡슐 둘: 위에 남은 시간, 아래에 여행 중 / 쉬는 중 (D-306)
+              if (dim)
+                Positioned(
+                  top: 3,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: _Pill(
+                      _hmm(
+                        (away ? game.tripEndOf(friend) : rest)?.difference(
+                          game.now,
+                        ),
                       ),
+                      const Color(0xF2FFFAF0),
+                      _ink,
                     ),
-                    const Color(0xF2FFFAF0),
-                    _ink,
                   ),
                 ),
-              ),
-            if (dim)
-              Positioned(
-                left: 3,
-                right: 3,
-                bottom: 3,
-                child: Center(
-                  child: _Pill(
-                    away ? tr('trip.awayShort') : tr('trip.restShort'),
-                    away ? const Color(0xE65A8FD8) : const Color(0xE68A6AD8),
-                    Colors.white,
+              if (dim)
+                Positioned(
+                  left: 3,
+                  right: 3,
+                  bottom: 3,
+                  child: Center(
+                    child: _Pill(
+                      away ? tr('trip.awayShort') : tr('trip.restShort'),
+                      away ? const Color(0xE65A8FD8) : const Color(0xE68A6AD8),
+                      Colors.white,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -904,42 +901,49 @@ class _DestPick extends StatelessWidget {
                 width: 3,
               ),
             ),
-            child: _areaBg(area, radius: 13),
-          ),
-          Positioned(
-            left: 3,
-            right: 3,
-            bottom: 3,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: const BoxDecoration(
-                color: Color(0xF2FFFAF0),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(13),
-                ),
-              ),
-              // 이름 + 들고 올 선물 한 줄 (위쪽은 딱지만, 320 폭에서 겹치지 않게)
-              child: Row(
+            // 그림과 이름 줄을 한 장으로 합쳐 한 번에 자른다: 따로 자르면 곡선과 아래 끝에
+            // 그림 색이 실선으로 비친다 (D-366)
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              clipBehavior: Clip.antiAliasWithSaveLayer,
+              child: Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.none,
                 children: [
-                  Expanded(
-                    child: FitLine(
-                      areaName(area),
-                      maxLines: 2,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.1,
-                        color: _ink,
+                  Positioned.fill(bottom: -1, child: _areaBg(area, radius: 0)),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -1,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(6, 3, 6, 4),
+                      color: const Color(0xF2FFFAF0),
+                      // 이름 + 들고 올 선물 한 줄 (위쪽은 딱지만, 320 폭에서 겹치지 않게)
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: FitLine(
+                              areaName(area),
+                              maxLines: 2,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                height: 1.1,
+                                color: _ink,
+                              ),
+                            ),
+                          ),
+                          if (!shown.isEmpty)
+                            IconText(
+                              _giftLabel(shown),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF8A4F08),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
-                  if (!shown.isEmpty)
-                    IconText(
-                      _giftLabel(shown),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF8A4F08),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -1534,17 +1538,6 @@ Future<void> showTripResult(
   }
 }
 
-/// 재단장 창 한 줄: 여행이 열림 · 자리 +1 · 여행 간 친구가 돌아옴.
-List<String> tripRenewLines(GameState g) => [
-  for (final l in _tripRenewLines(g))
-    l.replaceAll('[[stamp]]', '[[$tripIcon]]'),
-];
-List<String> _tripRenewLines(GameState g) => [
-  if (Trips.slotsFor(g.renewCount + 1) > g.tripSlots)
-    g.tripSlots == 0 ? tr('trip.renewOpen') : tr('trip.renewSlot'),
-  if (g.tripsOut.isNotEmpty) tr('trip.renewBack', {'n': g.tripsOut.length}),
-];
-
 /// 1.2.0 새 기능 큰 알림 (D-298). 배너 그림은 발주 전이라 여행지 + 친구로 대신 그린다.
 const String tripBanner = 'assets/art/events/trip_banner.webp';
 
@@ -1594,31 +1587,4 @@ Future<void> showTripNotice(
     cta: tr('trip.noticeGo'),
     onGo: onGo,
   );
-}
-
-/// 재단장 안내 · 확인 창 아래 한두 줄 (졸업 정원 열림 · 여행 열림 · 자리 +1 · 여행 간 친구 돌아옴).
-class TripRenewNote extends StatelessWidget {
-  const TripRenewNote({super.key, required this.game});
-  final GameState game;
-  @override
-  Widget build(BuildContext context) {
-    final lines = [
-      if (!game.fieldOpen) tr('field.renewOpen'),
-      if (Tuning.tripOpen) ...tripRenewLines(game),
-    ];
-    if (lines.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Column(
-        children: [
-          for (final l in lines)
-            IconText(
-              l,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF8A4A08)),
-            ),
-        ],
-      ),
-    );
-  }
 }

@@ -6,6 +6,7 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/game_state.dart';
 import 'widgets/confetti.dart';
+import 'widgets/round_frame.dart';
 
 /// 레벨업 축하 무대 (D-296): 지금 정원 배경 위에서 내가 가진 옷을 입은 친구 셋이
 /// 폴짝 뛰며 축하하고, 양쪽 폭죽이 터진다.
@@ -88,22 +89,18 @@ class _LevelUpStageState extends State<LevelUpStage>
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCFE8B0),
-                  border: Border.all(color: const Color(0xFFEAD9B5), width: 2),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: bg.available
-                    ? Image.asset(
-                        bg.path,
-                        fit: BoxFit.cover,
-                        alignment: const Alignment(0, 0.3),
-                      )
-                    : null,
-              ),
+            child: RoundFrame(
+              radius: 16,
+              line: const Color(0xFFEAD9B5),
+              width: 2,
+              color: const Color(0xFFCFE8B0),
+              child: bg.available
+                  ? Image.asset(
+                      bg.path,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, 0.3),
+                    )
+                  : const SizedBox.expand(),
             ),
           ),
           // 친구들: 하나씩 폴짝 뛰어 들어와 가운데가 조금 크다

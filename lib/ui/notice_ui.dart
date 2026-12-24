@@ -20,6 +20,7 @@ import 'widgets/icon_text.dart';
 import 'widgets/why_tap.dart';
 import 'sheets.dart' show PassTotals;
 import 'widgets/rich_dialog.dart';
+import 'widgets/round_frame.dart';
 
 /// 이벤트 · 큰 업데이트 알림: 위에 큰 배너 그림, 제목 · 기간, 보상 3칸, '참여하기'.
 /// 업데이트 쪽지(우편)보다 큰 소식에만 쓴다 (한 달 이벤트 시작 · 새 장 열림).
@@ -48,21 +49,16 @@ Future<void> showBigNotice(
         insetPadding: EdgeInsets.symmetric(horizontal: w < 360 ? 12 : 20),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBF0),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
-              boxShadow: const [
-                BoxShadow(color: Color(0x55000000), blurRadius: 24),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
+          child: RoundFrame(
+            radius: 24,
+            line: const Color(0xFFF0D9A0),
+            shadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24)],
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Stack(
+                  clipBehavior: Clip.none,
                   children: [
                     AspectRatio(
                       aspectRatio: 2,
@@ -74,22 +70,7 @@ Future<void> showBigNotice(
                           : Image.asset(banner, fit: BoxFit.cover),
                     ),
                     // 아래로 갈수록 종이색으로 번지게 (제목이 그림 위에 겹쳐도 읽히게)
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              const Color(0x00FFFBF0),
-                              const Color(0x00FFFBF0),
-                              const Color(0xFFFFFBF0).withValues(alpha: 0.95),
-                            ],
-                            stops: const [0, 0.6, 1],
-                          ),
-                        ),
-                      ),
-                    ),
+                    const PaperFade(from: 0.6),
                     Positioned(
                       left: 12,
                       top: 12,

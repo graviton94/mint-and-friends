@@ -665,7 +665,7 @@ Future<void> showFieldTheme(
           BandProp(_themeArt(t.mates[1]), .56, .81, .62),
         ],
       ),
-      tag: tr('fieldTheme.tag'),
+      tag: tr('fieldTheme.tagShort'),
       tagColor: const Color(0xFF3E8E4E),
       title: tr(t.nameKey),
       subtitle: done
