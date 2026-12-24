@@ -172,6 +172,18 @@ class Trip {
 
   DateTime get end => start.add(Trips.length);
 
+  /// 떠난 때만 옮긴 같은 여행 (앞서간 시계를 바로잡을 때).
+  Trip shifted(Duration d) => Trip(
+    friend: friend,
+    look: look,
+    dest: dest,
+    start: start.add(d),
+    cost: cost,
+    reward: reward,
+    first: first,
+    popular: popular,
+  );
+
   /// 0~1: 얼마나 다녀왔나 (시계가 뒤로 가면 0).
   double progress(DateTime now) {
     final s = now.difference(start).inSeconds / Trips.length.inSeconds;

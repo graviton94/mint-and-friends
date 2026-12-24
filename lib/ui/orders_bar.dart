@@ -103,8 +103,8 @@ class _OrderCard extends StatelessWidget {
                 '$left/${game.starOrderLimit(o.friendId)}',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 9,
-                  height: 1.3,
+                  fontSize: 10,
+                  height: 1.2,
                 ),
               ),
             ),

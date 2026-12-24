@@ -5135,8 +5135,8 @@ class _ShopCard extends StatelessWidget {
                       Text(
                         sticker!.$2,
                         style: const TextStyle(
-                          fontSize: 9,
-                          height: 1.2,
+                          fontSize: 10,
+                          height: 1.1,
                           color: Colors.white,
                         ),
                       ),

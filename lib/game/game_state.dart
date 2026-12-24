@@ -1451,6 +1451,22 @@ class GameState extends ChangeNotifier {
     if (starterOfferUntil != null) {
       starterOfferUntil = starterOfferUntil!.add(d);
     }
+    // 앞서간 시계에서 보낸 여행 · 쉬는 시간 · 모으는 시간도 함께 당긴다
+    // (안 그러면 시계를 바로잡은 뒤 앞서갔던 만큼 묶인다)
+    final t = _maxSeen!;
+    for (var i = 0; i < trips.length; i++) {
+      final s = trips[i]?.start;
+      if (s != null && s.isAfter(t)) trips[i] = trips[i]!.shifted(d);
+    }
+    for (final m in [tripRest, _restUntil, _friendTapReady]) {
+      m.updateAll((_, v) => v.isAfter(t) ? v.add(d) : v);
+    }
+    if (coinBagReadyAt?.isAfter(t) ?? false) {
+      coinBagReadyAt = coinBagReadyAt!.add(d);
+    }
+    if (nextFriendGiftAt?.isAfter(t) ?? false) {
+      nextFriendGiftAt = nextFriendGiftAt!.add(d);
+    }
   }
 
   static const Duration clockRollbackLimit = Duration(days: 3);
@@ -6559,8 +6575,12 @@ class GameState extends ChangeNotifier {
   /// [expect]: 화면에서 고른 그 상품 (그 사이 날이 바뀌어 목록이 새로 바뀌었으면 사지 않는다, D-140).
   BuyResult buyOffer(int i, {bool adWatched = false, ShopOffer? expect}) {
     if (i < 0 || i >= offers.length) return BuyResult.sold;
-    final o = offers[i];
-    if (expect != null && !identical(o, expect)) return BuyResult.sold;
+    var o = offers[i];
+    if (expect != null && !identical(o, expect)) {
+      // 광고를 보는 사이 자정이 지나 진열이 바뀌었다: 보던 물건을 그대로 준다
+      if (!adWatched || expect.kind != 4) return BuyResult.sold;
+      o = expect;
+    }
     if (o.sold) return BuyResult.sold;
     if (o.kind == 4 && !adWatched) return BuyResult.needAd;
     if (o.kind == 3 ? gems < o.price : (o.kind != 4 && coins < o.price)) {
