@@ -31,6 +31,7 @@ class RichDialog extends StatelessWidget {
     this.front,
     this.closable = true,
     this.titleSize = 22,
+    this.fadeFrom = 0.65,
   });
 
   /// 위 그림 띠 ([RichBand.image] · [RichBand.art]).
@@ -65,6 +66,9 @@ class RichDialog extends StatelessWidget {
   /// 오른쪽 위 X. 버튼 하나로 이어지는 장면에서는 뺀다.
   final bool closable;
   final double titleSize;
+
+  /// 그림 띠가 종이색으로 번지기 시작하는 높이 (0~1).
+  final double fadeFrom;
 
   /// 내용은 길면 구르고, [actions] 는 늘 아래에 보인다.
   Widget _pinned(Widget content) => actions == null
@@ -136,7 +140,7 @@ class RichDialog extends StatelessWidget {
                                 const Color(0x00FFFBF0),
                                 const Color(0xFFFFFBF0).withValues(alpha: 0.95),
                               ],
-                              stops: const [0, 0.65, 1],
+                              stops: [0, fadeFrom, 1],
                             ),
                           ),
                         ),

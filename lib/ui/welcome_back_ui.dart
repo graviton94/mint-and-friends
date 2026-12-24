@@ -192,6 +192,7 @@ class _WelcomeBackState extends State<WelcomeBack>
     return RichDialog(
       closable: false,
       bandRatio: small ? 1.35 : 1.06,
+      fadeFrom: 0.8,
       band: LayoutBuilder(builder: (_, c) => _garden(c.maxWidth, c.maxHeight)),
       front: LayoutBuilder(
         builder: (_, c) => AnimatedBuilder(
@@ -205,13 +206,21 @@ class _WelcomeBackState extends State<WelcomeBack>
       title: tr('back.title'),
       titleSize: 25,
       body: [
-        const SizedBox(height: 8),
-        // 상자를 열기 전에는 한 줄, 연 뒤에는 받은 것 (높이는 그대로라 창이 들썩이지 않는다)
-        SizedBox(
-          height: 68,
+        // 상자를 열면 한 줄이 받은 것 두 칸으로 바뀐다
+        AnimatedSize(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
           child: _opened
-              ? AnimatedBuilder(animation: _open, builder: (_, _) => _gifts())
-              : Center(
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 2),
+                  child: AnimatedBuilder(
+                    animation: _open,
+                    builder: (_, _) => _gifts(),
+                  ),
+                )
+              : Padding(
+                  padding: const EdgeInsets.only(top: 3, bottom: 4),
                   child: ProseText(
                     tr('back.note'),
                     textAlign: TextAlign.center,
@@ -297,8 +306,10 @@ class _WelcomeBackState extends State<WelcomeBack>
                         ? Image.asset(bg.path, fit: BoxFit.fill)
                         : ColoredBox(color: Color(def.ground)),
                   ),
+                  // 앞줄 장식은 빼 둔다 (친구와 선물 상자가 서는 자리)
                   for (final i in order)
-                    if (game.isPlaced(game.currentArea, i))
+                    if (game.isPlaced(game.currentArea, i) &&
+                        def.decor[i].y * ch + (h - ch) * 0.8 < h * 0.7)
                       Positioned(
                         left: def.decor[i].x * cw - sz / 2,
                         top: def.decor[i].y * ch - sz / 2,
@@ -324,7 +335,7 @@ class _WelcomeBackState extends State<WelcomeBack>
     final lead = min(w * 0.42, h * 0.46);
     final back = lead * 0.62;
     // (가로, 발 높이) 는 그림에 대한 비율
-    const spots = [(0.13, 0.225), (0.645, 0.245), (0.885, 0.215)];
+    const spots = [(0.125, 0.23), (0.66, 0.3), (0.885, 0.235)];
     final leadX = w * 0.37, foot = h * 0.03;
     final step = _t(_in, 0.12, 0.45);
     final beat = _idle.value;
@@ -472,7 +483,8 @@ class _WelcomeBackState extends State<WelcomeBack>
     )..layout();
     final bw = min(w * 0.86, text.width + 38);
     text.dispose();
-    final left = (x - bw * 0.42).clamp(w * 0.03, w * 0.97 - bw);
+    // 오른쪽 친구들을 가리지 않게 왼쪽으로 조금 비킨다
+    final left = (x - bw * 0.56).clamp(w * 0.03, w * 0.97 - bw);
     return Positioned(
       left: left,
       width: bw,

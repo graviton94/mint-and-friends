@@ -50,6 +50,7 @@ import 'ui/update_ui.dart';
 import 'ui/start_screens.dart';
 import 'ui/widgets/top_toast.dart';
 import 'ui/widgets/spend_float.dart';
+import 'ui/welcome_back_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -783,45 +784,59 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       'away': reward.away.inMinutes,
       'full': reward.full ? 1 : 0,
     });
-    // TODO(main): WelcomeBackStage. back != null 이면 아래 창 대신 연다
-    // (말 tr('back.${back.friend}') · 에너지 back.energy · 별 back.stars · 코인 reward.coins)
-    final doubled = await showOfflineWelcome(
-      ctx,
-      reward: reward,
-      adFree: adFree,
-      onOpen: (d) => _offlineDialog = d,
-      onAd: (ctx) async {
-        // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
-        if (adBusy) return;
-        adBusy = true;
-        // 아직 불러오는 중이면 기다린다고 먼저 알린다
-        if (!widget.ads.rewardedReady) {
-          TopToast.show(ctx, tr('toast.adLoading'));
-        }
-        final ok = await widget.ads.showRewarded();
-        adBusy = false;
-        if (ok && !doubledGiven) {
-          doubledGiven = true;
-          game.grantOffline(reward);
-          save.saveLocal(game);
-          Analytics.instance.log('offline_x2', {'away': reward.away.inMinutes});
-        }
-        if (!ctx.mounted) {
-          if (ok) game.showCoinsHome(reward.coins * 2);
-          return;
-        }
-        if (ok) {
-          Navigator.pop(ctx, true);
-        } else {
-          TopToast.show(ctx, tr('toast.adRetry'));
-          Analytics.instance.adUnavailable();
-          // 광고를 봤는데 보상이 안 온 경우 (D-243 · D-245)
-          Analytics.instance.log('offline_x2_fail', {
-            'ready': widget.ads.rewardedReady ? 1 : 0,
-          });
-        }
-      },
-    );
+    Future<void> onAd(BuildContext ctx) async {
+      // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
+      if (adBusy) return;
+      adBusy = true;
+      // 아직 불러오는 중이면 기다린다고 먼저 알린다
+      if (!widget.ads.rewardedReady) {
+        TopToast.show(ctx, tr('toast.adLoading'));
+      }
+      final ok = await widget.ads.showRewarded();
+      adBusy = false;
+      if (ok && !doubledGiven) {
+        doubledGiven = true;
+        game.grantOffline(reward);
+        save.saveLocal(game);
+        Analytics.instance.log('offline_x2', {'away': reward.away.inMinutes});
+      }
+      if (!ctx.mounted) {
+        if (ok) game.showCoinsHome(reward.coins * 2);
+        return;
+      }
+      if (ok) {
+        Navigator.pop(ctx, true);
+      } else {
+        TopToast.show(ctx, tr('toast.adRetry'));
+        Analytics.instance.adUnavailable();
+        // 광고를 봤는데 보상이 안 온 경우 (D-243 · D-245)
+        Analytics.instance.log('offline_x2_fail', {
+          'ready': widget.ads.rewardedReady ? 1 : 0,
+        });
+      }
+    }
+
+    void onOpen(BuildContext d) => _offlineDialog = d;
+    // 사흘 넘게 쉬다 온 날은 친구들이 반겨 주는 창 (D-360), 보통 날은 '쉬는 동안' 창
+    final doubled = back != null
+        ? await showWelcomeBack(
+            ctx,
+            game: game,
+            friend: back.friend,
+            coins: reward.coins,
+            energy: back.energy,
+            stars: back.stars,
+            adFree: adFree,
+            onOpen: onOpen,
+            onAd: onAd,
+          )
+        : await showOfflineWelcome(
+            ctx,
+            reward: reward,
+            adFree: adFree,
+            onOpen: onOpen,
+            onAd: onAd,
+          );
     _offlineDialog = null;
     if (gen != _loadGen && !doubledGiven) return; // 그 사이 다른 저장을 불러왔다
     final x2 = doubledGiven || doubled == true; // 두 배는 광고가 끝난 자리에서 이미 넣었다
