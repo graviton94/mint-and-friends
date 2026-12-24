@@ -726,6 +726,21 @@ class GameState extends ChangeNotifier {
     return avg.round();
   }
 
+  /// 오늘을 뺀 마지막 사흘(논 날만)의 하루 평균 별. 기록이 사흘이 안 되면 null.
+  int? get recentStarIncome {
+    final today = _dayKey(now);
+    final keys = [
+      for (final k in starDays.keys)
+        if (k != today) k,
+    ]..sort(_dayCmp);
+    if (keys.length < 3) return null;
+    var sum = 0;
+    for (final k in keys.skip(keys.length - 3)) {
+      sum += starDays[k]!;
+    }
+    return (sum / 3).round();
+  }
+
   double lifetimeCoins = 0;
 
   // ---- 튜토리얼 · 기능 안내 (계정 저장, 기기 설정이 아니라): -1 = 예전 저장(기기 값 사용)
@@ -1181,9 +1196,6 @@ class GameState extends ChangeNotifier {
   /// 본 이벤트 이야기 ('onsen:0' · 'onsen:1' · 'onsen:2').
   final Set<String> eventStorySeen = {};
 
-  /// 이달 이벤트 정원이 기본 정원이 된 날 ('onsen' → '2027-01-03', D-354).
-  final Map<String, String> eventHomeFrom = {};
-
   /// 모은 기념품 · 배지 (이벤트 id).
   final Set<String> souvenirs = {};
 
@@ -1582,6 +1594,23 @@ class GameState extends ChangeNotifier {
     if (page == null || diaryFound.contains(page)) return null;
     for (final (n, key) in list) {
       if (placed.length >= n && !eventStorySeen.contains(key)) return key;
+    }
+    return null;
+  }
+
+  /// 이벤트 정원 이야기 (D-354): 정규 정원처럼 장식 3 · 5개째에 중간 장면, 다 꾸미면 마무리.
+  static const List<(int, String)> eventActs = [(3, '1a'), (5, '1'), (8, '2')];
+
+  /// 이달 이벤트의 이야기가 정원 꾸미기를 따라가는지. 정원이 없는 달은 패스 10 · 20칸에 나온다.
+  bool get eventStoryByGarden => eventGardenOpen != null;
+
+  /// 지금 볼 차례인 이벤트 장면 (없으면 null). 앱을 껐다 켜도 앞 장면부터.
+  String? get eventActDue {
+    final g = eventGardenOpen;
+    if (g == null) return null;
+    final n = eventPlaced(g.event).length;
+    for (final (at, act) in eventActs) {
+      if (n >= at && !eventStorySeen.contains('${g.event}:$act')) return act;
     }
     return null;
   }
@@ -4248,23 +4277,14 @@ class GameState extends ChangeNotifier {
   /// 메인 화면 정원 창에 띄울 구역 (null = 지금 꾸미는 구역을 따라간다).
   int? showcaseArea;
 
-  /// 이벤트 정원이 먼저 보이는 기간인지: 큰 알림을 본 날부터 [EventGardens.homeDays] 일.
-  bool eventHomeFresh(String event) {
-    final from = DateTime.tryParse(eventHomeFrom[event] ?? '');
-    if (from == null) return true;
-    final today = DateTime(now.year, now.month, now.day);
-    return (today.difference(from).inHours / 24).round() <
-        EventGardens.homeDays;
-  }
-
   /// 메인 화면이 처음 보여 줄 구역: 고른 대표 정원 (이번 회차에 닿은 곳만), 아니면 지금 구역.
   int get homeArea {
-    // 이달 이벤트 정원을 다 꾸미기 전에는 그 정원이 기본, 첫 7일만 (D-240 · D-354)
+    // 이달 이벤트 정원을 다 꾸미기 전에는 그 정원이 기본 (D-240)
     final a = showcaseArea;
     // 졸업 정원 · 지난 이벤트 정원을 대표로 고르면 그대로 (D-266)
     if (a != null && a > currentArea && showcaseAllowed(a)) return a;
     final ev = eventGardenActive;
-    if (ev != null && eventHomeFresh(ev.event)) return ev.view;
+    if (ev != null) return ev.view;
     return a != null && a >= 0 && a <= currentArea ? a : currentArea;
   }
 
@@ -4685,13 +4705,7 @@ class GameState extends ChangeNotifier {
 
   /// 이달 이벤트 큰 알림을 봤다 (그달 한 번, D-240).
   void markEventNotice(String id) {
-    if (!eventStorySeen.add('$id:notice')) return;
-    eventHomeFrom[id] = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).toIso8601String().substring(0, 10);
-    notifyListeners();
+    if (eventStorySeen.add('$id:notice')) notifyListeners();
   }
 
   // ---- 큰 알림 창 (D-243): 그달 첫 알림 말고는 하루에 하나만
@@ -6486,12 +6500,18 @@ class GameState extends ChangeNotifier {
   double get eventGardenCharm =>
       eventGardens.values.fold(0, (a, s) => a + s.length) * EventGardens.charm;
 
-  /// 이벤트 정원 장식 값의 기준 (그 정원을 처음 연 날의 하루 별 수입으로 정해 그달 내내 그대로).
+  /// 이벤트 정원 장식 값의 기준: 그 정원을 처음 연 날의 하루 별 수입. 그 뒤로 별을 적게 버는 날이
+  /// 이어지면(재단장 · 바쁜 주) 따라 내려가고, 오르지는 않는다 → 누구나 하루 한 개쯤 (D-354).
   final Map<String, int> eventCostBase = {};
-  int eventBase(String event) => eventCostBase.putIfAbsent(
-    event,
-    () => EventGardens.baseOf(dailyStarIncome),
-  );
+  int eventBase(String event) {
+    final base = eventCostBase.putIfAbsent(
+      event,
+      () => EventGardens.baseOf(dailyStarIncome),
+    );
+    final recent = recentStarIncome;
+    if (recent == null) return base;
+    return eventCostBase[event] = min(base, EventGardens.baseOf(recent));
+  }
 
   /// 이벤트 정원 장식 값: 놓은 수 순서대로 (어느 자리든 n번째 장식 = 기준 × steps[n]).
   int eventDecorCost(String event) {
@@ -8080,7 +8100,6 @@ class GameState extends ChangeNotifier {
       // D-352: 없으면 그 전 저장 → 이미 연 편지 · 모습을 불러올 때 옛 레벨로 채운다
       'letters': lettersSent.toList(),
       if (eventStorySeen.isNotEmpty) 'evStory': eventStorySeen.toList(),
-      if (eventHomeFrom.isNotEmpty) 'evHome': eventHomeFrom,
       'packs': boughtPacks.toList(),
       if (invitedBy != null) 'invitedBy': invitedBy,
       if (invitedAt != null) 'invitedAt': invitedAt!.millisecondsSinceEpoch,
@@ -8671,12 +8690,6 @@ class GameState extends ChangeNotifier {
     eventStorySeen
       ..clear()
       ..addAll(strs('evStory'));
-    eventHomeFrom
-      ..clear()
-      ..addAll({
-        if (j['evHome'] case final Map m)
-          for (final e in m.entries) '${e.key}': '${e.value}',
-      });
     // 이야기가 생기기 전에 이미 끝낸 구역의 페이지는 조용히 채워 둔다 (선물 없이, 일기장에서 읽을 수 있게)
     // (D-140) 예전에는 재단장 한 번이면 1부 전체를 채웠다. 재단장은 정원을 그대로 두므로
     // 아직 끝내지 않은 구역의 페이지는 다시 뺀다 → 그 구역을 끝낼 때 페이지 · 선물이 제대로 온다.

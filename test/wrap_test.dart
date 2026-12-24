@@ -238,7 +238,7 @@ void main() {
         'diary': (c, g, b) => showDiarySheet(c, g),
         'event': (c, g, b) {
           EventPass.debugEvent = EventPass.events.first;
-          for (final a in [0, 1, 2]) {
+          for (final a in ['0', '1a', '1', '2']) {
             g.eventStorySeen.add('${EventPass.events.first.id}:$a');
           }
           showEventSheet(c, b, g);

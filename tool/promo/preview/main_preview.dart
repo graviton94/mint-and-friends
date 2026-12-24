@@ -159,7 +159,7 @@ Future<void> main() async {
   final starsQ = int.tryParse(Uri.base.queryParameters['stars'] ?? '');
   if (starsQ != null) game.stars = starsQ;
   if (scenario != 'intro') game.storyIntroSeen = true;
-  for (final e in EventPass.events) { for (final a in [0, 1, 2]) { game.eventStorySeen.add('${e.id}:$a'); } }
+  for (final e in EventPass.events) { for (final a in ['0', '1a', '1', '2']) { game.eventStorySeen.add('${e.id}:$a'); } }
   if (Uri.base.queryParameters['ev'] == 'seen') { final d = game.now;  game.questDay = '${d.year}-${d.month}-${d.day}'; game.questCounts[QuestKind.merge] = 30; game.questCounts[QuestKind.basket] = 30; }
   if (Uri.base.queryParameters['ev'] == '1') game.eventStorySeen.remove('onsen:0');
   // 스토어 · 사이트 캡처 장면 (tool/promo/store)

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_garden.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -73,8 +74,12 @@ class _Stage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final next = game.areaFull && area == game.currentArea
-        ? Garden.areaAt(area + 1)
+    final event = EventGardens.isView(area);
+    // 이벤트 정원 뒤에는 꾸미던 본 정원을 보여 준다 (D-354)
+    final next = game.areaFull && (event || area == game.currentArea)
+        ? Garden.areaAt(game.currentArea + 1)
+        : event
+        ? Garden.areaAt(game.currentArea)
         : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -142,7 +147,12 @@ class _Stage extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       ProseText(
-                        tr('areaDone.path', {'n': game.pathStars}),
+                        game.areaFull
+                            ? tr('areaDone.path', {'n': game.pathStars})
+                            : tr('evg.progress', {
+                                'n': game.placed.length,
+                                'max': Garden.slotsPerArea,
+                              }),
                         style: const TextStyle(
                           fontSize: 13,
                           color: Color(0xFF7A5C3E),

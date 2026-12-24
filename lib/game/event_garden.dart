@@ -38,9 +38,9 @@ class EventGardenDef {
 }
 
 class EventGardens {
-  /// 장식 값 = 기준(유저의 하루 별 수입) × 단계. 단계 합 8 → 하루에 하나씩 놓으면 8일쯤에 완성.
-  /// 그만큼 본 구역 진도가 조용히 늦춰진다. 기준은 정원을 처음 연 날 정해져 그달 내내 그대로.
-  static const List<double> steps = [0.5, 0.6, 0.8, 0.9, 1.1, 1.2, 1.4, 1.5];
+  /// 장식 값 = 기준(유저의 하루 별 수입) × 단계. 단계 합 7 → 하루 번 별로 매일 하나 넘게, 일주일이면 완성 (D-354).
+  /// 그만큼 본 구역 진도가 조용히 늦춰진다. 기준은 정원을 처음 연 날 정해지고, 그 뒤로는 내려가기만 한다.
+  static const List<double> steps = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.3];
 
   /// 기준 하한 · 상한 (막 시작한 유저 · 튀는 날 대비).
   static const int baseMin = 60, baseMax = 5000;
@@ -63,10 +63,6 @@ class EventGardens {
 
   /// 이 레벨부터 들어간다 (이벤트와 같이).
   static const int minLevel = 3;
-
-  /// 앱을 열 때 이벤트 정원부터 보이는 날수 (D-354). 그 뒤에는 본 정원이 먼저이고,
-  /// 이벤트 정원은 옆으로 넘겨서 그달 말까지 꾸밀 수 있다.
-  static const int homeDays = 7;
 
   static const List<EventGardenDef> all = [
     EventGardenDef('onsen', [

@@ -34,7 +34,7 @@ Future<void> showEventSheet(
   if (def == null) return Future.value();
   // 이벤트 첫 열기: 1막 이야기 먼저 (D-122)
   if (!game.eventStorySeen.contains('${def.id}:0')) {
-    return showEventStory(context, game, def, 0).then((_) {
+    return showEventStory(context, game, def, '0').then((_) {
       if (context.mounted) {
         return showEventSheet(context, billing, game, watchAd: watchAd);
       }

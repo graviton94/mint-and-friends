@@ -476,12 +476,12 @@ Future<void> showEpisodeScene(
   );
 }
 
-/// 월간 이벤트 이야기 (시작 · 10칸 · 20칸).
+/// 월간 이벤트 이야기 (시작 '0' · 장식 3개 '1a' · 5개 '1' · 완성 '2').
 Future<void> showEventStory(
   BuildContext context,
   GameState game,
   EventDef def,
-  int act,
+  String act,
 ) async {
   final key = '${def.id}:$act';
   game.markEventStorySeen(key);

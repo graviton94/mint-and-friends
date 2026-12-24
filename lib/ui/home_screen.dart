@@ -203,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'episodeStart': () => showEpisodeScene(context, 'kwak'),
       'episodeDone': () => showEpisodeScene(context, 'pposong', done: true),
       'eventStory': () =>
-          showEventStory(context, game, EventPass.events.first, 2),
+          showEventStory(context, game, EventPass.events.first, '2'),
       'diarySheet': () {
         game.diaryFound.addAll([0, 1, 2]);
         showDiarySheet(context, game);
@@ -516,10 +516,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _showPlaced();
         setState(() => _viewArea = garden.view);
         if (done) {
-          _toast(tr('toast.eventAreaDone', {'name': areaName(garden.area)}));
-          _whenIdle(() {
-            if (mounted) setState(() => _viewArea = game.homeArea);
-          }, delay: const Duration(milliseconds: 4200));
+          _eventGardenDone(garden.view);
+        } else if (game.eventActDue != null) {
+          _sceneAt = DateTime.now();
+          _storyNext(_playEventActs);
         }
       case ViewAreaEvent(:final area):
         Navigator.of(context).popUntil((r) => r.isFirst);
@@ -690,8 +690,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case EventStepEvent(:final step):
         sfx(Sfx.unlock);
         final def = game.currentEvent;
-        if (def != null && (step == 10 || step == 20)) {
-          final act = step == 10 ? 1 : 2;
+        // 정원이 있는 달은 이야기가 정원 꾸미기를 따라간다 (D-354)
+        if (def != null &&
+            !game.eventStoryByGarden &&
+            (step == 10 || step == 20)) {
+          final act = step == 10 ? '1' : '2';
           if (!game.eventStorySeen.contains('${def.id}:$act')) {
             _whenIdle(() {
               if (!game.eventStorySeen.contains('${def.id}:$act')) {
@@ -1036,11 +1039,58 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     });
   }
 
+  /// 볼 차례인 이벤트 정원 장면을 차례로 (D-354).
+  bool _eventActOpen = false;
+  Future<void> _playEventActs() async {
+    if (_eventActOpen) return;
+    _eventActOpen = true;
+    while (mounted) {
+      final ev = game.currentEvent;
+      final act = game.eventActDue;
+      if (ev == null || act == null) break;
+      await showEventStory(context, game, ev, act);
+    }
+    _eventActOpen = false;
+  }
+
+  /// 이벤트 정원을 다 꾸몄다 (D-354): 정규 정원처럼 완성 축하 → 마무리 장면 → 무지개 카드 → 본 정원.
+  void _eventGardenDone(int view) {
+    _areaFlow = true; // 카드는 장면이 끝날 때까지 기다린다
+    final card = Future.delayed(
+      const Duration(milliseconds: 1200),
+      () => renderShareCard(game, ShareKind.area, area: view),
+    );
+    card.ignore();
+    Future.delayed(const Duration(milliseconds: 1700), () async {
+      if (!mounted) return;
+      final share = await showAreaDone(context, game, view);
+      if (share && mounted) {
+        await showShareDialog(
+          context,
+          game,
+          ShareKind.area,
+          area: view,
+          image: card,
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      await _playEventActs();
+      if (!mounted) return;
+      setState(() => _viewArea = game.homeArea);
+      _areaFlow = false;
+    });
+  }
+
   /// 이벤트 2 · 3막을 놓쳤으면(앱을 껐다 켬 등) 다시 보여 준다.
   void _catchUpEventStory() {
     final def = game.currentEvent;
     if (def == null) return;
-    for (final (act, step) in [(1, 10), (2, 20)]) {
+    if (game.eventStoryByGarden) {
+      if (game.eventActDue != null) _whenIdle(_playEventActs);
+      return;
+    }
+    for (final (act, step) in [('1', 10), ('2', 20)]) {
       if (game.eventStep >= step &&
           !game.eventStorySeen.contains('${def.id}:$act')) {
         _whenIdle(() {
@@ -3241,7 +3291,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
         setState(() => _viewArea = g.view);
         if (!game.eventStorySeen.contains('${ev.id}:0')) {
-          showEventStory(context, game, ev, 0);
+          showEventStory(context, game, ev, '0');
         }
       },
     );

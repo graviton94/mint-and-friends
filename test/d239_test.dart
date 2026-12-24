@@ -6,6 +6,7 @@ import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
+import 'package:mint_and_friends/ui/story_talk.dart';
 
 /// 사진 카드 (D-239) · 이벤트 정원 (D-240).
 void main() {
@@ -223,30 +224,60 @@ void main() {
     expect(g.homeArea, g.currentArea);
   });
 
-  test('이벤트 정원이 먼저 보이는 건 첫 7일만, 그 뒤엔 본 정원 (꾸미기는 그달 내내, D-354)', () {
-    now = DateTime(2027, 1, 3, 21);
+  test('이벤트 이야기는 정원 꾸미기를 따라간다: 3 · 5개째와 완성 (D-354)', () {
     final g = make();
     g.level = 10;
     EventPass.debugEvent = EventPass.byId('onsen');
-    final ev = EventGardens.of('onsen')!;
-    g.markEventNotice('onsen');
-    expect(g.homeArea, ev.view);
-    now = DateTime(2027, 1, 9, 23);
-    expect(g.homeArea, ev.view); // 7일째
-    now = DateTime(2027, 1, 10, 1);
-    expect(g.homeArea, g.currentArea); // 8일째
-    final g2 = make()..loadJson(g.toJson());
-    expect(g2.homeArea, g2.currentArea);
-    // 옆으로 넘겨서 볼 수 있고, 별로 계속 꾸밀 수 있다
-    expect(g.eventGardensVisible, [ev]);
-    expect(g.editable(ev.view), isTrue);
-    g.stars = 5000;
-    expect(g.placeAt(ev.view, 0), isTrue);
+    g.stars = 20000;
+    expect(g.eventStoryByGarden, isTrue);
+    final seen = <String>[];
+    for (var i = 0; i < 8; i++) {
+      g.placeEventDecor('onsen', i);
+      final act = g.eventActDue;
+      if (act != null) {
+        seen.add('${i + 1}:$act');
+        expect(TalkScene.byKey('ev:onsen:$act'), isNotNull);
+        g.markEventStorySeen('onsen:$act');
+      }
+    }
+    expect(seen, ['3:1a', '5:1', '8:2']);
+    expect(g.eventActDue, isNull);
+    // 놓친 장면은 앞에서부터 다시
+    g.eventStorySeen.removeAll(['onsen:1a', 'onsen:2']);
+    expect(g.eventActDue, '1a');
+    // 정원이 있는 이벤트는 네 장면이 모두 있다
+    for (final e in EventGardens.all) {
+      for (final (_, act) in GameState.eventActs) {
+        expect(TalkScene.byKey('ev:${e.event}:$act'), isNotNull);
+      }
+    }
     EventPass.debugEvent = null;
   });
 
-  test('장식 값 = 유저마다의 하루 별 수입 기준, 처음 연 날 정해져 그대로', () {
-    expect(EventGardens.steps.fold(0.0, (a, b) => a + b), closeTo(8, 1e-9));
+  test('이벤트 장식 값은 오르지 않고, 별을 적게 버는 사흘이 이어지면 내려간다 (D-354)', () {
+    final g = make();
+    g.level = 10;
+    for (var d = 1; d <= 6; d++) {
+      g.starDays['2027-1-$d'] = 400;
+    }
+    now = DateTime(2027, 1, 7);
+    EventPass.debugEvent = EventPass.byId('onsen');
+    expect(g.eventBase('onsen'), 400);
+    for (var d = 7; d <= 9; d++) {
+      g.starDays['2027-1-$d'] = 100;
+    }
+    now = DateTime(2027, 1, 10);
+    expect(g.eventBase('onsen'), 100);
+    for (var d = 10; d <= 12; d++) {
+      g.starDays['2027-1-$d'] = 900;
+    }
+    now = DateTime(2027, 1, 13);
+    expect(g.eventBase('onsen'), 100);
+    EventPass.debugEvent = null;
+  });
+
+  test('장식 값 = 유저마다의 하루 별 수입 기준, 처음 연 날 정해지고 오르지 않는다', () {
+    expect(EventGardens.steps.fold(0.0, (a, b) => a + b), closeTo(7, 1e-9));
     final g = make();
     g.level = 10;
     // 지난 날 별 수입 기록: 300 · 300 · 300 · 튀는 날 3000 (가장 많은 날 · 적은 날은 뺀다)
