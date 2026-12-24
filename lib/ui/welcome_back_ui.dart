@@ -234,17 +234,7 @@ class _WelcomeBackState extends State<WelcomeBack>
       ],
       actions: [
         if (!_opened)
-          SizedBox(
-            height: 58,
-            child: FilledButton(
-              style: framedButton(FilledButton.styleFrom(), 'button_green'),
-              onPressed: _unwrap,
-              child: FitLine.oneLine(
-                tr('back.open'),
-                style: const TextStyle(fontSize: 20, color: Colors.white),
-              ),
-            ),
-          )
+          _green(tr('back.open'), _unwrap)
         else
           AnimatedBuilder(
             animation: _open,
@@ -257,16 +247,28 @@ class _WelcomeBackState extends State<WelcomeBack>
   }
 
   /// 왼쪽은 그대로 받기, 오른쪽은 코인 두 배 (정원 완성의 두 버튼과 같은 자리).
-  Widget _buttons() => Row(
-    children: [
-      Expanded(
-        flex: 4,
-        child: DialogPlainButton(
-          label: tr('offline.take'),
-          onTap: () => Navigator.pop(context, false),
-        ),
+  Widget _green(String label, VoidCallback onTap) => SizedBox(
+    height: 58,
+    child: FilledButton(
+      style: framedButton(FilledButton.styleFrom(), 'button_green'),
+      onPressed: onTap,
+      child: FitLine.oneLine(
+        label,
+        style: const TextStyle(fontSize: 20, color: Colors.white),
       ),
-      if (_hasCoins) ...[
+    ),
+  );
+
+  Widget _buttons() {
+    void take() => Navigator.pop(context, false);
+    // 두 배로 받을 코인이 없으면 받기 하나만, 주 버튼 색으로
+    if (!_hasCoins) return _green(tr('offline.take'), take);
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: DialogPlainButton(label: tr('offline.take'), onTap: take),
+        ),
         const SizedBox(width: 10),
         Expanded(
           flex: 6,
@@ -278,8 +280,8 @@ class _WelcomeBackState extends State<WelcomeBack>
           ),
         ),
       ],
-    ],
-  );
+    );
+  }
 
   /// 지금 정원의 모습 (놓은 장식 그대로).
   Widget _garden(double w, double h) {
@@ -334,8 +336,8 @@ class _WelcomeBackState extends State<WelcomeBack>
   List<Widget> _people(double w, double h) {
     final lead = min(w * 0.42, h * 0.46);
     final back = lead * 0.62;
-    // (가로, 발 높이) 는 그림에 대한 비율
-    const spots = [(0.125, 0.23), (0.66, 0.3), (0.885, 0.235)];
+    // (가로, 발 높이) 는 그림에 대한 비율. 가운데 친구는 긴 말풍선에 가리지 않게 상자 뒤에서 내다본다
+    const spots = [(0.125, 0.23), (0.68, 0.2), (0.89, 0.25)];
     final leadX = w * 0.37, foot = h * 0.03;
     final step = _t(_in, 0.12, 0.45);
     final beat = _idle.value;

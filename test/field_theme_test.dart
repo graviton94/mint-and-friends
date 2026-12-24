@@ -127,6 +127,23 @@ void main() {
     expect(g.fieldThemesDone, 2);
   });
 
+  test('새 주제의 빨간 점: 보러 가면 꺼지고, 다음 월요일에 한 번 다시', () {
+    final before = make()..areaBest = 4;
+    expect(before.fieldThemeNew, isFalse); // 정원이 열리기 전에는 없다
+    final g = graduated();
+    expect(g.fieldThemeNew, isTrue);
+    g.seeFieldTheme();
+    expect(g.fieldThemeNew, isFalse);
+    final h = make()..loadJson(g.toJson());
+    expect(h.fieldThemeNew, isFalse);
+    now = now.add(const Duration(days: 7));
+    expect(h.fieldThemeNew, isTrue);
+    // 보러 가지 않고 완성해도 꺼진다
+    put(h, FieldThemes.need);
+    expect(h.claimFieldTheme(), isNotNull);
+    expect(h.fieldThemeNew, isFalse);
+  });
+
   test('시계를 뒤로 돌려도 다시 받지 못하고, 앞서간 시계를 고치면 다음 주부터 다시', () {
     final g = graduated();
     put(g, FieldThemes.need);

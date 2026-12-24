@@ -4620,6 +4620,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final j = (i < 0 ? order.indexOf(game.currentArea) : i) + d;
     if (j < 0 || j >= order.length) return;
     setState(() => _viewArea = order[j]);
+    // 빨간 점을 따라 온 사람에게 무엇이 새로 왔는지 한 줄
+    if (order[j] == FieldGarden.view && game.fieldThemeNew) {
+      _toast('${tr('fieldTheme.tag')}: ${tr(game.fieldTheme!.nameKey)}');
+      game.seeFieldTheme();
+    }
   }
 
   Widget _areaPill() {
@@ -4719,6 +4724,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               _PillArrow(
                 left: false,
                 enabled: at >= 0 && at < order.length - 1,
+                // 졸업 정원에 이번 주 주제가 새로 왔을 때
+                dot: !field && game.fieldThemeNew,
                 onTap: () => _stepView(1),
               ),
             ],
@@ -5833,9 +5840,11 @@ class _PillArrow extends StatelessWidget {
     required this.left,
     required this.enabled,
     required this.onTap,
+    this.dot = false,
   });
   final bool left;
   final bool enabled;
+  final bool dot;
   final VoidCallback onTap;
 
   @override
@@ -5849,7 +5858,13 @@ class _PillArrow extends StatelessWidget {
         : null,
     child: Opacity(
       opacity: enabled ? 1 : 0.3,
-      child: ArtImage(Art.icon(left ? 'arrow_left' : 'arrow_right'), size: 22),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ArtImage(Art.icon(left ? 'arrow_left' : 'arrow_right'), size: 22),
+          if (dot) const Positioned(right: -5, top: -6, child: RedDot()),
+        ],
+      ),
     ),
   );
 }

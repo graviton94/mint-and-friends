@@ -1518,6 +1518,7 @@ class GameState extends ChangeNotifier {
     }
     // 앞서간 주에 받은 주제 선물은 이번 주에 받은 것으로 (다음 주부터 다시)
     fieldThemeWeek = min(fieldThemeWeek, Trips.weekOf(t));
+    fieldThemeSeen = min(fieldThemeSeen, Trips.weekOf(t));
   }
 
   static const Duration clockRollbackLimit = Duration(days: 3);
@@ -6381,6 +6382,9 @@ class GameState extends ChangeNotifier {
   int fieldThemeWeek = -1;
   int fieldThemesDone = 0;
 
+  /// 새 주제를 보러 간 마지막 주. 첫 화면 화살표의 빨간 점은 한 주에 한 번만.
+  int fieldThemeSeen = -1;
+
   /// 미리보기 · 시험용: 이 주의 주제로 본다.
   @visibleForTesting
   int? debugFieldWeek;
@@ -6408,6 +6412,18 @@ class GameState extends ChangeNotifier {
 
   /// 이번 주 선물을 받았는가.
   bool get fieldThemeClaimed => fieldThemeWeek >= Trips.weekOf(now);
+
+  /// 아직 보러 가지 않은 이번 주 주제가 있는가.
+  bool get fieldThemeNew =>
+      fieldThemeSeen < Trips.weekOf(now) &&
+      !fieldThemeClaimed &&
+      fieldTheme != null;
+
+  void seeFieldTheme() {
+    if (!fieldThemeNew) return;
+    fieldThemeSeen = Trips.weekOf(now);
+    notifyListeners();
+  }
 
   bool get fieldThemeReady {
     final t = fieldTheme;
@@ -8221,6 +8237,7 @@ class GameState extends ChangeNotifier {
           'ly': fieldLandmarkY,
         },
       if (fieldThemesDone > 0) 'fTheme': [fieldThemeWeek, fieldThemesDone],
+      if (fieldThemeSeen >= 0) 'fSeen': fieldThemeSeen,
       if (_fieldPick case (final w, final id)) 'fPick': [w, id],
       if (badges.isNotEmpty) 'badges': badges.toList(),
       if (diaryFound.isNotEmpty) 'diary': diaryFound.toList()..sort(),
@@ -8806,6 +8823,7 @@ class GameState extends ChangeNotifier {
     fieldThemesDone = ft is List && ft.length > 1
         ? (ft[1] as num?)?.toInt() ?? 0
         : 0;
+    fieldThemeSeen = (j['fSeen'] as num?)?.toInt() ?? -1;
     _fieldPick = switch (j['fPick']) {
       [final num w, final String id] => (w.toInt(), id),
       _ => null,

@@ -20,9 +20,10 @@ import 'widgets/rich_dialog.dart';
 
 /// 졸업 정원 꾸미기 (D-265): 한 번이라도 연 장식 · 랜드마크 · 기념품을 마음대로 놓는다.
 /// 아래 목록을 누르면 놓이고, 정원에서 끌어 옮긴다. 놓인 것을 누르면 고르고 '빼기'.
-/// 정원 바로 아래 한 줄이 '이번 주 주제' (이 화면 밖에는 알리지 않는다).
+/// 정원 바로 아래 한 줄이 '이번 주 주제' (밖에서는 새로 온 주에 화살표의 빨간 점 하나만).
 Future<void> showFieldEditor(BuildContext context, GameState game) {
   sfx(Sfx.open);
+  game.seeFieldTheme();
   return Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => FieldEditor(game: game)));
 }
