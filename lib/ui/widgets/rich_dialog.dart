@@ -28,6 +28,9 @@ class RichDialog extends StatelessWidget {
     this.onClose,
     this.footer,
     this.bandRatio,
+    this.front,
+    this.closable = true,
+    this.titleSize = 22,
   });
 
   /// 위 그림 띠 ([RichBand.image] · [RichBand.art]).
@@ -55,6 +58,13 @@ class RichDialog extends StatelessWidget {
 
   /// 그림 띠의 가로 ÷ 세로 (비우면 2.1, 낮은 화면은 2.6).
   final double? bandRatio;
+
+  /// 그림 띠 앞에 서는 것 (친구 · 말풍선). 종이색으로 번지는 자리보다 앞이라 발밑까지 또렷하다.
+  final Widget? front;
+
+  /// 오른쪽 위 X. 버튼 하나로 이어지는 장면에서는 뺀다.
+  final bool closable;
+  final double titleSize;
 
   /// 내용은 길면 구르고, [actions] 는 늘 아래에 보인다.
   Widget _pinned(Widget content) => actions == null
@@ -154,7 +164,9 @@ class RichDialog extends StatelessWidget {
                           ),
                         ),
                       ),
-                    Positioned(right: 6, top: 6, child: CloseX(onTap: close)),
+                    if (front != null) Positioned.fill(child: front!),
+                    if (closable)
+                      Positioned(right: 6, top: 6, child: CloseX(onTap: close)),
                   ],
                 ),
                 Padding(
@@ -165,9 +177,9 @@ class RichDialog extends StatelessWidget {
                       FitLine.oneLine(
                         title,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          color: Color(0xFF5A3B1E),
+                        style: TextStyle(
+                          fontSize: titleSize,
+                          color: const Color(0xFF5A3B1E),
                         ),
                       ),
                       if (subtitle != null) ...[

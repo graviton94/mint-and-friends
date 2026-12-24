@@ -40,6 +40,7 @@ import 'levelup_ui.dart';
 import 'renew_ui.dart';
 import 'share_card.dart';
 import 'area_done_ui.dart';
+import 'area_reveal_ui.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
 import 'theme.dart';
@@ -454,6 +455,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case MaxMergeEvent(:final payout):
         sfx(Sfx.mergeBig);
+        // 코인으로 터지는 순간 (_TopMergeFx)
+        Future.delayed(const Duration(milliseconds: 580), () {
+          if (mounted) sfx(Sfx.coin);
+        });
         _toast(tr('toast.maxMerge', {'coins': fmt(payout)}));
       case OrderDeliveredEvent(
         :final friendId,
@@ -6360,7 +6365,7 @@ class _ToastView extends StatelessWidget {
   }
 }
 
-/// 새 구역이 열렸을 때 (D-085 → D-276): 전체 화면 공개 장면 (정원 그림 · 이름 · 새 친구 · 장식),
+/// 새 정원이 열렸을 때 (D-085 → D-276 → D-359): 흐릿하던 그림이 또렷해지는 공개 창,
 /// 새 바구니가 있으면 그 뒤에 바구니 장.
 Future<void> showNewAreaDialog(
   BuildContext context,
@@ -6368,443 +6373,35 @@ Future<void> showNewAreaDialog(
   int area, {
   bool again = false,
 }) async {
-  sfx(Sfx.levelup);
   final def = Garden.areaAt(area);
-  final newFriends = [
+  final fresh = [
     for (final d in def.decor)
       if (d.bringsFriend != null && !game.friends.contains(d.bringsFriend))
         d.bringsFriend!,
-  ];
+  ].take(2).toList();
+  // 새 친구가 하나면 민트가 마중을 나오고, 없으면 아끼는 친구 둘이 함께 본다
+  final cast = fresh.isEmpty
+      ? ([
+              ...game.friends,
+            ]..sort((a, b) => game.friendBond(b).compareTo(game.friendBond(a))))
+            .take(2)
+      : [if (fresh.length == 1) 'bori', ...fresh];
   final baskets = game.takeNewBaskets();
-  await showGeneralDialog<void>(
+  await showDialog<void>(
     context: context,
     barrierDismissible: false,
-    barrierColor: const Color(0xE61E1A14),
-    transitionDuration: const Duration(milliseconds: 350),
-    pageBuilder: (ctx, _, _) => AreaReveal(
+    barrierColor: const Color(0xAA1E1A14),
+    builder: (_) => AreaReveal(
       def: def,
-      friends: newFriends,
+      cast: [for (final f in cast) (f, game.outfitOf(f))],
       more: baskets.isNotEmpty,
       again: again,
     ),
-    transitionBuilder: (ctx, a, _, child) =>
-        FadeTransition(opacity: a, child: child),
   );
   if (baskets.isNotEmpty && context.mounted) {
     await _showPages(context, tr('basket.newTitle'), [
       for (final b in baskets) _basketPage(b),
     ]);
-  }
-}
-
-/// 새 정원 공개 장면: 빛 → 그림이 다가오며 열림 → 이름 → 소개 → 친구 → 장식 순서로.
-class AreaReveal extends StatefulWidget {
-  const AreaReveal({
-    super.key,
-    required this.def,
-    required this.friends,
-    this.more = false,
-    this.again = false,
-  });
-  final AreaDef def;
-
-  /// 다시 찾은 정원 (n회차): 꼬리표만 다르다.
-  final bool again;
-  final List<String> friends;
-
-  /// 뒤에 바구니 장이 더 있음 (버튼이 '다음').
-  final bool more;
-
-  @override
-  State<AreaReveal> createState() => _AreaRevealState();
-}
-
-class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  )..forward();
-  late final AnimationController _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 24),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    _spin.dispose();
-    super.dispose();
-  }
-
-  /// [a]~[b] 구간을 0~1 로.
-  double _t(double a, double b, [Curve c = Curves.easeOutCubic]) =>
-      c.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
-
-  @override
-  Widget build(BuildContext context) {
-    final def = widget.def;
-    final size = MediaQuery.sizeOf(context);
-    final short = size.height < 700;
-    final tagKey = 'area.tag.${def.id}';
-    final tagline = L10n.instance.has(tagKey) ? tr(tagKey) : null;
-    return Material(
-      type: MaterialType.transparency,
-      child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_c, _spin]),
-                builder: (context, _) {
-                  final open = _t(0.0, 0.45, Curves.easeOutBack);
-                  final name = _t(0.30, 0.55);
-                  final friend = _t(0.45, 0.75, Curves.elasticOut);
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // 금빛 꼬리표
-                      Opacity(
-                        opacity: _t(0.0, 0.2),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD36B), Color(0xFFF2A93B)],
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x66FFC94D),
-                                blurRadius: 16,
-                              ),
-                            ],
-                          ),
-                          child: FitLine.oneLine(
-                            tr(widget.again ? 'area.again' : 'area.reveal'),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFF5A3A08),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // 정원 그림: 뒤로 도는 빛 + 다가오며 열리는 그림 + 친구
-                      Stack(
-                        alignment: Alignment.center,
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned.fill(
-                            child: Transform.scale(
-                              scale: 1.5,
-                              child: Opacity(
-                                opacity: 0.55 * _t(0.1, 0.4),
-                                child: CustomPaint(
-                                  painter: _RevealRays(_spin.value),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Opacity(
-                            opacity: open.clamp(0.0, 1.0),
-                            child: Transform.scale(
-                              scale: 0.82 + 0.18 * open,
-                              child: AspectRatio(
-                                aspectRatio: short ? 1.35 : 1.05,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(22),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x88FFD36B),
-                                        blurRadius: 28,
-                                      ),
-                                    ],
-                                  ),
-                                  foregroundDecoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(22),
-                                    border: Border.all(
-                                      color: const Color(0xFFFFE6A8),
-                                      width: 4,
-                                    ),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      // 천천히 다가오는 그림
-                                      Transform.scale(
-                                        scale: 1.18 - 0.18 * _t(0, 1),
-                                        child: Image.asset(
-                                          Art.areaBackground(def).path,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                      // 아래 어둡게 (이름이 읽히게)
-                                      const DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Color(0x00000000),
-                                              Color(0x00000000),
-                                              Color(0xAA2A1A0A),
-                                            ],
-                                            stops: [0, 0.5, 1],
-                                          ),
-                                        ),
-                                      ),
-                                      // 지나가는 빛줄기
-                                      _Sweep(t: _t(0.2, 0.7, Curves.easeInOut)),
-                                      Positioned(
-                                        left: 12,
-                                        top: 12,
-                                        child: ArtImage(
-                                          Art.areaIcon(def),
-                                          size: 44,
-                                        ),
-                                      ),
-                                      // 새 친구: 그림 오른쪽 아래에서 튀어나온다
-                                      if (widget.friends.isNotEmpty)
-                                        Positioned(
-                                          right: 6,
-                                          bottom: short ? 54 : 64,
-                                          child: Transform.scale(
-                                            scale: friend,
-                                            alignment: Alignment.bottomCenter,
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                for (final f in widget.friends)
-                                                  ArtImage(
-                                                    Art.friend(
-                                                      Friends.byId(f),
-                                                      happy: true,
-                                                    ),
-                                                    size: short ? 84 : 104,
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      // 이름 · 소개
-                                      Positioned(
-                                        left: 14,
-                                        right: 14,
-                                        bottom: 12,
-                                        child: Opacity(
-                                          opacity: name,
-                                          child: Transform.translate(
-                                            offset: Offset(0, 14 * (1 - name)),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                FitLine.oneLine(
-                                                  areaName(def),
-                                                  style: const TextStyle(
-                                                    fontSize: 32,
-                                                    height: 1.1,
-                                                    color: Colors.white,
-                                                    shadows: [
-                                                      Shadow(
-                                                        color: Color(
-                                                          0xAA000000,
-                                                        ),
-                                                        blurRadius: 8,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                if (tagline != null)
-                                                  FitLine.oneLine(
-                                                    tagline,
-                                                    style: const TextStyle(
-                                                      fontSize: 14,
-                                                      color: Color(0xFFFFF3D6),
-                                                      shadows: [
-                                                        Shadow(
-                                                          color: Color(
-                                                            0xAA000000,
-                                                          ),
-                                                          blurRadius: 6,
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      // 새 친구 이름 · 장식 8종 (하나씩 톡톡)
-                      Opacity(
-                        opacity: _t(0.55, 0.75),
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBF0),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: const Color(0xFFF0D9A0),
-                              width: 2,
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              if (widget.friends.isNotEmpty)
-                                IconText(
-                                  '${tr('area.revealMeet')} · '
-                                  '${widget.friends.map(friendName).join(', ')}',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    color: Palette.primary,
-                                  ),
-                                ),
-                              IconText(
-                                tr('area.newNote', {'n': def.decor.length}),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: _ink,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              for (
-                                var row = 0;
-                                row < def.decor.length;
-                                row += 4
-                              )
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    for (final (k, d)
-                                        in def.decor.skip(row).take(4).indexed)
-                                      Padding(
-                                        padding: const EdgeInsets.all(3),
-                                        child: Transform.scale(
-                                          scale: _t(
-                                            0.6 + (row + k) * 0.035,
-                                            0.78 + (row + k) * 0.035,
-                                            Curves.easeOutBack,
-                                          ),
-                                          child: ArtImage(
-                                            Art.decor(d),
-                                            size: short ? 38 : 46,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Opacity(
-                        opacity: _t(0.7, 0.9),
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: FilledButton(
-                            style: framedButton(
-                              FilledButton.styleFrom(),
-                              'button_gold',
-                            ),
-                            onPressed: () {
-                              sfx(Sfx.tap);
-                              Navigator.pop(context);
-                            },
-                            child: IconText(
-                              tr(widget.more ? 'area.next' : 'area.newGo'),
-                              style: const TextStyle(fontSize: 19),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 그림 뒤로 천천히 도는 금빛 빛살.
-class _RevealRays extends CustomPainter {
-  _RevealRays(this.turn);
-  final double turn;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.longestSide * 0.75;
-    final p = Paint()
-      ..shader = RadialGradient(
-        colors: const [Color(0x99FFE6A0), Color(0x00FFE6A0)],
-      ).createShader(Rect.fromCircle(center: c, radius: r));
-    const n = 12;
-    for (var i = 0; i < n; i++) {
-      final a = (i / n + turn) * 2 * pi;
-      final path = Path()
-        ..moveTo(c.dx, c.dy)
-        ..lineTo(c.dx + r * cos(a - 0.09), c.dy + r * sin(a - 0.09))
-        ..lineTo(c.dx + r * cos(a + 0.09), c.dy + r * sin(a + 0.09))
-        ..close();
-      canvas.drawPath(path, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RevealRays old) => old.turn != turn;
-}
-
-/// 그림 위를 비스듬히 한 번 지나가는 빛.
-class _Sweep extends StatelessWidget {
-  const _Sweep({required this.t});
-  final double t;
-  @override
-  Widget build(BuildContext context) {
-    if (t <= 0 || t >= 1) return const SizedBox.shrink();
-    return IgnorePointer(
-      child: FractionalTranslation(
-        translation: Offset(-1.2 + 2.4 * t, 0),
-        child: Transform.rotate(
-          angle: 0.35,
-          child: const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0x00FFFFFF),
-                  Color(0x66FFFFFF),
-                  Color(0x00FFFFFF),
-                ],
-                stops: [0.35, 0.5, 0.65],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

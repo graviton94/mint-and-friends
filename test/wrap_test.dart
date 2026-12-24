@@ -11,6 +11,7 @@ import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/area_done_ui.dart';
+import 'package:mint_and_friends/ui/welcome_back_ui.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
@@ -140,6 +141,24 @@ void main() {
           g.stars = 7;
           showNextGarden(c, g, GameState.diaryReward(1));
         },
+        // 새 정원 공개 (D-359): 새 친구 둘 · 다시 찾은 정원
+        'newAreaPair': (c, g, b) {
+          g.friends.removeAll(['kwak', 'nabi']);
+          showNewAreaDialog(c, g, 1);
+        },
+        'newAreaAgain': (c, g, b) => showNewAreaDialog(c, g, 9, again: true),
+        // 오래 쉬다 온 날 (D-360)
+        for (final f in ['bori', 'kongtteok', 'bangul'])
+          'welcomeBack $f': (c, g, b) => showWelcomeBack(
+            c,
+            game: g,
+            friend: f,
+            coins: 1.284e15,
+            energy: 60,
+            stars: 1296,
+            adFree: false,
+            onAd: (_) async {},
+          ),
         // 정원 패스도 같은 창 (D-357) · 끝 알림
         'gardenPassRp': (c, g, b) {
           fakeStore(b);
@@ -562,7 +581,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 400));
           }
           e.value(ctx, g, billing);
-          for (var i = 0; i < 4; i++) {
+          for (var i = 0; i < _pumps(e.key); i++) {
             await tester.pump(const Duration(milliseconds: 300));
           }
           found.addAll(badBreaks(tester).map((s) => '${e.key}: $s'));
@@ -578,7 +597,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 400));
           }
           e.value();
-          for (var i = 0; i < 4; i++) {
+          for (var i = 0; i < _pumps(e.key); i++) {
             await tester.pump(const Duration(milliseconds: 300));
           }
           found.addAll(badBreaks(tester).map((s) => '${e.key}: $s'));
@@ -593,6 +612,10 @@ void main() {
     }
   }
 }
+
+/// 움직이며 나타나는 장면은 다 나올 때까지 (300ms 씩).
+int _pumps(String key) =>
+    key.startsWith('newArea') || key.startsWith('welcomeBack') ? 18 : 4;
 
 /// 여행 열린 상태 (재단장 3번, 앞마당 · 연못 · 텃밭, 한 자리 여행 중).
 void _tripSetup(GameState g) {

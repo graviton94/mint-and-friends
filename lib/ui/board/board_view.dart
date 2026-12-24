@@ -68,6 +68,10 @@ class _Burst {
 
   /// 새 단계를 처음 만들었다 (D-190): 빛줄기 + 'NEW!' 글자.
   final bool discovery;
+
+  /// 최고 단계 둘을 합쳤다 (D-361): 그 아이템과 번 코인.
+  final Item? top;
+  final double coins;
   _Burst(
     this.cell,
     this.key,
@@ -77,6 +81,8 @@ class _Burst {
     this.special = 0,
     this.reward,
     this.discovery = false,
+    this.top,
+    this.coins = 0,
   });
 }
 
@@ -206,6 +212,13 @@ class _BoardViewState extends State<BoardView> {
           special: rainbow ? 4 : 3,
           reward: e.reward,
         ),
+        MaxMergeEvent(:final cell, :final item, :final payout) => _Burst(
+          cell,
+          _burstKey++,
+          item.level,
+          top: item,
+          coins: payout,
+        ),
         DiscoveryEvent(:final cell) when cell >= 0 => _Burst(
           cell,
           _burstKey++,
@@ -218,7 +231,8 @@ class _BoardViewState extends State<BoardView> {
         setState(() => _bursts.add(b));
         Future.delayed(
           Duration(
-            milliseconds: b.special != 0 || b.jump >= 2 || b.discovery
+            milliseconds:
+                b.special != 0 || b.jump >= 2 || b.discovery || b.top != null
                 ? 1800
                 : 750,
           ),
@@ -499,6 +513,13 @@ class _BoardViewState extends State<BoardView> {
                                   key: ValueKey(b.key),
                                   size: cell,
                                   glow: false,
+                                )
+                              : b.top != null
+                              ? _TopMergeFx(
+                                  key: ValueKey(b.key),
+                                  size: cell,
+                                  item: b.top!,
+                                  coins: b.coins,
                                 )
                               : b.special != 0
                               ? _SpecialFx(
@@ -1095,6 +1116,124 @@ class _BurstFx extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 최고 단계 둘을 합쳤을 때 (D-361): 아이템이 커지며 빛나다가 코인으로 톡 터지고, 번 코인이 떠오른다.
+/// 두 아이템이 소리만 내고 사라져 무엇을 받았는지 눈에 안 보이던 것.
+class _TopMergeFx extends StatelessWidget {
+  const _TopMergeFx({
+    super.key,
+    required this.size,
+    required this.item,
+    required this.coins,
+  });
+  final double size;
+  final Item item;
+  final double coins;
+
+  /// 터지는 때 (0~1).
+  static const double _pop = 0.34;
+  static const _edge = Color(0xFFB8860B);
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 1700),
+    builder: (_, v, _) {
+      final grow = Curves.easeOutBack.transform((v / _pop).clamp(0.0, 1.0));
+      final fly = ((v - _pop) / (1 - _pop)).clamp(0.0, 1.0);
+      final out = Curves.easeOutCubic.transform(fly);
+      final glow = v < _pop ? v / _pop : (1 - fly * 1.8).clamp(0.0, 1.0);
+      final rise = ((v - 0.38) / 0.62).clamp(0.0, 1.0);
+      return Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Opacity(
+            opacity: glow,
+            child: Transform.scale(
+              scale: 1 + 0.9 * out,
+              child: Container(
+                width: size * 2,
+                height: size * 2,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [Color(0xFFFFE07A), Color(0x00FFE27A)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (fly < 0.25)
+            Opacity(
+              opacity: 1 - fly * 4,
+              child: Transform.rotate(
+                angle: sin(v / _pop * pi * 4) * 0.07 * (1 - fly * 4),
+                child: Transform.scale(
+                  scale: 0.9 + 0.75 * grow + fly * 2,
+                  child: ArtImage(
+                    Art.item(item.chain, item.level),
+                    size: size * 0.86,
+                  ),
+                ),
+              ),
+            ),
+          if (fly > 0)
+            for (var i = 0; i < 10; i++)
+              Transform.translate(
+                offset:
+                    Offset.fromDirection(
+                      -pi / 2 + 2 * pi * (i + 0.5) / 10,
+                      size * (i.isEven ? 1.35 : 0.95) * out,
+                    ) +
+                    Offset(0, size * 0.8 * fly * fly),
+                child: Opacity(
+                  opacity: (1.6 - 1.6 * fly).clamp(0.0, 1.0),
+                  child: Transform.rotate(
+                    angle: (i.isEven ? 1 : -1) * 2.4 * fly,
+                    child: ArtImage(
+                      i % 3 == 2 ? Art.icon('sparkle') : Art.coin,
+                      size: size * (i.isEven ? 0.36 : 0.28),
+                    ),
+                  ),
+                ),
+              ),
+          if (rise > 0)
+            Transform.translate(
+              offset: Offset(
+                0,
+                -size * (0.2 + 0.75 * Curves.easeOut.transform(rise)),
+              ),
+              child: Opacity(
+                opacity: rise < 0.8 ? 1 : (1 - rise) / 0.2,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ArtImage(Art.coin, size: size * 0.42),
+                    Text(
+                      '+${fmt(coins)}',
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      style: TextStyle(
+                        fontSize: size * 0.38,
+                        color: Colors.white,
+                        shadows: const [
+                          Shadow(color: _edge, offset: Offset(1.5, 0)),
+                          Shadow(color: _edge, offset: Offset(-1.5, 0)),
+                          Shadow(color: _edge, offset: Offset(0, 1.5)),
+                          Shadow(color: _edge, offset: Offset(0, -1.5)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// 반짝 아이템 연출 (D-159). 행운 바구니(_LuckyFx)와 같은 말씨: 칸에서 번지는 빛 + 흰 글자에 테두리.

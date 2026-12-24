@@ -55,7 +55,12 @@ void main() {
         for (final f in friends) {
           final (x, face, pose, _) = on[f.id]!;
           expect(x, closeTo(f.x, .03), reason: '${s.key} $i ${f.id}');
-          expect(pose, f.poses.last, reason: '${s.key} $i ${f.id}');
+          // 줄 안에서 이어지는 몸짓이 있으면 그 마지막 자세로 끝난다 (D-358)
+          expect(
+            pose,
+            [for (final b in f.beats) ?b.pose].lastOrNull ?? f.poses.last,
+            reason: '${s.key} $i ${f.id}',
+          );
           if (friends.length != 2) continue;
           final other = friends.firstWhere((o) => o != f);
           final toward = other.x > f.x ? 1 : -1;

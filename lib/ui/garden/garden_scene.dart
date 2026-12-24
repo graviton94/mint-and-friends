@@ -1533,7 +1533,7 @@ class _GardenSceneState extends State<GardenScene>
                   1,
                 ),
                 heightFactor: 1,
-                child: _Bubble(text: wk.say, oneLine: true),
+                child: GardenBubble(text: wk.say, oneLine: true),
               ),
             ),
           ),
@@ -1588,7 +1588,7 @@ class _GardenSceneState extends State<GardenScene>
       const room = 70.0;
       final below = head - room < visible.top + 8;
       final text = '${friendName(e.key)}: ${wk.say}';
-      final bubble = _Bubble(
+      final bubble = GardenBubble(
         text: text,
         // 말풍선이 가장자리에서 밀려도 꼬리는 말하는 친구를 가리킨다
         tailX: p.dx - left,
@@ -1826,14 +1826,19 @@ class _Shadow extends StatelessWidget {
   );
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({
+class GardenBubble extends StatelessWidget {
+  const GardenBubble({
+    super.key,
     required this.text,
     this.tailX,
     this.down = false,
     this.oneLine = false,
+    this.size = 13,
   });
   final String text;
+
+  /// 글자 크기 (정원 공개 장면은 조금 크게, D-359).
+  final double size;
 
   /// 짧은 인사: 줄을 나누지 않는다 (길면 글씨를 조금 줄인다).
   final bool oneLine;
@@ -1845,26 +1850,28 @@ class _Bubble extends StatelessWidget {
   final double? tailX;
 
   static const double _tail = 9;
-  static const _style = TextStyle(fontSize: 13, color: Color(0xFF3A3A3A));
 
   // 몸통과 꼬리를 한 덩어리로 그린다 (D-134: 꼬리 그림을 따로 붙이면 작은 크기에서
   // 외곽선 굵기 · 회색 띠가 몸통과 어긋나 꼬리가 떨어져 보였다)
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _SpeechPainter(tail: _tail, tailX: tailX, up: down),
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        14,
-        down ? 9 + _tail : 9,
-        14,
-        down ? 9 : 9 + _tail,
+  Widget build(BuildContext context) {
+    final style = TextStyle(fontSize: size, color: const Color(0xFF3A3A3A));
+    return CustomPaint(
+      painter: _SpeechPainter(tail: _tail, tailX: tailX, up: down),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          14,
+          down ? 9 + _tail : 9,
+          14,
+          down ? 9 : 9 + _tail,
+        ),
+        // 말풍선 안도 같은 줄바꿈 규칙 (꾸미는 말로 줄이 끝나지 않게 · 고르게)
+        child: oneLine
+            ? FitLine.oneLine(text, textAlign: TextAlign.center, style: style)
+            : ProseText(text, textAlign: TextAlign.center, style: style),
       ),
-      // 말풍선 안도 같은 줄바꿈 규칙 (꾸미는 말로 줄이 끝나지 않게 · 고르게)
-      child: oneLine
-          ? FitLine.oneLine(text, textAlign: TextAlign.center, style: _style)
-          : ProseText(text, textAlign: TextAlign.center, style: _style),
-    ),
-  );
+    );
+  }
 }
 
 /// 친구 말풍선: 둥근 몸통 + 아래 가운데 꼬리, 갈색 외곽선 하나로 이어진다. 아래쪽에 옅은 그늘 띠.

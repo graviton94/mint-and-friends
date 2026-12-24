@@ -113,7 +113,9 @@ void main() {
   test('줄 수가 맞고, 그림 · 소품 · 친구 자세가 모두 있다', () {
     for (final s in scenes) {
       final n = s.speakers.length;
-      expect(n, inInclusiveRange(4, 6), reason: s.key);
+      // 마무리 장면은 약속을 지키는 순간까지 보여 주느라 두 줄 더 길 수 있다 (D-358)
+      final most = s.key.startsWith('end:') ? 8 : 6;
+      expect(n, inInclusiveRange(4, most), reason: s.key);
       expect(s.camera!.length, n, reason: s.key);
       expect(s.stage?.length ?? n, n, reason: s.key);
       expect(s.pictures?.length ?? n, n, reason: s.key);

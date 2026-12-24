@@ -183,7 +183,11 @@ class CoinsHomeEvent extends GameEvent {
 
 class MaxMergeEvent extends GameEvent {
   final double payout;
-  MaxMergeEvent(this.payout);
+
+  /// 합친 칸과 아이템 (판에서 코인으로 터지는 연출, D-361).
+  final int cell;
+  final Item item;
+  MaxMergeEvent(this.payout, this.cell, this.item);
 }
 
 class OrderDeliveredEvent extends GameEvent {
@@ -3222,7 +3226,7 @@ class GameState extends ChangeNotifier {
       _earn(payout);
       _bump(Stat.maxMerges);
       _trace('merge', '${b.chain.name},${b.level},max,${payout.round()}');
-      _events.add(MaxMergeEvent(payout));
+      _events.add(MaxMergeEvent(payout, to, b));
       _gainXp(Leveling.xpForMerge(b.level));
       return MoveResult.maxMerged;
     }

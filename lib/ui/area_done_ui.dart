@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
+import 'area_reveal_ui.dart';
 import 'garden/garden_scene.dart';
 import 'meta_ui.dart' show rewardText;
 import 'reveal_ui.dart';
@@ -51,7 +51,6 @@ Future<bool> showNextGarden(
 ) async {
   final next = Garden.areaAt(game.currentArea + 1);
   final can = game.canBuildPath, need = game.pathStars;
-  final bg = Art.areaBackground(next);
   sfx(Sfx.open);
   return await showDialog<bool>(
         context: context,
@@ -62,16 +61,7 @@ Future<bool> showNextGarden(
             builder: (_, c) => Stack(
               fit: StackFit.expand,
               children: [
-                if (bg.available)
-                  ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                    child: Image.asset(
-                      bg.path,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0, 0.2),
-                    ),
-                  ),
-                const ColoredBox(color: Color(0x40FFFFFF)),
+                GardenView(next),
                 Center(
                   child: ArtImage(Art.areaIcon(next), size: c.maxHeight * 0.66),
                 ),
