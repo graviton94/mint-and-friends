@@ -105,6 +105,9 @@ class GameConfig {
   /// 코인 선물 = 그 아이템 시간당 수입 × 이 시간 (D-285: 정원 전체 수입 몫 → 아이템 값 기준. 판매가 = 1시간치)
   static const double specialGiftHours = 3;
   static const double specialJackpotChance = 0.04;
+
+  /// 별이 나오는 반짝 선물은 하루 이만큼까지, 넘으면 코인 (D-351: 장식 값을 따라 커져 오래 하는 사람만 더 벌던 것).
+  static const int giftStarPerDay = 10;
   static const double specialJackpotHours = 30;
   static const int specialJackpotEnergy = 10;
   static const int specialMinLevel = 6;
@@ -1260,7 +1263,7 @@ class Renewal {
   static const int needAreaBase = 3;
   static const int needAreaMax = 9;
 
-  /// 앞 회차에 완성한 구역을 다시 꾸밀 때 장식 별 배율 (D-264).
+  /// 앞 회차에 놓아 본 장식을 다시 놓을 때 별 배율 (D-264 완성한 구역만 → D-351 놓아 본 장식 모두).
   static const double revisitDecorCost = 0.5;
   static int needArea(int run) => min(needAreaMax, needAreaBase + run - 1);
 
@@ -1949,13 +1952,16 @@ class Garden {
       max(1, (areaStars(area) * (2 + slot ~/ 2) / 28).round());
 
   /// 구역 하나를 다 꾸미는 데 드는 별 (하루 에너지 약 480 → 별 약 120 기준).
-  /// 1구역 첫 15~20분, 2구역 1~2일차, 3구역 4~5일차, 4구역 11일차, 5구역 한 달, 6구역 완성 두 달 (D-047:
-  /// 새 그림 구역 6개를 6주 만에 다 쓰던 것을 늦춤. 나머지는 테스트 지표 · 원격 area_star_scale 로).
-  static const List<int> _areaStars = [24, 160, 480, 1600, 3900, 8000];
+  /// D-351: 4 ~ 6구역 1600 · 3900 · 8000 → 1000 · 2200 · 7000. 4 · 5구역에서 장식 하나에 이틀 넘게 걸려
+  /// 지루해지던 것을 줄이고, 7구역은 그대로, 8구역부터는 조금 더 가파르게([_areaGrowth] 1.6 → 1.7).
+  /// 원격 area_star_scale 이 여기에 곱해진다.
+  static const List<int> _areaStars = [24, 160, 480, 1000, 2200, 7000, 12800];
+  static const double _areaGrowth = 1.7;
   static int areaStars(int area) =>
       ((area < _areaStars.length
                   ? _areaStars[area]
-                  : _areaStars.last * pow(1.6, area - _areaStars.length + 1)) *
+                  : _areaStars.last *
+                        pow(_areaGrowth, area - _areaStars.length + 1)) *
               Tuning.areaStarScale)
           .round();
 
@@ -2280,6 +2286,10 @@ class CheckIn {
   static const int stampBonusSpecials = 3;
   static const int stampBonusGems = 5;
   static const int stampAlbumAt = 7;
+
+  /// 장식을 [stampDryDays]일 넘게 못 놓았으면 도장과 함께 별 = 지금 정원 장식 평균 값 × [stampStarShare] (D-351).
+  static const int stampDryDays = 2;
+  static const double stampStarShare = 0.8;
 
   /// 앨범 사진 한 장마다 코인 보상 배율 (D-237).
   static const double albumCharm = 0.002;

@@ -1054,6 +1054,7 @@ class _StampCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = game.stamps;
     final left = game.stampOrdersLeft;
+    final due = game.stampStarsDue;
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       decoration: BoxDecoration(
@@ -1102,7 +1103,17 @@ class _StampCard extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           IconText(
-            left > 0 ? tr('stamp.left', {'n': left}) : tr('stamp.got'),
+            // 장식을 이틀 못 놓았으면 도장에 별이 같이 온다 (D-351)
+            left > 0
+                ? due > 0
+                      ? tr('stamp.leftStars', {
+                          'n': left,
+                          's': fmt(due.toDouble()),
+                        })
+                      : tr('stamp.left', {'n': left})
+                : game.stampStars > 0
+                ? tr('stamp.gotStars', {'s': fmt(game.stampStars.toDouble())})
+                : tr('stamp.got'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14),
           ),

@@ -70,6 +70,7 @@ for a in rows:
             x[q] = float(x[q] or 0)
     x['dec'] = [tuple(map(int, z.split(':'))) for z in (x['decor'] or '').split(',') if z]
     R.append(x)
+# 1.2.5 까지의 값. D-351 이 들어간 버전부터는 [24, 160, 480, 1000, 2200, 7000, 12800], 뒤는 1.7배씩
 AREA = [24, 160, 480, 1600, 3900, 8000]
 SCALE = 1.6
 

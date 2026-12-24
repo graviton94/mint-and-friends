@@ -797,9 +797,11 @@ class GameState extends ChangeNotifier {
   );
 
   /// 재단장 추천: 받을 씨앗이 가진 씨앗의 절반(최소 3) 이상이거나, 살 수 있는 강화가 30분 넘게 없을 때.
+  /// 이번 회차 목표 정원에 막 들어왔으면 장식 8개를 다 놓을 때까지 권하지 않는다 (D-351). 재단장은 할 수 있다.
   double _noBuySecs = 0;
   bool get renewRecommended =>
       canRenew &&
+      (areaFull || currentArea > renewNeedArea) &&
       (renewSeedsPreview >= max(renewMinSeeds, seedsTotal ~/ 2) ||
           // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
           _noBuySecs >= 4 * 3600 ||
@@ -1478,6 +1480,9 @@ class GameState extends ChangeNotifier {
     }
     if (nextFriendGiftAt?.isAfter(t) ?? false) {
       nextFriendGiftAt = nextFriendGiftAt!.add(d);
+    }
+    if (_lastDecorAt?.isAfter(t) ?? false) {
+      _lastDecorAt = _lastDecorAt!.add(d);
     }
   }
 
@@ -3055,6 +3060,23 @@ class GameState extends ChangeNotifier {
       hours *
       giftSize(c);
 
+  /// 반짝 선물에서 별이 나오는 것은 하루 [GameConfig.giftStarPerDay]번까지, 넘으면 코인 (D-351).
+  String _giftStarDay = '';
+  int _giftStarCount = 0;
+  bool _takeGiftStar() {
+    final k = _dayKey(now);
+    if (_giftStarDay != k) {
+      _giftStarDay = k;
+      _giftStarCount = 0;
+    }
+    if (_giftStarCount >= GameConfig.giftStarPerDay) return false;
+    _giftStarCount++;
+    return true;
+  }
+
+  /// 테스트용: 반짝 선물 하나.
+  Reward debugSpecialGift(Chain c, int level) => _specialGift(c, level);
+
   Reward _specialGift(Chain c, int level) {
     final forced = debugNextGift;
     if (forced != null) {
@@ -3067,11 +3089,11 @@ class GameState extends ChangeNotifier {
       _giftGemDay = _dayKey(now);
       return const Reward(gems: 1);
     }
-    if (r < 0.15) {
+    if (r < 0.15 && _takeGiftStar()) {
       final cost = nextDecorCost ?? Garden.decorCost(currentArea, 0);
       return Reward(stars: max(1, (cost * 0.02).round()));
     }
-    if (r < 0.15 + GameConfig.specialJackpotChance) {
+    if (r >= 0.15 && r < 0.15 + GameConfig.specialJackpotChance) {
       return Reward(
         coins: max(
           1,
@@ -3080,7 +3102,7 @@ class GameState extends ChangeNotifier {
         energy: (GameConfig.specialJackpotEnergy * size).round(),
       );
     }
-    if (r < 0.46) {
+    if (r >= 0.15 && r < 0.46) {
       return Reward(energy: (GameConfig.specialGiftEnergy * size).round());
     }
     return Reward(
@@ -4064,12 +4086,18 @@ class GameState extends ChangeNotifier {
     1,
     (Garden.decorCost(currentArea, slot) *
             (1 - 0.05 * perkLv(SeedPerk.decorDiscount)) *
-            (revisitArea ? Renewal.revisitDecorCost : 1))
+            (placedBefore(slot) ? Renewal.revisitDecorCost : 1))
         .round(),
   );
 
   /// 앞 회차에서 이미 완성한 구역 (D-264): 장식 별이 덜 든다. 새 구역은 제값.
   bool get revisitArea => renewCount > 1 && currentArea < areaBest;
+
+  /// 지금 구역의 이 자리를 앞 회차에 놓아 보았는지 (D-351). 꾸미다 만 구역 · 다 꾸미고 길을 안 놓은 구역도
+  /// 재단장 앨범([gardens])에 놓은 자리가 남아 있어 예전 저장에도 그대로 쓴다.
+  bool placedBefore(int slot) =>
+      revisitArea ||
+      gardens.any((g) => g.areas == currentArea && g.placed.contains(slot));
 
   bool canPlace(int slot) =>
       slot >= 0 &&
@@ -4146,6 +4174,7 @@ class GameState extends ChangeNotifier {
     if (!canPlace(slot)) return false;
     final cost = decorCost(slot);
     final area = currentArea;
+    _lastDecorAt = now;
     final joins = friendFor(area, slot);
     final snackWasOpen = isUnlocked(Feature.snack);
     stars -= cost;
@@ -4179,7 +4208,13 @@ class GameState extends ChangeNotifier {
       // 다 꾸민 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223)
       _findDiary(area);
       _bump(Stat.areas);
-      _emitDecor(AreaCompletedEvent(area, first: area >= areaBest));
+      _emitDecor(
+        AreaCompletedEvent(
+          area,
+          // 앞 회차에 다 꾸미고 길을 놓기 전에 재단장한 구역도 이미 끝낸 구역 (D-351)
+          first: area >= areaBest && !_doneBefore(area),
+        ),
+      );
     }
     _gainXp(Leveling.xpForDecor(area, slot));
     notifyListeners();
@@ -4240,6 +4275,10 @@ class GameState extends ChangeNotifier {
 
   /// 지금 구역 장식 8개를 다 놓았다 (길을 놓기 전까지 이 구역에 머문다).
   bool get areaFull => placed.length >= Garden.slotsPerArea;
+
+  bool _doneBefore(int area) => gardens.any(
+    (g) => g.areas == area && g.placed.length >= Garden.slotsPerArea,
+  );
 
   /// 다 꾸민 구역 수 (지금 구역을 다 꾸몄으면 포함).
   int get areasDone => currentArea + (areaFull ? 1 : 0);
@@ -5443,6 +5482,33 @@ class GameState extends ChangeNotifier {
 
   int get stamps => stampDays.length;
 
+  /// 정원에 마지막으로 장식을 놓은 때 (이벤트 정원은 세지 않는다).
+  DateTime? _lastDecorAt;
+
+  /// 테스트 · 미리보기: 장식을 [d]일째 못 놓은 상태로.
+  void debugDryDays(int d) => _lastDecorAt = now.subtract(Duration(days: d));
+
+  /// 마지막 도장과 함께 받은 별 (0 = 없음).
+  int stampStars = 0;
+
+  /// 지금 정원에 장식을 [CheckIn.stampDryDays]일째 못 놓았으면 다음 도장과 함께 받을 별, 아니면 0 (D-351).
+  int get stampStarsDue {
+    final a = _lastDecorAt;
+    if (a == null) return 0;
+    final t = now;
+    final days = DateTime.utc(
+      t.year,
+      t.month,
+      t.day,
+    ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+    if (days < CheckIn.stampDryDays) return 0;
+    final avg =
+        [for (var i = 0; i < Garden.slotsPerArea; i++) decorCost(i)]
+            .reduce((a, b) => a + b) /
+        Garden.slotsPerArea;
+    return (avg * CheckIn.stampStarShare).round();
+  }
+
   /// 테스트 · 미리보기: 오늘 도장 받기
   void debugStamp() => _addStamp();
   bool get stampedToday => stampDays.contains(_dayKey(now));
@@ -5464,6 +5530,11 @@ class GameState extends ChangeNotifier {
     if (stampDays.length >= CheckIn.days) stampDays.clear();
     stampDays.add(k);
     final n = stampDays.length;
+    stampStars = stampStarsDue;
+    if (stampStars > 0) {
+      stars += stampStars;
+      _trace('stampStars', '$stampStars');
+    }
     _events.add(StampEvent(n));
     if (n == CheckIn.stampBonusAt) {
       bonusSpecials += CheckIn.stampBonusSpecials;
@@ -7789,6 +7860,8 @@ class GameState extends ChangeNotifier {
       'checkIn': checkInCount,
       'checkInDay': _checkInDay,
       if (stampDays.isNotEmpty) 'stamps': stampDays,
+      if (stampStars > 0) 'stampStars': stampStars,
+      if (_lastDecorAt != null) 'decorAt': _lastDecorAt!.millisecondsSinceEpoch,
       if (album.isNotEmpty) 'album': album,
       if (cards.isNotEmpty) 'cards': cards,
       ..._tripsJson(),
@@ -7955,6 +8028,8 @@ class GameState extends ChangeNotifier {
       'stats': {for (final e in stats.entries) e.key.name: e.value},
       if (specialSeen.isNotEmpty) 'spSeen': specialSeen.toList(),
       if (_giftGemDay.isNotEmpty) 'spGemDay': _giftGemDay,
+      if (_giftStarDay.isNotEmpty) 'spStarDay': _giftStarDay,
+      if (_giftStarCount > 0) 'spStarN': _giftStarCount,
       if (_specialDay.isNotEmpty) 'spDay': _specialDay,
       if (specialsToday > 0) 'spToday': specialsToday,
       'ach': achClaimed,
@@ -8416,6 +8491,13 @@ class GameState extends ChangeNotifier {
     eventDay = j['evDay'] as String? ?? '';
     questDay = j['qDay'] as String? ?? '';
     lastVisitAt = ts('lastVisit');
+    // 예전 저장본은 마지막으로 놓은 때를 모른다: 오늘 놓은 것으로 치고 이틀 뒤부터 센다 (D-351)
+    _lastDecorAt =
+        ts('decorAt') ??
+        (placed.isNotEmpty || currentArea > 0 || renewCount > 1
+            ? _clock()
+            : null);
+    stampStars = (j['stampStars'] as num?)?.toInt() ?? 0;
     questCounts.clear();
     final qc = j['qCounts'];
     if (qc is Map) {
@@ -8560,6 +8642,8 @@ class GameState extends ChangeNotifier {
         for (final x in (j['spSeen'] as List? ?? const [])) (x as num).toInt(),
       ]);
     _giftGemDay = j['spGemDay'] as String? ?? '';
+    _giftStarDay = j['spStarDay'] as String? ?? '';
+    _giftStarCount = (j['spStarN'] as num?)?.toInt() ?? 0;
     _specialDay = j['spDay'] as String? ?? '';
     specialsToday = (j['spToday'] as num?)?.toInt() ?? 0;
     stats.clear();
