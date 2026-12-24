@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'frame_box.dart';
@@ -88,8 +91,8 @@ class GameToggle extends StatelessWidget {
   }
 }
 
-/// 크기 막대 (소리): 토글과 같은 초록 · 갈색 테두리. 왼쪽 끝이 꺼짐.
-class GameSlider extends StatelessWidget {
+/// 크기 막대 (소리): [GameToggle] 그림을 옆으로 늘린 모양. 켜진 그림이 손잡이까지 차고, 왼쪽 끝이 꺼짐.
+class GameSlider extends StatefulWidget {
   const GameSlider({
     super.key,
     required this.value,
@@ -105,32 +108,95 @@ class GameSlider extends StatelessWidget {
   final String? label;
 
   @override
-  Widget build(BuildContext context) => SliderTheme(
-    data: const SliderThemeData(
-      trackHeight: 14,
-      trackShape: _BarTrack(),
-      thumbShape: _BarThumb(),
-      overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
-      overlayColor: Color(0x226CC58A),
-      tickMarkShape: RoundSliderTickMarkShape(tickMarkRadius: 0),
-      showValueIndicator: ShowValueIndicator.never,
-    ),
-    child: Semantics(
-      label: label,
-      child: Slider(
-        value: value,
-        divisions: 20,
-        onChanged: onChanged,
-        onChangeEnd: onEnd,
+  State<GameSlider> createState() => _GameSliderState();
+}
+
+class _GameSliderState extends State<GameSlider> {
+  final _art = <String, ui.Image>{};
+  final _loads = <(ImageStream, ImageStreamListener)>[];
+
+  @override
+  void initState() {
+    super.initState();
+    for (final path in const [GameToggle._on, GameToggle._off]) {
+      final stream = AssetImage(path).resolve(ImageConfiguration.empty);
+      final listener = ImageStreamListener((info, _) {
+        if (!mounted) return info.dispose();
+        setState(() {
+          _art.remove(path)?.dispose();
+          _art[path] = info.image.clone();
+        });
+        info.dispose();
+      }, onError: (_, _) {});
+      stream.addListener(listener);
+      _loads.add((stream, listener));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final (stream, listener) in _loads) {
+      stream.removeListener(listener);
+    }
+    for (final x in _art.values) {
+      x.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 45,
+    child: SliderTheme(
+      data: SliderThemeData(
+        trackHeight: 0,
+        trackShape: _BarTrack(
+          _art[GameToggle._on],
+          _art[GameToggle._off],
+          widget.value,
+        ),
+        thumbShape: _BarThumb(_art[GameToggle._on]),
+        // 손잡이가 끝에 닿을 때 토글과 같은 자리가 되게
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: _barEnd),
+        overlayColor: Colors.transparent,
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        showValueIndicator: ShowValueIndicator.never,
+      ),
+      child: Semantics(
+        label: widget.label,
+        child: Slider(
+          value: widget.value,
+          divisions: 20,
+          onChanged: widget.onChanged,
+          onChangeEnd: widget.onEnd,
+        ),
       ),
     ),
   );
 }
 
-const _barInk = Color(0xFF7A5230);
+/// 토글 그림(412 × 210)을 폭 58 로 그릴 때의 비율, 끝에서 손잡이 가운데까지.
+const double _barScale = 58 / 412, _barEnd = 111 * _barScale;
+final _barPaint = Paint()..filterQuality = FilterQuality.medium;
 
-class _BarTrack extends SliderTrackShape with BaseSliderTrackShape {
-  const _BarTrack();
+class _BarTrack extends SliderTrackShape {
+  const _BarTrack(this.on, this.off, this.value);
+  final ui.Image? on, off;
+  final double value;
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) => Rect.fromLTWH(
+    offset.dx + _barEnd,
+    offset.dy + parentBox.size.height / 2,
+    max(0, parentBox.size.width - _barEnd * 2),
+    0,
+  );
 
   @override
   void paint(
@@ -145,38 +211,55 @@ class _BarTrack extends SliderTrackShape with BaseSliderTrackShape {
     bool isDiscrete = false,
     bool isEnabled = false,
   }) {
-    final r = getPreferredRect(
-      parentBox: parentBox,
-      offset: offset,
-      sliderTheme: sliderTheme,
-    ).inflate(1);
-    final all = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
-    context.canvas
-      ..drawRRect(all, Paint()..color = const Color(0xFFE6D8BC))
-      ..save()
-      ..clipRRect(all)
-      ..drawRect(
-        Rect.fromLTRB(r.left, r.top, thumbCenter.dx, r.bottom),
-        Paint()..color = const Color(0xFF6CC58A),
-      )
-      ..restore()
-      ..drawRRect(
-        all,
-        Paint()
-          ..color = _barInk
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
+    final on = this.on, off = this.off;
+    if (on == null || off == null) return;
+    final c = context.canvas;
+    final left = offset.dx, right = left + parentBox.size.width;
+    final top = thumbCenter.dy - 105 * _barScale;
+    // 그림의 [a] ~ [b] 를 화면의 [x1] ~ [x2] 로
+    void part(ui.Image im, double a, double b, double x1, double x2) =>
+        c.drawImageRect(
+          im,
+          Rect.fromLTRB(a, 0, b, 210),
+          Rect.fromLTRB(x1, top, x2, top + 210 * _barScale),
+          _barPaint,
+        );
+    void bar(ui.Image im, double from, double to) {
+      c
+        ..save()
+        ..clipRect(Rect.fromLTRB(from, top - 1, to, top + 32));
+      // 손잡이가 없는 쪽 끝과 가운데만 쓴다 (켜진 그림은 왼쪽, 꺼진 그림은 오른쪽)
+      const cap = 150 * _barScale;
+      if (identical(im, on)) {
+        part(im, 0, 150, left, left + cap);
+        part(im, 150, 200, left + cap - .5, right);
+      } else {
+        part(im, 212, 262, left, right - cap + .5);
+        part(im, 262, 412, right - cap, right);
+      }
+      c.restore();
+    }
+
+    final x = thumbCenter.dx;
+    // 양 끝에서는 토글 그림의 그쪽 끝을 그대로
+    // 꺼진 쪽을 2 겹쳐 먼저 그린다 (맞닿은 자리에 가는 선이 비치지 않게)
+    if (value < 1) bar(off, value > 0 ? x - 2 : left + _barEnd, right);
+    if (value > 0) bar(on, left, value < 1 ? x : right - _barEnd + 2);
+    if (value <= 0) part(off, 0, 200, left, left + 200 * _barScale);
+    if (value >= 1) part(on, 212, 412, right - 200 * _barScale, right);
   }
 }
 
+/// 켜진 토글의 손잡이를 오려 쓴다.
 class _BarThumb extends SliderComponentShape {
-  const _BarThumb();
-  static const double _r = 12;
+  const _BarThumb(this.on);
+  final ui.Image? on;
+  static const _at = Offset(301.5, 104.5);
+  static const double _r = 73.5;
 
   @override
   Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
-      const Size.fromRadius(_r);
+      const Size.fromRadius(_r * _barScale);
 
   @override
   void paint(
@@ -192,16 +275,24 @@ class _BarThumb extends SliderComponentShape {
     required double value,
     required double textScaleFactor,
     required Size sizeWithOverflow,
-  }) => context.canvas
-    ..drawCircle(center, _r, Paint()..color = const Color(0xFFFFFBF0))
-    ..drawCircle(
-      center,
-      _r - 1,
-      Paint()
-        ..color = _barInk
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
+  }) {
+    final on = this.on;
+    if (on == null) return;
+    final to = Rect.fromCircle(
+      center: center.translate(0, (_at.dy - 105) * _barScale),
+      radius: _r * _barScale,
     );
+    context.canvas
+      ..save()
+      ..clipPath(Path()..addOval(to))
+      ..drawImageRect(
+        on,
+        Rect.fromCircle(center: _at, radius: _r),
+        to,
+        _barPaint,
+      )
+      ..restore();
+  }
 }
 
 /// 영역: 제목 + 패널.

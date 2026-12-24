@@ -5869,7 +5869,7 @@ Future<void> showSettingsSheet(
                 Future<void> Function(double, {bool save}) set, [
                 void Function(Sfx)? sample,
               ]) => Padding(
-                padding: const EdgeInsets.only(left: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
                   children: [
                     Expanded(
