@@ -6,6 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../game/config.dart';
 import 'ad_ids.dart';
 import 'analytics_service.dart';
+import 'audio_service.dart';
 
 /// 광고 로딩/표시 담당. adFree 이면 전면·배너는 띄우지 않고 보상형은 즉시 보상.
 class AdsService extends ChangeNotifier {
@@ -107,16 +108,22 @@ class AdsService extends ChangeNotifier {
     _lastInterstitial = now;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
+        _sound.adClosed();
         a.dispose();
         _loadInterstitial();
       },
       onAdFailedToShowFullScreenContent: (a, _) {
+        _sound.adClosed();
         a.dispose();
         _loadInterstitial();
       },
     );
+    _sound.adOpened();
     ad.show();
   }
+
+  /// 광고가 떠 있는 동안 우리 음악 · 효과음을 쉰다 (모든 광고).
+  static AudioService get _sound => AudioService.instance;
 
   /// 보상형 광고. 보상을 받았으면 true. 광고제거 구독자는 광고 없이 즉시 true.
   /// 광고가 아직 없을 때 불러오기를 기다리는 시간.
@@ -158,6 +165,7 @@ class AdsService extends ChangeNotifier {
     var earned = false, dismissed = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
+        _sound.adClosed();
         a.dispose();
         _loadRewarded();
         // 일부 기기 · 광고는 '보상' 알림이 창을 닫은 뒤에 온다: 잠깐 더 기다린다
@@ -172,11 +180,13 @@ class AdsService extends ChangeNotifier {
         }
       },
       onAdFailedToShowFullScreenContent: (a, _) {
+        _sound.adClosed();
         a.dispose();
         _loadRewarded();
         if (!done.isCompleted) done.complete(false);
       },
     );
+    _sound.adOpened();
     await ad.show(
       onUserEarnedReward: (_, _) {
         earned = true;

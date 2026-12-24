@@ -47,6 +47,7 @@ class GardenScene extends StatefulWidget {
     this.radius = 20,
     this.focusY = 0.8,
     this.markerScale = 1,
+    this.corners = Size.zero,
     this.showEmptySlots = true,
     this.onOrderTap,
     this.orderTopInset = 0,
@@ -99,6 +100,9 @@ class GardenScene extends StatefulWidget {
 
   /// 빈 장식 자리 표시 크기 배율 (작은 창에서는 키워서 누르기 쉽게).
   final double markerScale;
+
+  /// 창 아래 두 모서리를 이만큼 다른 것(이벤트 별 병 · 저금통)이 덮고 있다: 값 표를 그 위로 비켜 올린다.
+  final Size corners;
 
   /// 배경 그림 비율 (1536x1024). 씬 안의 모든 좌표는 이 비율의 캔버스 기준.
   static const double aspect = 1.5;
@@ -805,6 +809,7 @@ class _GardenSceneState extends State<GardenScene>
         final canvas = Size(cw, cw / GardenScene.aspect);
         final left = (c.maxWidth - canvas.width) / 2;
         final top = (c.maxHeight - canvas.height) * widget.focusY;
+        final seen = Rect.fromLTWH(-left, -top, c.maxWidth, c.maxHeight);
         return ClipRRect(
           borderRadius: BorderRadius.circular(widget.radius),
           child: Stack(
@@ -847,7 +852,9 @@ class _GardenSceneState extends State<GardenScene>
                       Positioned.fill(
                         child: RepaintBoundary(
                           child: IgnorePointer(
-                            child: Stack(children: _markerLayer(area, canvas)),
+                            child: Stack(
+                              children: _markerLayer(area, canvas, seen),
+                            ),
                           ),
                         ),
                       ),
@@ -875,22 +882,12 @@ class _GardenSceneState extends State<GardenScene>
                     // 빈 자리 탭 영역: 보이지 않는 층 (표식을 눌렀는데 캐릭터가 가로채지 않게)
                     if (widget.showEmptySlots)
                       Positioned.fill(
-                        child: Stack(children: _markerHits(area, canvas)),
+                        child: Stack(children: _markerHits(area, canvas, seen)),
                       ),
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: IgnorePointer(
-                          child: Stack(
-                            children: _fxLayer(
-                              canvas,
-                              Rect.fromLTWH(
-                                -left,
-                                -top,
-                                c.maxWidth,
-                                c.maxHeight,
-                              ),
-                            ),
-                          ),
+                          child: Stack(children: _fxLayer(canvas, seen)),
                         ),
                       ),
                     ),
@@ -927,10 +924,7 @@ class _GardenSceneState extends State<GardenScene>
                       Positioned.fill(
                         child: Stack(
                           clipBehavior: Clip.none,
-                          children: _orderLayer(
-                            canvas,
-                            Rect.fromLTWH(-left, -top, c.maxWidth, c.maxHeight),
-                          ),
+                          children: _orderLayer(canvas, seen),
                         ),
                       ),
                   ],
@@ -1265,7 +1259,20 @@ class _GardenSceneState extends State<GardenScene>
     );
   }
 
-  List<Widget> _markerLayer(AreaDef area, Size s) {
+  /// 창 아래 모서리의 둥근 칸에 걸린 자리: 값 표를 그 칸 위까지 올릴 높이 (아니면 0).
+  double _tagLift(({Offset c, double w}) g, Rect seen) {
+    final k = widget.corners;
+    if (k.isEmpty) return 0;
+    // 값 표의 폭은 글자 수에 따라 달라 넉넉하게 잡는다
+    final half = g.w * 0.62;
+    if (g.c.dx - half >= seen.left + k.width &&
+        g.c.dx + half <= seen.right - k.width) {
+      return 0;
+    }
+    return max(0.0, g.c.dy + g.w * 0.08 - (seen.bottom - k.height));
+  }
+
+  List<Widget> _markerLayer(AreaDef area, Size s, Rect seen) {
     final out = <Widget>[];
     final ls = _landmarkSlot(area, s);
     if (ls != null) {
@@ -1334,7 +1341,7 @@ class _GardenSceneState extends State<GardenScene>
                 ),
               ),
               Positioned(
-                bottom: g.w * 0.1,
+                bottom: g.w * 0.1 + _tagLift(g, seen),
                 child: _CostTag(
                   locked: game.lockedAt(widget.area),
                   affordable: affordable,
@@ -1350,7 +1357,7 @@ class _GardenSceneState extends State<GardenScene>
     return out;
   }
 
-  List<Widget> _markerHits(AreaDef area, Size s) {
+  List<Widget> _markerHits(AreaDef area, Size s, Rect seen) {
     final ls = _landmarkSlot(area, s);
     return [
       // 랜드마크 빈자리: 누르면 랜드마크 창 (그림 · 효과 · 별 값)
@@ -1368,22 +1375,24 @@ class _GardenSceneState extends State<GardenScene>
             },
           ),
         ),
-      if (game.editable(widget.area)) ..._decorHits(area, s),
+      if (game.editable(widget.area)) ..._decorHits(area, s, seen),
     ];
   }
 
-  List<Widget> _decorHits(AreaDef area, Size s) {
+  List<Widget> _decorHits(AreaDef area, Size s, Rect seen) {
     return [
       for (var i = 0; i < area.decor.length; i++)
         if (!game.isPlaced(widget.area, i))
           Builder(
             builder: (_) {
               final g = _slotGeom(area, i, s);
+              // 비켜 올린 값 표를 눌러도 되게 위로 그만큼 늘린다
+              final lift = _tagLift(g, seen);
               return Positioned(
                 left: g.c.dx - g.w / 2,
-                top: g.c.dy - g.w * 0.45,
+                top: g.c.dy - g.w * 0.45 - lift,
                 width: g.w,
-                height: g.w * 0.6,
+                height: g.w * 0.6 + lift,
                 child: GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: () => widget.onSlotTap(i),

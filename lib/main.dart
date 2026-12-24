@@ -761,9 +761,14 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
 
   Future<void> _offerOffline() async {
     if (!auth.signedIn) return;
-    final reward = game.computeOffline();
+    final away = game.computeOffline();
     final ctx = _navKey.currentContext;
-    if (reward == null || ctx == null) return;
+    if (ctx == null) return;
+    // 사흘 넘게 쉬다 온 날의 환영 선물 (이미 넣었다, 한 번만). 보통 날은 null
+    final back = game.takeBackGift();
+    if (away == null && back == null) return;
+    // 선물만 있고 모인 코인은 없는 날 (수입이 아직 없는 새 정원)
+    final reward = away ?? const OfflineReward(Duration.zero, 0);
     // 기본 보상은 바로 넣고 저장한다 (창이 떠 있는 동안 앱이 꺼져도 잃지 않게, D-140).
     // 광고 두 배는 같은 만큼을 한 번 더.
     game.grantOffline(reward);
@@ -778,6 +783,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       'away': reward.away.inMinutes,
       'full': reward.full ? 1 : 0,
     });
+    // TODO(main): WelcomeBackStage. back != null 이면 아래 창 대신 연다
+    // (말 tr('back.${back.friend}') · 에너지 back.energy · 별 back.stars · 코인 reward.coins)
     final doubled = await showOfflineWelcome(
       ctx,
       reward: reward,
@@ -820,7 +827,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     final x2 = doubledGiven || doubled == true; // 두 배는 광고가 끝난 자리에서 이미 넣었다
     save.saveLocal(game);
     // 같은 금액을 창으로 또 보여 주지 않고, 코인이 위 코인 칸으로 날아간다
-    game.showCoinsHome(reward.coins * (x2 ? 2 : 1));
+    if (reward.coins > 0) game.showCoinsHome(reward.coins * (x2 ? 2 : 1));
   }
 
   /// 결제 · 광고 보상 축하 창 (결제는 화면 밖에서 끝나므로 맨 위 내비게이터에 띄운다).

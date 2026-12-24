@@ -114,6 +114,8 @@ class AudioService extends ChangeNotifier {
   int _switch = 0; // 마지막 곡 바꾸기 번호 (더 새 요청이 오면 앞의 것은 멈춘다)
   bool _musicStarted = false; // startMusic 이 불렸고 아직 끄지 않음
   bool _lifecyclePaused = false;
+  bool _adOpen = false; // 광고가 화면을 덮고 있다
+  Timer? _adTimer;
   // 효과음 파일마다 전용 플레이어 (D-206): 파일 · 볼륨을 처음에 한 번만 정한다.
   // 예전엔 6개 플레이어를 돌려 쓰며 매번 파일을 바꿔 끼워서, 저지연 모드에서 같은 소리도 크기가 들쭉날쭉했다.
   final Map<String, AudioPlayer> _players = {};
@@ -241,7 +243,7 @@ class AudioService extends ChangeNotifier {
   /// 효과음 재생. 같은 효과음은 [Sfx.throttleMs] 안에 한 번만, 여러 효과음은 겹쳐 난다.
   /// [soft]: 저절로 난 일(자동 놓기 · 자동 합치기)은 손으로 한 일의 1/3 크기로 (D-342).
   void play(Sfx s, {bool soft = false}) {
-    if (!enabled || !_sfxOn || !_ready) return;
+    if (!enabled || !_sfxOn || !_ready || _adOpen) return;
     if (soft && _storyMode) return; // 이야기를 볼 때 뒤에서 저절로 나는 소리는 쉰다
     final now = _clock.elapsedMilliseconds;
     final last = _lastPlayed[s];
@@ -322,11 +324,9 @@ class AudioService extends ChangeNotifier {
     await init();
     _musicStarted = true;
     final garden = _music, story = _storyMusic;
-    if (!_musicOn || garden == null || story == null || _lifecyclePaused) {
-      return;
-    }
+    if (!_musicOn || garden == null || story == null || _quiet) return;
     final my = ++_switch;
-    bool stale() => my != _switch || !_musicOn || _lifecyclePaused;
+    bool stale() => my != _switch || !_musicOn || _quiet;
     final want = track;
     final on = want == Bgm.story ? story : garden;
     final off = want == Bgm.story ? garden : story;
@@ -379,10 +379,40 @@ class AudioService extends ChangeNotifier {
     _loaded = null;
   }
 
+  /// 앱이 뒤로 갔거나 광고가 덮고 있어 우리 소리를 쉬는 중.
+  bool get _quiet => _lifecyclePaused || _adOpen;
+  bool get adOpen => _adOpen;
+
+  /// 광고가 닫혔다는 알림이 끝내 오지 않아도 이만큼 뒤에는 소리를 되살린다.
+  static const Duration adLimit = Duration(minutes: 3);
+
+  /// 광고가 화면을 덮을 때. 우리 음악은 다른 소리와 겹쳐 나게 해 두어 광고 소리와 섞였다
+  /// (광고 창은 반투명 화면이라 앱이 뒤로 간 것으로 치지 않아 [pauseMusic] 도 불리지 않는다).
+  Future<void> adOpened() async {
+    _adOpen = true;
+    if (!enabled) return;
+    _adTimer?.cancel();
+    _adTimer = Timer(adLimit, adClosed);
+    await _pauseAll();
+  }
+
+  /// 광고가 닫혔을 때 (못 띄웠을 때도). 멈춘 자리에서 이어진다.
+  Future<void> adClosed() async {
+    _adTimer?.cancel();
+    if (!_adOpen) return;
+    _adOpen = false;
+    if (!enabled || !_musicStarted) return;
+    await startMusic();
+  }
+
   /// 앱이 백그라운드로 갈 때.
   Future<void> pauseMusic() async {
     _lifecyclePaused = true;
     if (!enabled) return;
+    await _pauseAll();
+  }
+
+  Future<void> _pauseAll() async {
     _switch++;
     for (final p in [_music, _storyMusic]) {
       try {

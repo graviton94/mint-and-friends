@@ -247,13 +247,15 @@ Bundle energyBundle(BillingService b, GameState g) => _offer(
 );
 
 /// 정원 패스 혜택 여섯 줄 (알림 창 · 상점 카드 · 끝 알림이 함께 쓴다).
+/// 먼저 느끼는 차례: 광고 → 매일 다이아 → 에너지 → 보관 칸 → 경험치. 하루 별 부탁은 둘째 주부터
+/// 한도(42~49번)를 다 쓰는 사람이 드물어(가볍게 하면 14~17번) 맨 뒤에 둔다.
 List<(String, String)> get passPerks => [
   ('no_ads', tr('notice.gpNoAds')),
   ('diamond', tr('pass.gems', {'n': OrderQuota.passDailyGems})),
   ('energy', tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
-  ('star', tr('pass.quota', {'n': OrderQuota.passShown})),
   ('storage', tr('pass.vault', {'n': GameConfig.passVault.length})),
   ('xp', tr('pass.xp', {'p': OrderQuota.passXpPct})),
+  ('star', tr('pass.quota', {'n': OrderQuota.passShown})),
 ];
 
 /// 정원 패스 (한 달 구독, D-357): 다른 상품과 같은 그림 띠 → 종이 → 값 버튼.

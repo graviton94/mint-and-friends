@@ -592,6 +592,25 @@ class SoldEvent extends GameEvent {
   SoldEvent(this.item, this.price);
 }
 
+/// 오래 쉬다 온 날 가장 친한 친구가 건네는 작은 선물 ([GameState.takeBackGift]).
+class BackGift {
+  const BackGift({
+    required this.friend,
+    required this.energy,
+    required this.stars,
+  });
+  final String friend;
+  final int energy, stars;
+
+  /// 마지막으로 논 날에서 이만큼 지나야 '돌아왔다'.
+  static const int days = 3;
+  static const int energyGift = 60;
+
+  /// 별 = 지금 정원 장식 평균 값 × 이만큼 (장식이 별 한두 개인 첫 정원에서도 [starMin] 은 준다).
+  static const double starShare = 0.5;
+  static const int starMin = 10;
+}
+
 class OfflineReward {
   final Duration away;
   final double coins;
@@ -958,6 +977,7 @@ class GameState extends ChangeNotifier {
     earnRate = 0;
     // 코인 강화는 모두 처음 단계로 (D-259, 사용자 결정: 편의 줄까지). 랜드마크 · 친구 레벨은 남는다.
     for (final t in UpgradeType.values) {
+      upgradeBest[t] = max(upgradeBest[t] ?? 0, lv(t));
       if (Renewal.keepUpgrades.contains(t)) continue;
       upgrades.remove(t);
     }
@@ -1049,6 +1069,13 @@ class GameState extends ChangeNotifier {
   final Map<UpgradeType, int> upgrades = {
     for (final u in UpgradeType.values) u: 0,
   };
+
+  /// 지난 회차들에서 올려 본 가장 높은 단계 (재단장할 때 적는다).
+  final Map<UpgradeType, int> upgradeBest = {};
+
+  /// 다시 오르는 단계가 이만큼 남았다 (처음 올려 보는 단계면 0). 재단장한 날 강화를 450~900번 사야 해서,
+  /// 이 동안은 꾹 누르기가 보너스마다 멈추지 않고 점점 크게 산다. 값 · 효과는 그대로.
+  int reclimbLeft(UpgradeType t) => max(0, (upgradeBest[t] ?? 0) - lv(t));
   double autoMergeProgress = 0;
   double autoSpawnProgress = 0;
 
@@ -2747,9 +2774,7 @@ class GameState extends ChangeNotifier {
 
   void tick(double dt) {
     if (dt <= 0) return;
-    final day0 = _playDay;
     _rollPlayDay();
-    if (_playDay != day0) _expireMail();
     _passDaily();
     currentEvent; // 달이 바뀌었으면 지난 이벤트 정산 (화면보다 먼저, 틱에서)
     // 예전 보관함에 남은 아이템은 판에 빈칸이 생기는 대로 꺼낸다 (D-140: 보관함 창이 없어 보이지 않았다)
@@ -4316,8 +4341,14 @@ class GameState extends ChangeNotifier {
   int get areasDone => currentArea + (areaFull ? 1 : 0);
 
   /// 길 값: 다음 구역 가장 싼 장식의 [Tuning.pathScale] 배 (별).
-  int get pathStars =>
-      max(1, (Garden.decorCost(currentArea + 1, 0) * Tuning.pathScale).round());
+  /// 앞 회차에 놓아 본 길은 장식처럼 [Renewal.revisitDecorCost] 배.
+  int get pathStars => max(
+    1,
+    (Garden.decorCost(currentArea + 1, 0) *
+            Tuning.pathScale *
+            (revisitArea ? Renewal.revisitDecorCost : 1))
+        .round(),
+  );
 
   bool get canBuildPath => areaFull && stars >= pathStars;
 
@@ -5578,17 +5609,49 @@ class GameState extends ChangeNotifier {
       t.day,
     ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
     if (days < CheckIn.stampDryDays) return 0;
+    return _decorStars(CheckIn.stampStarShare);
+  }
+
+  /// 지금 정원 장식 평균 값 × [share] 만큼의 별.
+  int _decorStars(double share) {
     // 이벤트 정원을 꾸미는 중이면 그 장식 값으로 (D-355: 본 정원 값을 주면 이벤트가 이틀 만에 끝난다)
     final ev = eventGardenActive;
-    if (ev != null) {
-      return (eventDecorCost(ev.event) * CheckIn.stampStarShare).round();
-    }
+    if (ev != null) return (eventDecorCost(ev.event) * share).round();
     final avg =
         [for (var i = 0; i < Garden.slotsPerArea; i++) decorCost(i)]
             .reduce((a, b) => a + b) /
         Garden.slotsPerArea;
-    return (avg * CheckIn.stampStarShare).round();
+    return (avg * share).round();
   }
+
+  // ---------------------------------------------------------------- 돌아온 유저
+
+  /// 오래 쉬다 온 날인데 아직 환영 선물을 주지 않았다 (저장하지 않는다).
+  bool _backDue = false;
+
+  /// 오래 쉬다 온 날의 환영 선물. 받을 게 없으면 null, 있으면 바로 넣고 알려 준다.
+  /// 논 날([_playDay])과 함께 저장되어 앱을 껐다 켜도 한 번만 받는다.
+  BackGift? takeBackGift() {
+    _rollPlayDay();
+    if (!_backDue) return null;
+    _backDue = false;
+    final gift = BackGift(
+      friend: _closestFriend,
+      energy: BackGift.energyGift,
+      stars: max(BackGift.starMin, _decorStars(BackGift.starShare)),
+    );
+    energy += gift.energy; // 상한을 넘어도 된다
+    _stars += gift.stars; // 도장 별처럼 하루 별 수입에는 넣지 않는다 (D-355)
+    _trace('backGift', '${gift.friend},${gift.energy},${gift.stars}');
+    notifyListeners();
+    return gift;
+  }
+
+  /// 친구 레벨이 가장 높은 친구 (같으면 먼저 온 친구).
+  String get _closestFriend => [
+    for (final f in Friends.all)
+      if (friends.contains(f.id)) f.id,
+  ].fold(Friends.starter, (a, b) => friendLevel(b) > friendLevel(a) ? b : a);
 
   /// 테스트 · 미리보기: 오늘 도장 받기
   void debugStamp() => _addStamp();
@@ -7177,9 +7240,27 @@ class GameState extends ChangeNotifier {
     // 하루 초기화와 같은 날짜 (시계를 앞뒤로 돌려 날 수를 쌓지 못하게)
     final k = _dayKey(now);
     if (k == _playDay) return;
+    // 서버 시각을 못 받은 날은 넘어간다 (시계를 앞으로 돌려 환영 선물을 받지 못하게)
+    if (_playDay.isNotEmpty &&
+        _daysBetween(_playDay, k) >= BackGift.days &&
+        (clockTrusted?.call() ?? true)) {
+      _backDue = true;
+    }
     _playDay = k;
     _bump(Stat.daysPlayed);
     _beginnerMail();
+    _expireMail();
+  }
+
+  /// 날짜 글([_dayKey]) 사이의 날 수.
+  static int _daysBetween(String a, String b) {
+    DateTime? d(String k) {
+      final p = [for (final x in k.split('-')) ?int.tryParse(x)];
+      return p.length == 3 ? DateTime.utc(p[0], p[1], p[2]) : null;
+    }
+
+    final x = d(a), y = d(b);
+    return x == null || y == null ? 0 : y.difference(x).inDays;
   }
 
   /// 2일째 · 3일째 환영 선물 (D-314). 첫날 진행이 거의 없으면(바로 그만둔 기기) 보내지 않는다.
@@ -7337,12 +7418,14 @@ class GameState extends ChangeNotifier {
 
   bool _buyUpgradeOnce(UpgradeType t) {
     if (!canBuyUpgrade(t)) return false;
+    // 지난 회차에 이미 올려 본 단계면 보너스 축하 카드를 다시 띄우지 않는다
+    final again = reclimbLeft(t) > 0;
     coins -= upgradeCost(t);
     // 바구니 등급 (D-151): 앞 계단은 확률만 오르고, 마지막 계단에서 등급이 오른다
     if (t == UpgradeType.basketTier && basketStep < Upgrades.tierSteps - 1) {
       basketStep++;
       _bump(Stat.upgradesBought);
-      _events.add(UpgradeMilestoneEvent(t, -basketStep));
+      if (!again) _events.add(UpgradeMilestoneEvent(t, -basketStep));
       return true;
     }
     if (t == UpgradeType.basketTier) basketStep = 0;
@@ -7350,7 +7433,7 @@ class GameState extends ChangeNotifier {
     if (t == UpgradeType.basketTier) _refreshOrdersForTier();
     _bump(Stat.upgradesBought);
     final every = Upgrades.milestoneEvery(t);
-    if (every != null && lv(t) % every == 0) {
+    if (every != null && lv(t) % every == 0 && !again) {
       _events.add(UpgradeMilestoneEvent(t, lv(t)));
     }
     return true;
@@ -8001,6 +8084,11 @@ class GameState extends ChangeNotifier {
       'store': [for (final it in storage) it?.toJson()],
       'nextId': _nextId,
       'up': {for (final e in upgrades.entries) e.key.name: e.value},
+      if (upgradeBest.values.any((v) => v > 0))
+        'upb': {
+          for (final e in upgradeBest.entries)
+            if (e.value > 0) e.key.name: e.value,
+        },
       if (basketStep > 0) 'bStep': basketStep,
       'upg2': true,
       'lv312': true,
@@ -8425,6 +8513,12 @@ class GameState extends ChangeNotifier {
           (t == UpgradeType.energyRegen ? up['spawnSpeed'] : null);
       upgrades[t] = (v as num?)?.toInt() ?? 0;
     }
+    final upb = j['upb'];
+    upgradeBest.clear();
+    for (final t in UpgradeType.values) {
+      final v = upb is Map ? upb[t.name] : null;
+      if (v is num && v > 0) upgradeBest[t] = v.toInt();
+    }
     // 1.0.11: 자동 합치기 10단계 → 60단계 (같은 간격 이하가 되는 단계로 옮긴다)
     if (j['am2'] != true) {
       upgrades[UpgradeType.autoMerge] = Upgrades.migrateAutoMerge(
@@ -8816,6 +8910,7 @@ class GameState extends ChangeNotifier {
     nextFriendGiftAt = ts('fgNext');
     nextFriendGiftFrom = j['fgFrom'] as String?;
     _playDay = j['playDay'] as String? ?? '';
+    _backDue = false;
     _welcomeSent = j['welcome'] as bool? ?? mail.isNotEmpty;
     firstDayRefills = (j['fdr'] as num?)?.toInt() ?? 0;
     notifyThanked = j['nThx'] as bool? ?? false;
