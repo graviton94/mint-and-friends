@@ -11,6 +11,7 @@ import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
+import 'package:mint_and_friends/ui/notice_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/renew_ui.dart';
@@ -108,6 +109,16 @@ void main() {
           showPiggyOffer(c, b, g, rules: true);
         },
         'piggyLocked': (c, g, b) => showPiggyOffer(c, b, g),
+        // 정원 패스도 같은 창 (D-357) · 끝 알림
+        'gardenPassRp': (c, g, b) {
+          fakeStore(b);
+          showGardenPassPromo(c, b, g);
+        },
+        'passEnd': (c, g, b) {
+          g.passAdsSkipped = 47;
+          g.passGemsGiven = 270;
+          showPassEndNotice(c, g, stage: 1, days: 3, price: 'Rp 68.000');
+        },
         'shopRp': (c, g, b) {
           fakeStore(b);
           g.milestoneKey = 'lv:20';

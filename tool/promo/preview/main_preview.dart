@@ -641,7 +641,7 @@ Future<void> main() async {
         if (scenario == 'evfull') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'nlast') { EventPass.debugEvent = EventPass.events.first; showEventLastDay(ctx, game, EventPass.events.first, onGo: () {}); }
         if (scenario == 'npass') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; showEventPassPromo(ctx, game, EventPass.debugEvent!, onGo: () {}); }
-        if (scenario == 'ngp') { showGardenPassPromo(ctx, price: '₩5,500', onGo: () {}); }
+        if (scenario == 'ngp') { showGardenPassPromo(ctx, billing, game); }
         if (scenario == 'notice') { EventPass.debugEvent = EventPass.events.first; showEventNotice(ctx, EventPass.events.first, onGo: () {}); }
         
         if (scenario == 'book2') { game.highest[Chain.flower] = 12; game.seenHighest[Chain.flower] = 12; final before = Map<Chain, int>.of(game.seenHighest); before[Chain.flower] = 10; game.markBookSeen(); showCollectionSheet(ctx, game, seenBefore: before); }

@@ -14,6 +14,7 @@ import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/garden/garden_scene.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/theme.dart';
+import 'package:mint_and_friends/ui/widgets/reward_popup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// D-344 연출 (정원 완성 축하 · 부탁 감사 인사) · D-345 여행 앞당기기 · D-346 첫날 별 110.
@@ -114,22 +115,51 @@ void main() {
     await boot(t, g);
     g.stars = 400;
     g.placeDecor(Garden.areaAt(0).decor.length - 1);
-    for (var i = 0; i < 24; i++) {
-      await t.pump(const Duration(milliseconds: 150));
+    Future<void> pumps(int n) async {
+      for (var i = 0; i < n; i++) {
+        await t.pump(const Duration(milliseconds: 150));
+      }
     }
+
+    // 되감기: 빈 정원에서 시작해 놓은 순서대로 하나씩 (D-356)
+    await pumps(14);
+    final bloom = t
+        .widgetList<GardenScene>(find.byType(GardenScene))
+        .firstWhere((s) => s.party)
+        .bloom!;
+    expect(bloom.value, lessThan(3));
+    expect(says('좋아!').hitTestable(), findsNothing);
+    await pumps(8);
+    expect(bloom.value, inInclusiveRange(3, 7));
+    await pumps(32);
+    expect(bloom.value, 8);
     expect(says('완성!'), findsWidgets);
     expect(says('다음은'), findsWidgets);
     final party = t.widgetList<GardenScene>(find.byType(GardenScene));
     expect(party.where((s) => s.party), hasLength(1));
     expect(says('자랑하기'), findsWidgets);
     await t.tap(says('좋아!').hitTestable().first);
-    for (var i = 0; i < 6; i++) {
-      await t.pump(const Duration(milliseconds: 150));
-    }
+    await pumps(8);
+    // 사진 속으로 들어가 홈 화면 없이 바로 마무리 이야기 (D-356)
+    final talk = find.byWidgetPredicate(
+      (w) => '${w.runtimeType}' == '_TalkView',
+    );
+    expect(talk, findsOneWidget);
     // 축하 창만 닫히고 공유 창은 뜨지 않는다
     final left = t.widgetList<GardenScene>(find.byType(GardenScene));
     expect(left.where((s) => s.party), isEmpty);
     expect(says('자랑하기'), findsNothing);
+    // 이야기가 끝나면 찾은 선물 → 그 창을 닫은 뒤에야 다음 정원 길을 묻는다 (두 창이 겹치지 않게)
+    Navigator.of(t.element(talk)).pop();
+    await pumps(8);
+    expect(talk, findsNothing);
+    if (RewardPopup.showing) {
+      expect(says('길을 놓을까요'), findsNothing);
+      await t.tapAt(const Offset(180, 60));
+    }
+    await pumps(30);
+    expect(RewardPopup.showing, isFalse);
+    expect(says('길을 놓을까요'), findsWidgets);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 60));

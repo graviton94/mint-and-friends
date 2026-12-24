@@ -15,7 +15,19 @@ const _red = Color(0xFFD8392A);
 
 /// 할인 도장: 쾅 찍힌다.
 class SaleStamp extends StatelessWidget {
-  const SaleStamp(this.pct, {super.key, this.size = 78, this.delay = 500});
+  const SaleStamp(this.pct, {super.key, this.size = 78, this.delay = 500})
+    : small = null,
+      big = null;
+
+  /// 할인이 아닌 도장: '최대' 위에, '4배' 아래에 크게 (정원 패스).
+  const SaleStamp.text(
+    String this.small,
+    String this.big, {
+    super.key,
+    this.size = 78,
+    this.delay = 500,
+  }) : pct = 0;
+  final String? small, big;
   final int pct;
   final double size;
   final int delay;
@@ -48,12 +60,21 @@ class SaleStamp extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (small != null)
+                    Text(
+                      small!,
+                      style: TextStyle(
+                        fontSize: max(10, size * 0.175),
+                        height: 1.1,
+                        color: Colors.white,
+                      ),
+                    ),
                   SizedBox(
                     width: size * 0.66,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        '$pct%',
+                        big ?? '$pct%',
                         style: TextStyle(
                           fontSize: size * 0.32,
                           height: 1.05,
@@ -62,14 +83,15 @@ class SaleStamp extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(
-                    tr('starter.off'),
-                    style: TextStyle(
-                      fontSize: max(10, size * 0.175),
-                      height: 1.1,
-                      color: Colors.white,
+                  if (big == null)
+                    Text(
+                      tr('starter.off'),
+                      style: TextStyle(
+                        fontSize: max(10, size * 0.175),
+                        height: 1.1,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -473,6 +495,108 @@ class Receipt extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 구독 혜택 종이 (D-357): 영수증과 같은 종이에 혜택을 한 줄씩, 끝에 확인 표시.
+/// [value] 가 있으면 아래에 한 달 값어치와 도장 (정원 패스).
+class PerkPaper extends StatelessWidget {
+  const PerkPaper(this.perks, {super.key, this.value});
+
+  /// (그림 이름, 혜택).
+  final List<(String, String)> perks;
+
+  /// (작은 줄, 큰 줄, 도장 위 글자, 도장 큰 글자).
+  final (String, String, String, String)? value;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final small = c.maxWidth < 272;
+      final t = TextStyle(
+        fontSize: small ? 13.5 : 15.5,
+        height: 1.15,
+        color: _ink,
+      );
+      final v = value;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          CustomPaint(
+            painter: _Paper(),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                small ? 11 : 14,
+                13,
+                small ? 11 : 14,
+                15,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (icon, label) in perks)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          ArtImage(Art.icon(icon), size: small ? 22 : 25),
+                          SizedBox(width: small ? 7 : 9),
+                          Expanded(
+                            child: FitLine(
+                              label,
+                              maxLines: 2,
+                              minScale: 0.85,
+                              style: t,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ArtImage(Art.icon('check'), size: 18),
+                        ],
+                      ),
+                    ),
+                  if (v != null) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6),
+                      child: _Dots(),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 78),
+                      child: SizedBox(
+                        height: 46,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FitLine.oneLine(
+                              v.$1,
+                              style: t.copyWith(
+                                fontSize: 14,
+                                color: const Color(0xFF8A6A4A),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FitLine.oneLine(
+                              v.$2,
+                              style: t.copyWith(fontSize: 18),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (v != null)
+            Positioned(
+              right: 8,
+              bottom: 0,
+              child: SaleStamp.text(v.$3, v.$4, size: 72),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// 채워지는 막대: 위 왼쪽에 안내, 오른쪽에 숫자 (저금통 막대와 같은 모양).

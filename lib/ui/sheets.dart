@@ -4455,13 +4455,15 @@ Future<void> _shopSheet(
             const SizedBox(height: 14),
           ],
           // 정원 패스: 첫 구매처럼 크게, 상시 (D-089) + 바로 아래 가치표
-          if (passSlim)
-            _PassSlimRow(game: game, subscribed: billing.adFree)
-          else
-            PassCard(billing: billing, game: game),
+          if (passSlim || game.passActive) ...[
+            _PassSlimRow(game: game, subscribed: billing.adFree),
+            if (!passSlim) const SizedBox(height: 10),
+          ],
+          if (!passSlim)
+            BundleCard(passBundle(billing, game), billing: billing),
           if (!billing.adFree && !game.passActive) ...[
             const SizedBox(height: 10),
-            const PassValueTable(),
+            const PassValueTable(hero: false),
           ],
           const SizedBox(height: 16),
           // 오늘의 시장: 코인 4칸 + 다이아 1칸 + 광고 1칸 (3열 카드)
@@ -5227,231 +5229,6 @@ TagTone tagTone(String tag) {
   if (tag == tr('market.rareTag')) return TagTone.purple;
   if (tag == tr('shop.featuredTag')) return TagTone.orange;
   return TagTone.gold;
-}
-
-/// 정원 패스 카드 (D-089): 첫 구매 카드와 같은 무게로. 혜택 6칸 + 숨 쉬는 구매 버튼 + '최대 n배' 톱니 딱지.
-/// 구독 중이면 '이용 중' + 혜택 화면 버튼, 기간제 패스 이용 중이면 언제까지인지.
-class PassCard extends StatelessWidget {
-  const PassCard({super.key, required this.billing, required this.game});
-  final BillingService billing;
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final subscribed = billing.adFree;
-    final items = [
-      ('no_ads', tr('pass.card.noAds')),
-      ('diamond', tr('pass.card.gems', {'n': OrderQuota.passDailyGems})),
-      ('energy', '+${OrderQuota.passEnergyCap}'),
-      ('star', tr('pass.card.quota', {'n': OrderQuota.passShown})),
-      ('storage', tr('pass.card.vault', {'n': GameConfig.passVault.length})),
-      ('boost', tr('pass.card.instant')),
-    ];
-    final until = game.passUntil;
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, right: 8),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFE6F7C8), Color(0xFFC9EBD9)],
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF5FA83A), width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x445FA83A),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 제목은 배지 자리만 비우고 한 줄 전체로, 그림은 미끼 줄 왼쪽에 (D-200)
-                Padding(
-                  padding: EdgeInsets.only(right: subscribed ? 0 : 66),
-                  child: FitLine(
-                    IconText.plain(tr('shop.adFree')),
-                    maxLines: 2,
-                    minScale: 0.7,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      height: 1.1,
-                      color: Color(0xFF2F5E1E),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    ArtImage(Art.icon('garden_pass'), size: 48),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: FitLine(
-                        subscribed ? tr('shop.active') : tr('pass.card.hook'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF3F7F34),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  childAspectRatio: 1.2,
-                  children: [
-                    for (final (icon, label) in items)
-                      Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xE6FFFFFF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFFBFE0A8),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            ArtImage(Art.icon(icon), size: 36),
-                            const SizedBox(height: 2),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: FitLine.oneLine(
-                                label,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: Color(0xFF2F4A22),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (!subscribed && until != null && game.passActive)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: IconText(
-                      tr('pass.until', {
-                        'date': fmtDateTime(until),
-                        'd': (game.passLeft.inHours + 23) ~/ 24,
-                      }),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: Palette.primary,
-                      ),
-                    ),
-                  ),
-                if (game.passActive)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: subscribed ? 0 : 8),
-                    child: FilledButton(
-                      style: framedButton(
-                        FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                        'button_white',
-                      ),
-                      onPressed: () =>
-                          showPassSheet(context, game, subscribed: subscribed),
-                      child: IconText(
-                        tr('pass.open'),
-                        style: const TextStyle(fontSize: 17),
-                      ),
-                    ),
-                  ),
-                if (!subscribed)
-                  _Pulse(
-                    child: FilledButton(
-                      style: framedButton(
-                        FilledButton.styleFrom(minimumSize: const Size(0, 58)),
-                        'button_gold',
-                      ),
-                      onPressed: billing.product == null || billing.purchasing
-                          ? null
-                          : billing.buyRemoveAds,
-                      child: FitLine.oneLine(
-                        billing.product == null
-                            ? tr('shop.connecting')
-                            : tr('shop.subscribe', {
-                                'price': billing.product!.price,
-                              }),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 21),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          // '최대 n배' 톱니 딱지: 첫 구매 할인 딱지와 같은 모양
-          if (!subscribed)
-            // 딱지는 카드 안쪽으로 내려서 (가장자리에서 잘리지 않게, D-090)
-            Positioned(
-              top: 2,
-              right: 2,
-              child: Transform.rotate(
-                angle: 0.18,
-                child: Container(
-                  width: 78,
-                  height: 78,
-                  alignment: Alignment.center,
-                  decoration: Art.frame('sale_badge').available
-                      ? BoxDecoration(
-                          image: DecorationImage(
-                            image: AssetImage(Art.frame('sale_badge').path),
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFFE0533D),
-                        ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        tr('pass.card.badgeTop'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          height: 1.1,
-                          color: Colors.white,
-                        ),
-                      ),
-                      Text(
-                        tr('pass.card.badgeBig', {'x': PassValue.timesPack}),
-                        style: const TextStyle(
-                          fontSize: 26,
-                          height: 1,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// 살짝 숨 쉬듯 커졌다 작아지는 강조 (구매 버튼).
@@ -6596,7 +6373,10 @@ Future<void> showPassSheet(
 
 /// 정원 패스 가치표 (D-081): 광고처럼 한눈에. 큰 배율 + 작은 칸 4개 + 한 줄 각주.
 class PassValueTable extends StatelessWidget {
-  const PassValueTable({super.key});
+  const PassValueTable({super.key, this.hero = true});
+
+  /// 큰 배율 배너. 상점에서는 바로 위 패스 카드 도장에 같은 말이 있어 뺀다 (D-357).
+  final bool hero;
 
   static String _comma(int n) => n.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
@@ -6668,58 +6448,60 @@ class PassValueTable extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // 큰 배율 배너
-        Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFFFE58A), Color(0xFFFFC94A)],
+        if (hero) ...[
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFE58A), Color(0xFFFFC94A)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: brown, width: 2),
             ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: brown, width: 2),
-          ),
-          child: Shine(
-            child: Column(
-              children: [
-                IconText(
-                  tr('pass.value.hero1'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: brown),
-                ),
-                Text(
-                  tr('pass.value.hero2', {'x': PassValue.timesPack}),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 34,
-                    height: 1.15,
-                    color: Colors.white,
-                    shadows: outline,
+            child: Shine(
+              child: Column(
+                children: [
+                  IconText(
+                    tr('pass.value.hero1'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14, color: brown),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 3,
+                  Text(
+                    tr('pass.value.hero2', {'x': PassValue.timesPack}),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 34,
+                      height: 1.15,
+                      color: Colors.white,
+                      shadows: outline,
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBF0),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: brown, width: 1.5),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBF0),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: brown, width: 1.5),
+                    ),
+                    child: IconText(
+                      tr('pass.value.month', {
+                        'month': _comma(PassValue.monthTotal),
+                      }),
+                      style: const TextStyle(fontSize: 15, color: brown),
+                    ),
                   ),
-                  child: IconText(
-                    tr('pass.value.month', {
-                      'month': _comma(PassValue.monthTotal),
-                    }),
-                    style: const TextStyle(fontSize: 15, color: brown),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
         // 좁은 폰(320dp)에서는 2 × 2 로 (한 줄 4칸이면 글씨가 너무 작아졌다, D-139)
         LayoutBuilder(
           builder: (context, c) => c.maxWidth < 330

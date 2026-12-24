@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
@@ -54,6 +55,7 @@ class GardenScene extends StatefulWidget {
     this.coachOrder = false,
     this.spots,
     this.party = false,
+    this.bloom,
   });
 
   /// 친구가 지금 서 있는 화면 자리를 밖에 알려 준다 (D-344: 전달한 아이템이 그 친구에게 날아가게).
@@ -61,6 +63,9 @@ class GardenScene extends StatefulWidget {
 
   /// 정원 완성 축하 (D-344): 장식이 차례로 반짝이고 친구들이 번갈아 깡충 뛴다.
   final bool party;
+
+  /// 완성 축하의 되감기 (D-356): 놓은 순서대로 이만큼만 보인다. 다 차면 친구들이 달려온다. null = 전부.
+  final ValueListenable<int>? bloom;
 
   /// 첫 안내 중: 전달할 수 있는 말풍선을 손장갑이 가리킨다 (D-323).
   final bool coachOrder;
@@ -253,12 +258,17 @@ class _GardenSceneState extends State<GardenScene>
         ),
       );
     };
-    if (widget.party) {
+    if (widget.party && widget.bloom == null) {
       for (var i = 0; i < _def.decor.length; i++) {
         Future.delayed(Duration(milliseconds: 450 + 130 * i), () {
           if (mounted) _justPlaced[i] = _t;
         });
       }
+    }
+    if (widget.bloom != null) {
+      _bloomDone = false;
+      widget.bloom!.addListener(_onBloom);
+      _onBloom();
     }
     _ticker = createTicker(_onTick)..start();
     _sub = game.events.listen(_onGameEvent);
@@ -266,6 +276,7 @@ class _GardenSceneState extends State<GardenScene>
 
   @override
   void dispose() {
+    widget.bloom?.removeListener(_onBloom);
     _sub?.cancel();
     _ticker.dispose();
     super.dispose();
@@ -285,6 +296,30 @@ class _GardenSceneState extends State<GardenScene>
       if (!_inLandmark(p)) break;
     }
     return p;
+  }
+
+  // ---- 완성 축하의 되감기 (D-356)
+  late final List<int> _bloomOrder = switch (EventGardens.byView(widget.area)) {
+    final g? => game.eventPlaced(g.event).toList(),
+    null when widget.area == game.currentArea => game.placed.toList(),
+    null => const [],
+  };
+  double _bloomAt = 0;
+  bool _bloomDone = true;
+  bool _bloomed(int slot) {
+    final b = widget.bloom;
+    if (b == null) return true;
+    final k = _bloomOrder.indexOf(slot);
+    return k < b.value;
+  }
+
+  void _onBloom() {
+    final n = widget.bloom!.value;
+    if (n > 0 && n <= _bloomOrder.length) _justPlaced[_bloomOrder[n - 1]] = _t;
+    if (n >= _bloomOrder.length && !_bloomDone) {
+      _bloomDone = true;
+      _bloomAt = _t;
+    }
   }
 
   /// 이 구역에 세운 랜드마크 그림 (안 세웠거나 그림이 없으면 null).
@@ -456,19 +491,31 @@ class _GardenSceneState extends State<GardenScene>
       for (var i = 0; i < ids.length; i++) {
         final n = ids.length;
         final w = _walkers[ids[i]]!;
-        w.pos = Offset(0.5 + (i - (n - 1) / 2) * min(0.2, 0.7 / n), 0.955);
+        final spot = Offset(0.5 + (i - (n - 1) / 2) * min(0.2, 0.7 / n), 0.955);
+        // 되감기: 장식이 다 놓일 때까지 화면 밖에 있다가 양옆에서 깡충깡충 달려온다
+        final k = _bloomDone
+            ? Curves.easeOutCubic.transform(
+                ((_t - _bloomAt - i * 0.07) / 0.55).clamp(0.0, 1.0),
+              )
+            : 0.0;
+        final left = spot.dx < 0.5;
+        w.pos = Offset.lerp(
+          Offset(left ? -0.35 : 1.35, spot.dy),
+          spot,
+          widget.bloom == null ? 1 : k,
+        )!;
         w.target = w.pos;
         w.pauseLeft = 1;
-        w.facingRight = w.pos.dx < 0.5;
+        w.facingRight = left;
       }
     }
-    if (widget.party && _t > 0.5) {
+    if (widget.party && _bloomDone && _t - _bloomAt > 0.5) {
       final ids = _walkers.keys.toList();
       for (var i = 0; i < ids.length; i++) {
         final w = _walkers[ids[i]]!;
         // 0.18초씩 어긋나 번갈아 뛴다
-        final k = (_t - 0.5 - i * 0.18) % 1.7;
-        if (_t - 0.5 > i * 0.18 && k < 0.05 && w.happyLeft <= 0) {
+        final k = (_t - _bloomAt - 0.5 - i * 0.18) % 1.7;
+        if (_t - _bloomAt - 0.5 > i * 0.18 && k < 0.05 && w.happyLeft <= 0) {
           w.happyLeft = 0.6;
         }
       }
@@ -999,7 +1046,7 @@ class _GardenSceneState extends State<GardenScene>
       final p = px(d.x, d.y);
       final sz = unit * GardenScene.decorK;
       Widget child;
-      if (game.isPlaced(widget.area, i)) {
+      if (game.isPlaced(widget.area, i) && _bloomed(i)) {
         final style = game.styleOf(widget.area, i);
         child = _cache(
           'decor-${widget.area}-$i',
@@ -1528,8 +1575,8 @@ class _GardenSceneState extends State<GardenScene>
     for (final e in _walkers.entries) {
       final wk = e.value;
       if (wk.speechLeft <= 0) continue;
-      // 홈 화면 정원 창(부탁 말풍선이 뜨는 곳)에서는 잡담 말풍선을 띄우지 않는다 (크게 보기에서만)
-      if (widget.onOrderTap != null) continue;
+      // 홈 화면 정원 창(부탁 말풍선이 뜨는 곳)과 완성 사진에서는 잡담 말풍선을 띄우지 않는다
+      if (widget.onOrderTap != null || widget.bloom != null) continue;
       final p = Offset(gx(wk.pos.dx, s.width), wk.pos.dy * s.height);
       // 창 테두리 · 둥근 모서리에 잘리지 않게 안쪽으로 여유를 둔다 (D-077)
       final left = (p.dx - 90)

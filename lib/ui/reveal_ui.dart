@@ -66,6 +66,19 @@ Widget _warm(List<(ArtRef, double)> arts, {List<Widget> more = const []}) =>
       ),
     );
 
+/// 어두운 무대를 연다 (사진 카드 · 여행 가방 · 정원 완성이 함께 쓴다).
+Future<T?> openRevealStage<T>(BuildContext context, Widget child) =>
+    _openStage<T>(context, child);
+
+/// 무대 뒤에서 도는 빛살.
+class StageRays extends StatelessWidget {
+  const StageRays({super.key, required this.color, required this.size});
+  final Color color;
+  final double size;
+  @override
+  Widget build(BuildContext context) => _Rays(color: color, size: size);
+}
+
 /// 뒤에서 도는 빛살.
 class _Rays extends StatefulWidget {
   const _Rays({required this.color, required this.size, this.rainbow = false});

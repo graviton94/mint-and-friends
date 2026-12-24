@@ -706,39 +706,20 @@ class GameState extends ChangeNotifier {
     return 0;
   }
 
-  /// 하루 별 수입: 오늘을 뺀 최근 날들의 평균 (가장 많이 번 날 · 적게 번 날 하나씩 빼서 튀는 날 무시).
+  /// 하루 별 수입: 오늘을 뺀 최근 논 날(이레까지)의 평균. 며칠에 한 번 오는 큰 부탁도 수입이라 그대로 넣는다 (D-355).
   /// 기록이 없으면 지금 구역 장식 평균 값으로 어림.
   int get dailyStarIncome {
     final today = _dayKey(now);
     final v = [
       for (final e in starDays.entries)
         if (e.key != today) e.value,
-    ]..sort();
-    if (v.length >= 4)
-      v
-        ..removeAt(0)
-        ..removeLast();
+    ];
     if (v.isNotEmpty) return (v.reduce((a, b) => a + b) / v.length).round();
     final avg =
         [for (var i = 0; i < Garden.slotsPerArea; i++) decorCost(i)]
             .reduce((a, b) => a + b) /
         Garden.slotsPerArea;
     return avg.round();
-  }
-
-  /// 오늘을 뺀 마지막 사흘(논 날만)의 하루 평균 별. 기록이 사흘이 안 되면 null.
-  int? get recentStarIncome {
-    final today = _dayKey(now);
-    final keys = [
-      for (final k in starDays.keys)
-        if (k != today) k,
-    ]..sort(_dayCmp);
-    if (keys.length < 3) return null;
-    var sum = 0;
-    for (final k in keys.skip(keys.length - 3)) {
-      sum += starDays[k]!;
-    }
-    return (sum / 3).round();
   }
 
   double lifetimeCoins = 0;
@@ -5577,7 +5558,7 @@ class GameState extends ChangeNotifier {
 
   int get stamps => stampDays.length;
 
-  /// 정원에 마지막으로 장식을 놓은 때 (이벤트 정원은 세지 않는다).
+  /// 정원에 마지막으로 장식을 놓은 때 (본 정원 · 이벤트 정원 모두, D-355).
   DateTime? _lastDecorAt;
 
   /// 테스트 · 미리보기: 장식을 [d]일째 못 놓은 상태로.
@@ -5597,6 +5578,11 @@ class GameState extends ChangeNotifier {
       t.day,
     ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
     if (days < CheckIn.stampDryDays) return 0;
+    // 이벤트 정원을 꾸미는 중이면 그 장식 값으로 (D-355: 본 정원 값을 주면 이벤트가 이틀 만에 끝난다)
+    final ev = eventGardenActive;
+    if (ev != null) {
+      return (eventDecorCost(ev.event) * CheckIn.stampStarShare).round();
+    }
     final avg =
         [for (var i = 0; i < Garden.slotsPerArea; i++) decorCost(i)]
             .reduce((a, b) => a + b) /
@@ -5627,7 +5613,8 @@ class GameState extends ChangeNotifier {
     final n = stampDays.length;
     stampStars = stampStarsDue;
     if (stampStars > 0) {
-      stars += stampStars;
+      // 하루 별 수입에는 넣지 않는다 (이벤트 정원 값이 튄다, D-355)
+      _stars += stampStars;
       _trace('stampStars', '$stampStars');
     }
     _events.add(StampEvent(n));
@@ -6500,17 +6487,13 @@ class GameState extends ChangeNotifier {
   double get eventGardenCharm =>
       eventGardens.values.fold(0, (a, s) => a + s.length) * EventGardens.charm;
 
-  /// 이벤트 정원 장식 값의 기준: 그 정원을 처음 연 날의 하루 별 수입. 그 뒤로 별을 적게 버는 날이
-  /// 이어지면(재단장 · 바쁜 주) 따라 내려가고, 오르지는 않는다 → 누구나 하루 한 개쯤 (D-354).
+  /// 이벤트 정원 장식 값의 기준: 앞 장식을 놓은 날의 하루 별 수입 (첫 장식은 정원을 처음 연 날).
+  /// 별을 적게 버는 날이 이어지면 따라 내려가고, 다음 장식 전에는 오르지 않는다 → 누구나 하루 한 개쯤 (D-355).
   final Map<String, int> eventCostBase = {};
+  int get _eventBaseNow => EventGardens.baseOf(dailyStarIncome, saved: stars);
   int eventBase(String event) {
-    final base = eventCostBase.putIfAbsent(
-      event,
-      () => EventGardens.baseOf(dailyStarIncome),
-    );
-    final recent = recentStarIncome;
-    if (recent == null) return base;
-    return eventCostBase[event] = min(base, EventGardens.baseOf(recent));
+    final base = eventCostBase.putIfAbsent(event, () => _eventBaseNow);
+    return eventCostBase[event] = min(base, _eventBaseNow);
   }
 
   /// 이벤트 정원 장식 값: 놓은 수 순서대로 (어느 자리든 n번째 장식 = 기준 × steps[n]).
@@ -6593,6 +6576,9 @@ class GameState extends ChangeNotifier {
     final set = eventGardens.putIfAbsent(event, () => <int>{})..add(slot);
     final g = EventGardens.of(event)!;
     _trace('eventDecor', '${g.code} $slot $cost');
+    // 다음 장식 값은 지금 별 수입으로 다시 (D-355). 두 정원 어디든 꾸몄으면 '이틀째 못 놓음' 이 아니다
+    eventCostBase[event] = _eventBaseNow;
+    _lastDecorAt = now;
     final done = set.length == EventGardens.steps.length;
     _events.add(EventDecorEvent(g, slot, done: done));
     if (done) {

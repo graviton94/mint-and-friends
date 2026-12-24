@@ -21,6 +21,7 @@ void fakeStore(BillingService b) {
   }
 
   b.starter = pd(Starter.productId, Starter.krw);
+  b.product = pd('remove_ads_monthly', 5900);
   for (final e in Offers.krw.entries) {
     b.offerProducts[e.key] = pd(e.key, e.value);
   }

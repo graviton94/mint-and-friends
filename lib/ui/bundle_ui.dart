@@ -37,6 +37,7 @@ class Bundle {
     this.note,
     this.locked,
     this.done,
+    this.perks,
   });
   final String title;
 
@@ -65,6 +66,9 @@ class Bundle {
   /// 아직 살 수 없는 까닭 (저금통이 덜 찼을 때).
   final String? locked;
 
+  /// 물건 대신 혜택을 적는 상품 (정원 패스): 영수증 자리에 같은 종이로.
+  final Widget? perks;
+
   /// 창을 열어 둔 사이 샀거나 끝났을 때 보일 말.
   final String? done;
 
@@ -89,7 +93,9 @@ class Bundle {
   List<Widget> get body => [
     if (left != null) ...[TimeBoard(left!), const SizedBox(height: 10)],
     if (progress != null) ...[progress!, const SizedBox(height: 8)],
-    if (locked == null)
+    if (perks != null)
+      perks!
+    else if (locked == null)
       Receipt(lines: lines, price: now, money: money, owned: owned),
     if (note != null) ...[
       if (locked == null) const SizedBox(height: 8),
@@ -238,6 +244,44 @@ Bundle energyBundle(BillingService b, GameState g) => _offer(
   scene: 'orchard',
   colors: const [Color(0xFFFFF0D0), Color(0xFFFFD08A)],
   border: const Color(0xFFE0903A),
+);
+
+/// 정원 패스 혜택 여섯 줄 (알림 창 · 상점 카드 · 끝 알림이 함께 쓴다).
+List<(String, String)> get passPerks => [
+  ('no_ads', tr('notice.gpNoAds')),
+  ('diamond', tr('pass.gems', {'n': OrderQuota.passDailyGems})),
+  ('energy', tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
+  ('star', tr('pass.quota', {'n': OrderQuota.passShown})),
+  ('storage', tr('pass.vault', {'n': GameConfig.passVault.length})),
+  ('xp', tr('pass.xp', {'p': OrderQuota.passXpPct})),
+];
+
+/// 정원 패스 (한 달 구독, D-357): 다른 상품과 같은 그림 띠 → 종이 → 값 버튼.
+Bundle passBundle(BillingService b, GameState g) => Bundle(
+  title: tr('pass.notice.title'),
+  reason: tr('notice.gpSub'),
+  lines: const [],
+  banner: 'assets/art/events/garden_pass_banner.webp',
+  art: Art.icon('garden_pass'),
+  colors: const [Color(0xFFE6F7D9), Color(0xFFFFF1B8)],
+  border: const Color(0xFF5FA83A),
+  perks: PerkPaper(
+    passPerks,
+    value: (
+      tr('pass.value.hero1'),
+      tr('pass.value.month', {'month': fmtInt(PassValue.monthTotal)}),
+      tr('pass.card.badgeTop'),
+      tr('pass.card.badgeBig', {'x': PassValue.timesPack}),
+    ),
+  ),
+  price: tr('shop.subscribe', {
+    'price': storePriceLabel(b.product?.price, '₩${fmtInt(5900)}'),
+  }),
+  now: b.product?.rawPrice ?? 5900,
+  money: b.money,
+  owned: g.cards,
+  onBuy: b.product == null || b.purchasing ? null : b.buyRemoveAds,
+  done: b.adFree ? tr('shop.active') : null,
 );
 
 /// 묶음 창: 큰 그림 → 이름 → 시간판 → 영수증 → 버튼.

@@ -12,6 +12,9 @@ import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/analytics_service.dart';
+import '../services/billing_service.dart';
+import 'bundle_ui.dart' show passBundle, passPerks, showBundle;
+import 'widgets/deal_ui.dart' show PerkPaper;
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/why_tap.dart';
@@ -337,28 +340,15 @@ Future<void> showEventPassPromo(
 const String gardenPassBanner = 'assets/art/events/garden_pass_banner.webp';
 bool get gardenPassBannerReady => ArtRef(gardenPassBanner, '').available;
 
-/// 정원 패스 알림 (D-243): Lv8 부터, 패스가 없을 때, 14일 간격으로 3번까지.
+/// 정원 패스 알림 (D-243 → D-357): Lv8 부터, 패스가 없을 때, 14일 간격으로 3번까지. 다른 상품 창과 같은 모습.
 Future<void> showGardenPassPromo(
-  BuildContext context, {
-  required String price,
-  VoidCallback? onGo,
-}) => showBigNotice(
-  context,
-  track: 'gpass',
-  banner: gardenPassBanner,
-  tag: tr('notice.gpTag'),
-  title: tr('pass.notice.title'),
-  period: price.isEmpty
-      ? tr('notice.gpSub')
-      : tr('notice.gpPrice', {'price': price}),
-  rewards: [
-    (Art.icon('ad'), tr('notice.gpNoAds')),
-    (Art.icon('diamond'), tr('pass.gems', {'n': OrderQuota.passDailyGems})),
-    (Art.icon('energy'), tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
-  ],
-  cta: tr('pass.open'),
-  onGo: onGo,
-);
+  BuildContext context,
+  BillingService billing,
+  GameState game,
+) {
+  Analytics.instance.log('notice_view', {'id': 'gpass'});
+  return showBundle(context, billing, game, passBundle);
+}
 
 /// 배너가 없을 때: 상품 그림을 따뜻한 바탕 위에.
 Widget _offerFallback(ArtRef art, List<Color> colors) => DecoratedBox(
@@ -387,14 +377,6 @@ Future<void> showPassEndNotice(
   VoidCallback? onKeep,
 }) {
   Analytics.instance.log('notice_view', {'id': 'pass_end$stage'});
-  final perks = <(String, String)>[
-    ('ad', tr('notice.gpNoAds')),
-    ('diamond', tr('pass.gems', {'n': OrderQuota.passDailyGems})),
-    ('energy', tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
-    ('xp', tr('pass.xp', {'p': OrderQuota.passXpPct})),
-    ('star', tr('pass.quota', {'n': OrderQuota.passShown})),
-    ('storage', tr('pass.vault', {'n': GameConfig.passVault.length})),
-  ];
   final hasTotals = game.passAdsSkipped > 0 || game.passGemsGiven > 0;
   return showDialog<void>(
     context: context,
@@ -412,10 +394,7 @@ Future<void> showPassEndNotice(
       body: [
         if (hasTotals) ...[richLabel(tr('pass.total')), PassTotals(game: game)],
         richLabel(tr(stage == 3 ? 'pass.end.back' : 'pass.end.lose')),
-        RichTiles([
-          for (final p in perks)
-            RichTile(art: IconText.resolve(p.$1), label: p.$2),
-        ]),
+        PerkPaper(passPerks),
       ],
       cta: price.isEmpty
           ? tr('shop.connecting')

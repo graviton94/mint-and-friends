@@ -559,6 +559,14 @@ class GameRibbon extends StatelessWidget {
 
   static const double height = 52;
 
+  /// 띠가 나오는 순간 빈칸이 보이지 않게 미리 읽는다.
+  static void warm(BuildContext context, {bool gold = false}) {
+    final color = gold ? 'gold' : 'green';
+    for (final f in ['ribbon_mid_$color', 'ribbon_tail_$color']) {
+      precacheImage(AssetImage(Art.frame(f).path), context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = DefaultTextStyle.merge(

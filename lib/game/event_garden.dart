@@ -38,13 +38,21 @@ class EventGardenDef {
 }
 
 class EventGardens {
-  /// 장식 값 = 기준(유저의 하루 별 수입) × 단계. 단계 합 7 → 하루 번 별로 매일 하나 넘게, 일주일이면 완성 (D-354).
-  /// 그만큼 본 구역 진도가 조용히 늦춰진다. 기준은 정원을 처음 연 날 정해지고, 그 뒤로는 내려가기만 한다.
-  static const List<double> steps = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.3];
+  /// 장식 값 = 기준(유저의 하루 별 수입) × 0.8 → 누구나 하루 하나쯤, 일주일이면 완성 (D-355, 사용자 결정).
+  /// 그만큼 본 구역 진도가 조용히 늦춰진다. 다음 장식 값은 앞 장식을 놓을 때의 별 수입으로 정하고, 그 뒤로는 내려가기만 한다.
+  static const List<double> steps = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8];
 
   /// 기준 하한 · 상한 (막 시작한 유저 · 튀는 날 대비).
-  static const int baseMin = 60, baseMax = 5000;
-  static int baseOf(int dailyStars) => dailyStars.clamp(baseMin, baseMax);
+  static const int baseMin = 60, baseMax = 200000;
+
+  /// 본 정원에 쓰려고 모아 둔 별이 많으면 그 절반을 다음 장식 값에 얹는다 (D-355): 하루 수입의 몇 배를
+  /// 들고 시작한 유저도 하루 이틀 만에 끝나지 않게. 두세 개 놓으면 모아 둔 별이 줄어 보통 값이 된다.
+  static const double savedShare = 0.5;
+  static int baseOf(int dailyStars, {int saved = 0}) =>
+      (dailyStars + saved * savedShare / steps.first).round().clamp(
+        baseMin,
+        baseMax,
+      );
 
   /// n번째 장식 값 (5 단위).
   static int costAt(int base, int n) =>
