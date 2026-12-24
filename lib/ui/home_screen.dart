@@ -719,28 +719,43 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           title: tr('event.stepUp', {'n': step}),
           sub: tr('event.stepSub'),
         );
-      case EpisodeEvent(:final friendId, :final step, :final done):
+      case EpisodeEvent(
+        :final friendId,
+        :final step,
+        :final done,
+        :final second,
+      ):
         // 다음 토막이 열리는 친구 레벨을 함께 알려 준다 (D-352)
         final at = game.nextEpisodeLevel(friendId);
         final next = at == null ? null : tr('ep.next', {'n': at});
         void part(String sub, [String? note]) => TopToast.celebrate(
           context,
           art: ArtImage(Art.friend(Friends.byId(friendId)), size: 52),
-          title: tr('ep.progress', {
-            'name': friendName(friendId),
-            'n': step + 1,
-          }),
+          // 두 번째 이야기는 저마다 제목이 있다 (D-365)
+          title: second
+              ? '${tr('ep2.$friendId.t')} ${step + 1}/4'
+              : tr('ep.progress', {
+                  'name': friendName(friendId),
+                  'n': step + 1,
+                }),
           sub: sub,
           note: note,
+          slow: step > 0,
         );
         if (step == 0 || done) {
           _whenIdle(() async {
-            await showEpisodeScene(context, friendId, done: done);
+            await showEpisodeScene(
+              context,
+              friendId,
+              done: done,
+              second: second,
+              next: at,
+            );
             if (!done && next != null && mounted) part(next);
           });
         } else {
           sfx(Sfx.unlock);
-          part(tr('ep.$friendId.$step'), next);
+          part(tr('${second ? 'ep2' : 'ep'}.$friendId.$step'), next);
         }
       case DiaryEvent(:final page):
         // 정원 완성 축하가 바로 이어서 보여 준다 (D-356). 축하가 없었으면 다른 창이 다 닫힌 뒤
@@ -763,7 +778,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           () => _seasonSetDialog(area, style),
           delay: const Duration(milliseconds: 600),
         );
-      case AreaCompletedEvent(:final area):
+      case AreaCompletedEvent(:final area, :final first):
         _areaFlow = true;
         haptic(Haptic.big);
         // 정원 완성 축하 → 원하면 자랑 카드 (D-344). 카드는 축하하는 동안 그려 둔다
@@ -774,10 +789,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         card.ignore(); // 그리다 실패하면 창에서 다시 다룬다
         Future.delayed(const Duration(milliseconds: 1700), () async {
           if (!mounted) return;
-          final def = Garden.areaAt(area);
-          final ending =
-              def.round == 1 &&
-              (area == 0 || GameState.endScenes.containsKey(def.id));
+          // 다시 찾은 정원의 짧은 장면 (D-365). 이번에 일기를 찾았으면 마무리 이야기가 먼저
+          final again = first || _diaryDue != null
+              ? null
+              : game.revisitDue(area);
+          final ending = _diaryDue != null || again != null;
           final share = await showAreaDone(context, game, area, next: !ending);
           if (share && mounted) {
             await showShareDialog(
@@ -793,12 +809,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           if (ending) Navigator.of(context).popUntil((r) => r.isFirst);
           // 사진 속으로 들어가 바로 마무리 이야기 (D-356: 사이에 홈 화면이 1초 넘게 보였다)
           final gift = await _playChapterEnd();
+          if (again != null && mounted) {
+            await showMidScene(context, game, again);
+          }
           if (!mounted) return;
           setState(() => _viewArea = game.currentArea);
           // 찾은 선물과 다음 정원 가는 길을 한 창에 (D-358). 별이 모자라면 여기 머문다 (D-223)
           final built =
               game.areaFull &&
-              (game.canBuildPath || !gift.isEmpty) &&
+              (game.canBuildPath || !gift.isEmpty || again != null) &&
               ModalRoute.of(context)?.isCurrent == true &&
               await showNextGarden(context, game, gift);
           if (!mounted) return;

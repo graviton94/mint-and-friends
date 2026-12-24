@@ -298,6 +298,7 @@ Future<void> _upgradesSheet(
             child: HintLabel(
               hint: tr('hint.friendStory', {
                 'a': GameState.episodeLevels.join(' · '),
+                'c': GameState.episodeLevels2.join(' · '),
                 'b': [for (final l in GameState.letters.values) l.$1]
                     .join(' · '),
               }),

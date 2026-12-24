@@ -10,6 +10,7 @@ import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import '../services/story_voice.dart';
+import 'later_scenes.dart';
 import 'small_scenes.dart';
 import 'story_fx.dart';
 import 'story_scenes.dart';
@@ -59,7 +60,7 @@ class TalkScene {
   final String? titleKey, titleFriend;
   String get title => titleKey == null
       ? tr('$prefix.t')
-      : tr(titleKey!, {'name': friendName(titleFriend!)});
+      : tr(titleKey!, {if (titleFriend case final f?) 'name': friendName(f)});
 
   /// assets/art/story/ 그림 이름.
   final String picture;
@@ -484,6 +485,7 @@ class TalkScene {
   static TalkScene? byKey(String key) {
     for (final s in [
       ...smallScenes,
+      ...laterScenes,
       opening,
       scrap,
       join,

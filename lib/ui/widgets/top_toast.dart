@@ -96,6 +96,8 @@ class TopToast {
     bool tip = false,
     // 자주 뜨는 카드(새 단계 발견): 부탁 말풍선을 오래 가리지 않게 짧게
     bool brief = false,
+    // 읽을 글이 두세 줄인 카드(친구 이야기 토막): 글씨는 조금 작게, 끝까지 읽을 시간 (D-365)
+    bool slow = false,
   }) {
     final overlay =
         Overlay.maybeOf(context, rootOverlay: true) ??
@@ -110,7 +112,17 @@ class TopToast {
     }
     _cardQueue.add((
       group,
-      () => _celebrateNow(overlay, art, title, sub, note, group, tip, brief),
+      () => _celebrateNow(
+        overlay,
+        art,
+        title,
+        sub,
+        note,
+        group,
+        tip,
+        brief,
+        slow,
+      ),
     ));
     if (!celebrating.value) _nextCard();
   }
@@ -143,6 +155,7 @@ class TopToast {
     String? group,
     bool tip,
     bool brief,
+    bool slow,
   ) {
     if (!overlay.mounted) {
       _nextCard();
@@ -166,7 +179,7 @@ class TopToast {
             ),
             child: Center(
               child: Container(
-                padding: const EdgeInsets.fromLTRB(10, 8, 20, 8),
+                padding: EdgeInsets.fromLTRB(10, 8, slow ? 14 : 20, 8),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topCenter,
@@ -189,7 +202,9 @@ class TopToast {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       GlowHalo(
-                        size: MediaQuery.sizeOf(ctx).width < 360 ? 68 : 84,
+                        size: slow || MediaQuery.sizeOf(ctx).width < 360
+                            ? 68
+                            : 84,
                         child: art,
                       ),
                       const SizedBox(width: 6),
@@ -208,8 +223,12 @@ class TopToast {
                             IconText(
                               sub,
                               style: TextStyle(
-                                fontSize: tip ? 14 : 19,
-                                height: tip ? 1.3 : null,
+                                fontSize: tip
+                                    ? 14
+                                    : slow
+                                    ? 16
+                                    : 19,
+                                height: tip || slow ? 1.3 : null,
                                 color: const Color(0xFF3A2E22),
                               ),
                             ),
@@ -217,9 +236,9 @@ class TopToast {
                             if (note != null)
                               IconText(
                                 note,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  color: Color(0xFF7A5230),
+                                style: TextStyle(
+                                  fontSize: slow ? 14 : 15,
+                                  color: const Color(0xFF7A5230),
                                 ),
                               ),
                           ],
@@ -250,7 +269,7 @@ class TopToast {
     _showingGroup = group;
     _finishNow = finish;
     // 기다리는 카드가 있으면 조금 짧게
-    final ms = tip
+    final ms = tip || slow
         ? 4200
         : brief
         ? 1600

@@ -421,12 +421,17 @@ class TrackEvent extends GameEvent {
   TrackEvent(this.name, [this.params = const {}]);
 }
 
-/// 친구 이야기 토막: 시작(step 0) · 중간(1 · 2) · 완성(3, done).
+/// 친구 이야기 토막: 시작(step 0) · 중간(1 · 2) · 완성(3, done). [second] 는 두 번째 이야기 (D-365).
 class EpisodeEvent extends GameEvent {
   final String friendId;
   final int step;
-  final bool done;
-  EpisodeEvent(this.friendId, this.step, {this.done = false});
+  final bool done, second;
+  EpisodeEvent(
+    this.friendId,
+    this.step, {
+    this.done = false,
+    this.second = false,
+  });
 }
 
 /// 정원사 일기 한 장을 찾았다 (구역 완성).
@@ -1200,6 +1205,9 @@ class GameState extends ChangeNotifier {
   /// 친구 이야기 네 토막 (D-122 → D-352): 친구 → 본 토막 수(1 ~ 3), 끝까지 본 친구.
   final Map<String, int> episodeParts = {};
   final Set<String> episodesDone = {};
+
+  /// 친구 두 번째 이야기 (D-365): 친구 → 본 토막 수 (1 ~ 4, 4 = 끝까지 봤다).
+  final Map<String, int> episodeParts2 = {};
   DateTime? lastEpisodeAt;
 
   /// 1.2.5 까지 시작한 이야기 (부탁 3번으로 끝나는 예전 방식): 약속대로 부탁으로 끝낸다.
@@ -4532,6 +4540,9 @@ class GameState extends ChangeNotifier {
   // ---- 친구 이야기 (D-122 → D-352): 네 토막이 친구 레벨을 따라 열리고, 끝까지 보면 에너지 40.
   /// 토막이 열리는 친구 레벨: 시작 · 중간 둘 · 완성. (예전에는 부탁하다 우연히 시작해 부탁 3번이면 끝났다)
   static const List<int> episodeLevels = [2, 10, 20, 35];
+
+  /// 두 번째 이야기 (D-365): 첫 이야기를 끝낸 친구에게 이어서 열린다. 틀 · 간격 · 선물은 첫 이야기와 같다.
+  static const List<int> episodeLevels2 = [45, 50, 55, 60];
   static const int episodeMinOrders = 20;
 
   /// 토막 사이 간격: 여러 친구를 한꺼번에 올려도 이야기가 줄줄이 뜨지 않게.
@@ -4545,11 +4556,13 @@ class GameState extends ChangeNotifier {
       ? episodeStep + 1
       : episodeParts[friendId] ?? 0;
 
-  /// 다음 토막이 열리는 친구 레벨 (다 봤거나 예전 방식으로 진행 중이면 null).
+  /// 다음 토막이 열리는 친구 레벨. 첫 이야기 다음은 두 번째 이야기 (다 봤거나 예전 방식으로 진행 중이면 null).
   int? nextEpisodeLevel(String friendId) {
     if (friendId == episodeFriend) return null;
     final n = episodePartsOf(friendId);
-    return n < episodeLevels.length ? episodeLevels[n] : null;
+    if (n < episodeLevels.length) return episodeLevels[n];
+    final m = episodeParts2[friendId] ?? 0;
+    return m < episodeLevels2.length ? episodeLevels2[m] : null;
   }
 
   bool _episodeReady(String friendId) {
@@ -4594,10 +4607,35 @@ class GameState extends ChangeNotifier {
     if (f == null) return;
     lastEpisodeAt = now;
     final part = episodePartsOf(f);
+    if (part == episodeLevels.length) return _secondEpisode(f);
     if (part == episodeLevels.length - 1) return _finishEpisode(f);
     episodeParts[f] = part + 1;
     if (part == 0) _trace('episode', '$f,start');
     _events.add(EpisodeEvent(f, part));
+  }
+
+  /// 두 번째 이야기의 다음 토막 (D-365). 마지막 토막이면 첫 이야기와 같은 선물.
+  void _secondEpisode(String friendId) {
+    final part = episodeParts2[friendId] ?? 0;
+    final done = part == episodeLevels2.length - 1;
+    episodeParts2[friendId] = part + 1;
+    if (done) _applyReward(episodeReward);
+    if (part == 0 || done) {
+      _trace('episode', '$friendId,${done ? 'done2' : 'start2'}');
+    }
+    _events.add(EpisodeEvent(friendId, part, done: done, second: true));
+  }
+
+  /// 다시 찾은 정원 (D-365): 재단장한 뒤 같은 정원을 처음 다시 완성하면, 지난번과 달라진 작은 것 하나를
+  /// 짧은 장면으로 보여 준다. 이미 봤거나 장면이 없는 정원이면 null. 본 기록은 [eventStorySeen] 에.
+  String? revisitDue(int area) {
+    final a = Garden.areaAt(area);
+    final key = 're:${a.id}';
+    return a.round != 1 ||
+            !diaryAreas.contains(a.id) ||
+            eventStorySeen.contains(key)
+        ? null
+        : key;
   }
 
   /// 사연 편지 세 통: 편지 이름 → (친구 레벨, 에너지). D-352: 레벨 3 · 5 · 10 → 5 · 15 · 30.
@@ -8248,6 +8286,7 @@ class GameState extends ChangeNotifier {
       if (episodeStep > 0) 'epS': episodeStep,
       if (episodesDone.isNotEmpty) 'epDone': episodesDone.toList(),
       if (episodeParts.isNotEmpty) 'epParts': episodeParts,
+      if (episodeParts2.isNotEmpty) 'epParts2': episodeParts2,
       'epAt': lastEpisodeAt?.millisecondsSinceEpoch,
       // D-352: 없으면 그 전 저장 → 이미 연 편지 · 모습을 불러올 때 옛 레벨로 채운다
       'letters': lettersSent.toList(),
@@ -8852,6 +8891,16 @@ class GameState extends ChangeNotifier {
             '${e.key}': (e.value as num).toInt().clamp(
               0,
               episodeLevels.length - 1,
+            ),
+      });
+    episodeParts2
+      ..clear()
+      ..addAll({
+        for (final e in ((j['epParts2'] as Map?) ?? const {}).entries)
+          if (e.value is num)
+            '${e.key}': (e.value as num).toInt().clamp(
+              0,
+              episodeLevels2.length,
             ),
       });
     lastEpisodeAt = ts('epAt');

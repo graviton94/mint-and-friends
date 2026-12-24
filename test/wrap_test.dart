@@ -252,6 +252,8 @@ void main() {
           'ep:kongtteok:0',
           'join:porong',
           'field',
+          'ep2:monggeul:3',
+          're:snow_village',
         ])
           'scene $k': (c, g, b) => showTalkScene(c, TalkScene.byKey(k)!),
         'showcase': (c, g, b) {
