@@ -5,7 +5,7 @@ import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/tuning.dart';
 
-/// D-119: 정원사 일기(구역 완성마다 한 장) · 친구 사연 편지(레벨 3 · 5 · 10).
+/// D-119: 정원사 일기(구역 완성마다 한 장) · 친구 사연 편지(레벨 5 · 15 · 30, D-352).
 void main() {
   var now = DateTime(2026, 11, 28, 12);
   final readyBefore = Garden.ready;
@@ -40,17 +40,21 @@ void main() {
     expect(h.diaryFound, {0, 1, 2});
   });
 
-  test('친구 레벨 3 · 5 · 10 에 사연 편지', () {
+  test('친구 레벨 5 · 15 · 30 에 사연 편지 (D-352)', () {
     final g = make()
       ..coins = 1e30
       ..level = 60;
     g.friends.add('dubu');
     g.deliveries['dubu'] = 10000;
-    var n = 0;
-    while (g.friendLevel('dubu') < 10 && g.levelFriend('dubu')) {
-      n++;
-      if (n > 20) break;
+    void upTo(int lv) {
+      while (g.friendLevel('dubu') < lv) {
+        expect(g.levelFriend('dubu'), isTrue);
+      }
     }
+
+    upTo(4);
+    expect(g.mail.where((m) => m.id.startsWith('story-dubu')), isEmpty);
+    upTo(30);
     // 한꺼번에 올리면 첫 편지만 오고, 나머지는 4시간마다 한 통 (D-125)
     var ids = g.mail.map((m) => m.id).toSet();
     expect(ids, contains('story-dubu-3'));
@@ -71,8 +75,8 @@ void main() {
       ..level = 60;
     g.friends.add('dubu');
     g.deliveries['dubu'] = 10000;
-    for (var n = 0; n < 20 && g.friendLevel('dubu') < 10; n++) {
-      g.levelFriend('dubu');
+    while (g.friendLevel('dubu') < 30) {
+      expect(g.levelFriend('dubu'), isTrue);
     }
     expect(g.pendingLetters, ['dubu:5', 'dubu:10']);
     // 저장본을 다시 불러와도 그대로
@@ -88,7 +92,7 @@ void main() {
     expect(g.mail.map((m) => m.id), contains('story-dubu-5'));
   });
 
-  test('에피소드: 같은 친구 부탁 3번이면 완성 + 에너지, 친구마다 한 번', () {
+  test('예전 방식으로 시작한 이야기: 같은 친구 부탁 3번이면 완성 + 에너지, 친구마다 한 번', () {
     final g = make();
     g.episodeFriend = 'kwak';
     final e0 = g.energy;

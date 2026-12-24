@@ -116,8 +116,11 @@ void main() {
     now = now.add(const Duration(minutes: 40));
     g.noteVisit();
     expect(g.questCount(QuestKind.visit), 2);
-    now = now.add(const Duration(hours: 3));
-    g.noteVisit();
+    // 하루 두 번이면 된다 (D-352)
     expect(g.questDone(QuestKind.visit), isTrue);
+    now = DateTime(now.year, now.month, now.day + 1, 9);
+    expect(g.questDone(QuestKind.visit), isFalse);
+    g.noteVisit();
+    expect(g.questCount(QuestKind.visit), 1);
   });
 }

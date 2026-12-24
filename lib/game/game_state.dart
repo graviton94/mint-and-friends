@@ -416,7 +416,7 @@ class TrackEvent extends GameEvent {
   TrackEvent(this.name, [this.params = const {}]);
 }
 
-/// 친구 에피소드: 시작(step 0) · 진행(1 · 2) · 완성(done).
+/// 친구 이야기 토막: 시작(step 0) · 중간(1 · 2) · 완성(3, done).
 class EpisodeEvent extends GameEvent {
   final String friendId;
   final int step;
@@ -1169,10 +1169,14 @@ class GameState extends ChangeNotifier {
   /// 첫 만남 장면(찢어진 일기 조각)을 봤는지.
   bool storyIntroSeen = false;
 
-  /// 친구 에피소드 (D-122): 진행 중인 친구 · 단계(0~2), 끝낸 친구.
+  /// 친구 이야기 네 토막 (D-122 → D-352): 친구 → 본 토막 수(1 ~ 3), 끝까지 본 친구.
+  final Map<String, int> episodeParts = {};
+  final Set<String> episodesDone = {};
+  DateTime? lastEpisodeAt;
+
+  /// 1.2.5 까지 시작한 이야기 (부탁 3번으로 끝나는 예전 방식): 약속대로 부탁으로 끝낸다.
   String? episodeFriend;
   int episodeStep = 0;
-  final Set<String> episodesDone = {};
 
   /// 본 이벤트 이야기 ('onsen:0' · 'onsen:1' · 'onsen:2').
   final Set<String> eventStorySeen = {};
@@ -1891,6 +1895,23 @@ class GameState extends ChangeNotifier {
   final Map<int, int> landmarks = {};
   int landmarkLevel(int area) => landmarks[area] ?? 0;
 
+  /// 구역 → 레벨보다 앞서 본 모습 (D-352: 새 모습이 늦게 열리게 바꾸기 전에 이미 본 단계).
+  final Map<int, int> landmarkSeen = {};
+
+  /// 그림을 고르는 레벨: 보통 지금 레벨, 예전에 더 멋진 모습을 봤으면 그 모습의 레벨.
+  int landmarkLook(int area) {
+    final lv = landmarkLevel(area);
+    final seen = landmarkSeen[area];
+    return lv <= 0 || seen == null ? lv : max(lv, Landmarks.stageAt[seen - 1]);
+  }
+
+  /// 이 레벨에서 모습이 새로 바뀌었는지 (예전에 본 모습이면 아니다).
+  bool landmarkLookNew(int area) {
+    final lv = landmarkLevel(area);
+    return Landmarks.stageAt.contains(lv) &&
+        Landmarks.stageOf(lv) > (landmarkSeen[area] ?? 0);
+  }
+
   /// 세울 수 있는 구역: 들어온 구역 (처음 6구역). 지금 꾸미는 구역에서도 세워 늘 보이게.
   /// 강화가 열린 뒤부터 (튜토리얼 첫 몇 분에는 안 보이게).
   bool landmarkOpen(int area) =>
@@ -1938,11 +1959,9 @@ class GameState extends ChangeNotifier {
   bool upgradeLandmark(int area) {
     if (!canUpgradeLandmark(area)) return false;
     coins -= landmarkCost(area);
-    final before = Landmarks.stageOf(landmarkLevel(area));
     final lv = landmarkLevel(area) + 1;
     landmarks[area] = lv;
-    final newStage = lv == 1 || Landmarks.stageOf(lv) != before;
-    _events.add(LandmarkEvent(area, lv, newStage: newStage));
+    _events.add(LandmarkEvent(area, lv, newStage: landmarkLookNew(area)));
     _bump(Stat.upgradesBought);
     _trace('landmark', '$area,$lv');
     notifyListeners();
@@ -4458,68 +4477,113 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  // ---- 친구 에피소드 (D-122): 친구 부탁 3번에 걸친 짧은 이야기, 완성하면 에너지 40.
+  // ---- 친구 이야기 (D-122 → D-352): 네 토막이 친구 레벨을 따라 열리고, 끝까지 보면 에너지 40.
+  /// 토막이 열리는 친구 레벨: 시작 · 중간 둘 · 완성. (예전에는 부탁하다 우연히 시작해 부탁 3번이면 끝났다)
+  static const List<int> episodeLevels = [2, 10, 20, 35];
   static const int episodeMinOrders = 20;
-  static const double episodeChance = 0.15;
+
+  /// 토막 사이 간격: 여러 친구를 한꺼번에 올려도 이야기가 줄줄이 뜨지 않게.
+  static const Duration episodeGap = Duration(hours: 1);
   static const Reward episodeReward = Reward(energy: 40);
 
-  /// 부탁을 전한 뒤 (deliver 에서): 진행 중이면 한 단계, 아니면 가끔 새 이야기 시작.
+  /// 이 친구 이야기를 몇 토막 봤는지 (0 ~ 4).
+  int episodePartsOf(String friendId) => episodesDone.contains(friendId)
+      ? episodeLevels.length
+      : friendId == episodeFriend
+      ? episodeStep + 1
+      : episodeParts[friendId] ?? 0;
+
+  /// 다음 토막이 열리는 친구 레벨 (다 봤거나 예전 방식으로 진행 중이면 null).
+  int? nextEpisodeLevel(String friendId) {
+    if (friendId == episodeFriend) return null;
+    final n = episodePartsOf(friendId);
+    return n < episodeLevels.length ? episodeLevels[n] : null;
+  }
+
+  bool _episodeReady(String friendId) {
+    final at = nextEpisodeLevel(friendId);
+    return at != null && friendLevel(friendId) >= at && !tripAway(friendId);
+  }
+
+  void _finishEpisode(String friendId) {
+    episodesDone.add(friendId);
+    episodeParts.remove(friendId);
+    _applyReward(episodeReward);
+    _trace('episode', '$friendId,done');
+    _events.add(EpisodeEvent(friendId, episodeLevels.length - 1, done: true));
+  }
+
+  @visibleForTesting
+  void debugEpisode(String friendId) => _episodeAfterOrder(friendId);
+
+  /// 부탁을 전한 뒤 (deliver 에서): 레벨이 찬 다음 토막을 하나 보여 준다. 방금 부탁한 친구가 먼저.
   void _episodeAfterOrder(String friendId) {
-    final cur = episodeFriend;
-    if (cur != null) {
-      if (cur != friendId) return;
+    if (episodeFriend == friendId) {
       episodeStep++;
       if (episodeStep >= 3) {
-        episodesDone.add(cur);
         episodeFriend = null;
         episodeStep = 0;
-        _applyReward(episodeReward);
-        _trace('episode', '$cur,done');
-        _events.add(EpisodeEvent(cur, 3, done: true));
+        _finishEpisode(friendId);
       } else {
-        _events.add(EpisodeEvent(cur, episodeStep));
+        _events.add(EpisodeEvent(friendId, episodeStep));
       }
+      lastEpisodeAt = now;
       return;
     }
     if (stat(Stat.orders) < episodeMinOrders ||
-        episodesDone.contains(friendId) ||
-        friendLevel(friendId) < 2 ||
-        _rng.nextDouble() >= episodeChance) {
+        !_gapPassed(lastEpisodeAt, episodeGap)) {
       return;
     }
-    episodeFriend = friendId;
-    episodeStep = 0;
-    _trace('episode', '$friendId,start');
-    _events.add(EpisodeEvent(friendId, 0));
+    final f = [
+      friendId,
+      for (final d in Friends.all)
+        if (friends.contains(d.id)) d.id,
+    ].where(_episodeReady).firstOrNull;
+    if (f == null) return;
+    lastEpisodeAt = now;
+    final part = episodePartsOf(f);
+    if (part == episodeLevels.length - 1) return _finishEpisode(f);
+    episodeParts[f] = part + 1;
+    if (part == 0) _trace('episode', '$f,start');
+    _events.add(EpisodeEvent(f, part));
   }
 
-  /// 친구 레벨 3 · 5 · 10 에 그 친구의 사연 편지 (에너지 15 · 20 · 30, D-212 하향).
-  static const Map<int, int> letterLevels = {3: 15, 5: 20, 10: 30};
+  /// 사연 편지 세 통: 편지 이름 → (친구 레벨, 에너지). D-352: 레벨 3 · 5 · 10 → 5 · 15 · 30.
+  /// 이름은 처음 정한 레벨 그대로다 (글 `story.<친구>.<이름>` · 쪽지 id · 저장이 이 이름을 쓴다).
+  static const Map<int, (int, int)> letters = {
+    3: (5, 15),
+    5: (15, 20),
+    10: (30, 30),
+  };
+
+  /// 이미 보냈거나 기다리는 편지 'friend:이름' (두 번 오지 않게).
+  final Set<String> lettersSent = {};
 
   /// 사연 편지 간격 (D-125): 여러 친구를 한꺼번에 올려도 편지가 몰려 오지 않게, 4시간에 한 통.
   static const Duration letterGap = Duration(hours: 4);
-  final List<String> pendingLetters = []; // 'friend:lv'
+  final List<String> pendingLetters = []; // 'friend:이름'
   DateTime? lastLetterAt;
 
   void _friendLetter(String id, int lv) {
-    if (!letterLevels.containsKey(lv)) return;
-    final last = lastLetterAt;
-    if (pendingLetters.isNotEmpty ||
-        (last != null && !_letterGapPassed(last))) {
-      if (!pendingLetters.contains('$id:$lv')) pendingLetters.add('$id:$lv');
-      return;
+    for (final e in letters.entries) {
+      if (lv < e.value.$1 || !lettersSent.add('$id:${e.key}')) continue;
+      if (pendingLetters.isNotEmpty || !_gapPassed(lastLetterAt, letterGap)) {
+        pendingLetters.add('$id:${e.key}');
+      } else {
+        _sendLetter(id, e.key);
+      }
     }
-    _sendLetter(id, lv);
   }
 
   /// 간격이 지났는지. 기기 시계를 되돌려 마지막 편지가 '미래'면 지난 것으로 본다 (편지가 멈추지 않게).
-  bool _letterGapPassed(DateTime last) {
+  bool _gapPassed(DateTime? last, Duration gap) {
+    if (last == null) return true;
     final d = now.difference(last);
-    return d.isNegative || d >= letterGap;
+    return d.isNegative || d >= gap;
   }
 
   void _sendLetter(String id, int lv) {
-    final g = letterLevels[lv]!;
+    final g = letters[lv]!.$2;
     lastLetterAt = now;
     addMail(
       Mail(
@@ -4733,8 +4797,7 @@ class GameState extends ChangeNotifier {
   /// 틱마다: 기다리는 편지가 있고 간격이 지났으면 한 통.
   void _deliverPendingLetter() {
     if (pendingLetters.isEmpty) return;
-    final last = lastLetterAt;
-    if (last != null && !_letterGapPassed(last)) return;
+    if (!_gapPassed(lastLetterAt, letterGap)) return;
     final p = pendingLetters.removeAt(0).split(':');
     _sendLetter(p[0], int.parse(p[1]));
   }
@@ -5859,7 +5922,8 @@ class GameState extends ChangeNotifier {
     );
   }
 
-  /// 친구 × 여행지 추천 점수 (D-306). 엽서 차례(추억이 오를수록) > 인기 > 첫 여행 > 다이아. 못 보내면 null.
+  /// 친구 × 여행지 추천 점수 (D-306). 수첩에 없는 짝이 먼저 (D-352),
+  /// 그 안에서 엽서 차례(추억이 오를수록) > 인기 > 다이아. 못 보내면 null.
   double? tripPairScore(String friend, String dest) {
     if (!tripFree(friend)) return null;
     final rep = tripRepeat(friend, dest);
@@ -5869,7 +5933,8 @@ class GameState extends ChangeNotifier {
       s += 10 + 3 * tripPostcardPlan(friend, dest).gain;
     }
     if (tripPopular(dest)) s += 4;
-    if (tripFirst(friend, dest)) s += 3;
+    // 이번 주에 옷만 갈아입고 또 가는 곳은 선물이 줄어드니 앞세우지 않는다
+    if (tripFirst(friend, dest)) s += rep == TripRepeat.fresh ? 100 : 3;
     if (kind == TripGift.gems) s += 2;
     // 성격: 좋아하는 곳 +2, 입은 옷이 어울리는 곳 +1 (옷 대사도 나온다). 보상보다 약하게
     if (TripLines.favorite(friend, dest)) s += 2;
@@ -7992,6 +8057,10 @@ class GameState extends ChangeNotifier {
       if (episodeFriend != null) 'epF': episodeFriend,
       if (episodeStep > 0) 'epS': episodeStep,
       if (episodesDone.isNotEmpty) 'epDone': episodesDone.toList(),
+      if (episodeParts.isNotEmpty) 'epParts': episodeParts,
+      'epAt': lastEpisodeAt?.millisecondsSinceEpoch,
+      // D-352: 없으면 그 전 저장 → 이미 연 편지 · 모습을 불러올 때 옛 레벨로 채운다
+      'letters': lettersSent.toList(),
       if (eventStorySeen.isNotEmpty) 'evStory': eventStorySeen.toList(),
       'packs': boughtPacks.toList(),
       if (invitedBy != null) 'invitedBy': invitedBy,
@@ -8001,6 +8070,10 @@ class GameState extends ChangeNotifier {
       if (earnRate > 0) 'earnRate': earnRate,
       if (landmarks.isNotEmpty)
         'landmarks': {for (final e in landmarks.entries) '${e.key}': e.value},
+      if (landmarkSeen.isNotEmpty)
+        'landmarkSeen': {
+          for (final e in landmarkSeen.entries) '${e.key}': e.value,
+        },
       'starterUntil': starterOfferUntil?.millisecondsSinceEpoch,
       'starterShows': starterShows,
       'passNoticeSeen': passNoticeSeen,
@@ -8471,6 +8544,17 @@ class GameState extends ChangeNotifier {
         if (a > 0) friendLevels[f] = a;
       }
     }
+    // D-352: 편지가 늦게 열리게 바꾸기 전 저장. 그때 레벨로 이미 받은 편지는 보낸 것으로 (다시 오지 않게)
+    lettersSent
+      ..clear()
+      ..addAll([
+        if (j['letters'] is List)
+          for (final x in j['letters'] as List) '$x'
+        else
+          for (final e in friendLevels.entries)
+            for (final k in letters.keys)
+              if (e.value >= k) '${e.key}:$k',
+      ]);
     // D-312: 강화를 촘촘히 나눴다. 예전 단계는 1.5배(반올림)로 옮긴다 (친구 레벨 · 하트, 생산력 · 수익 · 반짝)
     final moved312 = j['lv312'] != true && _migrateLevels312();
     if (econ < 3) coins = min(coins, coinCapFor(level));
@@ -8554,6 +8638,17 @@ class GameState extends ChangeNotifier {
     episodesDone
       ..clear()
       ..addAll(strs('epDone'));
+    episodeParts
+      ..clear()
+      ..addAll({
+        for (final e in ((j['epParts'] as Map?) ?? const {}).entries)
+          if (e.value is num && !episodesDone.contains('${e.key}'))
+            '${e.key}': (e.value as num).toInt().clamp(
+              0,
+              episodeLevels.length - 1,
+            ),
+      });
+    lastEpisodeAt = ts('epAt');
     eventStorySeen
       ..clear()
       ..addAll(strs('evStory'));
@@ -8588,6 +8683,22 @@ class GameState extends ChangeNotifier {
             int.parse('${e.key}'): (e.value as num).toInt().clamp(
               0,
               Landmarks.maxLevel,
+            ),
+      });
+    landmarkSeen
+      ..clear()
+      ..addAll({
+        if (j['letters'] is! List)
+          // D-352 전 저장: 옛 레벨로 이미 본 모습은 그대로 둔다
+          for (final e in landmarks.entries)
+            if (Landmarks.stageOf(e.value, Landmarks.stageAtBefore) >
+                Landmarks.stageOf(e.value))
+              e.key: Landmarks.stageOf(e.value, Landmarks.stageAtBefore),
+        for (final e in ((j['landmarkSeen'] as Map?) ?? const {}).entries)
+          if (int.tryParse('${e.key}') != null && e.value is num)
+            int.parse('${e.key}'): (e.value as num).toInt().clamp(
+              1,
+              Landmarks.stageAt.length,
             ),
       });
     starterOfferUntil = ts('starterUntil');

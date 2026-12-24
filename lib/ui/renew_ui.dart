@@ -1038,6 +1038,7 @@ class _GardenCardState extends State<_GardenCard> {
       ..decorStyle = {...snap.styles}
       ..friends = {...game.friends};
     g.landmarks.addAll(game.landmarks);
+    g.landmarkSeen.addAll(game.landmarkSeen);
     g.mail.clear();
     return g;
   }

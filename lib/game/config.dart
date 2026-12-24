@@ -2070,12 +2070,15 @@ class Landmarks {
     return a.round == 1 ? byArea[a.id] : null;
   }
 
-  /// 그림 단계가 바뀌는 레벨 (1단계 · 2 · 3 · 4).
-  static const List<int> stageAt = [1, 10, 20, 30];
-  static int stageOf(int lv) {
+  /// 그림 단계가 바뀌는 레벨 (1단계 · 2 · 3 · 4). D-352: 몇 달에 나눠 보게 20 · 30 → 25 · 50.
+  static const List<int> stageAt = [1, 10, 25, 50];
+
+  /// 1.2.5 까지의 단계 레벨: 예전 저장이 이미 본 모습을 지켜 줄 때만 쓴다.
+  static const List<int> stageAtBefore = [1, 10, 20, 30];
+  static int stageOf(int lv, [List<int> at = stageAt]) {
     var st = 1;
-    for (var i = 0; i < stageAt.length; i++) {
-      if (lv >= stageAt[i]) st = i + 1;
+    for (var i = 0; i < at.length; i++) {
+      if (lv >= at[i]) st = i + 1;
     }
     return st;
   }

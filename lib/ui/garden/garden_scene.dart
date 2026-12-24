@@ -296,7 +296,7 @@ class _GardenSceneState extends State<GardenScene>
       final a = Art.fieldLandmark(la, 1);
       return a.available ? a : null;
     }
-    final lv = game.landmarkLevel(la);
+    final lv = game.landmarkLook(la);
     if (lv <= 0 || Landmarks.idOf(la) == null) return null;
     final a = Art.landmark(la, lv);
     return a.available ? a : null;

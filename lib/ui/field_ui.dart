@@ -56,7 +56,7 @@ class _FieldEditorState extends State<FieldEditor> {
 
   List<int> get _landmarks => [
     for (final a in game.fieldLandmarks)
-      if (Art.fieldLandmark(a, game.landmarkLevel(a)).available) a,
+      if (Art.fieldLandmark(a, game.landmarkLook(a)).available) a,
   ];
 
   List<String> get _bgs => [
@@ -173,7 +173,7 @@ class _FieldEditorState extends State<FieldEditor> {
                 setState(() => _sel = null);
               },
               child: Image.asset(
-                Art.fieldLandmark(lm, game.landmarkLevel(lm)).path,
+                Art.fieldLandmark(lm, game.landmarkLook(lm)).path,
                 fit: BoxFit.contain,
                 alignment: Alignment.bottomCenter,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -416,7 +416,7 @@ class _FieldEditorState extends State<FieldEditor> {
                 setState(() => _sel = on ? null : -1);
               },
               child: ArtImage(
-                Art.fieldLandmark(a, game.landmarkLevel(a)),
+                Art.fieldLandmark(a, game.landmarkLook(a)),
                 size: 58,
               ),
             ),
