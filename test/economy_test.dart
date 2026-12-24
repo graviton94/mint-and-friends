@@ -754,7 +754,9 @@ void main() {
     expect(g.landmarkLevel(0), lessThanOrEqualTo(Landmarks.maxLevel));
     expect(Landmarks.stageOf(1), 1);
     expect(Landmarks.stageOf(10), 2);
-    expect(Landmarks.stageOf(29), 3);
+    expect(Landmarks.stageOf(24), 2);
+    expect(Landmarks.stageOf(25), 3);
+    expect(Landmarks.stageOf(49), 3);
     expect(Landmarks.stageOf(50), 4);
     // 재단장해도 남는다
     final lv = g.landmarkLevel(0);

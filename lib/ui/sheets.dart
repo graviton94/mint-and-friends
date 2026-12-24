@@ -289,7 +289,21 @@ Future<void> _upgradesSheet(
             (game.level >= 4 ||
                 game.friends.any((f) => game.friendLevel(f) > 0))) ...[
           const SizedBox(height: 12),
-          IconText(tr('upgrade.friends'), style: const TextStyle(fontSize: 18)),
+          // 이야기 · 편지가 언제 오는지는 물음표 하나로 (D-352)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: HintLabel(
+              hint: tr('hint.friendStory', {
+                'a': GameState.episodeLevels.join(' · '),
+                'b': [for (final l in GameState.letters.values) l.$1]
+                    .join(' · '),
+              }),
+              child: IconText(
+                tr('upgrade.friends'),
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+          ),
           IconText(
             tr('upgrade.friendsNote', {
               'd': Friends.deliveriesPerAffection,
@@ -327,7 +341,8 @@ class LandmarkRow extends StatelessWidget {
         Landmarks.idOf(area) ?? Landmarks.ids[area % Landmarks.ids.length];
     final now = Landmarks.charm(lv), next = Landmarks.charm(lv + 1);
     final same = (now * 100).round() == (next * 100).round();
-    final nextStage = Landmarks.stageAt.where((s) => s > lv).firstOrNull;
+    final look = game.landmarkLook(area);
+    final nextStage = Landmarks.stageAt.where((s) => s > look).firstOrNull;
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 5),
@@ -339,7 +354,7 @@ class LandmarkRow extends StatelessWidget {
               ? tr('landmark.$id')
               : '${tr('landmark.$id')}  ${lvText(lv)}',
           fitStyle: const TextStyle(fontSize: 17),
-          leading: ArtImage(Art.landmark(area, lv), size: 56),
+          leading: ArtImage(Art.landmark(area, look), size: 56),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -397,12 +412,11 @@ class LandmarkRow extends StatelessWidget {
             buy: () => game.landmarkLevel(area) == 0
                 ? game.buildLandmark(area)
                 : game.upgradeLandmark(area),
-            stopAfter: () =>
-                Landmarks.stageAt.contains(game.landmarkLevel(area)),
+            stopAfter: () => game.landmarkLookNew(area),
             onHoldDone: (n) => TopToast.celebrate(
               context,
               art: ArtImage(
-                Art.landmark(area, game.landmarkLevel(area)),
+                Art.landmark(area, game.landmarkLook(area)),
                 size: 56,
               ),
               title: tr('upgrade.maxDone', {
@@ -487,10 +501,10 @@ class _ShowcaseCard extends StatelessWidget {
     final lm = field && game.fieldLandmark != null
         ? Art.fieldLandmark(
             game.fieldLandmark!,
-            game.landmarkLevel(game.fieldLandmark!),
+            game.landmarkLook(game.fieldLandmark!),
           )
         : lv > 0
-        ? Art.landmark(area, lv)
+        ? Art.landmark(area, game.landmarkLook(area))
         : null;
     final bg = field
         ? 'assets/art/areas/${game.fieldBgNow}_bg.webp'
@@ -803,7 +817,7 @@ Future<void> showLandmarkSheet(
       children: [
         Center(
           child: ArtImage(
-            Art.landmark(area, game.landmarkLevel(area)),
+            Art.landmark(area, game.landmarkLook(area)),
             size: 160,
           ),
         ),

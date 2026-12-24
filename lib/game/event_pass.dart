@@ -59,8 +59,9 @@ class EventPass {
   static const Map<QuestKind, int> target = {
     QuestKind.basket: 30, // 바구니 30번
     QuestKind.merge: 30, // 합치기 30번
-    // 하루 세 번 들르기 (2시간 이상 떨어져서, D-116): 귀찮으면 광고 퀘스트로 대신 (4개 중 3개면 되므로)
-    QuestKind.visit: 3,
+    // 하루 두 번 들르기 (2시간 이상 떨어져서, D-116): 귀찮으면 광고 퀘스트로 대신 (4개 중 3개면 되므로)
+    // D-352: 3 → 2. 아침저녁으로 오고 광고를 안 보는 유저는 칸을 채울 수 없었다
+    QuestKind.visit: 2,
     QuestKind.ad: 1, // 광고 1번 (광고 없이 보상 받는 사람은 저절로)
   };
 

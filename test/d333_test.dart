@@ -157,7 +157,7 @@ void main() {
           for (final d in a.decor) 'decor.${d.id}',
           for (final f in ['name', 'species', 'line']) 'friend.$friend.$f',
           for (var i = 0; i < 6; i++) 'friend.$friend.line.$i',
-          for (final n in GameState.letterLevels.keys) 'story.$friend.$n',
+          for (final n in GameState.letters.keys) 'story.$friend.$n',
           for (final i in [1, 2]) 'ep.$friend.$i',
           for (final c in chapters.keys) ...[
             'story.invite$c',

@@ -183,7 +183,7 @@ Future<void> main() async {
   if (site == 'g') {
     Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true;
     game.currentArea = 8; game.areaBest = 8; game.level = 40; game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
-    for (var a = 0; a < 9; a++) { game.landmarks[a] = 30; }
+    for (var a = 0; a < 9; a++) { game.landmarks[a] = 50; }
     for (final f in Friends.all) { game.friends.add(f.id); }
     final sea = Uri.base.queryParameters['season'];
     if (sea != null) Season.debug = sea;
@@ -193,7 +193,7 @@ Future<void> main() async {
   if (site == 'hill') {
     game.currentArea = 5; game.areaBest = 5; game.level = 30; game.placed = {0, 2, 5};
     game.friends.addAll(['dotori','mochi','danpung','kongtteok']);
-    for (var a = 0; a < 5; a++) { game.landmarks[a] = 30; }
+    for (var a = 0; a < 5; a++) { game.landmarks[a] = 50; }
     for (var i = 0; i < 8; i++) { game.ownedStyles.add('3:$i:6'); game.decorStyle['3:$i'] = 6; }
     game.showcaseArea = 3;
     Season.debug = 'autumn';
@@ -297,7 +297,7 @@ Future<void> main() async {
     final cur = int.parse(Uri.base.queryParameters['a'] ?? '3');
     game.currentArea = cur; game.areaBest = cur;
     game.level = 22;
-    const lvs = [35, 22, 12, 6, 3];
+    const lvs = [50, 25, 12, 6, 3];
     for (var a = 0; a <= cur; a++) { game.landmarks[a] = lvs[a % lvs.length]; }
     game.friends.addAll(['dotori', 'mochi', 'danpung', 'kongtteok']);
     if (scenario == 'p_stay' || scenario == 'p_confirm' || scenario == 'p_ready') { game.placed = {0, 1, 2, 3, 4, 5, 6, 7}; game.stars = scenario == 'p_stay' ? (game.pathStars * 0.6).round() : game.pathStars + 20; }
@@ -460,6 +460,8 @@ Future<void> main() async {
         if (scenario == 'piggyoffer') { game.piggyGems = 612; showPiggyOffer(ctx, billing, game); }
         if (scenario == 'intro') { game.storyIntroSeen = false; showStoryIntro(ctx, game); }
         if (scenario == 'ep0') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'kwak'); }
+        // 이야기 토막 카드 (D-352): p = 이미 본 토막 수 (0 이면 첫 장면부터)
+        if (scenario == 'epn') { final f = Uri.base.queryParameters['f'] ?? 'kwak'; final n = int.tryParse(Uri.base.queryParameters['p'] ?? '') ?? 1; game.stats[Stat.orders] = 100; game.friends.add(f); game.friendLevels[f] = 40; if (n > 0) game.episodeParts[f] = n; game.debugEpisode(f); }
         if (scenario == 'ep3') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'pposong', done: true); }
         if (scenario == 'mails' || scenario == 'letter') {
           Mail lm(String f, int lv, Duration ago) => Mail(id: 'story-$f-$lv', kind: MailKind.notice, from: f, titleKey: 'story.letterTitle', bodyKey: 'story.$f.$lv', reward: const Reward(energy: 20), at: game.now.subtract(ago));
@@ -486,7 +488,7 @@ Future<void> main() async {
             final a = int.tryParse(Uri.base.queryParameters['a'] ?? '') ?? 1;
             final bs = int.tryParse(Uri.base.queryParameters['bs'] ?? '') ?? 7;
             if (c == 'empty') { game.placed.clear(); game.landmarks.remove(a); game.decorStyle.removeWhere((k, _) => k.startsWith('$a:')); game.friends..clear()..addAll(['dubu']); for (var j = 0; j < a; j++) { for (final d in Garden.areaAt(j).decor) { if (d.bringsFriend != null) game.friends.add(d.bringsFriend!); } } }
-            if (c == 'full') { game.placed..clear()..addAll({0, 1, 2, 3, 4, 5, 6, 7}); game.landmarks[a] = 30; game.decorStyle['$a:$bs'] = int.tryParse(Uri.base.queryParameters['b'] ?? '') ?? 1; for (final d in Garden.areaAt(a).decor) { if (d.bringsFriend != null) game.friends.add(d.bringsFriend!); } }
+            if (c == 'full') { game.placed..clear()..addAll({0, 1, 2, 3, 4, 5, 6, 7}); game.landmarks[a] = 50; game.decorStyle['$a:$bs'] = int.tryParse(Uri.base.queryParameters['b'] ?? '') ?? 1; for (final d in Garden.areaAt(a).decor) { if (d.bringsFriend != null) game.friends.add(d.bringsFriend!); } }
             if (c.startsWith('place:')) game.placeDecor(int.parse(c.substring(6)));
             if (c.startsWith('set:')) { for (final i in c.substring(4).split(',')) { final n = int.parse(i); game.placed.add(n); final f = Garden.areaAt(a).decor[n].bringsFriend; if (f != null) game.friends.add(f); } }
             if (c.startsWith('style:')) { final q = c.substring(6).split(':'); final st = int.parse(q[1]); if (st == 0) { game.decorStyle.remove('$a:${q[0]}'); } else { game.decorStyle['$a:${q[0]}'] = st; } }

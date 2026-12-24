@@ -710,16 +710,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           sub: tr('event.stepSub'),
         );
       case EpisodeEvent(:final friendId, :final step, :final done):
+        // 다음 토막이 열리는 친구 레벨을 함께 알려 준다 (D-352)
+        final at = game.nextEpisodeLevel(friendId);
+        final next = at == null ? null : tr('ep.next', {'n': at});
+        void part(String sub, [String? note]) => TopToast.celebrate(
+          context,
+          art: ArtImage(Art.friend(Friends.byId(friendId)), size: 52),
+          title: tr('ep.progress', {
+            'name': friendName(friendId),
+            'n': step + 1,
+          }),
+          sub: sub,
+          note: note,
+        );
         if (step == 0 || done) {
-          _whenIdle(() => showEpisodeScene(context, friendId, done: done));
+          _whenIdle(() async {
+            await showEpisodeScene(context, friendId, done: done);
+            if (!done && next != null && mounted) part(next);
+          });
         } else {
           sfx(Sfx.unlock);
-          TopToast.celebrate(
-            context,
-            art: ArtImage(Art.friend(Friends.byId(friendId)), size: 52),
-            title: tr('ep.progress', {'name': friendName(friendId), 'n': step}),
-            sub: tr('ep.$friendId.$step'),
-          );
+          part(tr('ep.$friendId.$step'), next);
         }
       case DiaryEvent(:final page):
         // 새 구역 축하 흐름이 끝난 뒤 (창이 겹치지 않게)
