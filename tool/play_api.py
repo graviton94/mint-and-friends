@@ -183,7 +183,11 @@ def listing(apply=False):
                         if d.startswith(('+', '-')) and not d.startswith(('+++', '---')):
                             print('   ' + d[:200])
             if apply:
-                ok(s.patch(f'{API}/edits/{e}/listings/{code}', json=want))
+                # 아직 없는 언어는 patch 가 404 를 낸다: put 으로 만든다
+                if code in cur:
+                    ok(s.patch(f'{API}/edits/{e}/listings/{code}', json=want))
+                else:
+                    ok(s.put(f'{API}/edits/{e}/listings/{code}', json={'language': code, **want}))
     if apply and changed:
         ok(s.post(f'{API}/edits/{e}:commit'))
         print(f'committed {changed} listings')
