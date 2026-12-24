@@ -11,7 +11,7 @@ on:
         required: true
         default: "7"
       mode:
-        description: "ga = GA 요약, first20 = BigQuery 원본으로 첫 20분 이탈 분석, update = 업데이트 안내 점검, orders = 하루 부탁 한도에 닿는 사람"
+        description: "ga = GA 요약, first20 = BigQuery 원본으로 첫 20분 이탈 분석, update = 업데이트 안내 점검, orders = 하루 부탁 한도에 닿는 사람, growth = 회차 · 정원마다 하루 별 · 장식 수"
         required: false
         default: "ga"
       pub:
@@ -42,7 +42,7 @@ jobs:
           DAYS: ${{ inputs.days }}
           MODE: ${{ inputs.mode }}
         run: |
-          case "$MODE" in first20) T=bq_first20;; update) T=bq_update_check;; orders) T=bq_orders;; *) T=ga_report;; esac
+          case "$MODE" in first20) T=bq_first20;; update) T=bq_update_check;; orders) T=bq_orders;; growth) T=bq_growth;; *) T=ga_report;; esac
           python3 "tool/$T.py" "$DAYS" > report.txt 2>&1 || echo "exit $?" >> report.txt
           echo "$PUB" | base64 -d > pub.der
           openssl rand -hex 32 > key.txt

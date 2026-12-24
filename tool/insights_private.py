@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """지표를 저장소에 남기지 않고 지금 보는 사람에게만 보여 준다 (D-330).
-사용: python3 tool/insights_private.py [일수=7] [ga|first20|update|orders]
+사용: python3 tool/insights_private.py [일수=7] [ga|first20|update|orders|growth]
 일회용 열쇠를 만들어 insights.yml 을 돌리고, 로그에 찍힌 암호문을 받아 여기서 푼다. 열쇠와 결과는 파일로 남지 않는다."""
 import base64, gzip, json, os, re, subprocess, sys, tempfile, time
 
