@@ -18,7 +18,7 @@ void main() {
       if (s.key.startsWith('ev:onsen:')) s,
   ];
 
-  test('온천 네 장면: 물건은 가장자리에 걸치지 않고, 연기는 늦지 않게 시작해 4초 안에 끝난다', () {
+  test('온천 네 장면: 물건은 화면 안에 멈추고, 연기는 늦지 않게 시작해 4초 안에 끝난다', () {
     expect(directed.length, 4);
     for (final s in directed) {
       for (final (i, cut) in s.stage!.indexed) {
@@ -26,16 +26,9 @@ void main() {
           final why = '${s.key} $i ${it.id}';
           if (it.keys.isNotEmpty) {
             final end = stageSpot(it.keys, 99);
-            // 화면 안에 서거나, 굴러서 아주 나가거나 (가장자리에 걸치지 않는다)
-            final x = it.x + end.dx;
-            expect(
-              x < -it.w || x > 1 + it.w || (x >= .04 && x <= .97),
-              isTrue,
-              reason: '$why $x',
-            );
+            expect(it.x + end.dx, inInclusiveRange(.04, .97), reason: why);
             expect(it.y + end.dy, inInclusiveRange(.3, .97), reason: why);
-            // 다 보이거나(눈곰으로 바뀐 눈덩이처럼) 다 사라지거나
-            expect(end.op, anyOf(0, 1), reason: why);
+            expect(end.op, 1, reason: why);
             for (var n = 1; n < it.keys.length; n++) {
               expect(
                 it.keys[n].at,
@@ -66,6 +59,26 @@ void main() {
         }
       }
     }
+  });
+
+  test('무대에는 원래 게임에 있던 그림만 선다 (장면용으로 새로 그린 물건 없음)', () {
+    const known = {
+      'd:ev_onsen_pool',
+      'd:ev_onsen_tea',
+      'd:ev_onsen_yuzu',
+      'd:ev_onsen_snowbunny',
+      'k:invite',
+      'k:heart',
+    };
+    for (final s in directed) {
+      for (final it in s.stage!.expand((c) => c)) {
+        if (!it.isFriend) expect(known, contains(it.id), reason: s.key);
+      }
+    }
+    final drawn = Directory('assets/art/story')
+        .listSync()
+        .where((f) => f.uri.pathSegments.last.startsWith('st_'));
+    expect(drawn, isEmpty);
   });
 
   test('떨어지고 날아가는 길은 끝 자리에 정확히 닿는다', () {

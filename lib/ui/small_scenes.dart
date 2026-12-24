@@ -18,32 +18,26 @@ final List<TalkScene> smallScenes = [
     camera: [.02, .05, .05, .02],
     set: StageSet.onsen,
     cues: {
-      0: [(1.35, Sfx.place)],
+      0: [(1.75, Sfx.bubble)],
       2: [(1.4, Sfx.bubble)],
       3: [(.55, Sfx.open), (1.15, Sfx.merge2), (1.5, Sfx.merge3)],
     },
     stage: [
-      // 눈덩이가 툭 떨어져 깜짝 → 신나서 손짓
+      // 걸어와 쌓인 눈을 살펴보고 → 신나서 폴짝, 온천 쪽으로 손짓
       [
         StageItem(
           'bori',
-          .36,
-          .69,
           .46,
+          .69,
+          .48,
           look: 'onsen',
           move: StageMove.look,
+          face: 'right',
           beats: [
-            StageBeat(1.4, move: StageMove.jump, pose: 'happy'),
-            StageBeat(2.1, move: StageMove.hop, pose: 'wave'),
+            StageBeat(1.2, move: StageMove.bow),
+            StageBeat(1.75, move: StageMove.jump, pose: 'happy', face: 'left'),
+            StageBeat(2.5, move: StageMove.hop, pose: 'wave'),
           ],
-        ),
-        StageItem(
-          's:st_snow_ball',
-          .76,
-          .775,
-          .19,
-          enter: StageEnter.drop,
-          delay: .5,
         ),
       ],
       // 느릿느릿 걸어와 하품
@@ -57,7 +51,6 @@ final List<TalkScene> smallScenes = [
           pose: 'happy>idle',
           beats: [StageBeat(2.1, pose: 'happy')],
         ),
-        StageItem('s:st_snow_ball', .46, .82, .11),
         StageItem(
           'dubu',
           .70,
@@ -177,8 +170,8 @@ final List<TalkScene> smallScenes = [
     ),
     cues: {
       0: [(.8, Sfx.place)],
-      1: [(1.55, Sfx.place), (3.75, Sfx.place)],
-      2: [(1.6, Sfx.bubble)],
+      1: [(1.55, Sfx.place), (2.9, Sfx.place)],
+      2: [(1.85, Sfx.place), (2.4, Sfx.place)],
     },
     stage: [
       // 토닥토닥 → 눈토끼가 쏙 → 둘이 같은 박자로 갸웃갸웃
@@ -206,79 +199,63 @@ final List<TalkScene> smallScenes = [
           move: StageMove.sway,
         ),
       ],
-      // 눈오리를 끌고 와 우쭐 → 부리가 툭 → 다시 붙이기 → 또 툭
+      // 우쭐대며 와서 눈을 뭉친다 → 툭 소리에 깜짝 → 다시 붙이기 → 또 툭, 시무룩
+      // (만드는 것은 앞쪽 풀숲에 가려 보이지 않는다: 시선과 소리로만)
       [
         StageItem(
           'bori',
-          .15,
+          .16,
           .70,
-          .34,
+          .35,
           look: 'onsen',
-          beats: [StageBeat(1.85, move: StageMove.laugh, pose: 'happy')],
+          beats: [
+            StageBeat(1.75, move: StageMove.nod, face: 'right'),
+            StageBeat(3.2, move: StageMove.laugh, pose: 'happy'),
+          ],
         ),
+        StageItem('d:ev_onsen_snowbunny', .39, .815, .2),
         StageItem(
           'kwak',
-          .53,
+          .70,
           .69,
-          .45,
+          .47,
           look: 'winter',
           move: StageMove.proud,
           pose: 'happy',
           beats: [
-            StageBeat(1.6, move: StageMove.jump, pose: 'idle', face: 'right'),
-            StageBeat(2.2, move: StageMove.bow),
-            StageBeat(2.7, move: StageMove.proud, pose: 'happy', face: 'left'),
-            StageBeat(3.8, move: StageMove.sad, pose: 'idle', face: 'right'),
-          ],
-        ),
-        StageItem('d:ev_onsen_snowbunny', .32, .82, .17),
-        StageItem('s:st_snow_duck', .83, .755, .27, hold: 'kwak'),
-        StageItem(
-          's:st_snow_beak',
-          .7525,
-          .747,
-          .1,
-          hold: 'kwak',
-          shadow: false,
-          keys: [
-            StageKey(1.3, 0, 0),
-            StageKey(1.55, -.035, .072, turn: -.3, ease: StageEase.fall),
-            StageKey(2.35, -.035, .072, turn: -.3),
-            StageKey(2.65, 0, 0),
-            StageKey(3.5, 0, 0),
-            StageKey(3.75, -.045, .072, turn: -.55, ease: StageEase.fall),
+            StageBeat(1.1, move: StageMove.bow, pose: 'idle', face: 'right'),
+            StageBeat(1.6, move: StageMove.jump),
+            StageBeat(2.3, move: StageMove.bow),
+            StageBeat(2.95, move: StageMove.jump),
+            StageBeat(3.6, move: StageMove.sad, face: 'left'),
           ],
         ),
       ],
-      // 눈덩이가 데굴데굴 굴러와 → 뽁, 눈곰
+      // 하품하고 → 앞발로 동글동글 뭉치는 시늉 → 뿌듯
       [
-        StageItem('d:ev_onsen_snowbunny', -.16, .82, .17),
-        StageItem('kwak', .16, .70, .35, look: 'winter', move: StageMove.look),
-        StageItem('s:st_snow_duck', .375, .80, .18),
-        StageItem('s:st_snow_beak', .295, .842, .068, shadow: false),
+        StageItem(
+          'kwak',
+          .17,
+          .70,
+          .36,
+          look: 'winter',
+          move: StageMove.look,
+          beats: [StageBeat(2.9, move: StageMove.jump, pose: 'happy')],
+        ),
+        StageItem('d:ev_onsen_snowbunny', .40, .82, .19),
         StageItem(
           'dubu',
-          .645,
+          .68,
           .69,
-          .46,
+          .47,
           look: 'winter',
           move: StageMove.yawn,
-          beats: [StageBeat(1.9, move: StageMove.nod, pose: 'happy')],
-        ),
-        StageItem(
-          's:st_snow_ball',
-          .875,
-          .79,
-          .2,
-          enter: StageEnter.fade,
-          keys: [
-            StageKey(.65, .4, .027, size: .4, turn: 1.2),
-            StageKey(1.55, 0, 0, ease: StageEase.roll),
-            StageKey(1.76, 0, 0),
-            StageKey(1.88, 0, 0, size: .9, op: 0),
+          beats: [
+            StageBeat(1.7, move: StageMove.bow),
+            StageBeat(2.25, move: StageMove.bow),
+            StageBeat(2.8, move: StageMove.sway, pose: 'happy'),
           ],
         ),
-        StageItem('s:st_snow_bear', .875, .782, .23, delay: 1.4),
       ],
       // 덜덜 떨다가 → 가자!
       [
@@ -310,10 +287,7 @@ final List<TalkScene> smallScenes = [
           look: 'winter',
           beats: [StageBeat(1.85, move: StageMove.nod, pose: 'happy')],
         ),
-        StageItem('d:ev_onsen_snowbunny', .43, .83, .17),
-        StageItem('s:st_snow_duck', .63, .83, .165),
-        StageItem('s:st_snow_beak', .555, .872, .062, shadow: false),
-        StageItem('s:st_snow_bear', .83, .83, .17),
+        StageItem('d:ev_onsen_snowbunny', .71, .83, .2),
       ],
     ],
     goKey: 'evs.onsen1a.go',
@@ -338,9 +312,9 @@ final List<TalkScene> smallScenes = [
     ),
     cues: {
       0: [(.95, Sfx.splash)],
-      1: [(1.05, Sfx.splash), (1.5, Sfx.place)],
-      2: [(1.3, Sfx.place)],
-      3: [(.55, Sfx.open), (1.15, Sfx.merge3)],
+      1: [(1.4, Sfx.splash), (2.4, Sfx.splash)],
+      2: [(.75, Sfx.place)],
+      3: [(.55, Sfx.open), (1.7, Sfx.merge3)],
     },
     stage: [
       // 손을 담가 보고 → 폴짝
@@ -366,7 +340,7 @@ final List<TalkScene> smallScenes = [
           steam: 1,
         ),
       ],
-      // 유자가 퐁 튀어나와 데굴데굴 도망간다
+      // 건지려고 푹 → 첨벙, 놓쳤다 → 달아난 쪽을 따라 두리번 → 다시 푹 → 큰소리
       [
         StageItem(
           'bori',
@@ -374,7 +348,7 @@ final List<TalkScene> smallScenes = [
           .70,
           .34,
           look: 'onsen',
-          beats: [StageBeat(1.7, move: StageMove.laugh, pose: 'happy')],
+          beats: [StageBeat(1.8, move: StageMove.laugh, pose: 'happy')],
         ),
         StageItem(
           'kwak',
@@ -385,28 +359,15 @@ final List<TalkScene> smallScenes = [
           move: StageMove.look,
           face: 'right',
           beats: [
-            StageBeat(1.1, move: StageMove.jump),
-            StageBeat(1.6, move: StageMove.bow, face: 'left'),
-            StageBeat(2.3, move: StageMove.proud, pose: 'wave'),
+            StageBeat(1.05, move: StageMove.bow),
+            StageBeat(1.5, move: StageMove.jump),
+            StageBeat(2.1, move: StageMove.bow),
+            StageBeat(2.7, move: StageMove.proud, pose: 'wave', face: 'left'),
           ],
         ),
         StageItem('d:ev_onsen_pool', .81, .735, .42, steam: 1),
-        StageItem(
-          's:st_yuzu',
-          .79,
-          .70,
-          .11,
-          enter: StageEnter.fade,
-          shadow: false,
-          keys: [
-            StageKey(1, 0, .01, op: 0, size: .6),
-            StageKey(1.05, 0, 0, size: .7),
-            StageKey(1.5, -.16, .125, ease: StageEase.arc, turn: -.7),
-            StageKey(2.7, -1.05, .125, ease: StageEase.roll, turn: -3.6),
-          ],
-        ),
       ],
-      // 굴러온 유자가 세이지 발밑에서 멈춘다
+      // 유자 바구니 쪽으로 고개를 숙여 향을 맡고 → 스르르 웃는다
       [
         StageItem(
           'kwak',
@@ -415,41 +376,32 @@ final List<TalkScene> smallScenes = [
           .36,
           look: 'winter',
           move: StageMove.look,
-          beats: [StageBeat(2, move: StageMove.nod, pose: 'happy')],
+          beats: [StageBeat(2.2, move: StageMove.nod, pose: 'happy')],
         ),
         StageItem(
           'dubu',
-          .59,
+          .52,
           .69,
           .46,
           look: 'winter',
           move: StageMove.yawn,
           beats: [
-            StageBeat(1.8, move: StageMove.nod, pose: 'happy'),
-            StageBeat(2.8, move: StageMove.sway),
+            StageBeat(1.45, move: StageMove.bow, face: 'right'),
+            StageBeat(2.05, move: StageMove.nod, pose: 'happy'),
+            StageBeat(2.9, move: StageMove.sway),
           ],
         ),
         StageItem(
           'd:ev_onsen_yuzu',
-          .86,
+          .82,
           .775,
-          .26,
+          .32,
           enter: StageEnter.rise,
           delay: .1,
         ),
-        StageItem(
-          's:st_yuzu',
-          .39,
-          .835,
-          .11,
-          keys: [
-            StageKey(.1, -.62, 0, turn: -2.2),
-            StageKey(1.4, 0, 0, ease: StageEase.roll),
-          ],
-        ),
-        StageItem('k:heart', .37, .50, .1, move: StageMove.float, delay: 1.7),
+        StageItem('k:heart', .33, .50, .1, move: StageMove.float, delay: 1.9),
       ],
-      // 유자를 휙 → 찻상에 톡
+      // 찻상을 살펴보고 → 폴짝, 모두를 부른다
       [
         StageItem(
           'bori',
@@ -460,8 +412,8 @@ final List<TalkScene> smallScenes = [
           pose: 'idle',
           face: 'right',
           beats: [
-            StageBeat(1, move: StageMove.toss, pose: 'happy'),
-            StageBeat(1.95, move: StageMove.jump),
+            StageBeat(1.1, move: StageMove.bow),
+            StageBeat(1.7, move: StageMove.jump, pose: 'happy'),
             StageBeat(2.5, move: StageMove.hop, pose: 'wave'),
           ],
         ),
@@ -472,19 +424,6 @@ final List<TalkScene> smallScenes = [
           .4,
           enter: StageEnter.rise,
           steam: 1,
-        ),
-        StageItem(
-          's:st_yuzu',
-          .81,
-          .715,
-          .085,
-          enter: StageEnter.fade,
-          shadow: false,
-          keys: [
-            StageKey(1.18, -.40, -.02, op: 0, size: .7),
-            StageKey(1.24, -.38, -.05),
-            StageKey(1.85, 0, 0, ease: StageEase.arc, turn: 1),
-          ],
         ),
       ],
     ],
@@ -512,7 +451,7 @@ final List<TalkScene> smallScenes = [
     ),
     cues: {
       0: [(1.6, Sfx.bubble)],
-      1: [(1.7, Sfx.place)],
+      1: [(1.25, Sfx.place), (1.8, Sfx.place)],
       2: [(.35, Sfx.merge5)],
     },
     stage: [
@@ -540,7 +479,7 @@ final List<TalkScene> smallScenes = [
         ),
         StageItem('k:heart', .54, .53, .1, move: StageMove.float, delay: 1.4),
       ],
-      // 유자 바구니를 끌고 와 우쭐 → 한 알이 툭 굴러떨어진다
+      // 유자 바구니를 끌고 와 우쭐 → 바구니를 톡톡 → 다시 큰소리
       [
         StageItem(
           'dubu',
@@ -560,25 +499,11 @@ final List<TalkScene> smallScenes = [
           move: StageMove.proud,
           pose: 'happy',
           beats: [
-            StageBeat(1.75, move: StageMove.jump, pose: 'idle', face: 'right'),
-            StageBeat(2.5, move: StageMove.proud, pose: 'wave', face: 'left'),
+            StageBeat(1.6, move: StageMove.bow, pose: 'idle', face: 'right'),
+            StageBeat(2.2, move: StageMove.proud, pose: 'wave', face: 'left'),
           ],
         ),
         StageItem('d:ev_onsen_yuzu', .84, .765, .28, hold: 'kwak'),
-        StageItem(
-          's:st_yuzu',
-          .80,
-          .70,
-          .09,
-          enter: StageEnter.fade,
-          shadow: false,
-          keys: [
-            StageKey(1.25, 0, 0, op: 0),
-            StageKey(1.3, 0, 0),
-            StageKey(1.7, -.09, .145, ease: StageEase.fall, turn: -.4),
-            StageKey(2.4, -.16, .145, ease: StageEase.roll, turn: -1),
-          ],
-        ),
       ],
       // 모두 모여 폴짝, 불빛이 떠오른다
       [
