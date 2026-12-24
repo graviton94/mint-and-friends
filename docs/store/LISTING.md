@@ -274,20 +274,19 @@ Một trò chơi nhẹ nhàng cho những phút rảnh trong ngày.
 Chơi miễn phí. Có mua hàng tùy chọn trong ứng dụng (kim cương, Gói Vườn Mầm Non, gói tháng Thẻ Vườn). Có quảng cáo: quảng cáo nhận thưởng do bạn chọn xem, và đôi khi một quảng cáo ngắn sau khi đặt đồ trang trí (không có khi dùng Thẻ Vườn).
 ```
 
-## 스크린샷 (1080×1920, 언어별 8장)
+## 스크린샷 (1080×1920, 언어별 7장 · 겨울)
 
-| # | English | 한국어 | 日本語 |
-|---|---|---|---|
-| 1 | Merge matching items | 같은 것끼리 합쳐요 | 同じものを合成しよう |
-| 2 | Decorate your garden | 나만의 정원을 꾸며요 | 自分だけのお庭を飾ろう |
-| 3 | Three designs for every decor | 장식마다 3가지 디자인 | 飾りごとに3つのデザイン |
-| 4 | Upgrade and grow | 강화로 쑥쑥 자라요 | 強化でぐんぐん育つ |
-| 5 | Renew your garden | 정원 재단장 | お庭をリニューアル |
-| 6 | Send gifts to friends | 친구와 선물을 주고받아요 | フレンドとプレゼント交換 |
-| 7 | Visit friends' gardens | 친구의 정원에 놀러 가요 | フレンドのお庭へ遊びに |
-| 8 | Collect animal friends | 동물 친구들을 모아요 | 動物の仲間を集めよう |
+| # | 한국어 | English | 日本語 | Español | Bahasa Indonesia | Tiếng Việt |
+|---|---|---|---|---|---|---|
+| 1 | 합치고, 건네고 별을 모아요 | Merge, give, collect stars | 合わせて届けて星を集めよう | Combina, entrega y gana estrellas | Gabung, beri, kumpulkan bintang | Ghép, trao tặng, gom sao |
+| 2 | 친구마다 첫 만남 이야기 | Every friend has a story | 友だちごとに出会いの物語 | Cada amigo tiene su historia | Setiap teman punya kisah | Mỗi người bạn một câu chuyện |
+| 3 | 일곱 곳의 정원, 그리고… | Seven gardens, and more… | 7つの庭、そして… | Siete jardines y más… | Tujuh kebun, dan lagi… | Bảy khu vườn, và còn nữa… |
+| 4 | 계절도 시간도 바뀌어요 | Seasons and skies keep changing | 季節も時間もうつりかわる | Cambian el cielo y las estaciones | Musim dan langit terus berganti | Mùa và bầu trời luôn đổi thay |
+| 5 | 옷 입은 친구들 카드로 모아요 | Dress up friends, collect cards | おめかし友だちをカードで集めよう | Viste a tus amigos y junta cartas | Dandani teman, kumpulkan kartu | Diện đồ cho bạn, sưu tầm thẻ |
+| 6 | 졸업할수록 더 큰 선물 | Graduate for bigger gifts | 卒業するほど大きなごほうび | Gradúate y gana más regalos | Makin sering lulus, makin besar hadiah | Càng tốt nghiệp, quà càng lớn |
+| 7 | 이달의 이벤트 · 눈꽃 온천 다과회 | This month's event · Snowy Hot Spring Tea Party | 今月のイベント · 雪の温泉お茶会 | Evento del mes · Té en las termas nevadas | Event bulan ini · Pesta Teh Onsen Bersalju | Sự kiện tháng này · Tiệc trà suối nước nóng mùa tuyết |
 
-파일: `docs/store/screenshots/{en,ko,ja}/1~8.jpg` · 그래픽 이미지 `docs/store/feature/{en,ko,ja}.png` (`feature_1024x500.png` = 영어) · 아이콘 `docs/store/icon_512.png`
+글: `tool/promo/store/text/<언어>.json` · 파일: `docs/store/season/winter/<언어>_1.jpg` ~ `_7.jpg` · 그래픽 이미지 `docs/store/season/winter/<언어>.png` · 아이콘 `docs/store/season/winter/icon_512.png` (계절이 바뀌면 `season/<계절>/`)
 
 ## 인앱 상품
 

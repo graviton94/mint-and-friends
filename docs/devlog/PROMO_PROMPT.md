@@ -12,8 +12,8 @@
 
 | 글 | 원고 | 사진 | 공개 |
 |---|---|---|---|
-| 1편. 이야기가 정원으로 걸어 들어온 날 (1.2.1 ~ 1.2.5) | `docs/devlog/1.2.5/ko.md` | `docs/devlog/1.2.5/img/` 8장 | 바로 가능 |
-| 2편. 다 꾸민 정원에도 다음 날이 있도록 (1.3.0) | `docs/devlog/1.3.0/ko.md` | `docs/devlog/1.3.0/img/` 8장 | 1.3.0 이 Google Play 에 나온 뒤 |
+| 1편. 이야기가 정원으로 걸어 들어온 날 (1.2.1 ~ 1.2.5) | `docs/devlog/1.2.5/ko.md` | `docs/devlog/1.2.5/img/` 8장 | 올렸음 (12-24, 여섯 언어) |
+| 2편. 다 꾸민 정원에도 다음 날이 있도록 (1.3.0) | `docs/devlog/1.3.0/ko.md` | `docs/devlog/1.3.0/img/` 10장 | 1.3.0 (1114) 이 Google Play 에 나온 뒤. 인터뷰는 미리 가능 |
 
 올릴 곳은 `graviton94/graviton94.github.io` 의 `mintandfriends/<ko · en · ja · es · vi · id>/devlog/index.html` 입니다. 1.2.0 글(`<section id="v1-2-0" class="sheet release-entry">`)이 이미 있으니 그 형식을 그대로 따라 주세요.
 
@@ -65,11 +65,11 @@
 ## 번역
 
 - 친구, 정원, 장식, 기능 이름은 새로 짓지 말고 게임에 있는 말을 씁니다: `assets/i18n/<언어>.json`
-  - 친구: `friend.bori.name` 민트 · `friend.dubu.name` 세이지 · `friend.kwak.name` 바질 · `friend.nabi.name` 라벤더 · `friend.kongtteok.name` 페퍼
+  - 친구: `friend.bori.name` 민트 · `friend.dubu.name` 세이지 · `friend.kwak.name` 바질 · `friend.nabi.name` 라벤더 · `friend.kongtteok.name` 페퍼 · `friend.danpung.name` 시나몬
   - 정원: `area.yard` 햇살 앞마당 · `area.pond` 반짝 연못 · `area.starry_hill` 별빛 언덕 · `area.seaside` 파도 모래사장 · `field.title` 졸업 정원
-  - 기능: `renew.open` 재단장 · `card.album` 사진 카드 · `studio.title` 친구 사진관 · `fieldTheme.night` · `fieldTheme.farm`
+  - 기능: `mail.title` 쪽지 · `renew.open` 재단장 · `card.album` 사진 카드 · `studio.title` 친구 사진관 · `fieldTheme.night` · `fieldTheme.farm`
   - 이야기 제목: `story.pond1.t` · `ep2.kwak.t` · `re.starry_hill.t`
-  - 따옴표로 옮긴 대사: `eps.nabi0.0` · `back.dubu` · `back.nabi`
+  - 따옴표로 옮긴 대사: `eps.nabi0.0` · `back.dubu` · `back.nabi` · `mail.gift.dubu.2` · `mail.gift.danpung.0`
   - 업데이트 내용의 표현: `patch.1.2.1` ~ `patch.1.2.5` · `patch.1.3.0`
 - 친구 말투는 `docs/plan/personas.md` 를 봅니다.
 - 1.2.0 글처럼 영어 · 일본어 등에서는 사진이 한국어 화면이라고 `asset-note` 에 적습니다.
