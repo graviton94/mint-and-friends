@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,9 @@ import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
 import 'package:mint_and_friends/ui/notice_ui.dart';
+import 'package:mint_and_friends/ui/photo_studio.dart';
+import 'package:mint_and_friends/ui/share_card.dart';
+import 'package:mint_and_friends/ui/share_flow.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/renew_ui.dart';
@@ -175,6 +180,22 @@ void main() {
           ),
         ),
         'outfitBori': (c, g, b) => showOutfitSheet(c, g, Friends.byId('bori')),
+        // 친구 사진관 (1.3.0): 입구 · 고르기 · 입어보기 · 나온 사진
+        'wardrobePick': (c, g, b) => showWardrobePicker(c, g),
+        for (final s in StudioStep.values)
+          'studio${s.name}': (c, g, b) => showPhotoStudio(c, g, step: s),
+        'studioTry': (c, g, b) => showPhotoStudio(
+          c,
+          g,
+          step: StudioStep.outfit,
+          shot: firstShot(g)..friends.first.wear('pajama'),
+        ),
+        'studioDone': (c, g, b) => showShareDialog(
+          c,
+          g,
+          ShareKind.photo,
+          image: Completer<Uint8List>().future,
+        ),
         // 친구 여행 (D-298)
         'trip': (c, g, b) {
           _tripSetup(g);

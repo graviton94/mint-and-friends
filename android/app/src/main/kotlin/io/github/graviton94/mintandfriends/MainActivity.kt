@@ -119,6 +119,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // 친구 사진관 사진을 갤러리에 남긴다 (1.3.0). 못 남기면 false → 앱이 공유창을 연다
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mint/gallery")
+            .setMethodCallHandler { call, result ->
+                val png = call.argument<ByteArray>("png")
+                val name = call.argument<String>("name")
+                if (call.method != "save" || png == null || name == null) {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                Thread {
+                    val ok = savePhoto(png, name)
+                    runOnUiThread { result.success(ok) }
+                }.start()
+            }
         // Play 설치 추천인 (초대 링크의 친구 코드, D-045): 첫 실행 때 한 번 읽는다.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mint/referrer")
             .setMethodCallHandler { call, result ->
@@ -151,6 +165,43 @@ class MainActivity : FlutterActivity() {
                     reply(null)
                 }
             }
+    }
+
+    // Android 10 부터는 권한 없이 자기 사진을 넣을 수 있다. 그 아래는 저장 권한이 필요해 묻지 않고 false.
+    // 어떤 이유로든 못 남기면 false 만 돌려준다 (오류 창 · 권한 창 없이 앱이 공유창을 연다)
+    private fun savePhoto(png: ByteArray, name: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 29) return false
+        var uri: android.net.Uri? = null
+        try {
+            val images = android.provider.MediaStore.Images.Media.getContentUri(
+                android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY,
+            )
+            val values = android.content.ContentValues()
+            values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+            values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            values.put(
+                android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                android.os.Environment.DIRECTORY_PICTURES + "/MintAndFriends",
+            )
+            values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+            uri = contentResolver.insert(images, values)
+            val out = uri?.let { contentResolver.openOutputStream(it) }
+            if (uri != null && out != null) {
+                out.use { it.write(png) }
+                val done = android.content.ContentValues()
+                done.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                if (contentResolver.update(uri, done, null, null) > 0) return true
+            }
+        } catch (e: Throwable) {
+            android.util.Log.w("mint", "photo not saved: $e")
+        }
+        // 쓰다 만 사진은 남기지 않는다
+        try {
+            if (uri != null) contentResolver.delete(uri, null, null)
+        } catch (e: Throwable) {
+            android.util.Log.w("mint", "photo not removed: $e")
+        }
+        return false
     }
 
     // ---- Play 인앱 업데이트 (D-049)

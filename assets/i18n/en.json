@@ -3441,5 +3441,20 @@
   "areaDone.path": "[[star]] {n} to build the path",
   "ep.doneSub": "You heard {name}'s whole story",
   "checkIn.week": "7 visits complete!",
-  "checkIn.weekSub": "Thank you for coming to see us"
+  "checkIn.weekSub": "Thank you for coming to see us",
+  "studio.title": "Photo Studio",
+  "studio.entrySub": "Dress up and say cheese!",
+  "studio.bg": "Backdrop",
+  "studio.friends": "Friends",
+  "studio.outfit": "Outfit",
+  "studio.pose": "Pose",
+  "studio.shoot": "Snap!",
+  "studio.hint": "Drag to move, pinch to resize",
+  "studio.pick": "Pick a friend first",
+  "studio.trying": "Trying on: {name}",
+  "studio.own": "Change back",
+  "studio.wardrobe": "See wardrobe",
+  "studio.done": "Here's your photo!",
+  "studio.save": "Save",
+  "studio.saved": "Saved to your phone's gallery"
 }

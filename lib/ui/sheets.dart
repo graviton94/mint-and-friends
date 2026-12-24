@@ -40,6 +40,7 @@ import 'widgets/sprout_scrollbar.dart';
 import '../services/prompt_service.dart';
 import '../services/update_service.dart';
 import 'widgets/settings_kit.dart';
+import 'photo_studio.dart' show PhotoStudioBanner;
 
 /// 게임 공통 아래 시트 (패널 프레임, 언어 · 상태가 바뀌면 다시 그림).
 Future<void> showGameSheet(
@@ -957,47 +958,56 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
       () => SheetFrame(
         title: tr('menu.wardrobe'),
         icon: 'outfit',
-        child: GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 0.85,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final f in Friends.all)
-              if (game.friends.contains(f.id) && Art.outfitsFor(f).isNotEmpty)
-                GestureDetector(
-                  onTap: () => showOutfitSheet(context, game, f),
-                  child: dotted(
-                    // 산 뒤 아직 안 입힌 옷 (D-231)
-                    game.friendOutfitDot(f.id),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFFE2D3B5),
-                          width: 1.5,
+            // 친구 사진관 (1.3.0): 입힌 옷을 사진으로 남기는 곳
+            PhotoStudioBanner(game: game),
+            const SizedBox(height: 10),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.85,
+              children: [
+                for (final f in Friends.all)
+                  if (game.friends.contains(f.id) &&
+                      Art.outfitsFor(f).isNotEmpty)
+                    GestureDetector(
+                      onTap: () => showOutfitSheet(context, game, f),
+                      child: dotted(
+                        // 산 뒤 아직 안 입힌 옷 (D-231)
+                        game.friendOutfitDot(f.id),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFE2D3B5),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              ArtImage(
+                                Art.friend(f, outfit: game.outfitOf(f.id)),
+                                size: 64,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                friendName(f.id),
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ArtImage(
-                            Art.friend(f, outfit: game.outfitOf(f.id)),
-                            size: 64,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            friendName(f.id),
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        ],
-                      ),
                     ),
-                  ),
-                ),
+              ],
+            ),
           ],
         ),
       ),

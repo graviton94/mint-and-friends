@@ -13,8 +13,150 @@ import 'theme.dart';
 import '../i18n/names.dart';
 import 'garden/garden_scene.dart' show GardenScene;
 
-/// 자랑 카드 종류 (D-045).
-enum ShareKind { garden, area, renew, legendary }
+/// 자랑 카드 종류 (D-045). photo = 친구 사진관에서 찍은 사진 (1.3.0).
+enum ShareKind { garden, area, renew, legendary, photo }
+
+/// 사진 속 친구 하나 (친구 사진관). 자리와 크기는 사진 창 기준 0~1 이라 화면에서 놓은 그대로 그림이 나온다.
+class PhotoFriend {
+  PhotoFriend(
+    this.id, {
+    this.outfit,
+    this.pose = 'idle',
+    this.x = 0.5,
+    this.y = 0.92,
+    this.size = 0.44,
+  }) : faceRight = x < 0.46;
+  final String id;
+  String? outfit;
+  String pose;
+
+  /// 발끝 자리 (가로 · 세로).
+  double x, y;
+
+  /// 그림 칸 한 변 ÷ 사진 높이.
+  double size;
+
+  /// 사진 가운데를 바라본다 (왼쪽에 서면 오른쪽을 본다).
+  bool faceRight;
+
+  static const double minSize = 0.2, maxSize = 0.95;
+
+  void moveTo(double nx, double ny) {
+    x = nx.clamp(0.02, 0.98);
+    y = ny.clamp(0.3, 1.12);
+    if (x < 0.46) faceRight = true;
+    if (x > 0.54) faceRight = false;
+  }
+
+  void resize(double s) => size = s.clamp(minSize, maxSize);
+
+  /// 지금 옷에 있는 자세들: 기본 · 기쁨 · 인사 · 낮잠, 기본 옷이면 카드용 특별 자세도.
+  static List<String> posesOf(String id, String? outfit) {
+    final f = Friends.byId(id);
+    return [
+      'idle',
+      for (final p in ['happy', 'wave', 'sleep', ?ShareCard._special[id]])
+        if (Art.friendPose(f, p, outfit: outfit) != null) p,
+    ];
+  }
+
+  static ArtRef artOf(String id, String? outfit, String pose) {
+    final f = Friends.byId(id);
+    return (pose == 'idle' ? null : Art.friendPose(f, pose, outfit: outfit)) ??
+        Art.friend(f, outfit: outfit);
+  }
+
+  ArtRef get art => artOf(id, outfit, pose);
+
+  /// 그림을 좌우로 뒤집어야 [faceRight] 쪽을 보는지.
+  bool get flip => faceRight != ShareCard.facesRight(art.path);
+
+  /// 옷을 갈아입힌다. 새 옷에 없는 자세면 기본 자세로.
+  void wear(String? o) {
+    outfit = o;
+    if (!posesOf(id, o).contains(pose)) pose = 'idle';
+  }
+
+  /// 친구 그림은 아래 6% 가 빈 칸이라 발끝을 [y] 에 맞춘다.
+  static const double _foot = 482 / 512;
+  Rect rectIn(Size s) {
+    final k = size * s.height;
+    return Rect.fromLTWH(x * s.width - k / 2, y * s.height - k * _foot, k, k);
+  }
+}
+
+/// 친구 사진관의 사진 한 장: 배경 하나 + 친구 셋까지.
+class PhotoShot {
+  PhotoShot(this.bg, {this.area, List<PhotoFriend>? friends})
+    : friends = friends ?? [];
+
+  static const int maxFriends = 3;
+
+  /// 배경 그림 이름 (`areas/<bg>_bg.webp`)과, 놓은 장식을 함께 보여 줄 정원 번호 (없으면 배경만).
+  String bg;
+  int? area;
+
+  /// 가로로 긴 정원에서 사진에 담을 곳 (-1 왼쪽 끝 ~ 1 오른쪽 끝).
+  double pan = 0;
+  final List<PhotoFriend> friends;
+
+  String get bgPath => 'assets/art/areas/${bg}_bg.webp';
+
+  /// 앞에 선 친구가 위에 오게.
+  List<PhotoFriend> get ordered =>
+      [...friends]..sort((a, b) => a.y.compareTo(b.y));
+
+  Rect sceneIn(Size s) {
+    final sw = max(s.width, s.height * GardenScene.aspect);
+    final sh = sw / GardenScene.aspect;
+    return Rect.fromLTWH(
+      -(sw - s.width) / 2 * (1 + pan),
+      (s.height - sh) / 2,
+      sw,
+      sh,
+    );
+  }
+
+  /// 그 정원에 놓은 장식 (고른 디자인 그대로)과 랜드마크, 뒤에서 앞으로. 자리 규칙은 정원 화면과 같다.
+  List<(ArtRef, Rect)> decorIn(Size s, GameState g) {
+    final n = area;
+    if (n == null) return const [];
+    final a = Garden.areaAt(n), sc = sceneIn(s);
+    final unit = min(sc.width, sc.height * 1.6) * GardenScene.decorK;
+    Offset at(double x, double y) =>
+        Offset(sc.left + GardenScene.gx(x, sc.width), sc.top + y * sc.height);
+    final out = <(double, ArtRef, Rect)>[];
+    final lm = _landmark(n, g);
+    if (lm != null) {
+      final h = unit * Landmarks.scale, p = at(a.landmarkX, a.landmarkY);
+      out.add((p.dy, lm, Rect.fromLTWH(p.dx - h * 0.6, p.dy - h, h * 1.2, h)));
+    }
+    final sz = unit * decorScale;
+    for (var i = 0; i < a.decor.length; i++) {
+      if (!g.isPlaced(n, i)) continue;
+      final p = at(a.decor[i].x, a.decor[i].y);
+      out.add((
+        p.dy + sz * 0.44,
+        Art.decor(a.decor[i], style: g.styleOf(n, i)),
+        Rect.fromCenter(center: p, width: sz, height: sz),
+      ));
+    }
+    out.sort((x, y) => x.$1.compareTo(y.$1));
+    return [for (final (_, art, r) in out) (art, r)];
+  }
+
+  static ArtRef? _landmark(int n, GameState g) {
+    final code = n == FieldGarden.view ? g.fieldLandmark : n;
+    if (code == null) return null;
+    final lv = code < 0 ? 1 : g.landmarkLook(code);
+    if (lv <= 0 || code >= 0 && Landmarks.idOf(code) == null) return null;
+    final art = Art.fieldLandmark(code, lv);
+    return art.available ? art : null;
+  }
+
+  /// 사진에서는 장식을 조금 크게.
+  static const double decorScale = 1.25;
+}
 
 /// 자랑 카드 (1080×1350, 4:5): 앱 안에서 그림으로 그려 휴대폰 공유창으로 보낸다.
 /// 말풍선 · 리본 글자 · 쓸데없는 딱지 없이: 정원 카드는 장식과 친구를 모두 놓은 실제 정원,
@@ -139,8 +281,11 @@ class ShareCard {
     'nabi': 'frame',
   };
 
-  /// 오른쪽을 보고 있는 친구 그림 (나머지는 왼쪽을 본다).
-  static const List<String> _facingRight = ['bori_camera'];
+  /// 오른쪽을 보고 있는 친구 그림 (나머지는 왼쪽을 본다): 몽글이 · 포롱이 인사는 옷마다 모두.
+  static final RegExp _right = RegExp(
+    r'/(bori_camera|(monggeul|porong)_(\w+_)?wave)\.webp$',
+  );
+  static bool facesRight(String path) => _right.hasMatch(path);
 
   static List<String> _cornerPaths(GameState g, Random rng) {
     final ids = g.friends.toList()..shuffle(rng);
@@ -243,6 +388,126 @@ class ShareCard {
     c.restore();
   }
 
+  /// 카드 바탕: 크림색에서 연두로.
+  static void _paper(Canvas c) => c.drawRect(
+    const Rect.fromLTWH(0, 0, w, h),
+    Paint()
+      ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, h), const [
+        Color(0xFFFFF7E6),
+        Color(0xFFEAF6DC),
+      ]),
+  );
+
+  /// 사진 테두리 (갈색 굵은 선 + 안쪽 흰 선).
+  static void _border(Canvas c, RRect r) {
+    c.drawRRect(
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..color = const Color(0xFF7A5230),
+    );
+    c.drawRRect(
+      r.deflate(9),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = Colors.white.withValues(alpha: 0.85),
+    );
+  }
+
+  /// 로고: 사진 왼쪽 위 모서리에 스티커처럼.
+  static Future<void> _logo(Canvas c, Rect at) async {
+    final logo =
+        await _img('assets/art/title/logo_${L10n.instance.lang}.webp') ??
+        await _img('assets/art/title/logo_en.webp');
+    if (logo != null) _fit(c, logo, at);
+  }
+
+  /// 친구 코드 알약 (초록).
+  static void _codePill(Canvas c, String code, double y) {
+    final pill = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(w / 2, y), width: 600, height: 92),
+      const Radius.circular(46),
+    );
+    c.drawRRect(pill, Paint()..color = const Color(0xFF6BBF59));
+    c.drawRRect(
+      pill,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..color = const Color(0xFF3F7F34),
+    );
+    _text(
+      c,
+      tr('share.code', {'code': code}),
+      Offset(w / 2, y),
+      44,
+      Colors.white,
+      maxW: 560,
+      stroke: const Color(0xFF3F7F34),
+      singleLine: true,
+    );
+  }
+
+  /// 친구 사진관의 사진 창 (카드 안 자리).
+  static const Rect photoWin = Rect.fromLTWH(40, 40, 1000, 1070);
+
+  /// 친구 사진관에서 찍은 사진을 PNG 로: 화면에서 놓은 그대로 + 로고 · 친구 코드.
+  static Future<Uint8List> renderPhoto({
+    required PhotoShot shot,
+    required GameState game,
+    String? code,
+  }) async {
+    final size = photoWin.size;
+    // 찍는 순간의 모습을 먼저 잡아 둔다 (그리는 동안 옮겨도 사진은 그대로)
+    final scene = shot.sceneIn(size);
+    final bgPath = shot.bgPath;
+    final layers = [
+      for (final (art, r) in shot.decorIn(size, game)) (art.path, r, false),
+      for (final f in shot.ordered) (f.art.path, f.rectIn(size), f.flip),
+    ];
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, const Rect.fromLTWH(0, 0, w, h));
+    // 인화지: 따뜻한 흰색
+    c.drawRect(
+      const Rect.fromLTWH(0, 0, w, h),
+      Paint()..color = const Color(0xFFFFFDF6),
+    );
+    final winR = RRect.fromRectAndRadius(photoWin, const Radius.circular(48));
+    c.save();
+    c.clipRRect(winR);
+    c.translate(photoWin.left, photoWin.top);
+    final bg = await _img(bgPath);
+    if (bg != null) _cover(c, bg, scene);
+    for (final (path, r, flip) in layers) {
+      final img = await _img(path);
+      if (img != null) _fit(c, img, r, flip: flip);
+    }
+    c.restore();
+    _border(c, winR);
+    await _logo(c, const Rect.fromLTWH(72, 72, 270, 100));
+    final hasCode = code != null && code.isNotEmpty;
+    if (hasCode) _codePill(c, code, 1194);
+    _text(
+      c,
+      tr('share.store'),
+      Offset(w / 2, hasCode ? 1290 : 1230),
+      42,
+      const Color(0xFF8A6A4C),
+      maxW: 900,
+    );
+    final img = await rec.endRecording().toImage(w.toInt(), h.toInt());
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
+    // 사진마다 배경 · 옷이 달라 큰 그림이 쌓이지 않게 놓아 준다
+    _cache.remove(bgPath);
+    for (final (path, _, _) in layers) {
+      _cache.remove(path);
+    }
+    return png!.buffer.asUint8List();
+  }
+
   /// 카드 한 장을 PNG 로.
   static Future<Uint8List> render({
     required ShareKind kind,
@@ -257,15 +522,7 @@ class ShareCard {
     final rng = Random(seed ?? DateTime.now().millisecondsSinceEpoch);
     final rec = ui.PictureRecorder();
     final c = Canvas(rec, const Rect.fromLTWH(0, 0, w, h));
-    // 바탕: 크림색 + 위쪽 반짝이 조각
-    c.drawRect(
-      const Rect.fromLTWH(0, 0, w, h),
-      Paint()
-        ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, h), const [
-          Color(0xFFFFF7E6),
-          Color(0xFFEAF6DC),
-        ]),
-    );
+    _paper(c);
     // 새 배치 (D-083): 위쪽은 정원 사진을 크게, 아래 크림 칸에 제목 · 숫자 칩 · 친구 코드
     const win = Rect.fromLTWH(40, 40, 1000, 820);
     final winR = RRect.fromRectAndRadius(win, const Radius.circular(48));
@@ -333,24 +590,13 @@ class ShareCard {
           'name': itemName(Chains.item(ch, lv)),
         });
         sub = tr('share.legendSub', {'chain': chainName(ch), 'n': lv});
+      case ShareKind.photo:
+        break; // 사진은 [renderPhoto] 가 그린다
     }
     c.restore();
 
-    // ② 사진 테두리 (갈색 굵은 선 + 안쪽 흰 선)
-    c.drawRRect(
-      winR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 10
-        ..color = const Color(0xFF7A5230),
-    );
-    c.drawRRect(
-      winR.deflate(9),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..color = Colors.white.withValues(alpha: 0.85),
-    );
+    // ② 사진 테두리
+    _border(c, winR);
 
     // ③ 전설 아이템만: 창 오른쪽 위에 레벨 딱지 (프레임 위 맨 앞), 글자는 딱지 그림의 정가운데
     if (legendLevel != null) {
@@ -377,14 +623,8 @@ class ShareCard {
       }
     }
 
-    // 로고: 사진 왼쪽 위 모서리에 스티커처럼
     final lang = L10n.instance.lang;
-    final logo =
-        await _img('assets/art/title/logo_$lang.webp') ??
-        await _img('assets/art/title/logo_en.webp');
-    if (logo != null) {
-      _fit(c, logo, const Rect.fromLTWH(76, 74, 340, 126)); // 테두리에서 띄워서
-    }
+    await _logo(c, const Rect.fromLTWH(76, 74, 340, 126)); // 테두리에서 띄워서
 
     // 제목
     _text(
@@ -468,36 +708,8 @@ class ShareCard {
       x += widths[i] + gap;
     }
 
-    // 친구 코드 알약 (초록)
     final hasCode = code != null && code.isNotEmpty;
-    if (hasCode) {
-      final pill = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: const Offset(w / 2, 1198),
-          width: 600,
-          height: 92,
-        ),
-        const Radius.circular(46),
-      );
-      c.drawRRect(pill, Paint()..color = const Color(0xFF6BBF59));
-      c.drawRRect(
-        pill,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6
-          ..color = const Color(0xFF3F7F34),
-      );
-      _text(
-        c,
-        tr('share.code', {'code': code}),
-        const Offset(w / 2, 1198),
-        44,
-        Colors.white,
-        maxW: 560,
-        stroke: const Color(0xFF3F7F34),
-        singleLine: true,
-      );
-    }
+    if (hasCode) _codePill(c, code, 1198);
     _text(
       c,
       tr('share.store'),
@@ -511,7 +723,6 @@ class ShareCard {
     // 정원 카드는 사진 속 단체 사진이 있으니 모서리 친구는 뺀다 (같은 친구가 두 번 나오던 것)
     final photo = kind == ShareKind.garden || kind == ShareKind.area;
     final corners = _cornerPaths(game, rng);
-    bool facesRight(String path) => _facingRight.any(path.contains);
     final l = photo ? null : await _img(corners[0]);
     final r = photo ? null : await _img(corners[1]);
     if (l != null) {

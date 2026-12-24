@@ -3441,5 +3441,20 @@
   "areaDone.path": "[[star]] {n} para abrir el camino",
   "ep.doneSub": "Escuchaste toda la historia de {name}",
   "checkIn.week": "¡7 visitas completas!",
-  "checkIn.weekSub": "Gracias por venir a vernos"
+  "checkIn.weekSub": "Gracias por venir a vernos",
+  "studio.title": "Estudio de fotos",
+  "studio.entrySub": "¡Elige un look y a posar juntos!",
+  "studio.bg": "Fondo",
+  "studio.friends": "Amigos",
+  "studio.outfit": "Ropa",
+  "studio.pose": "Pose",
+  "studio.shoot": "¡Clic!",
+  "studio.hint": "Arrastra para mover, pellizca para agrandar",
+  "studio.pick": "Primero elige a un amigo",
+  "studio.trying": "Probando: {name}",
+  "studio.own": "Quitar",
+  "studio.wardrobe": "Ver armario",
+  "studio.done": "¡Tu foto está lista!",
+  "studio.save": "Guardar",
+  "studio.saved": "Guardada en la galería del teléfono"
 }

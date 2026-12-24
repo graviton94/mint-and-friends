@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
@@ -21,6 +22,9 @@ import 'package:mint_and_friends/ui/story_talk.dart';
 import 'package:mint_and_friends/ui/story_ui.dart';
 import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/ui/notice_ui.dart';
+import 'package:mint_and_friends/ui/photo_studio.dart';
+import 'package:mint_and_friends/ui/share_card.dart';
+import 'package:mint_and_friends/ui/share_flow.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
@@ -209,6 +213,22 @@ void main() {
           ),
         ),
         'outfitBori': (c, g, b) => showOutfitSheet(c, g, Friends.byId('bori')),
+        // 친구 사진관 (1.3.0): 입구 · 고르기 · 입어보기 · 나온 사진
+        'wardrobePick': (c, g, b) => showWardrobePicker(c, g),
+        for (final s in StudioStep.values)
+          'studio${s.name}': (c, g, b) => showPhotoStudio(c, g, step: s),
+        'studioTry': (c, g, b) => showPhotoStudio(
+          c,
+          g,
+          step: StudioStep.outfit,
+          shot: firstShot(g)..friends.first.wear('pajama'),
+        ),
+        'studioDone': (c, g, b) => showShareDialog(
+          c,
+          g,
+          ShareKind.photo,
+          image: Completer<Uint8List>().future,
+        ),
         'settings': (c, g, b) => showSettingsSheet(
           c,
           listen: g,

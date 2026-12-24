@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
@@ -61,23 +62,51 @@ Future<void> showShareDialog(
   final png =
       image ??
       renderShareCard(game, kind, area: area, chain: chain, seeds: seeds);
+  // 친구 사진관에서 찍은 사진: 제목과 단추가 다르다 (저장 · 자랑하기)
+  final photo = kind == ShareKind.photo;
   var busy = false;
   await showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       stackActions: true,
-      title: IconText(tr('share.dialogTitle'), textAlign: TextAlign.center),
+      title: IconText(
+        tr(photo ? 'studio.done' : 'share.dialogTitle'),
+        textAlign: TextAlign.center,
+      ),
       onClose: () => Navigator.pop(ctx),
       content: FutureBuilder<Uint8List>(
         future: png,
         builder: (_, snap) => AspectRatio(
           aspectRatio: ShareCard.w / ShareCard.h,
           child: snap.hasData
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.memory(snap.data!, fit: BoxFit.contain),
+              ? Container(
+                  // 인화한 사진처럼 살짝 떠 보이게
+                  decoration: !photo
+                      ? null
+                      : BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x40000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.memory(snap.data!, fit: BoxFit.contain),
+                  ),
                 )
-              : const Center(child: CircularProgressIndicator()),
+              // 그림을 못 그렸으면 빙글빙글 도는 빈 창 대신 알려 준다
+              : Center(
+                  child: snap.hasError
+                      ? IconText(
+                          tr('share.failed'),
+                          textAlign: TextAlign.center,
+                        )
+                      : const CircularProgressIndicator(),
+                ),
         ),
       ),
       actions: [
@@ -111,19 +140,73 @@ Future<void> showShareDialog(
             ),
           ),
         ),
+        // 사진관 사진은 갤러리에 남길 수 있다
+        if (photo)
+          FutureBuilder<Uint8List>(
+            future: png,
+            builder: (_, snap) => FilledButton(
+              key: const ValueKey('studio-save'),
+              style: cancelButton(),
+              onPressed: !snap.hasData
+                  ? null
+                  : () async {
+                      if (busy || !ctx.mounted) return;
+                      busy = true;
+                      Navigator.pop(ctx);
+                      await savePhoto(context, game, snap.data!);
+                    },
+              child: FitLine.oneLine(
+                tr('studio.save'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+          ),
         // 그림 없이 초대 글과 링크만 (메신저에서 링크가 바로 눌리게)
-        TextButton(
-          onPressed: () async {
-            if (busy || !ctx.mounted) return;
-            busy = true;
-            Navigator.pop(ctx);
-            await _shareText(context, game, kind);
-          },
-          child: IconText(tr('share.linkOnly')),
-        ),
+        if (!photo)
+          TextButton(
+            onPressed: () async {
+              if (busy || !ctx.mounted) return;
+              busy = true;
+              Navigator.pop(ctx);
+              await _shareText(context, game, kind);
+            },
+            child: IconText(tr('share.linkOnly')),
+          ),
       ],
     ),
   );
+}
+
+/// 사진을 휴대폰 갤러리에 남긴다 (Pictures/MintAndFriends, 권한은 묻지 않는다).
+/// 못 남기는 기기 · 오류 · 답이 없을 때는 말없이 공유창으로 넘어간다 (거기서 저장할 수 있다).
+Future<void> savePhoto(
+  BuildContext context,
+  GameState game,
+  Uint8List png,
+) async {
+  sfx(Sfx.tap);
+  var ok = false;
+  try {
+    ok =
+        await const MethodChannel('mint/gallery')
+            .invokeMethod<bool>('save', {
+              'png': png,
+              'name': 'mint_${game.now.millisecondsSinceEpoch}.png',
+            })
+            .timeout(const Duration(seconds: 8)) ??
+        false;
+  } catch (e) {
+    debugPrint('photo not saved: $e');
+  }
+  Analytics.instance.log('photo_save', {'ok': ok ? 1 : 0});
+  if (!context.mounted) return;
+  if (ok) {
+    sfx(Sfx.unlock);
+    TopToast.show(context, tr('studio.saved'));
+  } else {
+    await _share(context, game, ShareKind.photo, png);
+  }
 }
 
 Future<void> _share(

@@ -3441,5 +3441,20 @@
   "areaDone.path": "[[star]] {n} untuk membuat jalan",
   "ep.doneSub": "Kamu mendengar kisah {name} sampai akhir",
   "checkIn.week": "7 kunjungan lengkap!",
-  "checkIn.weekSub": "Terima kasih sudah datang"
+  "checkIn.weekSub": "Terima kasih sudah datang",
+  "studio.title": "Studio Foto",
+  "studio.entrySub": "Dandan dan foto bareng, yuk!",
+  "studio.bg": "Latar",
+  "studio.friends": "Teman",
+  "studio.outfit": "Baju",
+  "studio.pose": "Gaya",
+  "studio.shoot": "Cekrek!",
+  "studio.hint": "Seret untuk memindah, cubit untuk ubah ukuran",
+  "studio.pick": "Pilih teman dulu, ya",
+  "studio.trying": "Mencoba: {name}",
+  "studio.own": "Baju semula",
+  "studio.wardrobe": "Lihat lemari",
+  "studio.done": "Fotonya jadi!",
+  "studio.save": "Simpan",
+  "studio.saved": "Tersimpan di galeri HP"
 }
