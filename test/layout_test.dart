@@ -64,6 +64,18 @@ void main() {
         'achievements': (c, g, b) => showAchievementsSheet(c, g),
         'mail': (c, g, b) => showMailSheet(c, g),
         'checkIn': (c, g, b) => showCheckInSheet(c, g),
+        // 장식을 이틀 못 놓아 도장에 별이 같이 오는 날 (D-351): 받기 전 · 받은 뒤
+        'checkInStars': (c, g, b) {
+          g.stampDays.clear();
+          g.debugDryDays(3);
+          showCheckInSheet(c, g);
+        },
+        'checkInStarsGot': (c, g, b) {
+          g.stampDays.clear();
+          g.debugDryDays(3);
+          g.debugStamp();
+          showCheckInSheet(c, g, stampAt: 0);
+        },
         // 다섯 번째 도장을 방금 받아 판이 열린 모습 (D-267)
         'checkInStamp': (c, g, b) {
           g.stampDays

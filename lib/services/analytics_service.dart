@@ -191,7 +191,11 @@ class Analytics {
             'level': game.level,
           });
         case StampEvent(:final n):
-          log('checkin', {'n': n, 'level': game.level});
+          log('checkin', {
+            'n': n,
+            'level': game.level,
+            if (game.stampStars > 0) 'stars': game.stampStars,
+          });
         case AdRewardEvent():
           log('ad_reward', {'kind': e.kind, 'level': game.level});
         default:
