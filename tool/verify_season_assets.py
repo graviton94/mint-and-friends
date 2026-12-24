@@ -11,8 +11,10 @@ LOCALES = {
     'es': ('es-419', 'es-ES', 'es-US'),
     'id': ('id',),
     'vi': ('vi',),
+    'de': ('de-DE',),
+    'tr': ('tr-TR',),
 }
-REQUIRED_LOCALES = frozenset(code for variants in LOCALES.values() for code in variants) - {'en-GB'}
+REQUIRED_LOCALES = frozenset(code for variants in LOCALES.values() for code in variants) - {'en-GB', 'de-DE', 'tr-TR'}  # 스토어에 그 언어가 없으면 건너뛴다
 PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 

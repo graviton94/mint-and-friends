@@ -33,13 +33,7 @@ void main() {
     }
   }
 
-  for (final lang in [
-    'ko',
-    'en',
-    'es',
-    'ja',
-    if (L10n.reviewLangs) ...['de', 'tr'],
-  ]) {
+  for (final lang in ['ko', 'en', 'es', 'ja', 'de', 'tr']) {
     testWidgets('본문 줄바꿈: $lang', (tester) async {
       await tester.runAsync(() async {
         await fonts();

@@ -1,4 +1,4 @@
-"""계절 배포 패치노트를 4개 언어에 넣는다 (D-103). 사용: season_notes.py <버전> <계절>
+"""계절 배포 패치노트를 8개 언어에 넣는다 (D-103). 사용: season_notes.py <버전> <계절>
 그 버전의 노트가 이미 있으면 맨 앞에 계절 줄만 더한다."""
 import collections, json, sys
 
@@ -20,9 +20,27 @@ LINE = {
            'summer': '• ¡Llegó el verano! Pantalla de inicio, decoración y trajes de temporada de verano',
            'autumn': '• ¡Llegó el otoño! Pantalla de inicio, decoración y trajes de temporada de otoño',
            'winter': '• ¡Llegó el invierno! Pantalla de inicio, decoración y trajes de temporada de invierno'},
+    'id': {'spring': '• Musim semi tiba! Layar judul, hiasan, dan pakaian teman kini bernuansa musim semi',
+           'summer': '• Musim panas tiba! Layar judul, hiasan, dan pakaian teman kini bernuansa musim panas',
+           'autumn': '• Musim gugur tiba! Layar judul, hiasan, dan pakaian teman kini bernuansa musim gugur',
+           'winter': '• Musim dingin tiba! Layar judul, hiasan, dan pakaian teman kini bernuansa musim dingin'},
+    'vi': {'spring': '• Mùa xuân đến rồi! Màn hình mở đầu, đồ trang trí và trang phục đã đổi sang mùa xuân',
+           'summer': '• Mùa hè đến rồi! Màn hình mở đầu, đồ trang trí và trang phục đã đổi sang mùa hè',
+           'autumn': '• Mùa thu đến rồi! Màn hình mở đầu, đồ trang trí và trang phục đã đổi sang mùa thu',
+           'winter': '• Mùa đông đến rồi! Màn hình mở đầu, đồ trang trí và trang phục đã đổi sang mùa đông'},
+    'de': {'spring': '• Der Frühling ist da! Startbild, Saisondeko und Outfits sind jetzt frühlingshaft',
+           'summer': '• Der Sommer ist da! Startbild, Saisondeko und Outfits sind jetzt sommerlich',
+           'autumn': '• Der Herbst ist da! Startbild, Saisondeko und Outfits sind jetzt herbstlich',
+           'winter': '• Der Winter ist da! Startbild, Saisondeko und Outfits sind jetzt winterlich'},
+    'tr': {'spring': '• İlkbahar geldi! Başlangıç ekranı, mevsim süsleri ve kıyafetler ilkbahara büründü',
+           'summer': '• Yaz geldi! Başlangıç ekranı, mevsim süsleri ve kıyafetler yaza büründü',
+           'autumn': '• Sonbahar geldi! Başlangıç ekranı, mevsim süsleri ve kıyafetler sonbahara büründü',
+           'winter': '• Kış geldi! Başlangıç ekranı, mevsim süsleri ve kıyafetler kışa büründü'},
 }
 GIFT = {'ko': '업데이트 선물로 에너지를 보내요!', 'en': "Here's some energy as an update gift!",
-        'ja': 'アップデートのお礼にエネルギーをどうぞ！', 'es': '¡Te enviamos energía como regalo!'}
+        'ja': 'アップデートのお礼にエネルギーをどうぞ！', 'es': '¡Te enviamos energía como regalo!',
+        'id': 'Kami kirim energi sebagai hadiah pembaruan!', 'vi': 'Gửi bạn chút năng lượng làm quà cập nhật nhé!',
+        'de': 'Als Update-Geschenk gibt es Energie!', 'tr': 'Güncelleme hediyesi olarak biraz enerji gönderiyoruz!'}
 for l in LINE:
     p = f'assets/i18n/{l}.json'
     d = json.load(open(p), object_pairs_hook=collections.OrderedDict)

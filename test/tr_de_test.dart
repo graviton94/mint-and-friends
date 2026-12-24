@@ -6,8 +6,7 @@ import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 터키어 · 독일어 (D-375). 원어민 검수 전이라 출시 빌드에는 안 나오고,
-/// `flutter test --dart-define=REVIEW_LANGS=true` 로 돌리면 화면 시험까지 두 언어를 포함한다.
+/// 터키어 · 독일어 (D-375, 1.3.1 부터 모든 빌드에서 고를 수 있다 D-380).
 Map<String, String> _load(String l) =>
     L10n.parse(File('assets/i18n/$l.json').readAsStringSync());
 
@@ -68,20 +67,16 @@ void main() {
     });
   }
 
-  test('검수 빌드에서만 고를 수 있다', () {
+  test('모든 빌드에서 고를 수 있다 (1.3.1, D-380)', () {
     for (final l in ['tr', 'de']) {
-      expect(L10n.supported.containsKey(l), L10n.reviewLangs);
-      expect(
-        L10n.resolveLanguage(device: l),
-        L10n.reviewLangs ? l : L10n.fallbackLang,
-      );
+      expect(L10n.supported.containsKey(l), isTrue);
+      expect(L10n.resolveLanguage(device: l), l);
     }
     expect(L10n.resolveLanguage(device: 'fr'), 'en');
     expect(L10n.resolveLanguage(saved: 'ko', device: 'de'), 'ko');
   });
 
   testWidgets('기기 언어로 시작하고, 직접 고른 언어는 다시 켜도 남는다', (t) async {
-    if (!L10n.reviewLangs) return;
     final l10n = L10n.instance;
     addTearDown(() => l10n.debugSetTables('en', {}));
     await t.runAsync(() async {

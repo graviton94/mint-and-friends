@@ -17,8 +17,7 @@ void main() {
       expect(
         L10n.supported.keys,
         unorderedEquals([
-          ...['ko', 'en', 'ja', 'es', 'id', 'vi'],
-          if (L10n.reviewLangs) ...['de', 'tr'],
+          ...['ko', 'en', 'ja', 'es', 'id', 'vi', 'de', 'tr'],
         ]),
       );
       expect(l10n.lang, 'vi');

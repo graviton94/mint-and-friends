@@ -39,14 +39,14 @@ python3 tool/promo/store/gen.py $W                 # 4계절 × 6언어 → docs
 
 예) 2월 코코아: `"id": "cocoa", "sticker": "dubu_cocoa_happy"`, 날짜 2월 1일 ~ 2월 28일.
 
-## 검수 중인 언어 (터키어 tr · 독일어 de, D-375)
-승인 전에는 `docs/store/season` 에 넣지 않는다 (자동 업로드 목록 `tool/verify_season_assets.py` 와도 분리).
-미리보기는 `--dart-define=REVIEW_LANGS=true` 로 만들고, 출력은 다른 폴더로:
+## 터키어 tr · 독일어 de (D-380)
+`docs/store/season` 에 다른 언어와 같이 들어 있다. Play 에 그 언어 등록정보가 없으면 업로드 때 건너뛴다.
+표지(`shot_de` · `shot_tr`)는 다른 언어와 같은 설명형이라 `store_cover_season.py`(포스터형)로 덮어쓰지 않는다.
+다시 만들 때:
 ```
 tool/promo/store/capture.sh $W tr de
 python3 tool/promo/store/gen.py $W --lang tr,de --out $W/out
 node tool/promo/store/banner.js winter,spring,summer,autumn tr,de $W/out
-OUT=$W/out python3 tool/store_cover_season.py winter tr de
 ```
 
 ## 파일

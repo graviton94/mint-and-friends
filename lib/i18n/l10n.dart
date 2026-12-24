@@ -20,10 +20,6 @@ class L10n extends ChangeNotifier {
   static const String fallbackLang = 'en';
   static const String _prefKey = 'lang';
 
-  /// 검수 중인 언어(터키어 · 독일어)를 켠 빌드인가. 원어민 검수 전에는 출시 빌드에 나오지 않게,
-  /// `--dart-define=REVIEW_LANGS=true` 로 만든 검수 빌드에서만 고를 수 있다 (D-375).
-  static const bool reviewLangs = bool.fromEnvironment('REVIEW_LANGS');
-
   /// 지원 언어: 코드 → 해당 언어로 쓴 언어 이름 (언어 선택 화면에 그대로 표시).
   static const Map<String, String> supported = {
     'ko': '한국어',
@@ -32,7 +28,8 @@ class L10n extends ChangeNotifier {
     'es': 'Español',
     'id': 'Bahasa Indonesia',
     'vi': 'Tiếng Việt',
-    if (reviewLangs) ...{'de': 'Deutsch', 'tr': 'Türkçe'},
+    'de': 'Deutsch',
+    'tr': 'Türkçe',
   };
 
   String _lang = fallbackLang;

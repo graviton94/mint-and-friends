@@ -44,7 +44,7 @@ def check():
             print('signing HTTP', g.status_code, g.text[:300])
 
 
-NOTE_LANG = {'ko': 'ko-KR', 'en': 'en-US', 'ja': 'ja-JP', 'es': 'es-419'}
+NOTE_LANG = {'ko': 'ko-KR', 'en': 'en-US', 'ja': 'ja-JP', 'es': 'es-419', 'id': 'id', 'vi': 'vi', 'de': 'de-DE', 'tr': 'tr-TR'}
 
 
 def notes(version):
@@ -190,7 +190,7 @@ def listing(apply=False):
         print('nothing committed' if apply else 'dry run: nothing changed')
 
 
-LISTING_LANG = {'en': 'en-US', 'ko': 'ko-KR', 'ja': 'ja-JP', 'es': 'es-419'}
+LISTING_LANG = {'en': 'en-US', 'ko': 'ko-KR', 'ja': 'ja-JP', 'es': 'es-419', 'de': 'de-DE', 'tr': 'tr-TR'}
 
 
 def products(apply=False):
@@ -278,6 +278,46 @@ def products(apply=False):
     print('done' if apply else 'dry run: nothing changed')
 
 
+def product_texts(apply=False):
+    """상품 · 구독의 이름 · 설명 · 혜택을 docs/store/store.json 과 맞춘다 (D-379). 가격과 다른 언어의 글은 그대로 둔다.
+    --apply 없으면 무엇이 바뀌는지만 찍는다."""
+    text = json.load(open('docs/store/store.json'))['productText']
+    es = ['es-419', 'es-ES', 'es-US']
+    def merge(old, want):  # 있는 언어는 다른 칸을 살려 고치고, 없는 언어는 더한다
+        new = {x['languageCode']: dict(x) for x in old}
+        for l, v in want.items():
+            codes = [c for c in es if c in new] if l == 'es' else []
+            for code in codes or [LISTING_LANG[l]]:
+                new[code] = {**new.get(code, {'languageCode': code}), **v}
+        return list(new.values())
+    def push(name, path, old, want, pid):
+        new = merge(old, want)
+        before = {x['languageCode']: x for x in old}
+        diff = [x for x in new if before.get(x['languageCode']) != x]
+        for x in diff:
+            b = before.get(x['languageCode'], {})
+            print(('update ' if apply else 'would update ') + f"{name} {x['languageCode']}")
+            for k, v in x.items():
+                if b.get(k) != v:
+                    print(f'   {k}: {b.get(k)!r} -> {v!r}')
+        if not diff:
+            print(name, 'same')
+        elif apply:
+            ok(s.patch(f'{API}/{path}/{pid}', params={'updateMask': 'listings', 'regionsVersion.version': '2025/03'},
+                       json={'packageName': PKG, 'productId': pid, 'listings': new}))
+    for p in ok(s.get(f'{API}/oneTimeProducts', params={'pageSize': 100})).get('oneTimeProducts', []):
+        t = text['oneTime'].get(p['productId'])
+        if t:
+            push(p['productId'], 'onetimeproducts', p.get('listings', []),
+                 {l: {'title': v[0][:55], 'description': v[1][:200]} for l, v in t.items()}, p['productId'])
+    sub = text['subscription']
+    for p in ok(s.get(f'{API}/subscriptions')).get('subscriptions', []):
+        if p['productId'] == sub['id']:
+            push(p['productId'], 'subscriptions', p.get('listings', []),
+                 {l: {'title': v['name'], 'benefits': v['benefits'], 'description': v['desc']} for l, v in sub.items() if l != 'id'}, p['productId'])
+    print('done' if apply else 'dry run: nothing changed')
+
+
 def audit():
     """프로덕션 전 스토어 점검 (D-193). 읽기만 한다. 이메일 · 전화 값은 찍지 않고 있는지만."""
     store = json.load(open('docs/store/store.json'))
@@ -349,6 +389,9 @@ def audit():
               [(b.get('basePlanId'), b.get('state'),
                 next(((c['price'].get('units'), c['price'].get('currencyCode')) for c in b.get('regionalConfigs', []) if c.get('regionCode') == 'KR'), None),
                 len(b.get('regionalConfigs', []))) for b in p.get('basePlans', [])])
+    for p in subs:
+        for x in p.get('listings', []):
+            print('   ', x['languageCode'], '|', x.get('title'), '|', x.get('benefits'), '|', x.get('description'))
     code_ids = {p['id'] for p in store['products']}
     play_ids = set(have) | {p['productId'] for p in subs}
     print('== store.json vs Play: missing on Play', sorted(code_ids - play_ids), '| extra on Play', sorted(play_ids - code_ids))
@@ -441,6 +484,8 @@ if __name__ == '__main__':
         listing_dump()
     elif sys.argv[1] == 'listing':
         listing('--apply' in sys.argv)
+    elif sys.argv[1] == 'product-texts':
+        product_texts('--apply' in sys.argv)
     elif sys.argv[1] == 'products':
         products('--apply' in sys.argv)
     elif sys.argv[1] == 'reviews':

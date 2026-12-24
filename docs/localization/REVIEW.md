@@ -48,13 +48,13 @@
 ## 아직 사람이 봐야 하는 것
 
 원어민
-- 독일어: Erinnerungsgarten(졸업 정원), Junggärtner(새싹 정원사 옷), Apfelgarten 과 Obstgarten 함께 쓰기, 별명 앞말.
+- 독일어: Erinnerungsgarten(졸업 정원), Junggärtner(새싹 정원사 옷), Apfelgarten 과 Obstgarten 함께 쓰기. (자동 별명은 Kuschel-Igel 처럼 붙이는 것으로 정함, D-379)
 - 터키어: palamut(도토리 · 물고기 두 뜻), Oink, 칸을 부르는 말(alan), 말장난.
 - 스페인어: cacao 와 chocolate caliente, hongo · paleta · carpa.
 
 법률
 - 환불 문구(`shop.refundNote`, `shop.refundShort`): 한국어를 뺀 일곱 언어는 "환불은 Google Play 정책과 사는 나라의 법을 따른다"로 바꿨다 (사용자 승인 12-24). 근거: [Google Play 의 유럽 환불 안내](https://support.google.com/googleplay/answer/15576634), [터키 원격 계약](https://www.mondaq.com/distance-sales-contracts-under-turkish-law-2026/1846208). 법률 전문가 확인은 받지 않았다. 한국어만 국내 기준(7일 안 청약철회)을 그대로 둔다.
-- 구독 안내(`shop.body`)와 계정 삭제 확인(`account.deleteConfirm`).
+- 계정 삭제 확인(`account.deleteConfirm`).
 
 ## 스토어 준비물
 
@@ -67,4 +67,14 @@
 
 - 로고 아래 제목: Mint & Freunde · Mint ve Arkadaşları (D-377). 로그인 · 시작 · 자랑 카드에서 확인.
 - 안드로이드 14 에뮬레이터(실행 51620709585, 검수 빌드): 설치 · 실행 30초, 앱 언어를 tr-TR · de-DE · fr-FR 로 바꿔 다시 켜도 꺼지지 않음. 그 화면 사진은 내려받지 못해 눈으로 보지 못했다.
-- 스토어 그림의 독일어 · 터키어 표지는 아직 예전 포스터형이다. 올리기 전에 다른 언어와 같은 설명형으로 맞춘다.
+- 스토어 표지도 다른 언어와 같은 설명형으로 맞췄다 (12-25).
+
+## 전체 검수 반영 (12-25, D-379)
+
+- 검수안: `review/SUMMARY.md` 와 JSON 세 개. 220개 중 216개를 반영했다.
+- 넣지 않은 4개: 터키어 `notifyAsk.quiet`(밤 9시는 akşam 9 가 자연스럽고 설정 화면과도 같음), 독일어 · 터키어 `shop.refundShort`(Landesrecht 는 주(州) 법이라는 뜻이고, 터키어 안은 '환불'이라는 말이 빠짐. 자세한 말은 `shop.refundNote` 에 있음), 터키어 `eps.kwak3.2`(지금 문장이 맞음).
+- 고쳐서 넣은 것: 플레이어를 남성으로 부르는 문장(als Erster, mein nächster Schüler), 말이 끊긴 문장, 용어가 다른 말(Items · Upgrades).
+- 길이 때문에 보류됐던 말 중 고친 것: 터키어 구름 벤치 · 구름 양 · 대나무 샘물 · 과자 집, 인도네시아어 `notice.lastPass`.
+- 그대로 둔 것: `shop.effectNote` 는 길게 쓰면 좁은 화면에서 잘려 두 언어 모두 짧은 말을 유지. `upgrade.friendsNote` 의 별 아이콘과 줄 수가 다른 13개는 영어도 같은 모양이라 오류가 아니다.
+- 정원 패스 혜택: 게임은 하루 총량 +10. 스토어 상품 문구만 예전 방식(친구마다 +2)으로 남아 있어 초안을 고쳤다.
+- 1.3.1 부터 두 언어를 모든 빌드에서 고를 수 있다 (D-380). 사람 원어민 확인은 아직 없다.

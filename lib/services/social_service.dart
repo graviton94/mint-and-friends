@@ -827,7 +827,11 @@ class SocialService extends ChangeNotifier {
   String generatedName() {
     final adj = tr('social.adj.${_rng.nextInt(8)}');
     final f = Friends.all[_rng.nextInt(Friends.all.length)];
-    return cleanName('$adj ${friendSpecies(f.id)}');
+    // 독일어는 한 낱말로 붙인다 (Kuschel-Igel). 앞말이 '-' 로 끝나면 띄지 않는다.
+    final kind = friendSpecies(f.id);
+    return cleanName(
+      adj.endsWith('-') ? '$adj${kind.split(' ').last}' : '$adj $kind',
+    );
   }
 
   /// 내 프로필 · 친구 코드를 준비한다 (없으면 만든다).
