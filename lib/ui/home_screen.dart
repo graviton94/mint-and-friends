@@ -46,6 +46,7 @@ import 'theme.dart';
 import 'tutorial.dart';
 import '../game/tuning.dart';
 import '../services/analytics_service.dart';
+import 'widgets/deal_ui.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/rich_dialog.dart';
 import 'widgets/icon_text.dart';
@@ -1924,106 +1925,65 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           final empty =
               game.energy < GameConfig.energyPerTap &&
               Art.frame('energy_empty_hero').available;
-          final hero = PopupHero(
-            art: empty
-                ? ArtImage(Art.frame('energy_empty_hero'), size: 120)
-                : ArtImage(
-                    Art.icon('energy_jar').available
-                        ? Art.icon('energy_jar')
-                        : Art.icon('energy'),
-                    size: 84,
-                  ),
-            big: '${game.energy} / ${game.energyCap}',
-            note: full
-                ? tr('energy.fullNow')
-                : tr('energy.next', {'time': fmtDuration(game.energyNextIn)}),
-            extra: full
-                ? null
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: (game.energyProgress / game.energyRegenSeconds)
-                          .clamp(0.0, 1.0),
-                      minHeight: 10,
-                      backgroundColor: const Color(0xFFEDE3CC),
-                      color: const Color(0xFFF2B33D),
-                    ),
-                  ),
-          );
+          final tall = MediaQuery.sizeOf(ctx).height;
           // 바구니를 누르다 뜬 창: 잠깐 누름을 받지 않는다 (D-143)
           return TapGuard(
-            child: GameDialog(
-              title: IconText(tr('energy.title'), textAlign: TextAlign.center),
-              content: bundle
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 묶음이 함께 뜨면 그림 · 숫자를 한 줄로 (창 안 스크롤 없이, D-244)
-                        Row(
-                          children: [
-                            ArtImage(
-                              empty
-                                  ? Art.frame('energy_empty_hero')
-                                  : (Art.icon('energy_jar').available
-                                        ? Art.icon('energy_jar')
-                                        : Art.icon('energy')),
-                              size: 76,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  FitLine.oneLine(
-                                    '${game.energy} / ${game.energyCap}',
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      height: 1.1,
-                                      color: Color(0xFF3A2E22),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  FitLine.oneLine(
-                                    full
-                                        ? tr('energy.fullNow')
-                                        : tr('energy.next', {
-                                            'time': fmtDuration(
-                                              game.energyNextIn,
-                                            ),
-                                          }),
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      color: Color(0xFF6B5A44),
-                                    ),
-                                  ),
-                                  if (hero.extra != null) ...[
-                                    const SizedBox(height: 6),
-                                    hero.extra!,
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
+            // 상품 창과 같은 틀: 정원 그림 띠 → 이름 → 막대 (D-353)
+            child: RichDialog(
+              band: RichBand.scene(
+                bg: 'renew_meadow',
+                colors: const [Color(0xFFFFE3C2), Color(0xFFE6F2B8)],
+                hero: BandProp(
+                  empty
+                      ? Art.frame('energy_empty_hero')
+                      : Art.icon('energy_jar').available
+                      ? Art.icon('energy_jar')
+                      : Art.icon('energy'),
+                  empty ? 0.98 : 0.8,
+                  0.5,
+                  0.5,
+                ),
+                props: [
+                  BandProp(Art.frame('orn_pots'), 0.4, 0.13, 0.7),
+                  BandProp(Art.frame('orn_bush'), 0.5, 0.92, 0.76),
+                ],
+              ),
+              // 묶음까지 함께 뜨면 그림 띠를 낮춰 한 화면에 (D-244)
+              bandRatio: bundle && tall < 900 ? (tall < 700 ? 3.4 : 2.6) : null,
+              title: tr('energy.title'),
+              body: [
+                const SizedBox(height: 2),
+                FillBar(
+                  value: full
+                      ? 1
+                      : (game.energyProgress / game.energyRegenSeconds).clamp(
+                          0.0,
+                          1.0,
                         ),
-                        const SizedBox(height: 10),
-                        ListenableBuilder(
-                          listenable: widget.billing,
-                          builder: (_, _) => BundleCard(
-                            energyBundle(widget.billing, game),
-                            billing: widget.billing,
-                            compact: true,
-                          ),
-                        ),
-                      ],
-                    )
-                  : hero,
-              actionsAlignment: MainAxisAlignment.center,
+                  note: full
+                      ? tr('energy.fullNow')
+                      : tr('energy.next', {
+                          'time': fmtDuration(game.energyNextIn),
+                        }),
+                  label: '[[energy]] ${game.energy} / ${game.energyCap}',
+                ),
+                const SizedBox(height: 10),
+                if (bundle)
+                  ListenableBuilder(
+                    listenable: widget.billing,
+                    builder: (_, _) => BundleCard(
+                      energyBundle(widget.billing, game),
+                      billing: widget.billing,
+                      compact: true,
+                    ),
+                  ),
+              ],
               onClose: () => Navigator.pop(ctx, false),
               actions: [
                 if (!full)
                   FilledButton(
                     style: framedButton(
-                      FilledButton.styleFrom(minimumSize: const Size(120, 48)),
+                      FilledButton.styleFrom(minimumSize: const Size(120, 54)),
                       'button_green',
                     ),
                     onPressed: () => Navigator.pop(ctx, 'gems'),

@@ -30,6 +30,8 @@ class Bundle {
     required this.onBuy,
     required this.owned,
     this.banner,
+    this.scene,
+    this.props = const [],
     this.left,
     this.progress,
     this.note,
@@ -52,6 +54,10 @@ class Bundle {
   final VoidCallback? onBuy;
   final Map<String, int> owned;
   final String? banner;
+
+  /// 배너가 없는 상품: 정원 배경 이름과 창에만 놓는 소품.
+  final String? scene;
+  final List<BandProp> props;
   final Duration Function()? left;
   final Widget? progress;
   final String? note;
@@ -62,22 +68,20 @@ class Bundle {
   /// 창을 열어 둔 사이 샀거나 끝났을 때 보일 말.
   final String? done;
 
-  Widget band(double size, {Alignment align = Alignment.center}) {
-    final f = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  /// 위 그림 띠. [card] = 상점 카드 (왼쪽에 이름이 얹히므로 그림은 오른쪽에).
+  Widget band({bool card = false}) => banner != null
+      ? RichBand.image(
+          banner!,
+          fallback: RichBand.art(ArtImage(art, size: 130), colors),
+        )
+      : RichBand.scene(
+          bg: scene ?? 'yard',
           colors: colors,
-        ),
-      ),
-      child: Align(
-        alignment: align,
-        child: ArtImage(art, size: size),
-      ),
-    );
-    return banner == null ? f : RichBand.image(banner!, fallback: f);
-  }
+          hero: card
+              ? BandProp(art, 0.94, 0.8, 0.5)
+              : BandProp(art, 0.9, 0.63, 0.5),
+          props: card ? const [] : props,
+        );
 
   String get cta => locked ?? '${tr('offer.getNow')} $price';
 
@@ -128,6 +132,8 @@ Bundle _offer(
   required List<Color> colors,
   required Color border,
   String? banner,
+  String? scene,
+  List<BandProp> props = const [],
   Duration Function()? left,
   Widget? progress,
   String? note,
@@ -140,6 +146,8 @@ Bundle _offer(
     reason: reason,
     lines: lines,
     banner: banner,
+    scene: scene,
+    props: props,
     art: art,
     colors: colors,
     border: border,
@@ -196,6 +204,12 @@ Bundle piggyBundle(BillingService b, GameState g, {bool rules = false}) {
       ),
     ],
     art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
+    scene: 'greenhouse',
+    props: [
+      BandProp(Art.icon('dia_4'), 0.42, 0.27, 0.62),
+      BandProp(Art.frame('orn_pots'), 0.36, 0.1, 0.72),
+      BandProp(Art.frame('orn_bush'), 0.46, 0.94, 0.78),
+    ],
     colors: const [Color(0xFFE4F4FF), Color(0xFFBFE3FA)],
     border: const Color(0xFF4AA3D8),
     progress: PiggyBar(game: g),
@@ -221,6 +235,7 @@ Bundle energyBundle(BillingService b, GameState g) => _offer(
   reason: tr('offer.daily'),
   lines: Deal.energyBundle(g.dayKey),
   art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
+  scene: 'orchard',
   colors: const [Color(0xFFFFF0D0), Color(0xFFFFD08A)],
   border: const Color(0xFFE0903A),
 );
@@ -248,7 +263,7 @@ Future<void> showBundle(
         );
       }
       return RichDialog(
-        band: d.band(130),
+        band: d.band(),
         tag: tag ?? d.reason,
         title: d.title,
         body: [const SizedBox(height: 10), ...d.body],
@@ -346,7 +361,7 @@ class BundleCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              d.band(compact ? 62 : 96, align: const Alignment(0.86, 0)),
+              d.band(card: true),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -363,7 +378,7 @@ class BundleCard extends StatelessWidget {
                 left: 14,
                 top: 0,
                 bottom: 0,
-                width: compact ? 164 : 150,
+                width: compact ? 164 : 140,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,

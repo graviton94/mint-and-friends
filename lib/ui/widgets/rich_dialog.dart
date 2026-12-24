@@ -15,7 +15,8 @@ class RichDialog extends StatelessWidget {
     required this.band,
     required this.title,
     required this.body,
-    required this.cta,
+    this.cta = '',
+    this.actions,
     this.tag,
     this.tagColor = const Color(0xFFD8392A),
     this.subtitle,
@@ -26,6 +27,7 @@ class RichDialog extends StatelessWidget {
     this.later,
     this.onClose,
     this.footer,
+    this.bandRatio,
   });
 
   /// 위 그림 띠 ([RichBand.image] · [RichBand.art]).
@@ -42,11 +44,41 @@ class RichDialog extends StatelessWidget {
 
   /// null 이면 버튼이 꺼진다.
   final VoidCallback? onCta;
+
+  /// 버튼이 여럿인 창 (에너지): [cta] 대신 이 버튼들을 아래에 붙박아 둔다.
+  final List<Widget>? actions;
   final String? later;
   final VoidCallback? onClose;
 
   /// 버튼 아래 작은 줄 (청약철회 안내 등).
   final Widget? footer;
+
+  /// 그림 띠의 가로 ÷ 세로 (비우면 2.1, 낮은 화면은 2.6).
+  final double? bandRatio;
+
+  /// 내용은 길면 구르고, [actions] 는 늘 아래에 보인다.
+  Widget _pinned(Widget content) => actions == null
+      ? SingleChildScrollView(child: content)
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(child: SingleChildScrollView(child: content)),
+            if (actions!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, a) in actions!.indexed) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      a,
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -70,15 +102,15 @@ class RichDialog extends StatelessWidget {
             ],
           ),
           clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
-            child: Column(
+          child: _pinned(
+            Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Stack(
                   children: [
                     AspectRatio(
-                      aspectRatio: size.height < 700 ? 2.6 : 2.1,
+                      aspectRatio: bandRatio ?? (size.height < 700 ? 2.6 : 2.1),
                       child: band,
                     ),
                     // 아래로 갈수록 종이색으로 번지게
@@ -152,51 +184,52 @@ class RichDialog extends StatelessWidget {
                         ),
                       ],
                       ...body,
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: ctaSub == null ? 54 : 60,
-                        child: FilledButton(
-                          style: framedButton(
-                            FilledButton.styleFrom(
-                              backgroundColor: ctaFrame == 'button_purple'
-                                  ? Palette.ad
-                                  : null,
-                            ),
-                            ctaFrame,
-                          ),
-                          onPressed: onCta,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: IconText(
-                                  cta,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    height: 1.1,
-                                    color: Colors.white,
-                                  ),
-                                ),
+                      if (actions == null) const SizedBox(height: 12),
+                      if (actions == null)
+                        SizedBox(
+                          height: ctaSub == null ? 54 : 60,
+                          child: FilledButton(
+                            style: framedButton(
+                              FilledButton.styleFrom(
+                                backgroundColor: ctaFrame == 'button_purple'
+                                    ? Palette.ad
+                                    : null,
                               ),
-                              if (ctaSub != null)
+                              ctaFrame,
+                            ),
+                            onPressed: onCta,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: IconText(
-                                    ctaSub!,
+                                    cta,
                                     maxLines: 1,
                                     style: const TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 20,
                                       height: 1.1,
                                       color: Colors.white,
                                     ),
                                   ),
                                 ),
-                            ],
+                                if (ctaSub != null)
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: IconText(
+                                      ctaSub!,
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 1.1,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                       ?footer,
                       if (later != null)
                         TextButton(
@@ -209,7 +242,7 @@ class RichDialog extends StatelessWidget {
                             ),
                           ),
                         )
-                      else
+                      else if (actions == null)
                         const SizedBox(height: 6),
                     ],
                   ),
@@ -223,8 +256,73 @@ class RichDialog extends StatelessWidget {
   }
 }
 
+/// 그림 띠 안에 놓는 물건. 크기 · 자리는 띠에 대한 비율이라 어느 폭에서나 같은 구도.
+class BandProp {
+  const BandProp(this.art, this.size, this.x, this.y);
+  final ArtRef art;
+
+  /// 띠 높이의 몇 배.
+  final double size;
+
+  /// 가운데 자리 (0 ~ 1).
+  final double x, y;
+}
+
 /// 위 그림 띠.
 class RichBand {
+  /// 정원 배경 + 빛살 + 큰 그림 + 소품 (배너 그림이 따로 없는 상품, D-353).
+  /// [bg] = `assets/art/areas/` 의 그림, 못 찾으면 [colors] 바탕.
+  static Widget scene({
+    required String bg,
+    required BandProp hero,
+    required List<Color> colors,
+    List<BandProp> props = const [],
+  }) {
+    final back = ArtRef('assets/art/areas/${bg}_bg.webp', '');
+    return LayoutBuilder(
+      builder: (_, c) {
+        final h = c.maxHeight, w = c.maxWidth;
+        Widget put(Widget child, double size, double x, double y) => Positioned(
+          left: w * x - h * size / 2,
+          top: h * y - h * size / 2,
+          child: child,
+        );
+        final rays = Art.frame('rays');
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.hardEdge,
+          children: [
+            if (back.available)
+              Image.asset(
+                back.path,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.85),
+                filterQuality: FilterQuality.medium,
+              )
+            else
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: colors),
+                ),
+              ),
+            if (rays.available)
+              put(
+                Opacity(
+                  opacity: 0.7,
+                  child: ArtImage(rays, size: h * hero.size * 1.5),
+                ),
+                hero.size * 1.5,
+                hero.x,
+                hero.y,
+              ),
+            for (final p in [...props, hero])
+              put(ArtImage(p.art, size: h * p.size), p.size, p.x, p.y),
+          ],
+        );
+      },
+    );
+  }
+
   /// 배너 그림 한 장 (없으면 [fallback]).
   static Widget image(String path, {required Widget fallback}) =>
       ArtRef(path, '').available

@@ -305,7 +305,7 @@ class Receipt extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     // 창 안의 작은 카드(에너지 창)에서는 글씨를 통일해 한 치수 작게:
     // 이름만 줄어 들쭉날쭉해지지 않는다
-    builder: (context, c) => _build(context, c.maxWidth < 256),
+    builder: (context, c) => _build(context, c.maxWidth < 272),
   );
 
   Widget _build(BuildContext context, bool small) {
@@ -473,6 +473,66 @@ class Receipt extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 채워지는 막대: 위 왼쪽에 안내, 오른쪽에 숫자 (저금통 막대와 같은 모양).
+class FillBar extends StatelessWidget {
+  const FillBar({
+    super.key,
+    required this.value,
+    required this.note,
+    required this.label,
+  });
+  final double value;
+  final String note, label;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: FitLine.oneLine(
+              note,
+              style: const TextStyle(fontSize: 14.5, color: Color(0xFF6B5638)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconText(
+            label,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 19, height: 1.2, color: _ink),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Container(
+        height: 22,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3E4C8),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: const Color(0xFF5A3A22), width: 2),
+        ),
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: value.clamp(0.0, 1.0),
+          heightFactor: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFD873), Color(0xFFF2A93B)],
+              ),
+              borderRadius: BorderRadius.circular(9),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _Dots extends StatelessWidget {
