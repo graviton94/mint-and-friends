@@ -895,12 +895,23 @@ class _PickBox extends StatelessWidget {
 // ---------------------------------------------------------------- 쪽지 창
 
 /// 쪽지 한 통을 펼친다. 선물이 없는 쪽지는 닫으면 읽은 것이 된다.
-Future<void> showMailDetail(BuildContext context, GameState game, Mail m) =>
-    showDialog<void>(
-      context: context,
-      barrierColor: const Color(0xAA1E1A14),
-      builder: (_) => MailWindow(game: game, mail: m),
-    ).whenComplete(() => game.readMail(m.id));
+/// 선물을 받았으면 창이 닫히면서 무엇을 받았는지 축하 창으로 보여 준다 ('모두 받기' 와 같게, D-374).
+Future<void> showMailDetail(
+  BuildContext context,
+  GameState game,
+  Mail m,
+) async {
+  final root = Navigator.of(context, rootNavigator: true);
+  final claimable = m.hasReward && !m.claimed;
+  await showDialog<void>(
+    context: context,
+    barrierColor: const Color(0xAA1E1A14),
+    builder: (_) => MailWindow(game: game, mail: m),
+  );
+  game.readMail(m.id);
+  if (!claimable || !m.claimed || !root.mounted) return;
+  RewardPopup.show(root.context, m.reward, title: tr('reward.mail'));
+}
 
 /// 쪽지 창: 보낸 친구가 자기 정원에서 손을 흔들고, 짧은 말은 말풍선으로 · 긴 글은 편지지로.
 /// 받기를 누르면 선물 칸에 꽃 도장이 쿵 찍히고 창이 스스로 닫힌다.
@@ -992,7 +1003,7 @@ class _MailWindowState extends State<MailWindow> with TickerProviderStateMixin {
       return _close();
     }
     if (game.claimMail(m.id) == null) return _close();
-    sfx(Sfx.coin);
+    sfx(Sfx.tap); // 동전 소리는 뒤이어 뜨는 축하 창에서
     haptic(Haptic.tap);
     setState(() => _taken = true);
     if (_still) {
@@ -1000,7 +1011,7 @@ class _MailWindowState extends State<MailWindow> with TickerProviderStateMixin {
     } else {
       _seal.forward();
     }
-    _leave = Timer(const Duration(milliseconds: 1050), _close);
+    _leave = Timer(const Duration(milliseconds: 750), _close);
   }
 
   double _t(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
@@ -1071,10 +1082,11 @@ class _MailWindowState extends State<MailWindow> with TickerProviderStateMixin {
             style: const TextStyle(fontSize: 16.5, height: 1.4, color: _ink),
           ),
         ],
-        if (m.hasReward) ...[const SizedBox(height: 12), _gifts()],
-        const SizedBox(height: 4),
       ],
+      // 선물 칸은 버튼과 함께 아래에 붙박는다: 글이 길어도 가려지지 않게 (D-374)
       actions: [
+        if (m.hasReward)
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: _gifts()),
         SizedBox(
           height: 56,
           child: FilledButton(
@@ -1093,7 +1105,8 @@ class _MailWindowState extends State<MailWindow> with TickerProviderStateMixin {
   /// 편지지가 쓸 수 있는 높이: 화면에서 그림 · 제목 · 선물 · 버튼을 뺀 나머지.
   double _paperMax(Size size, double ratio) {
     final w = min(size.width - (size.width < 360 ? 24 : 40), 460.0);
-    final pad = MediaQuery.paddingOf(context);
+    // 창 안에서는 상태 줄 · 내비게이션 막대 여백이 이미 0 으로 보인다. 화면에서 바로 잰다
+    final pad = MediaQueryData.fromView(View.of(context)).padding;
     final rest =
         size.height -
         pad.vertical -

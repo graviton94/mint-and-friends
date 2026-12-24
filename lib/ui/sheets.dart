@@ -5862,6 +5862,39 @@ Future<void> showSettingsSheet(
                   ),
                 ),
               );
+              // 소리 크기 막대 (D-374). 왼쪽 끝이 꺼짐
+              Widget bar(
+                String title,
+                double value,
+                Future<void> Function(double, {bool save}) set, [
+                void Function(Sfx)? sample,
+              ]) => Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: FitLine(
+                        title,
+                        maxLines: 2,
+                        style: const TextStyle(fontSize: 18, height: 1.15),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 6,
+                      child: GameSlider(
+                        label: title,
+                        value: value,
+                        onChanged: (v) => set(v, save: false),
+                        onEnd: (v) {
+                          set(v);
+                          sample?.call(Sfx.merge);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              );
               final a = AudioService.instance;
               return Column(
                 children: [
@@ -5872,11 +5905,9 @@ Future<void> showSettingsSheet(
                     NotifyService.instance.setOn,
                     note: tr('settings.notifyNote', NotifyService.hoursArgs),
                   ),
-                  sw(tr('settings.music'), a.musicOn, a.setMusic),
-                  sw(tr('settings.sfx'), a.sfxOn, (v) {
-                    a.setSfx(v);
-                    if (v) sfx(Sfx.tap);
-                  }),
+                  bar(tr('settings.music'), a.musicLevel, a.setMusicLevel),
+                  // 손을 떼면 그 크기로 한 번 들려준다
+                  bar(tr('settings.sfx'), a.sfxLevel, a.setSfxLevel, sfx),
                   sw(tr('settings.haptic'), a.hapticOn, (v) {
                     a.setHaptic(v);
                     if (v) haptic(Haptic.tap);

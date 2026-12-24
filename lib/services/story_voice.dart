@@ -10,6 +10,7 @@ class StoryVoice {
   StoryVoice._();
   static final StoryVoice instance = StoryVoice._();
 
+  /// 효과음이 처음 크기일 때의 크기. 효과음 막대를 따라 커지고 작아진다.
   static const double volume = .42;
 
   /// 몸집이 크고 느긋한 친구는 낮게, 작고 빠른 친구는 높게.
@@ -47,8 +48,10 @@ class StoryVoice {
               .build(),
         );
         await p.setSource(AssetSource(asset));
-        await p.setVolume(volume);
       }
+      await p.setVolume(
+        volume * AudioService.instance.sfxLevel / AudioService.sfxVolume,
+      );
       // 소리를 준비하는 사이에 줄이 넘어갔으면 내지 않는다
       if (my != _turn) return;
       _now = p;

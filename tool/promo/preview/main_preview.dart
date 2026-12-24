@@ -679,7 +679,7 @@ Future<void> main() async {
         if (scenario == 'ach') showAchievementsSheet(ctx, game);
         if (scenario == 'mail' || scenario == 'mailn' || scenario == 'mailu') {
           game.addMail(Mail(id: 'notice-maint', kind: MailKind.notice, from: 'team', titleKey: '', text: {'en': 'Maintenance on Nov 30'}[lang] ?? '11월 30일 점검 안내', body: {'en': 'We will update the servers on Nov 30, 02:00-04:00.\nYour progress stays safe.\n\nAfter maintenance we will send everyone some energy!'}[lang] ?? '11월 30일 새벽 2시 ~ 4시에 서버 점검이 있어요.\n점검 중에도 진행은 안전하게 저장돼요.\n\n점검이 끝나면 모두에게 에너지를 보내 드릴게요!', reward: const Reward(energy: 30), at: now.subtract(const Duration(hours: 1))));
-          game.addUpdateMail(1020, '1.0.5');
+          game.addUpdateMail(1020, '1.3.0');
           game.mail.firstWhere((m) => m.id == 'g1').claimed = true;
           if (scenario == 'mail') showMailSheet(ctx, game);
           if (scenario == 'mailn') showMailDetail(ctx, game, game.mail.firstWhere((m) => m.id == 'notice-maint'));

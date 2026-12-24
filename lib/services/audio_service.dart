@@ -84,14 +84,21 @@ class AudioService extends ChangeNotifier {
   static const String _sfxKey = 'audio_sfx_on';
   static const String _hapticKey = 'haptic_on';
   static const String _mergeHintKey = 'merge_hint_on';
+  static const String _musicLevelKey = 'audio_music_level';
+  static const String _sfxLevelKey = 'audio_sfx_level';
+
+  /// 처음 크기 (0 ~ 1).
   static const double musicVolume = 0.45;
   static const double sfxVolume = 0.9;
   static const double softScale = 0.35;
 
-  bool _musicOn = true;
-  bool _sfxOn = true;
-  bool get musicOn => _musicOn;
-  bool get sfxOn => _sfxOn;
+  /// 배경 음악 · 효과음 크기 (D-374): 설정에서 막대로 따로 고른다. 0 = 꺼짐.
+  double _musicLevel = musicVolume;
+  double _sfxLevel = sfxVolume;
+  double get musicLevel => _musicLevel;
+  double get sfxLevel => _sfxLevel;
+  bool get musicOn => _musicLevel > 0;
+  bool get sfxOn => _sfxLevel > 0;
 
   /// 진동 (D-114): 손으로 합칠 때 아주 약하게, 큰 순간에만 조금 세게. 설정에서 끌 수 있다.
   bool _hapticOn = true;
@@ -132,8 +139,12 @@ class AudioService extends ChangeNotifier {
   Future<void> _init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _musicOn = prefs.getBool(_musicKey) ?? true;
-      _sfxOn = prefs.getBool(_sfxKey) ?? true;
+      // 크기를 고른 적이 없으면 예전 켜기 · 끄기 그대로
+      double level(String key, String onKey, double first) =>
+          prefs.getDouble(key)?.clamp(0.0, 1.0) ??
+          (prefs.getBool(onKey) ?? true ? first : 0);
+      _musicLevel = level(_musicLevelKey, _musicKey, musicVolume);
+      _sfxLevel = level(_sfxLevelKey, _sfxKey, sfxVolume);
       _hapticOn = prefs.getBool(_hapticKey) ?? true;
       _mergeHintOn = prefs.getBool(_mergeHintKey) ?? true;
       notifyListeners();
@@ -165,13 +176,13 @@ class AudioService extends ChangeNotifier {
         await step('context', () => p.setAudioContext(sfxCtx!));
       }
       await step('source', () => p.setSource(AssetSource(asset)));
-      await step('volume', () => p.setVolume(sfxVolume));
+      await step('volume', () => p.setVolume(_sfxLevel));
       _players[asset] = p;
     }
     Future<AudioPlayer> bgm(String id) async {
       final m = AudioPlayer(playerId: id);
       await step('bgmLoop', () => m.setReleaseMode(ReleaseMode.loop));
-      await step('bgmVolume', () => m.setVolume(musicVolume));
+      await step('bgmVolume', () => m.setVolume(_musicLevel));
       if (sfxCtx != null) {
         await step('bgmContext', () => m.setAudioContext(sfxCtx!));
       }
@@ -191,7 +202,7 @@ class AudioService extends ChangeNotifier {
       ]),
     );
     status =
-        'ready=$_ready players=${_players.length} music=$_musicOn sfx=$_sfxOn'
+        'ready=$_ready players=${_players.length} music=$_musicLevel sfx=$_sfxLevel'
         '${errors.isEmpty ? '' : ' errors=${errors.take(3).join(' | ')}'}';
     notifyListeners();
   }
@@ -199,23 +210,46 @@ class AudioService extends ChangeNotifier {
   /// 마지막 초기화 결과 (성장 로그에 남긴다).
   String status = 'not-init';
 
-  Future<void> setMusic(bool on) async {
-    if (_musicOn == on) return;
-    _musicOn = on;
-    notifyListeners();
-    await _save(_musicKey, on);
-    if (on) {
-      await startMusic();
-    } else {
-      await _stopMusic();
+  Future<void> setMusic(bool on) => setMusicLevel(on ? musicVolume : 0);
+  Future<void> setSfx(bool on) => setSfxLevel(on ? sfxVolume : 0);
+
+  /// 배경 음악 크기. 끄는 동안에는 [save] 를 끄고, 손을 뗄 때 저장한다. 나오던 곡은 바로 그 크기로.
+  Future<void> setMusicLevel(double v, {bool save = true}) async {
+    final was = musicOn;
+    if (_musicLevel != v) {
+      _musicLevel = v;
+      notifyListeners();
+      if (was && !musicOn) {
+        unawaited(_stopMusic());
+      } else if (!was && musicOn) {
+        unawaited(startMusic());
+      } else {
+        for (final p in [_music, _storyMusic]) {
+          if (p == null || p.state != PlayerState.playing) continue;
+          _volume[p] = v;
+          unawaited(p.setVolume(v).catchError((_) {}));
+        }
+      }
     }
+    if (save) await _saveLevel(_musicLevelKey, _musicKey, v);
   }
 
-  Future<void> setSfx(bool on) async {
-    if (_sfxOn == on) return;
-    _sfxOn = on;
-    notifyListeners();
-    await _save(_sfxKey, on);
+  /// 효과음 크기 (친구 말소리도 함께).
+  Future<void> setSfxLevel(double v, {bool save = true}) async {
+    if (_sfxLevel != v) {
+      _sfxLevel = v;
+      notifyListeners();
+    }
+    if (save) await _saveLevel(_sfxLevelKey, _sfxKey, v);
+  }
+
+  Future<void> _saveLevel(String key, String onKey, double v) async {
+    if (!enabled) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(key, v);
+      await prefs.setBool(onKey, v > 0);
+    } catch (_) {}
   }
 
   Future<void> setMergeHint(bool on) async {
@@ -243,7 +277,7 @@ class AudioService extends ChangeNotifier {
   /// 효과음 재생. 같은 효과음은 [Sfx.throttleMs] 안에 한 번만, 여러 효과음은 겹쳐 난다.
   /// [soft]: 저절로 난 일(자동 놓기 · 자동 합치기)은 손으로 한 일의 1/3 크기로 (D-342).
   void play(Sfx s, {bool soft = false}) {
-    if (!enabled || !_sfxOn || !_ready || _adOpen) return;
+    if (!enabled || !sfxOn || !_ready || _adOpen) return;
     if (soft && _storyMode) return; // 이야기를 볼 때 뒤에서 저절로 나는 소리는 쉰다
     final now = _clock.elapsedMilliseconds;
     final last = _lastPlayed[s];
@@ -255,7 +289,7 @@ class AudioService extends ChangeNotifier {
         : assets[_random.nextInt(assets.length)];
     final p = _players[asset];
     if (p == null) return;
-    unawaited(_playOn(p, asset, soft ? sfxVolume * softScale : sfxVolume));
+    unawaited(_playOn(p, asset, soft ? _sfxLevel * softScale : _sfxLevel));
   }
 
   Future<void> _playOn(AudioPlayer p, String asset, double volume) async {
@@ -324,9 +358,9 @@ class AudioService extends ChangeNotifier {
     await init();
     _musicStarted = true;
     final garden = _music, story = _storyMusic;
-    if (!_musicOn || garden == null || story == null || _quiet) return;
+    if (!musicOn || garden == null || story == null || _quiet) return;
     final my = ++_switch;
-    bool stale() => my != _switch || !_musicOn || _quiet;
+    bool stale() => my != _switch || !musicOn || _quiet;
     final want = track;
     final on = want == Bgm.story ? story : garden;
     final off = want == Bgm.story ? garden : story;
@@ -344,23 +378,24 @@ class AudioService extends ChangeNotifier {
         // 이야기 곡은 늘 처음부터, 정원 곡은 낮밤이 바뀔 때만 처음부터
         final first = change && _loaded == null;
         if (on == garden) _loaded = want;
-        _volume[on] = first ? musicVolume : 0;
+        _volume[on] = first ? _musicLevel : 0;
         await on.play(AssetSource(want.asset), volume: _volume[on]);
       } else if (on.state != PlayerState.playing) {
         await on.resume();
       }
-      await _fade(on, musicVolume, stale);
+      await _fade(on, null, stale);
     } catch (e) {
       lastError = 'bgm:$e';
     }
   }
 
-  /// 소리를 0.5초쯤에 걸쳐 [to] 로. 그 사이 더 새 요청이 오면 멈추고 false.
-  Future<bool> _fade(AudioPlayer p, double to, bool Function() stale) async {
+  /// 소리를 0.5초쯤에 걸쳐 [end] 로 (null = 고른 크기. 그 사이 막대를 움직여도 따라간다). 그 사이 더 새 요청이 오면 멈추고 false.
+  Future<bool> _fade(AudioPlayer p, double? end, bool Function() stale) async {
     const steps = 10;
-    final from = _volume[p] ?? musicVolume;
-    for (var i = 1; i <= steps && from != to; i++) {
+    final from = _volume[p] ?? _musicLevel;
+    for (var i = 1; i <= steps && from != (end ?? _musicLevel); i++) {
       if (stale()) return false;
+      final to = end ?? _musicLevel;
       final v = from + (to - from) * i / steps;
       _volume[p] = v;
       await p.setVolume(v);
@@ -371,12 +406,12 @@ class AudioService extends ChangeNotifier {
 
   Future<void> _stopMusic() async {
     _switch++;
+    _loaded = null; // 멈추는 사이에 다시 켜도 처음부터 튼다
     for (final p in [_music, _storyMusic]) {
       try {
         await p?.stop();
       } catch (_) {}
     }
-    _loaded = null;
   }
 
   /// 앱이 뒤로 갔거나 광고가 덮고 있어 우리 소리를 쉬는 중.

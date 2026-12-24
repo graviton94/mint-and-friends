@@ -88,6 +88,122 @@ class GameToggle extends StatelessWidget {
   }
 }
 
+/// 크기 막대 (소리): 토글과 같은 초록 · 갈색 테두리. 왼쪽 끝이 꺼짐.
+class GameSlider extends StatelessWidget {
+  const GameSlider({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.onEnd,
+    this.label,
+  });
+  final double value;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onEnd;
+
+  /// 화면 읽기 도구에 들려줄 이름.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) => SliderTheme(
+    data: const SliderThemeData(
+      trackHeight: 14,
+      trackShape: _BarTrack(),
+      thumbShape: _BarThumb(),
+      overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
+      overlayColor: Color(0x226CC58A),
+      tickMarkShape: RoundSliderTickMarkShape(tickMarkRadius: 0),
+      showValueIndicator: ShowValueIndicator.never,
+    ),
+    child: Semantics(
+      label: label,
+      child: Slider(
+        value: value,
+        divisions: 20,
+        onChanged: onChanged,
+        onChangeEnd: onEnd,
+      ),
+    ),
+  );
+}
+
+const _barInk = Color(0xFF7A5230);
+
+class _BarTrack extends SliderTrackShape with BaseSliderTrackShape {
+  const _BarTrack();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+  }) {
+    final r = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+    ).inflate(1);
+    final all = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+    context.canvas
+      ..drawRRect(all, Paint()..color = const Color(0xFFE6D8BC))
+      ..save()
+      ..clipRRect(all)
+      ..drawRect(
+        Rect.fromLTRB(r.left, r.top, thumbCenter.dx, r.bottom),
+        Paint()..color = const Color(0xFF6CC58A),
+      )
+      ..restore()
+      ..drawRRect(
+        all,
+        Paint()
+          ..color = _barInk
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+  }
+}
+
+class _BarThumb extends SliderComponentShape {
+  const _BarThumb();
+  static const double _r = 12;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size.fromRadius(_r);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) => context.canvas
+    ..drawCircle(center, _r, Paint()..color = const Color(0xFFFFFBF0))
+    ..drawCircle(
+      center,
+      _r - 1,
+      Paint()
+        ..color = _barInk
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+}
+
 /// 영역: 제목 + 패널.
 class SetSection extends StatelessWidget {
   const SetSection({super.key, required this.title, required this.child});

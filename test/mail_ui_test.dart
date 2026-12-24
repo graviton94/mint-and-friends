@@ -79,7 +79,7 @@ void main() {
     }
   }
 
-  testWidgets('받기: 보상을 받고 도장이 찍힌 뒤 창이 스스로 닫힌다', (t) async {
+  testWidgets('받기: 도장이 찍힌 뒤 창이 닫히고 받은 것을 축하 창으로 보여 준다', (t) async {
     final ctx = await boot(t);
     final g = game();
     final m = giftFrom('dubu', 2, at: g.now);
@@ -98,7 +98,62 @@ void main() {
     await wait(t, 1600);
     expect(find.byType(MailWindow), findsNothing);
     expect(g.energy, before + 15);
+    expect(RewardPopup.showing, isTrue);
+    expect(txt('reward.mail'), findsOneWidget);
+    await t.tap(txt('common.ok'));
+    await wait(t, 400);
     expect(RewardPopup.showing, isFalse);
+  });
+
+  testWidgets('글이 긴 업데이트 쪽지: 상태 줄이 있는 화면에서도 선물 칸이 다 보인다', (t) async {
+    final ctx = await boot(t);
+    final g = game();
+    addTearDown(t.view.reset);
+    t.view.devicePixelRatio = 1;
+    for (final (size, top, bottom) in const [
+      (Size(412, 915), 52.0, 48.0),
+      (Size(360, 800), 32.0, 48.0),
+      (Size(360, 640), 24.0, 48.0),
+    ]) {
+      t.view.physicalSize = size;
+      t.view.padding = FakeViewPadding(top: top, bottom: bottom);
+      final m = Mail(
+        id: 'update-${size.height}',
+        kind: MailKind.notice,
+        from: 'team',
+        titleKey: 'mail.update',
+        args: const {'v': '1.3.0'},
+        body: tr('patch.1.3.0'),
+        reward: const Reward(energy: 30),
+        at: g.now,
+      );
+      g.mail.add(m);
+      showMailDetail(ctx, g, m);
+      await wait(t, 1200);
+      final gift = t.getRect(find.text('+30'));
+      final button = t.getRect(find.byType(FilledButton));
+      expect(gift.bottom, lessThan(button.top), reason: '$size');
+      expect(button.bottom, lessThan(size.height - bottom), reason: '$size');
+      expect(find.text('+30').hitTestable(), findsOneWidget, reason: '$size');
+      // 글 칸 하나만 구른다: 바깥 내용은 넘치지 않는다 (아주 낮은 화면 빼고)
+      if (size.height >= 800) {
+        final outer = t.state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(MailWindow),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(outer.position.maxScrollExtent, 0, reason: '$size');
+      }
+      await t.tap(txt('mail.claim'));
+      await wait(t, 1600);
+      expect(find.byType(MailWindow), findsNothing);
+      await t.tap(txt('common.ok'));
+      await wait(t, 400);
+      expect(RewardPopup.showing, isFalse);
+    }
   });
 
   testWidgets('받은 쪽지: 도장이 찍혀 있고 확인으로 닫는다 · 선물 없는 쪽지는 닫으면 읽음', (t) async {
@@ -160,6 +215,8 @@ void main() {
     await t.tap(txt('mail.claim'));
     await wait(t, 1800);
     expect(find.byType(MailWindow), findsNothing);
+    await t.tap(txt('common.ok')); // 받은 것 축하 창
+    await wait(t, 400);
     expect(t.getTopLeft(row).dy, y);
     expect(find.byType(MailSeal), findsOneWidget);
     expect(txt('mail.newN', {'n': 2}), findsOneWidget);

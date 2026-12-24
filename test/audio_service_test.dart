@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/services/audio_service.dart';
+import 'package:mint_and_friends/ui/widgets/settings_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -34,6 +36,51 @@ void main() {
     expect(a.sfxOn, isTrue);
     expect(notified, 4);
     a.removeListener(listener);
+  });
+
+  test('배경 음악과 효과음 크기는 따로 고르고, 0 이면 꺼짐', () async {
+    final a = AudioService.instance;
+    await a.setMusicLevel(1);
+    await a.setSfxLevel(0.3);
+    expect((a.musicLevel, a.sfxLevel), (1.0, 0.3));
+    expect((a.musicOn, a.sfxOn), (true, true));
+    await a.setMusicLevel(0, save: false);
+    expect((a.musicOn, a.sfxOn), (false, true));
+    await a.setMusic(true);
+    await a.setSfx(true);
+    expect(a.musicLevel, AudioService.musicVolume);
+    expect(a.sfxLevel, AudioService.sfxVolume);
+  });
+
+  testWidgets('크기 막대: 끌면 바로 바뀌고 손을 떼면 한 번 끝을 알린다', (t) async {
+    var v = 0.45;
+    final ends = <double>[];
+    await t.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Center(
+            child: SizedBox(
+              width: 200,
+              child: StatefulBuilder(
+                builder: (_, set) => GameSlider(
+                  value: v,
+                  onChanged: (x) => set(() => v = x),
+                  onEnd: ends.add,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final bar = find.byType(GameSlider);
+    await t.dragFrom(t.getCenter(bar), const Offset(300, 0));
+    await t.pump();
+    expect(v, 1);
+    await t.dragFrom(t.getCenter(bar), const Offset(-300, 0));
+    await t.pump();
+    expect(v, 0);
+    expect(ends, [1, 0]);
   });
 
   test('효과음 파일 이름', () {
