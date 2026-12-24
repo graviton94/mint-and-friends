@@ -76,8 +76,14 @@ Future<void> showDiaryPage(
   int page, {
   bool found = false,
   bool replay = false,
+  bool again = false,
 }) {
   final scene = replay ? TalkScene.forDiaryPage(page) : null;
+  // 다시 찾은 정원 장면을 봤으면 그 장 끝에 이어서 (D-360)
+  final keys = [
+    ...?scene?.chapter,
+    if (again) 're:${GameState.diaryAreas[page]}',
+  ];
   if (found) sfx(Sfx.unlock);
   return AudioService.instance.duringStory(
     () => showDialog<void>(
@@ -112,7 +118,7 @@ Future<void> showDiaryPage(
                 ),
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  for (final k in scene.chapter) {
+                  for (final k in keys) {
                     if (!context.mounted) return;
                     await showTalkScene(context, TalkScene.byKey(k)!);
                   }
@@ -170,7 +176,14 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
                 padding: const EdgeInsets.only(bottom: 8),
                 child: GestureDetector(
                   onTap: game.diaryFound.contains(i)
-                      ? () => showDiaryPage(context, i, replay: true)
+                      ? () => showDiaryPage(
+                          context,
+                          i,
+                          replay: true,
+                          again: game.eventStorySeen.contains(
+                            're:${GameState.diaryAreas[i]}',
+                          ),
+                        )
                       : null,
                   child: Container(
                     height: 58,
@@ -460,15 +473,23 @@ Future<void> showEpisodeScene(
   BuildContext context,
   String friendId, {
   bool done = false,
+  bool second = false,
+  int? next,
 }) async {
-  final scene = TalkScene.byKey('ep:$friendId:${done ? 3 : 0}');
+  final scene = TalkScene.byKey(
+    '${second ? 'ep2' : 'ep'}:$friendId:${done ? 3 : 0}',
+  );
   if (scene != null) await showTalkScene(context, scene);
   if (!done || !context.mounted) return;
   RewardPopup.showBig(
     context,
     GameState.episodeReward,
     title: tr('ep.done'),
-    sub: tr('ep.doneSub', {'name': friendName(friendId)}),
+    // 이야기가 더 남았으면 언제 이어지는지도 (D-360)
+    sub: [
+      tr('ep.doneSub', {'name': friendName(friendId)}),
+      if (next != null) tr('ep2.soon', {'n': next}),
+    ].join('\n'),
   );
 }
 

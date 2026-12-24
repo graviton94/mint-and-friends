@@ -340,7 +340,8 @@ Future<void> main() async {
     return;
   }
   if (scenario == 'chap') {
-    // 장 이야기 흐름 (D-318): a = 구역 번호(1 ~ 8), n = 그 번째 장식 직전, miss=1 이면 중간 이야기를 못 본 저장(업데이트한 사람)
+    // 장 이야기 흐름 (D-318): a = 구역 번호(1 ~ 8), n = 그 번째 장식 직전, miss=1 이면 중간 이야기를 못 본 저장(업데이트한 사람),
+    // rep=1 이면 재단장한 뒤 다시 온 정원 (D-360). go=1 이면 4초 뒤 그 장식을 저절로 놓는다
     final q = Uri.base.queryParameters; final a = int.parse(q['a'] ?? '2'), n = int.parse(q['n'] ?? '3');
     Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true;
     final id = Garden.areaAt(a).id; final g5 = GameState(random: Random(5));
@@ -349,6 +350,8 @@ Future<void> main() async {
     g5.placed = {for (var i = 0; i < n - 1; i++) i};
     for (var i = 0; i <= a; i++) { for (final (k, d) in Garden.areaAt(i).decor.indexed) { if (d.bringsFriend != null && (i < a || k < n - 1)) g5.friends.add(d.bringsFriend!); } }
     g5.eventStorySeen.addAll(['scrap', ...GameState.chapterScenes.values, if (q['miss'] != '1') for (final (at, k) in GameState.midScenes[id]!) if (n > at) k]);
+    if (q['rep'] == '1') { g5.renewCount = 1; g5.areaBest = Garden.live.length - 1; g5.diaryFound.addAll([for (var i = 0; i < Garden.live.length; i++) i]); for (final k in GameState.midScenes.values) { g5.eventStorySeen.addAll([for (final (_, x) in k) x]); } }
+    if (q['go'] == '1') Future.delayed(const Duration(seconds: 4), () => g5.placeDecor(n - 1));
     runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: HomeScreen(game: g5, ads: ads, billing: billing, openSettings: (_) {})));
     return;
   }
@@ -461,8 +464,8 @@ Future<void> main() async {
         if (scenario == 'piggyoffer') { game.piggyGems = 612; showPiggyOffer(ctx, billing, game); }
         if (scenario == 'intro') { game.storyIntroSeen = false; showStoryIntro(ctx, game); }
         if (scenario == 'ep0') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'kwak'); }
-        // 이야기 토막 카드 (D-352): p = 이미 본 토막 수 (0 이면 첫 장면부터)
-        if (scenario == 'epn') { final f = Uri.base.queryParameters['f'] ?? 'kwak'; final n = int.tryParse(Uri.base.queryParameters['p'] ?? '') ?? 1; game.stats[Stat.orders] = 100; game.friends.add(f); game.friendLevels[f] = 40; if (n > 0) game.episodeParts[f] = n; game.debugEpisode(f); }
+        // 이야기 토막 카드 (D-352): p = 이미 본 토막 수 (0 이면 첫 장면부터), p2 = 두 번째 이야기에서 이미 본 토막 수 (D-360)
+        if (scenario == 'epn') { final f = Uri.base.queryParameters['f'] ?? 'kwak'; final n = int.tryParse(Uri.base.queryParameters['p'] ?? '') ?? 1; game.stats[Stat.orders] = 100; game.friends.add(f); game.friendLevels[f] = 40; if (n > 0) game.episodeParts[f] = n; final n2 = int.tryParse(Uri.base.queryParameters['p2'] ?? ''); if (n2 != null) { game.friendLevels[f] = 60; game.episodesDone.add(f); if (n2 > 0) game.episodeParts2[f] = n2; } if (n2 == null) { game.debugEpisode(f); } else { Future.delayed(const Duration(seconds: 6), () => game.debugEpisode(f)); } }
         if (scenario == 'ep3') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'pposong', done: true); }
         if (scenario == 'mails' || scenario == 'letter') {
           Mail lm(String f, int lv, Duration ago) => Mail(id: 'story-$f-$lv', kind: MailKind.notice, from: f, titleKey: 'story.letterTitle', bodyKey: 'story.$f.$lv', reward: const Reward(energy: 20), at: game.now.subtract(ago));

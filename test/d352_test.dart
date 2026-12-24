@@ -63,7 +63,8 @@ void main() {
       expect(g.episodesDone, {'bori'});
       expect(g.episodeParts, isEmpty);
       expect(g.energy, e0 + GameState.episodeReward.energy);
-      expect(g.nextEpisodeLevel('bori'), isNull);
+      // 다음은 두 번째 이야기 (D-360)
+      expect(g.nextEpisodeLevel('bori'), GameState.episodeLevels2.first);
     });
 
     test('부탁 20번 전에는 시작하지 않는다', () async {
