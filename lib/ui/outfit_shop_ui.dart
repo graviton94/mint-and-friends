@@ -10,6 +10,7 @@ import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'sheets.dart';
 import 'theme.dart';
+import 'widgets/deal_ui.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
@@ -271,9 +272,9 @@ Future<void> showOutfitSetSheet(
                   ),
                   if (missing.isNotEmpty)
                     Positioned(
-                      right: 6,
-                      top: -10,
-                      child: TagRibbon(tr('shop.setOffN', {'n': off})),
+                      right: -2,
+                      top: -20,
+                      child: SaleStamp(off, size: 52),
                     ),
                 ],
               ),

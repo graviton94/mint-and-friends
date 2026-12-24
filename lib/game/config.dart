@@ -2338,16 +2338,19 @@ class OutfitDef {
 }
 
 class Outfits {
+  /// 옷 한 벌 값.
+  static const int gems = 120;
+
   /// 그림이 들어온 의상만 옷장에 보인다 (Art.outfitsFor).
   static const List<OutfitDef> all = [
-    OutfitDef('picnic', 120, months: [3, 4, 5]), // 봄
-    OutfitDef('summer', 120, months: [6, 7, 8]),
-    OutfitDef('autumn', 120, months: [9, 10, 11]),
-    OutfitDef('winter', 120, months: [12, 1, 2]),
+    OutfitDef('picnic', gems, months: [3, 4, 5]), // 봄
+    OutfitDef('summer', gems, months: [6, 7, 8]),
+    OutfitDef('autumn', gems, months: [9, 10, 11]),
+    OutfitDef('winter', gems, months: [12, 1, 2]),
     // 옷 가게 상시 세트 (D-273): 늘 판다. 세트마다 입는 친구는 그림이 있는 친구.
-    OutfitDef('pajama', 120),
-    OutfitDef('chef', 120),
-    OutfitDef('ocean', 120),
+    OutfitDef('pajama', gems),
+    OutfitDef('chef', gems),
+    OutfitDef('ocean', gems),
     OutfitDef('starlight', -1),
     // 월간 이벤트 패스 최종 보상 (D-112, 팔지 않음)
     OutfitDef('onsen', -1),
@@ -2435,8 +2438,15 @@ class Starter {
   static const int energy = 100;
   static const Duration pass = Duration(days: 7);
 
-  /// 부스트 묶음 (보관 후 30분씩 꺼내 쓴다): 에너지 절약 2시간 · 행운 2시간 · 코인 꾸러미 3시간.
+  /// 부스트 묶음 (보관 후 30분씩 꺼내 쓴다): 에너지 절약 4시간 · 행운 5시간 · 코인 2배 6시간 (D-350).
   static const Map<BoostKind, Duration> boosts = {
+    BoostKind.energy: Duration(minutes: 240),
+    BoostKind.lucky: Duration(minutes: 300),
+    BoostKind.coins: Duration(minutes: 360),
+  };
+
+  /// 1.2.5 까지 산 묶음의 부스트: 환불 때 준 만큼만 거둔다.
+  static const Map<BoostKind, Duration> boostsBefore = {
     BoostKind.energy: Duration(minutes: 120),
     BoostKind.lucky: Duration(minutes: 120),
     BoostKind.coins: Duration(minutes: 180),
@@ -2450,7 +2460,6 @@ class Starter {
 
   /// 처음 보여 준 뒤 7일 동안만 판다 (타이머가 끝나면 상점에서도 사라진다).
   static const Duration offerWindow = Duration(days: 7);
-  static const int worthKrw = 20000;
 }
 
 /// 계절 (D-103): 앱 버전에 실린 키(kSeasonKey)를 따른다. 기기 날짜로 바꾸지 않는다

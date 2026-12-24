@@ -1,0 +1,427 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../art/art.dart';
+import '../game/config.dart';
+import '../game/deal.dart';
+import '../game/format.dart';
+import '../game/game_state.dart';
+import '../i18n/l10n.dart';
+import '../services/analytics_service.dart';
+import '../services/billing_service.dart';
+import 'offers_ui.dart';
+import 'widgets/deal_ui.dart';
+import 'widgets/fit_line.dart';
+import 'widgets/frame_box.dart';
+import 'widgets/icon_text.dart';
+import 'widgets/rich_dialog.dart';
+
+/// 묶음 상품 하나를 보여 주는 데 필요한 것 전부. 창과 상점 카드가 같은 값을 쓴다 (D-350).
+class Bundle {
+  const Bundle({
+    required this.title,
+    required this.reason,
+    required this.lines,
+    required this.art,
+    required this.colors,
+    required this.border,
+    required this.price,
+    required this.now,
+    required this.money,
+    required this.onBuy,
+    required this.owned,
+    this.banner,
+    this.left,
+    this.progress,
+    this.note,
+    this.locked,
+    this.done,
+  });
+  final String title;
+
+  /// 왜 지금 이 상품인지 한 줄 ('계정당 딱 한 번!' · '레벨 20 달성 기념').
+  final String reason;
+  final List<DealLine> lines;
+  final ArtRef art;
+  final List<Color> colors;
+  final Color border;
+
+  /// 파는 값: 스토어 글자 · 숫자, 따로 살 때 값의 기준.
+  final String price;
+  final double now;
+  final Money? money;
+  final VoidCallback? onBuy;
+  final Map<String, int> owned;
+  final String? banner;
+  final Duration Function()? left;
+  final Widget? progress;
+  final String? note;
+
+  /// 아직 살 수 없는 까닭 (저금통이 덜 찼을 때).
+  final String? locked;
+
+  /// 창을 열어 둔 사이 샀거나 끝났을 때 보일 말.
+  final String? done;
+
+  Widget band(double size, {Alignment align = Alignment.center}) {
+    final f = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
+      child: Align(
+        alignment: align,
+        child: ArtImage(art, size: size),
+      ),
+    );
+    return banner == null ? f : RichBand.image(banner!, fallback: f);
+  }
+
+  String get cta => locked ?? '${tr('offer.getNow')} $price';
+
+  /// 시간판 → 저금통 막대 → 영수증 → 한 줄 안내. 창과 카드가 똑같다.
+  List<Widget> get body => [
+    if (left != null) ...[TimeBoard(left!), const SizedBox(height: 10)],
+    if (progress != null) ...[progress!, const SizedBox(height: 8)],
+    if (locked == null)
+      Receipt(lines: lines, price: now, money: money, owned: owned),
+    if (note != null) ...[
+      if (locked == null) const SizedBox(height: 8),
+      for (final line in note!.split('\n'))
+        IconText(
+          line,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Color(0xFF6B5638)),
+        ),
+    ],
+  ];
+}
+
+/// 새싹 정원 패키지.
+Bundle starterBundle(BillingService b, GameState g) => Bundle(
+  title: tr('starter.title'),
+  reason: tr('deal.once'),
+  lines: Deal.starter,
+  banner: 'assets/art/events/starter_banner.webp',
+  art: Art.icon('welcome_gift'),
+  colors: const [Color(0xFFE6F7D9), Color(0xFFFFF1B8)],
+  border: const Color(0xFF7DB85C),
+  left: g.starterOfferActive ? () => g.starterOfferLeft : null,
+  price: storePriceLabel(b.starter?.price, '₩${fmtInt(Starter.krw)}'),
+  now: b.starter?.rawPrice ?? Starter.krw.toDouble(),
+  money: b.money,
+  owned: g.cards,
+  onBuy: b.starter == null || b.purchasing ? null : b.buyStarter,
+  done: g.starterBought ? tr('starter.thanks') : null,
+);
+
+Bundle _offer(
+  BillingService b,
+  GameState g,
+  String id, {
+  required String title,
+  required String reason,
+  required List<DealLine> lines,
+  required ArtRef art,
+  required List<Color> colors,
+  required Color border,
+  String? banner,
+  Duration Function()? left,
+  Widget? progress,
+  String? note,
+  String? locked,
+  String? done,
+}) {
+  final d = b.offerProducts[id];
+  return Bundle(
+    title: title,
+    reason: reason,
+    lines: lines,
+    banner: banner,
+    art: art,
+    colors: colors,
+    border: border,
+    left: left,
+    progress: progress,
+    note: note,
+    locked: locked,
+    done: done,
+    price: storePriceLabel(d?.price, '₩${fmtInt(Offers.krw[id]!)}'),
+    now: d?.rawPrice ?? Offers.krw[id]!.toDouble(),
+    money: b.money,
+    owned: g.cards,
+    onBuy: d == null || b.purchasing || locked != null
+        ? null
+        : () => b.buyOffer(id),
+  );
+}
+
+/// 성장 기념 묶음 (24시간 한정).
+Bundle milestoneBundle(BillingService b, GameState g) => _offer(
+  b,
+  g,
+  Offers.milestone,
+  title: tr('msOffer.title'),
+  reason: milestoneReason(g.milestoneKey),
+  lines: Deal.milestone(fmt(g.milestoneCoins), g.milestoneKey ?? ''),
+  banner: 'assets/art/events/milestone_banner.webp',
+  art: offerArt('milestone_hero', 'milestone_gift', 'welcome_gift'),
+  colors: const [Color(0xFFFFF3C4), Color(0xFFFFD9A8)],
+  border: const Color(0xFFD9A21E),
+  left: () => g.milestoneLeft,
+  done: g.milestoneActive ? null : tr('reward.purchase'),
+);
+
+/// 다이아 저금통. [rules] = 상점 카드를 눌러 연 창: 쌓이는 규칙까지 적는다 (D-164).
+Bundle piggyBundle(BillingService b, GameState g, {bool rules = false}) {
+  final can = g.piggyBreakable;
+  final now =
+      b.offerProducts[Offers.piggy]?.rawPrice ??
+      Offers.krw[Offers.piggy]!.toDouble();
+  final m = b.money ?? const Money();
+  final full = tr('deal.piggyFull', {'n': Deal.pct(now, m.gem * Piggy.cap)});
+  return _offer(
+    b,
+    g,
+    Offers.piggy,
+    title: tr('piggy.title'),
+    reason: can ? tr('deal.breakNow') : full,
+    lines: [
+      DealLine(
+        'diamond',
+        '${tr('party.gems')} ${fmtInt(g.piggyGems)}',
+        g.piggyGems,
+      ),
+    ],
+    art: offerArt('piggy_hero', 'piggy', 'dia_basket'),
+    colors: const [Color(0xFFE4F4FF), Color(0xFFBFE3FA)],
+    border: const Color(0xFF4AA3D8),
+    progress: PiggyBar(game: g),
+    note: [
+      if (!can || rules) tr('piggy.note', {'n': Piggy.perOrder}),
+      if (can && g.piggyGems < Piggy.cap) full,
+      if (rules) tr('piggy.capNote', {'n': fmtInt(Piggy.cap)}),
+    ].join('\n').nullIfEmpty,
+    locked: can ? null : tr('piggy.locked', {'n': fmtInt(Piggy.minBreak)}),
+  );
+}
+
+extension on String {
+  String? get nullIfEmpty => isEmpty ? null : this;
+}
+
+/// 에너지 충전 묶음 (하루 한 번).
+Bundle energyBundle(BillingService b, GameState g) => _offer(
+  b,
+  g,
+  Offers.energy,
+  title: tr('energyBundle.title'),
+  reason: tr('offer.daily'),
+  lines: Deal.energyBundle(g.dayKey),
+  art: offerArt('energy_hero', 'energy_bundle', 'energy_crate'),
+  colors: const [Color(0xFFFFF0D0), Color(0xFFFFD08A)],
+  border: const Color(0xFFE0903A),
+);
+
+/// 묶음 창: 큰 그림 → 이름 → 시간판 → 영수증 → 버튼.
+/// [tag] = 그림 위 빨간 딱지 (비우면 [Bundle.reason]).
+Future<void> showBundle(
+  BuildContext context,
+  BillingService b,
+  GameState g,
+  Bundle Function(BillingService, GameState) of, {
+  String? tag,
+}) => showDialog<void>(
+  context: context,
+  barrierColor: const Color(0xAA1E1A14),
+  builder: (ctx) => ListenableBuilder(
+    listenable: Listenable.merge([b, g]),
+    builder: (ctx, _) {
+      final d = of(b, g);
+      if (d.done != null) {
+        return GameDialog(
+          title: IconText(d.title, textAlign: TextAlign.center),
+          onClose: () => Navigator.pop(ctx),
+          content: IconText(d.done!, textAlign: TextAlign.center),
+        );
+      }
+      return RichDialog(
+        band: d.band(130),
+        tag: tag ?? d.reason,
+        title: d.title,
+        body: [const SizedBox(height: 10), ...d.body],
+        cta: b.purchasing ? tr('shop.connecting') : d.cta,
+        onCta: d.onBuy,
+        footer: const RefundLine(),
+        later: tr('notifyAsk.later'),
+      );
+    },
+  ),
+);
+
+/// 새싹 정원 패키지 창 (첫 구역 완성 직후 · 에너지가 떨어졌을 때 한 번 더).
+/// [ending] = 곧 끝난다는 알림으로 뜰 때.
+Future<void> showStarterOffer(
+  BuildContext context,
+  BillingService billing,
+  GameState game, {
+  bool ending = false,
+}) {
+  Analytics.instance.starterView(game, ending ? 'ending' : 'popup');
+  return showBundle(
+    context,
+    billing,
+    game,
+    starterBundle,
+    tag: ending ? tr('offer.endsSoon') : null,
+  );
+}
+
+/// 성장 기념 묶음 창.
+Future<void> showMilestoneOffer(
+  BuildContext context,
+  BillingService billing,
+  GameState game, {
+  bool ending = false,
+}) {
+  if (!game.milestoneActive) return Future.value();
+  Analytics.instance.offerView(Offers.milestone, ending ? 'ending' : 'popup');
+  return showBundle(
+    context,
+    billing,
+    game,
+    milestoneBundle,
+    tag: ending ? tr('offer.endsSoon') : null,
+  );
+}
+
+/// 다이아 저금통 창 (정원 오른쪽 아래 칸 · 상점 카드에서 연다).
+Future<void> showPiggyOffer(
+  BuildContext context,
+  BillingService billing,
+  GameState game, {
+  bool rules = false,
+}) {
+  Analytics.instance.offerView(Offers.piggy, rules ? 'shop' : 'slot');
+  return showBundle(
+    context,
+    billing,
+    game,
+    (b, g) => piggyBundle(b, g, rules: rules),
+  );
+}
+
+/// 상점 카드: 창과 같은 순서. 그림 띠 왼쪽에 이름을 얹어 키를 줄인다.
+class BundleCard extends StatelessWidget {
+  const BundleCard(
+    this.d, {
+    super.key,
+    required this.billing,
+    this.compact = false,
+  });
+  final Bundle d;
+  final BillingService billing;
+
+  /// 다른 창 안에 들어갈 때 (에너지 창): 그림 띠를 낮추고 청약철회 줄을 붙인다.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    foregroundDecoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: d.border, width: 2.5),
+    ),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFBF0),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: compact ? 66 : 104,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              d.band(compact ? 62 : 96, align: const Alignment(0.86, 0)),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Color(0xF2FFFBF0),
+                      Color(0xD9FFFBF0),
+                      Color(0x00FFFBF0),
+                    ],
+                    stops: [0, 0.42, 0.66],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                top: 0,
+                bottom: 0,
+                width: compact ? 164 : 150,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FitLine(
+                      d.title,
+                      maxLines: compact ? 1 : 2,
+                      minScale: 0.7,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        height: 1.15,
+                        color: Color(0xFF5A3B1E),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FitLine(
+                      d.reason,
+                      maxLines: 2,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.2,
+                        color: Color(0xFFB02A1C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...d.body,
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  style: framedButton(
+                    FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    'button_green',
+                  ),
+                  onPressed: d.onBuy,
+                  child: FitLine.oneLine(
+                    billing.purchasing ? tr('shop.connecting') : d.cta,
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                ),
+              ),
+              if (compact) const RefundLine(),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

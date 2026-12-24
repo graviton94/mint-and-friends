@@ -25,6 +25,7 @@ import 'garden/field_gust.dart';
 import 'garden/garden_scene.dart';
 import 'garden/garden_screen.dart';
 import 'meta_ui.dart';
+import 'bundle_ui.dart';
 import 'offers_ui.dart';
 import 'prompts_ui.dart';
 import '../services/prompt_service.dart';
@@ -774,7 +775,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             _whenIdle(
               () => _whenIdle(() {
                 if (game.showStarterOffer()) {
-                  showStarterSheet(context, widget.billing, game);
+                  showStarterOffer(context, widget.billing, game);
                 }
               }, delay: const Duration(seconds: 3)),
               delay: const Duration(seconds: 4),
@@ -1818,7 +1819,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
         // 패키지를 한 번 본 뒤 타이머 안에 에너지가 떨어지면 한 번 더 (그 뒤로는 상점에만)
         if (game.starterShows == 1 && game.showStarterOffer()) {
-          await showStarterSheet(context, widget.billing, game);
+          await showStarterOffer(context, widget.billing, game);
         } else {
           await _energyDialog();
         }
@@ -1996,10 +1997,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         const SizedBox(height: 10),
                         ListenableBuilder(
                           listenable: widget.billing,
-                          builder: (_, _) => energyBundleCard(
-                            widget.billing,
-                            game,
-                            refundLine: true,
+                          builder: (_, _) => BundleCard(
+                            energyBundle(widget.billing, game),
+                            billing: widget.billing,
+                            compact: true,
                           ),
                         ),
                       ],
@@ -3281,21 +3282,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final ending = game.offerEndingDue;
     if (ending != null) {
       game.markBigNotice(ending);
-      // 이벤트 큰 알림과 같은 창 · 말투로 (D-245). '지금 보기' → 상품 창
+      // 곧 끝나는 묶음은 상품 창을 바로 연다 (D-350: 알림 → 상품 창 두 번 누르던 것)
       if (ending.startsWith('starter')) {
-        Analytics.instance.offerView(Starter.productId, 'ending');
-        showStarterEnding(
-          context,
-          game,
-          onGo: () => showStarterSheet(context, widget.billing, game),
-        );
+        showStarterOffer(context, widget.billing, game, ending: true);
       } else {
-        Analytics.instance.offerView(Offers.milestone, 'ending');
-        showMilestoneEnding(
-          context,
-          game,
-          onGo: () => showMilestoneOffer(context, widget.billing, game),
-        );
+        showMilestoneOffer(context, widget.billing, game, ending: true);
       }
       return;
     }
@@ -4177,7 +4168,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               : Art.icon('welcome_gift'),
           caption: c,
           hot: true,
-          onTap: () => showStarterSheet(context, widget.billing, game),
+          onTap: () => showStarterOffer(context, widget.billing, game),
         ),
         'st$c',
       );

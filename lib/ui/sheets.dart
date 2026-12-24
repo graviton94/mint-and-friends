@@ -23,7 +23,9 @@ import '../services/feedback_service.dart';
 import '../services/notify_service.dart';
 import 'cards_ui.dart';
 import 'event_garden_ui.dart';
-import 'offers_ui.dart';
+import 'bundle_ui.dart';
+import 'widgets/deal_ui.dart';
+import '../game/deal.dart';
 import 'outfit_shop_ui.dart';
 import 'renew_ui.dart';
 import 'theme.dart';
@@ -4416,7 +4418,7 @@ Future<void> _shopSheet(
           SizedBox(key: keys[0], height: 0),
           // 결제 묶음 (D-110): 한정 단계 묶음 · 저금통 · (에너지가 적을 때) 에너지 묶음
           if (game.milestoneActive) ...[
-            milestoneCard(billing, game),
+            BundleCard(milestoneBundle(billing, game), billing: billing),
             const SizedBox(height: 12),
           ],
           if (game.piggyOpen) ...[
@@ -4424,18 +4426,18 @@ Future<void> _shopSheet(
             Builder(
               builder: (ctx) => GestureDetector(
                 onTap: () => showPiggyOffer(ctx, billing, game, rules: true),
-                child: piggyCard(billing, game),
+                child: BundleCard(piggyBundle(billing, game), billing: billing),
               ),
             ),
             const SizedBox(height: 12),
           ],
           if (game.energyBundleAvailable &&
               game.energy < GameConfig.energyPerTap * 10) ...[
-            energyBundleCard(billing, game),
+            BundleCard(energyBundle(billing, game), billing: billing),
             const SizedBox(height: 12),
           ],
           if (game.starterVisible) ...[
-            StarterCard(billing: billing, game: game),
+            BundleCard(starterBundle(billing, game), billing: billing),
             const SizedBox(height: 14),
           ],
           // 정원 패스: 첫 구매처럼 크게, 상시 (D-089) + 바로 아래 가치표
@@ -4682,7 +4684,8 @@ List<Widget> _bigSets(BuildContext context, GameState game) {
         icon: Art.icon('decorate'),
         title: tr('shop.specialSet', {'area': areaName(def)}),
         note: tr('shop.setNote', {'n': missing.length}),
-        tag: tr('shop.setOff'),
+        sale: ((1 - Garden.setDiscount) * 100).round(),
+        was: '[[diamond]] ${fmtInt(game.styleGemsAt(a) * missing.length)}',
         button: '[[diamond]] ${fmtInt(cost)}',
         enabled: game.gems >= cost,
         why: whyGems(game, cost),
@@ -4831,6 +4834,10 @@ Widget _gemPackCard(
 ) {
   final d = billing.gemProducts[pack.id];
   final first = game.firstPackBonus(pack);
+  // 가장 작은 팩으로 같은 양을 살 때와 견준다 (D-350)
+  final money = billing.money;
+  final worth = (money?.gem ?? 0) * pack.gems;
+  final off = Deal.pct(d?.rawPrice ?? pack.krw, worth);
   return _ShopCard(
     // 팩 그림: 100 한 줌 · 430 바구니 · 900 주머니 · 2,000 상자 · 6,000 보물 상자 · 14,000 보물단지
     icon: Art.icon(
@@ -4853,8 +4860,11 @@ Widget _gemPackCard(
             tr('shop.timesShort', {'n': Gems.firstBuyMultiplier}),
             tr('shop.firstShort'),
           )
+        : off > 0
+        ? ('$off%', tr('starter.off'))
         : null,
-    tag: first
+    strike: first || off <= 0 ? null : money!.label(worth),
+    tag: first || off > 0
         ? null
         : pack.valueX >= 1.95
         ? tr('shop.bonusX', {
@@ -4963,6 +4973,7 @@ class _ShopCard extends StatelessWidget {
     this.note,
     this.tag,
     this.sticker,
+    this.strike,
     this.ad = false,
     this.confirm = false,
     this.dot = false,
@@ -4992,6 +5003,9 @@ class _ShopCard extends StatelessWidget {
 
   /// 모서리에 걸치는 빨간 톱니 딱지 (큰 글자 · 작은 글자), 예: ('+177%', '첫 구매').
   final (String, String)? sticker;
+
+  /// 줄 그은 원래 값 (다이아 팩).
+  final String? strike;
   final String button;
   final bool enabled;
   final bool ad;
@@ -5021,7 +5035,12 @@ class _ShopCard extends StatelessWidget {
               // 설명은 두 줄까지 (아래 빈 자리를 쓴다, 한 줄에 줄이면 너무 작아졌다 D-139)
               ConstrainedBox(
                 constraints: BoxConstraints(minHeight: noteChip ? 22 : 18),
-                child: note == null
+                child: strike != null
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: StrikePrice(strike!, size: 15, delay: 500),
+                      )
+                    : note == null
                     ? null
                     : noteChip
                     ? Container(
@@ -5193,279 +5212,7 @@ TagTone tagTone(String tag) {
   if (tag == tr('market.helperTag')) return TagTone.blue;
   if (tag == tr('market.rareTag')) return TagTone.purple;
   if (tag == tr('shop.featuredTag')) return TagTone.orange;
-  if (tag == tr('shop.setOff')) return TagTone.red;
   return TagTone.gold;
-}
-
-/// 새싹 정원 패키지 카드 (상점 맨 위 · 팝업 공용).
-class StarterCard extends StatelessWidget {
-  const StarterCard({super.key, required this.billing, required this.game});
-  final BillingService billing;
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final d = billing.starter;
-    final price = storePriceLabel(d?.price, '₩${fmtInt(Starter.krw)}');
-    // 줄 그은 원화 정가는 원화로 살 때만 (D-342: 현지 가격 옆에 원화가 나와 비교가 안 됐다)
-    final showKrwComparison = price.contains('₩');
-    final hours =
-        Starter.boosts.values.fold(0, (a, b) => a + b.inMinutes) ~/ 60;
-    final pct = (100 - 100 * Starter.krw / Starter.worthKrw).round();
-    // 무엇이 들었는지 한눈에: 큰 아이콘 + 큰 숫자
-    final items = [
-      ('garden_pass', tr('starter.passShort', {'d': Starter.pass.inDays})),
-      ('diamond', '×${Starter.gems}'),
-      ('energy_crate', '×${Starter.energy}'),
-      ('boost_bundle', tr('starter.boostShort', {'h': hours})),
-      ('season_fx', tr('starter.effectShort')),
-      ('outfit', tr('starter.outfitShort')),
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, right: 8),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFF1B8), Color(0xFFFFD3E2)],
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFE0A21B), width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x44E0A21B),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 제목은 배지 자리만 비우고 한 줄 전체로, 그림은 미끼 줄 왼쪽에 (D-200: 좁은 폰에서 한 낱말씩 쌓였다)
-                Padding(
-                  padding: const EdgeInsets.only(right: 66),
-                  child: FitLine(
-                    tr('starter.title'),
-                    maxLines: 2,
-                    minScale: 0.7,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      height: 1.1,
-                      color: Color(0xFF6B3A10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // 할인 배지(오른쪽 위)와 겹치지 않게 (D-201)
-                Padding(
-                  padding: const EdgeInsets.only(right: 62),
-                  child: Row(
-                    children: [
-                      // 좁은 폰(320)에서는 그림을 빼 글 칸을 넓힌다
-                      if (Art.frame('promo_hero').available &&
-                          MediaQuery.sizeOf(context).width >= 360) ...[
-                        Image.asset(Art.frame('promo_hero').path, width: 48),
-                        const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: IconText(
-                          tr('starter.hook'),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFFB0472E),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // 한정 기간: 빨간 알약 띠 + 자명종 + 남은 시간 (그림 대신 깔끔하게 그린다)
-                // 남은 시간이 없을 때는 띠를 그리지 않는다 (D-201: '계정당 한 번'이 큰 빨간 버튼처럼 보였고
-                // 바로 위 미끼 줄과 같은 말이었다)
-                if (game.starterOfferActive) ...[
-                  Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFFF26B4F), Color(0xFFD8392A)],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: Colors.white, width: 2.5),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x44B0301F),
-                          blurRadius: 6,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: IconText(
-                      tr('starter.timerBig', {
-                        't': _clock(game.starterOfferLeft),
-                      }),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 17, color: Colors.white),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  childAspectRatio: 1.2,
-                  children: [
-                    for (final (icon, label) in items)
-                      Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xE6FFFFFF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFFF3D9A4),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // 좁은 폰에서 칸이 낮아지면 그림이 줄어든다 (넘치지 않게)
-                            Flexible(
-                              child: FittedBox(
-                                child: ArtImage(Art.icon(icon), size: 38),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            FitLine.oneLine(
-                              label,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: Color(0xFF4A3A22),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                PackCardLine(card: PhotoCards.starter, owned: game.cards),
-                const SizedBox(height: 10),
-                // 가격: 정가 줄긋기 → 판매가, 버튼은 살짝 숨 쉬듯 커졌다 작아진다
-                _Pulse(
-                  child: FilledButton(
-                    style: framedButton(
-                      FilledButton.styleFrom(minimumSize: const Size(0, 58)),
-                      'button_green',
-                    ),
-                    onPressed: d == null || billing.purchasing
-                        ? null
-                        : billing.buyStarter,
-                    child: d == null
-                        ? FitLine.oneLine(
-                            tr('shop.connecting'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 18),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (showKrwComparison) ...[
-                                Text(
-                                  '₩${fmtInt(Starter.worthKrw)}',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Color(0xCCFFFFFF),
-                                    decoration: TextDecoration.lineThrough,
-                                    decorationColor: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              Text(
-                                tr('starter.buy', {'p': price}),
-                                style: const TextStyle(fontSize: 21),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-                const RefundLine(),
-              ],
-            ),
-          ),
-          // 할인 배지: 크게, 오른쪽 위 테두리에 걸쳐서 살짝 기울여
-          // 딱지는 카드 안쪽으로 내려서 (가장자리에서 잘리지 않게, D-090)
-          if (showKrwComparison)
-            Positioned(
-              top: 2,
-              right: 2,
-              child: Transform.rotate(
-                angle: 0.18,
-                child: Container(
-                  width: 78,
-                  height: 78,
-                  alignment: Alignment.center,
-                  decoration: Art.frame('sale_badge').available
-                      ? BoxDecoration(
-                          image: DecorationImage(
-                            image: AssetImage(Art.frame('sale_badge').path),
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const RadialGradient(
-                            colors: [Color(0xFFFF6A4D), Color(0xFFD8392A)],
-                          ),
-                          border: Border.all(color: Colors.white, width: 3.5),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x55000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '$pct%',
-                        style: const TextStyle(
-                          fontSize: 26,
-                          height: 1,
-                          color: Colors.white,
-                        ),
-                      ),
-                      Text(
-                        tr('starter.off'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.1,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// 정원 패스 카드 (D-089): 첫 구매 카드와 같은 무게로. 혜택 6칸 + 숨 쉬는 구매 버튼 + '최대 n배' 톱니 딱지.
@@ -5693,22 +5440,6 @@ class PassCard extends StatelessWidget {
   }
 }
 
-/// 남은 시간 시계 표기: 47:59:12 (초까지 흘러가 보이게).
-String _clock(Duration d) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  final hms =
-      '${two(d.inHours % 24)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-  // 하루가 넘게 남았으면 '7일 5시간' (D-322: '7일 00:00:00')
-  if (d.inDays == 0) return hms;
-  final h = d.inHours % 24;
-  return h == 0
-      ? tr('unit.day', {'n': d.inDays})
-      : tr('time.dayClock', {
-          'd': d.inDays,
-          't': tr('unit.hour', {'n': h}),
-        });
-}
-
 /// 살짝 숨 쉬듯 커졌다 작아지는 강조 (구매 버튼).
 class _Pulse extends StatefulWidget {
   const _Pulse({required this.child});
@@ -5741,36 +5472,6 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
     ),
   );
 }
-
-/// 새싹 정원 패키지 팝업 (첫 구역 완성 직후 · 에너지가 떨어졌을 때 한 번 더).
-Future<void> showStarterSheet(
-  BuildContext context,
-  BillingService billing,
-  GameState game,
-) {
-  Analytics.instance.starterView(game, 'popup');
-  return _starterSheet(context, billing, game);
-}
-
-Future<void> _starterSheet(
-  BuildContext context,
-  BillingService billing,
-  GameState game,
-) => showGameSheet(
-  context,
-  Listenable.merge([billing, game]),
-  () => SheetFrame(
-    title: tr('starter.sheetTitle'),
-    icon: 'welcome_gift',
-    child: game.starterBought
-        ? IconText(
-            tr('starter.thanks'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17),
-          )
-        : StarterCard(billing: billing, game: game),
-  ),
-);
 
 /// 부스트 아이콘 (HUD · 창 공용).
 
@@ -6195,6 +5896,8 @@ class _ShopRow extends StatelessWidget {
     required this.onTap,
     this.note,
     this.tag,
+    this.sale,
+    this.was,
     this.ad = false,
     this.dot = false,
     this.why,
@@ -6207,6 +5910,10 @@ class _ShopRow extends StatelessWidget {
   final String title;
   final String? note;
   final String? tag;
+
+  /// 할인 도장 (%) · 줄 그은 원래 값 (D-350).
+  final int? sale;
+  final String? was;
   final String button;
   final bool enabled;
   final bool ad;
@@ -6215,7 +5922,7 @@ class _ShopRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = _row(context);
-    if (!dot && tag == null) return row;
+    if (!dot && tag == null && sale == null) return row;
     return Stack(
       clipBehavior: Clip.none,
       // 점이 카드 크기를 바꾸지 않게 (Stack 이 받은 폭을 카드에 그대로 넘긴다, D-077)
@@ -6229,6 +5936,8 @@ class _ShopRow extends StatelessWidget {
             top: -7,
             child: TagRibbon(tag!, tone: tagTone(tag!), size: 11),
           ),
+        if (sale != null)
+          Positioned(left: -8, top: -14, child: SaleStamp(sale!, size: 50)),
         if (dot) const Positioned(right: -4, top: -4, child: RedDot()),
       ],
     );
@@ -6253,6 +5962,7 @@ class _ShopRow extends StatelessWidget {
               color: Color(0xFF5E6B5E),
             ),
           ),
+        if (was != null) StrikePrice(was!, size: 14, delay: 500),
       ],
     );
     final btn = CostButton(

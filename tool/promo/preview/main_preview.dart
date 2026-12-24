@@ -1,3 +1,4 @@
+import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/widgets/design_width.dart';
 import 'dart:async';
 import 'game/event_garden.dart';
@@ -456,7 +457,7 @@ Future<void> main() async {
         if (scenario == 'notifask') { showNotifyAsk(ctx, reward: true); }
         if (scenario == 'offers') { game.currentArea = 2; game.piggyGems = 612; game.milestoneKey = 'lv:20'; game.milestoneUntil = game.now.add(const Duration(hours: 17, minutes: 42)); game.energy = 3; game.gems = 4321; showShopSheet(ctx, billing, game, watchAd: (_) async => true); }
         if (scenario == 'event') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == (Uri.base.queryParameters['ev'] ?? 'onsen')); game.currentEvent; game.eventStep = 6; game.claimEventStep(0, premium: false); game.claimEventStep(1, premium: false); game.debugQuest(QuestKind.basket); game.debugQuest(QuestKind.visit); for (var i = 0; i < 30; i++) { game.debugQuest(QuestKind.merge); } showEventSheet(ctx, billing, game, watchAd: (_) async => true); }
-        if (scenario == 'starter') { showStarterSheet(ctx, billing, game); }
+        if (scenario == 'starter') { showStarterOffer(ctx, billing, game); }
         if (scenario == 'piggyoffer') { game.piggyGems = 612; showPiggyOffer(ctx, billing, game); }
         if (scenario == 'intro') { game.storyIntroSeen = false; showStoryIntro(ctx, game); }
         if (scenario == 'ep0') { showEpisodeScene(ctx, Uri.base.queryParameters['f'] ?? 'kwak'); }
@@ -523,8 +524,8 @@ Future<void> main() async {
         if (scenario == 'invite') { game.addMail(Mail(id: 'story-invite7', kind: MailKind.notice, from: 'gardener', titleKey: 'story.invite7Title', bodyKey: 'story.invite7', reward: const Reward(energy: 30), at: game.now)); showMailDetail(ctx, game, game.mail.firstWhere((m) => m.id == 'story-invite7')); }
         if (scenario == 'diary') { showDiaryPage(ctx, int.tryParse(Uri.base.queryParameters['dp'] ?? '') ?? 5, found: true); }
         if (scenario == 'decpast') { game.areaBest = 2; game.currentArea = 2; game.level = 20; showDecorSheet(ctx, game, view: 0); }
-        if (scenario == 'msend') { game.milestoneKey = 'area:3'; game.milestoneUntil = game.now.add(const Duration(hours: 3, minutes: 12)); showMilestoneEnding(ctx, game); }
-        if (scenario == 'stend') { game.showStarterOffer(); game.starterOfferUntil = game.now.add(const Duration(hours: 20, minutes: 5)); showStarterEnding(ctx, game); }
+        if (scenario == 'msend') { game.milestoneKey = 'area:3'; game.milestoneUntil = game.now.add(const Duration(hours: 3, minutes: 12)); showMilestoneOffer(ctx, billing, game, ending: true); }
+        if (scenario == 'stend') { game.showStarterOffer(); game.starterOfferUntil = game.now.add(const Duration(hours: 20, minutes: 5)); showStarterOffer(ctx, billing, game, ending: true); }
         if (scenario == 'msoffer') { game.milestoneKey = 'area:3'; game.milestoneUntil = game.now.add(const Duration(hours: 23, minutes: 59)); showMilestoneOffer(ctx, billing, game); }
         if (scenario == 'm_far') Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: game.currentArea, onVisitorTap: () {})));
         if (scenario == 'p_confirm') { HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()['path']?.call(); }
@@ -632,7 +633,7 @@ Future<void> main() async {
           if (scenario == 'evgarden') openEventGarden(ctx, game, 'onsen');
         }
         if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.stars = 90; game.eventStorySeen.add('${EventPass.debugEvent!.id}:0'); showEventSheet(ctx, billing, game, watchAd: (_) async => true); }
-        if (scenario == 'starter') showStarterSheet(ctx, billing, game);
+        if (scenario == 'starter') showStarterOffer(ctx, billing, game);
         if (scenario == 'evhome') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 2, 5}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'ccfull') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == 'cocoa'); if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['cocoa'] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, 'cocoa'); }
         if (scenario == 'evfull') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }

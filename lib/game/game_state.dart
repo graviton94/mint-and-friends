@@ -1124,6 +1124,9 @@ class GameState extends ChangeNotifier {
   /// 새싹 정원 패키지: 샀는지 · 한정 타이머 끝 · 몇 번 보여 줬는지.
   bool starterBought = false;
 
+  /// 부스트 15시간(D-350)으로 받은 첫 묶음인지. 예전 묶음은 7시간.
+  bool starterMore = false;
+
   // ---------------------------------------------------------------- 결제 묶음 (D-110)
 
   /// 다이아 저금통에 쌓인 다이아.
@@ -6693,7 +6696,8 @@ class GameState extends ChangeNotifier {
       if (outfits[Starter.outfitFriend] == Starter.outfit) {
         outfits.remove(Starter.outfitFriend);
       }
-      for (final e in Starter.boosts.entries) {
+      final given = starterMore ? Starter.boosts : Starter.boostsBefore;
+      for (final e in given.entries) {
         final left = (boostTokens[e.key] ?? 0) - e.value.inMinutes;
         if (left > 0) {
           boostTokens[e.key] = left;
@@ -7573,6 +7577,7 @@ class GameState extends ChangeNotifier {
     if (starterBought) return false;
     purchaseCount++;
     starterBought = true;
+    starterMore = true;
     lastPurchaseGems = Starter.gems;
     gems += Starter.gems;
     energy += Starter.energy;
@@ -7878,6 +7883,7 @@ class GameState extends ChangeNotifier {
       'friendLv': friendLevels,
       'passUntil': passUntil?.millisecondsSinceEpoch,
       'starter': starterBought,
+      if (starterMore) 'starterMore': true,
       if (piggyGems > 0) 'piggy': piggyGems,
       if (purchaseCount > 0) 'buys': purchaseCount,
       if (piggyNotified > 0) 'piggyN': piggyNotified,
@@ -8395,6 +8401,7 @@ class GameState extends ChangeNotifier {
     if (econ < 3) coins = min(coins, coinCapFor(level));
     passUntil = ts('passUntil');
     starterBought = j['starter'] as bool? ?? false;
+    starterMore = j['starterMore'] as bool? ?? false;
     piggyGems = (j['piggy'] as num?)?.toInt() ?? 0;
     purchaseCount = (j['buys'] as num?)?.toInt() ?? 0;
     piggyNotified = (j['piggyN'] as num?)?.toInt() ?? 0;

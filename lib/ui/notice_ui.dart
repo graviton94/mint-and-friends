@@ -7,7 +7,6 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
 import '../game/event_pass.dart';
-import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
@@ -361,12 +360,6 @@ Future<void> showGardenPassPromo(
   onGo: onGo,
 );
 
-// ---- 기간 한정 묶음 마감 알림 (D-245): 이벤트 큰 알림과 같은 창 · 같은 말투
-
-/// 마감 알림 배너 (발주 중, 들어오기 전엔 [_offerFallback]).
-const String starterBanner = 'assets/art/events/starter_banner.webp';
-const String milestoneBanner = 'assets/art/events/milestone_banner.webp';
-
 /// 배너가 없을 때: 상품 그림을 따뜻한 바탕 위에.
 Widget _offerFallback(ArtRef art, List<Color> colors) => DecoratedBox(
   decoration: BoxDecoration(
@@ -380,67 +373,6 @@ Widget _offerFallback(ArtRef art, List<Color> colors) => DecoratedBox(
     alignment: const Alignment(0.55, -0.1),
     child: ArtImage(art, size: 150),
   ),
-);
-
-/// 남은 시간 한 줄 ('[[alarm]] 3시간 12분 뒤 끝나요!').
-String _leftLine(Duration left) =>
-    tr('offer.endsIn', {'time': fmtDuration(left)});
-
-/// 새싹 정원 패키지 마감 알림.
-Future<void> showStarterEnding(
-  BuildContext context,
-  GameState game, {
-  VoidCallback? onGo,
-}) => showBigNotice(
-  context,
-  track: 'end:starter',
-  banner: starterBanner,
-  bannerFallback: _offerFallback(Art.icon('welcome_gift'), const [
-    Color(0xFFE6F7D9),
-    Color(0xFFFFF1B8),
-  ]),
-  urgent: true,
-  tag: tr('offer.endsSoon'),
-  title: tr('starter.title'),
-  period: _leftLine(game.starterOfferLeft),
-  rewards: [
-    (
-      Art.icon('garden_pass'),
-      tr('starter.passShort', {'d': Starter.pass.inDays}),
-    ),
-    (Art.icon('diamond'), '×${Starter.gems}'),
-    (Art.icon('outfit'), tr('starter.outfitShort')),
-  ],
-  cta: tr('offer.endsGo'),
-  onGo: onGo,
-);
-
-/// 성장 기념 묶음(24시간) 마감 알림.
-Future<void> showMilestoneEnding(
-  BuildContext context,
-  GameState game, {
-  VoidCallback? onGo,
-}) => showBigNotice(
-  context,
-  track: 'end:milestone',
-  banner: milestoneBanner,
-  bannerFallback: _offerFallback(
-    Art.frame('milestone_hero').available
-        ? Art.frame('milestone_hero')
-        : Art.icon('milestone_gift'),
-    const [Color(0xFFFFF3C4), Color(0xFFFFD9A8)],
-  ),
-  urgent: true,
-  tag: tr('offer.endsSoon'),
-  title: tr('msOffer.title'),
-  period: _leftLine(game.milestoneLeft),
-  rewards: [
-    (Art.icon('diamond'), '×${MilestoneBundle.gems}'),
-    (Art.icon('energy'), '×${MilestoneBundle.energy}'),
-    (Art.icon('coins_m'), fmt(game.milestoneCoins)),
-  ],
-  cta: tr('offer.endsGo'),
-  onGo: onGo,
 );
 
 // ---- 정원 패스 끝 알림: 큰 알림과 같은 창, 그동안 받은 것 + 멈추는 혜택

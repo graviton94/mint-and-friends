@@ -7,6 +7,8 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/config.dart';
+import '../game/deal.dart';
+import '../i18n/l10n.dart';
 import 'ad_ids.dart';
 import 'analytics_service.dart';
 import 'prompt_service.dart';
@@ -64,6 +66,13 @@ class BillingService extends ChangeNotifier {
 
   /// 다이아 팩 상품 (스토어에 등록된 것만).
   final Map<String, ProductDetails> gemProducts = {};
+
+  /// 이 나라에서 다이아 · 패스를 따로 살 때 값 (D-350). 스토어 값이 아직 없으면 한국어 화면에서만 원화로 어림한다.
+  Money? get money {
+    final d = gemProducts[Gems.packs.first.id];
+    if (d == null) return L10n.instance.lang == 'ko' ? const Money() : null;
+    return Money.from(price: d.price, raw: d.rawPrice, pass: product?.rawPrice);
+  }
 
   /// 다이아 결제가 끝나면 게임에 다이아를 넣는다 (main 이 연결).
   /// 연결 전에 도착한 결제(시작 때 복원 등)는 연결되는 순간 처리한다.

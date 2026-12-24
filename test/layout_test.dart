@@ -8,6 +8,7 @@ import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
+import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
@@ -17,6 +18,8 @@ import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/ui/trip_ui.dart';
+
+import 'store_prices.dart';
 
 /// 출시 전 화면 점검: 지원 언어 × 작은 폰 · 큰 폰에서 주요 화면을 그려
 /// 글자 넘침(RenderFlex overflow 등) 오류가 하나도 없어야 한다.
@@ -75,7 +78,32 @@ void main() {
             showBoostSheet(c, g, watchAd: (_) async => true, adFree: false),
         'style': (c, g, b) => showStyleSheet(c, g, 2, 0),
         'outfit': (c, g, b) => showOutfitSheet(c, g, Friends.byId('dubu')),
-        'starter': (c, g, b) => showStarterSheet(c, b, g),
+        'starter': (c, g, b) => showStarterOffer(c, b, g),
+        // 묶음 상품 (D-350): 값이 긴 나라 · 저금통 덜 찬 것과 규칙 줄 · 상점 카드
+        'starterRp': (c, g, b) {
+          fakeStore(b);
+          showStarterOffer(c, b, g, ending: true);
+        },
+        'milestoneRp': (c, g, b) {
+          fakeStore(b);
+          g.milestoneKey = 'lv:20';
+          g.milestoneUntil = g.now.add(const Duration(hours: 17));
+          showMilestoneOffer(c, b, g);
+        },
+        'piggyRp': (c, g, b) {
+          fakeStore(b);
+          g.piggyGems = 612;
+          showPiggyOffer(c, b, g, rules: true);
+        },
+        'piggyLocked': (c, g, b) => showPiggyOffer(c, b, g),
+        'shopRp': (c, g, b) {
+          fakeStore(b);
+          g.milestoneKey = 'lv:20';
+          g.milestoneUntil = g.now.add(const Duration(hours: 17));
+          g.piggyGems = 612;
+          g.energy = 0;
+          showShopSheet(c, b, g);
+        },
         'storage': (c, g, b) => showStorageSheet(c, g, onMessage: (_) {}),
         // 재단장 안내 · 기념품 · 졸업 정원 (D-265)
         'renewGuide': (c, g, b) {
