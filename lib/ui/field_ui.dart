@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
+import '../game/field_theme.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -12,10 +13,14 @@ import '../services/audio_service.dart';
 import 'garden/garden_scene.dart';
 import 'theme.dart';
 import 'widgets/fit_line.dart';
+import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/reward_popup.dart';
+import 'widgets/rich_dialog.dart';
 
 /// 졸업 정원 꾸미기 (D-265): 한 번이라도 연 장식 · 랜드마크 · 기념품을 마음대로 놓는다.
 /// 아래 목록을 누르면 놓이고, 정원에서 끌어 옮긴다. 놓인 것을 누르면 고르고 '빼기'.
+/// 정원 바로 아래 한 줄이 '이번 주 주제' (이 화면 밖에는 알리지 않는다).
 Future<void> showFieldEditor(BuildContext context, GameState game) {
   sfx(Sfx.open);
   return Navigator.of(context)
@@ -49,10 +54,38 @@ class _FieldEditorState extends State<FieldEditor> {
     });
   }
 
-  List<FieldOption> get _options => [
-    for (final o in game.fieldCatalog)
-      if (Art.decor(o.def, style: o.style).available) o,
-  ];
+  /// 아직 선물을 안 받은 이번 주 주제 (목록에서 어울리는 장식을 앞에 · 반짝 표시).
+  FieldTheme? get _open => game.fieldThemeClaimed ? null : game.fieldTheme;
+
+  List<FieldOption> _options(FieldTheme? t) {
+    final all = [
+      for (final o in game.fieldCatalog)
+        if (Art.decor(o.def, style: o.style).available) o,
+    ];
+    if (t == null) return all;
+    return [
+      ...all.where((o) => t.fits(o.def.id)),
+      ...all.where((o) => !t.fits(o.def.id)),
+    ];
+  }
+
+  /// 주제 줄: 완성했으면 바로 선물, 아니면 주제 카드.
+  Future<void> _onTheme(FieldTheme t) async {
+    final r = game.claimFieldTheme();
+    if (r == null) {
+      sfx(Sfx.open);
+      await showFieldTheme(context, game, t);
+      if (mounted) setState(() => _tab = _Tab.decor);
+      return;
+    }
+    setState(() => _sel = null);
+    await RewardPopup.showBig(
+      context,
+      r,
+      title: tr('fieldTheme.done', {'name': tr(t.nameKey)}),
+      sub: tr('fieldTheme.next'),
+    );
+  }
 
   List<int> get _landmarks => [
     for (final a in game.fieldLandmarks)
@@ -79,21 +112,17 @@ class _FieldEditorState extends State<FieldEditor> {
                 padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
                 child: _canvas(),
               ),
-              SizedBox(
-                height: 30,
-                child: Center(
-                  child: FitLine.oneLine(
-                    _note ?? tr('field.hint'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: _note != null
-                          ? const Color(0xFFB0402A)
-                          : const Color(0xFF6B5A44),
-                    ),
+              if (game.fieldTheme case final t?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  child: _ThemeBar(
+                    game: game,
+                    theme: t,
+                    onTap: () => _onTheme(t),
                   ),
-                ),
-              ),
+                )
+              else
+                const SizedBox(height: 10),
               _tabs(),
               Expanded(child: _list()),
             ],
@@ -127,6 +156,7 @@ class _FieldEditorState extends State<FieldEditor> {
             style: const TextStyle(fontSize: 21, color: Color(0xFF5A3E12)),
           ),
         ),
+        const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           decoration: BoxDecoration(
@@ -235,27 +265,32 @@ class _FieldEditorState extends State<FieldEditor> {
                   ),
                 ),
                 for (final l in layers) l.child,
-                if (game.field.isEmpty && lm == null)
+                // 짧은 안내: 비어 있으면 놓는 법, 꽉 찼으면 잠깐 알림
+                if (_note != null || (game.field.isEmpty && lm == null))
                   Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 14,
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: IconText(
-                          tr('field.empty'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF6B5A44),
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: FitLine(
+                            _note ?? tr('field.hint'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: _note != null
+                                  ? const Color(0xFFB0402A)
+                                  : const Color(0xFF6B5A44),
+                            ),
                           ),
                         ),
                       ),
@@ -377,13 +412,15 @@ class _FieldEditorState extends State<FieldEditor> {
     String? empty;
     switch (_tab) {
       case _Tab.decor:
-        final opts = _options;
+        final theme = _open; // 끌 때마다 다시 그리니 한 번만 센다
+        final opts = _options(theme);
         if (opts.isEmpty) empty = tr('field.noDecor');
         for (final o in opts) {
           final on = game.fieldHas(o.key);
           tiles.add(
             _Tile(
               on: on,
+              fits: theme?.fits(o.def.id) ?? false,
               label: _pieceName(o.def),
               onTap: () {
                 sfx(Sfx.tap);
@@ -395,6 +432,12 @@ class _FieldEditorState extends State<FieldEditor> {
                   _say(tr('field.full', {'n': FieldGarden.maxPieces}));
                 } else {
                   setState(() => _sel = game.field.length - 1);
+                  // 방금 놓은 것으로 주제가 완성됐으면 (줄이 금빛 '선물 받기' 로 바뀐다)
+                  if ((theme?.fits(o.def.id) ?? false) &&
+                      game.fieldThemeReady) {
+                    sfx(Sfx.levelup);
+                    haptic(Haptic.big);
+                  }
                 }
               },
               child: ArtImage(Art.decor(o.def, style: o.style), size: 58),
@@ -496,14 +539,253 @@ class _FieldEditorState extends State<FieldEditor> {
   }
 }
 
+/// 정원 아래 한 줄: 이번 주 주제 · 모은 수. 완성하면 금빛 '선물 받기', 받은 뒤엔 완성 표시.
+class _ThemeBar extends StatelessWidget {
+  const _ThemeBar({
+    required this.game,
+    required this.theme,
+    required this.onTap,
+  });
+  final GameState game;
+  final FieldTheme theme;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = game.fieldThemeClaimed;
+    final n = min(FieldThemes.need, game.fieldThemePieces(theme).length);
+    final ready = !done && n >= FieldThemes.need;
+    const ink = Color(0xFF5A3E12);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        height: 56,
+        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+        decoration: BoxDecoration(
+          color: ready ? const Color(0xFFFFE9AE) : const Color(0xFFFFFBF0),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: ready ? const Color(0xFFE0A21E) : const Color(0xFFE2D3B5),
+            width: ready ? 2.5 : 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            ArtImage(_themeArt(theme.hero), size: 42),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine.oneLine(
+                    tr('fieldTheme.tag'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.15,
+                      color: Color(0xFF8A6A3A),
+                    ),
+                  ),
+                  FitLine.oneLine(
+                    tr(theme.nameKey),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      height: 1.2,
+                      color: ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (ready)
+              SizedBox(
+                height: 42,
+                child: FilledButton(
+                  style: framedButton(
+                    FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    'button_gold',
+                  ),
+                  onPressed: onTap,
+                  child: IconText(
+                    tr('fieldTheme.claim'),
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 15),
+                  ),
+                ),
+              )
+            else ...[
+              if (done)
+                ArtImage(Art.icon('check'), size: 26)
+              else
+                Text(
+                  '$n/${FieldThemes.need}',
+                  style: const TextStyle(fontSize: 18, color: ink),
+                ),
+              const SizedBox(width: 4),
+              ArtImage(Art.icon('chevron'), size: 16),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+ArtRef _themeArt(String decorId) => Art.decor(DecorDef(decorId, '', 0, 0));
+
+/// 주제 카드: 그림 · 이름 · 놓은 장식 다섯 칸 · 선물. 버튼은 하나 (꾸미러 가기).
+Future<void> showFieldTheme(
+  BuildContext context,
+  GameState game,
+  FieldTheme t,
+) => showDialog<void>(
+  context: context,
+  builder: (ctx) {
+    final done = game.fieldThemeClaimed;
+    final placed = [
+      for (final p in game.fieldThemePieces(t))
+        if (game.fieldDef(p.key) case final d?) Art.decor(d, style: p.style),
+    ];
+    // 빈 칸에는 아직 안 놓은 어울리는 장식을 흐리게 (무엇을 놓을지 바로 보이게)
+    final more = [
+      for (final o in game.fieldCatalog)
+        if (t.fits(o.def.id) && !game.fieldHas(o.key))
+          Art.decor(o.def, style: o.style),
+    ];
+    return RichDialog(
+      band: RichBand.scene(
+        bg: t.bg,
+        hero: BandProp(_themeArt(t.hero), .86, .5, .47),
+        colors: const [Color(0xFFBFE3F5), Color(0xFFE9F2DA)],
+        props: [
+          BandProp(_themeArt(t.mates[0]), .56, .19, .62),
+          BandProp(_themeArt(t.mates[1]), .56, .81, .62),
+        ],
+      ),
+      tag: tr('fieldTheme.tag'),
+      tagColor: const Color(0xFF3E8E4E),
+      title: tr(t.nameKey),
+      subtitle: done
+          ? tr('fieldTheme.next')
+          : tr('fieldTheme.how', {'n': FieldThemes.need}),
+      body: [
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (var i = 0; i < FieldThemes.need; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: _ThemeSlot(
+                    art: i < placed.length
+                        ? placed[i]
+                        : i - placed.length < more.length
+                        ? more[i - placed.length]
+                        : null,
+                    on: i < placed.length,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF3C4),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: FitLine.oneLine(
+                  tr('fieldTheme.gift'),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF6B5638),
+                  ),
+                ),
+              ),
+              if (done)
+                ArtImage(Art.icon('check'), size: 24)
+              else
+                IconText(
+                  '[[energy]] ${FieldThemes.reward.energy}',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    color: Color(0xFF5A3E12),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+      cta: tr(done ? 'levelUp.ok' : 'fieldTheme.go'),
+      onCta: () {
+        sfx(Sfx.tap);
+        Navigator.pop(ctx);
+      },
+    );
+  },
+);
+
+class _ThemeSlot extends StatelessWidget {
+  const _ThemeSlot({required this.art, required this.on});
+  final ArtRef? art;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: on ? const Color(0xFFE6F2DC) : Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: on ? Palette.primary : const Color(0xFFE2D3B5),
+        width: on ? 2.5 : 1.5,
+      ),
+    ),
+    child: Stack(
+      children: [
+        if (art != null)
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: Opacity(
+                opacity: on ? 1 : .32,
+                child: FittedBox(child: ArtImage(art!, size: 48)),
+              ),
+            ),
+          ),
+        if (on)
+          Positioned(
+            right: 1,
+            top: 1,
+            child: ArtImage(Art.icon('check'), size: 17),
+          ),
+      ],
+    ),
+  );
+}
+
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.on,
     required this.label,
     required this.onTap,
     required this.child,
+    this.fits = false,
   });
   final bool on;
+
+  /// 이번 주 주제에 어울리는 장식 (왼쪽 위 반짝).
+  final bool fits;
   final String label;
   final VoidCallback onTap;
   final Widget child;
@@ -540,6 +822,12 @@ class _Tile extends StatelessWidget {
               ),
             ],
           ),
+          if (fits)
+            Positioned(
+              left: 0,
+              top: 0,
+              child: ArtImage(Art.icon('sparkle'), size: 20),
+            ),
           if (on)
             Positioned(
               right: 0,

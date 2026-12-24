@@ -8,6 +8,7 @@ import 'sky.dart';
 import 'config.dart';
 import 'event_pass.dart';
 import 'event_garden.dart';
+import 'field_theme.dart';
 import 'photo_cards.dart';
 import 'trips.dart';
 import 'tuning.dart';
@@ -1484,6 +1485,8 @@ class GameState extends ChangeNotifier {
     if (_lastDecorAt?.isAfter(t) ?? false) {
       _lastDecorAt = _lastDecorAt!.add(d);
     }
+    // 앞서간 주에 받은 주제 선물은 이번 주에 받은 것으로 (다음 주부터 다시)
+    fieldThemeWeek = min(fieldThemeWeek, Trips.weekOf(t));
   }
 
   static const Duration clockRollbackLimit = Duration(days: 3);
@@ -6305,6 +6308,58 @@ class GameState extends ChangeNotifier {
   /// 첫 재단장 뒤 열린다.
   bool get fieldOpen => renewCount > 1;
 
+  // ---------------------------------------------------------------- 이번 주 주제
+
+  /// 선물을 받은 마지막 주 · 지금까지 완성한 주제 수.
+  int fieldThemeWeek = -1;
+  int fieldThemesDone = 0;
+
+  /// 미리보기 · 시험용: 이 주의 주제로 본다.
+  @visibleForTesting
+  int? debugFieldWeek;
+
+  /// 이번 주에 정해진 주제 (주 · id). 주 중간에 새 장식을 열어도 바뀌지 않는다.
+  (int, String)? _fieldPick;
+
+  /// 이번 주 주제 (정원이 안 열렸거나 아직 완성할 수 있는 주제가 없으면 null).
+  FieldTheme? get fieldTheme {
+    if (!fieldOpen) return null;
+    final week = debugFieldWeek ?? Trips.weekOf(now);
+    if (_fieldPick case (final w, final id) when w == week) {
+      if (FieldThemes.byId(id) case final t?) return t;
+    }
+    final t = FieldThemes.of(week, {for (final o in fieldCatalog) o.def.id});
+    if (t != null) _fieldPick = (week, t.id);
+    return t;
+  }
+
+  /// 지금 정원에 놓인, 주제에 어울리는 조각 (놓은 순서대로).
+  List<FieldPiece> fieldThemePieces(FieldTheme t) => [
+    for (final p in field)
+      if (t.fits(fieldDef(p.key)?.id ?? '')) p,
+  ];
+
+  /// 이번 주 선물을 받았는가.
+  bool get fieldThemeClaimed => fieldThemeWeek >= Trips.weekOf(now);
+
+  bool get fieldThemeReady {
+    final t = fieldTheme;
+    return t != null &&
+        !fieldThemeClaimed &&
+        fieldThemePieces(t).length >= FieldThemes.need;
+  }
+
+  /// 완성 선물 받기: 한 주에 한 번.
+  Reward? claimFieldTheme() {
+    if (!fieldThemeReady) return null;
+    fieldThemeWeek = Trips.weekOf(now);
+    fieldThemesDone++;
+    _applyReward(FieldThemes.reward);
+    _trace('field', 'theme ${fieldTheme?.id}');
+    notifyListeners();
+    return FieldThemes.reward;
+  }
+
   /// 조각 키 → 그림 · 이름. 모르는 키면 null.
   DecorDef? fieldDef(String key) {
     final p = key.split(':');
@@ -8073,6 +8128,8 @@ class GameState extends ChangeNotifier {
           'lx': fieldLandmarkX,
           'ly': fieldLandmarkY,
         },
+      if (fieldThemesDone > 0) 'fTheme': [fieldThemeWeek, fieldThemesDone],
+      if (_fieldPick case (final w, final id)) 'fPick': [w, id],
       if (badges.isNotEmpty) 'badges': badges.toList(),
       if (diaryFound.isNotEmpty) 'diary': diaryFound.toList()..sort(),
       if (storyIntroSeen) 'storyIntro': true,
@@ -8646,6 +8703,15 @@ class GameState extends ChangeNotifier {
     fieldLandmark = (fj['lm'] as num?)?.toInt();
     fieldLandmarkX = (fj['lx'] as num?)?.toDouble() ?? FieldGarden.landmarkX;
     fieldLandmarkY = (fj['ly'] as num?)?.toDouble() ?? FieldGarden.landmarkY;
+    final ft = j['fTheme'];
+    fieldThemeWeek = ft is List ? (ft.firstOrNull as num?)?.toInt() ?? -1 : -1;
+    fieldThemesDone = ft is List && ft.length > 1
+        ? (ft[1] as num?)?.toInt() ?? 0
+        : 0;
+    _fieldPick = switch (j['fPick']) {
+      [final num w, final String id] => (w.toInt(), id),
+      _ => null,
+    };
     badges
       ..clear()
       ..addAll(strs('badges'));

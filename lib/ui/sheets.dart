@@ -2276,7 +2276,9 @@ Future<void> showDecorSheet(
           children: [
             const SizedBox(height: 8),
             IconText(
-              tr('field.empty'),
+              game.fieldTheme != null && !game.fieldThemeClaimed
+                  ? '${tr('fieldTheme.tag')}\n${tr(game.fieldTheme!.nameKey)}'
+                  : tr('field.empty'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 15),
             ),

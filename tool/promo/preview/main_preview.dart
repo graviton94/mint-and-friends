@@ -728,6 +728,20 @@ Future<void> main() async {
           if (scenario == 'fieldhome') { HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()['fieldView']?.call(); }
           else { showFieldEditor(ctx, game); }
         }
+        // 졸업 정원 이번 주 주제 (1.3.0): 첫 재단장을 막 한 유저. fieldnew 처음 · fieldweek 3개 놓음 · fieldready 완성 · fieldwon 받은 뒤 · fieldpill 홈 · fieldsheet 꾸미기 창 (&w=주제 순서)
+        if (const {'fieldnew', 'fieldweek', 'fieldready', 'fieldwon', 'fieldpill', 'fieldsheet'}.contains(scenario)) {
+          game.renewCount = 2; game.keepsakes.add('k1'); game.areaBest = 4; game.currentArea = 0; game.level = 21; game.markFieldIntroSeen(); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); }
+          game.landmarks[0] = 12; game.landmarks[1] = 3;
+          game.debugFieldWeek = int.tryParse(Uri.base.queryParameters['w'] ?? '');
+          final th = game.fieldTheme!;
+          void put(int n) { for (final o in game.fieldCatalog.where((o) => th.fits(o.def.id) && !game.fieldHas(o.key)).toList()) { if (game.fieldThemePieces(th).length >= n) break; game.fieldAdd(o); } }
+          if (scenario == 'fieldweek' || scenario == 'fieldpill') { game.setFieldBg(th.bg); put(3); }
+          if (scenario == 'fieldready' || scenario == 'fieldwon') { game.setFieldBg(th.bg); put(5); }
+          if (scenario == 'fieldwon') game.claimFieldTheme();
+          if (scenario == 'fieldpill') { HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()['fieldView']?.call(); }
+          else if (scenario == 'fieldsheet') { showDecorSheet(ctx, game, view: FieldGarden.view); }
+          else { showFieldEditor(ctx, game); }
+        }
         if (scenario == 'storage') showStorageSheet(ctx, game, onMessage: (_) {});
         // 친구 여행 (D-298): trip 여행 창 · tripsend 보내기 · triprepeat 이번 주 또 · tripback 돌아옴 · tripcard 엽서 4장 카드 · triprecall 지금 부르기 · tripnotice 1.2.0 알림 · tripnotice0 (아직 잠김)
         if (scenario.startsWith('trip')) {

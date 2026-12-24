@@ -1596,14 +1596,16 @@ Future<void> showTripNotice(
   );
 }
 
-/// 재단장 안내 · 확인 창 아래 한두 줄 (여행 열림 · 자리 +1 · 여행 간 친구 돌아옴).
+/// 재단장 안내 · 확인 창 아래 한두 줄 (졸업 정원 열림 · 여행 열림 · 자리 +1 · 여행 간 친구 돌아옴).
 class TripRenewNote extends StatelessWidget {
   const TripRenewNote({super.key, required this.game});
   final GameState game;
   @override
   Widget build(BuildContext context) {
-    if (!Tuning.tripOpen) return const SizedBox.shrink();
-    final lines = tripRenewLines(game);
+    final lines = [
+      if (!game.fieldOpen) tr('field.renewOpen'),
+      if (Tuning.tripOpen) ...tripRenewLines(game),
+    ];
     if (lines.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 6),
