@@ -383,7 +383,7 @@ def end_layers(lang, dur):
         for fid, x, y, w in row:
             L.append({'src': f'friends/{fid}_wave', 'x': x, 'y': y, 'w': w, 't0': 0.15 + n * 0.1, 'in': 'pop', 'loop': 'bob', 'phase': n * 0.37})
             n += 1
-    logo = 'title/logo_' + (lang if lang in ('ko', 'ja') else 'en')
+    logo = f'title/logo_{lang}'
     L.append({'src': logo, 'x': 540, 'y': 470, 'w': 900, 't0': 0.0, 'in': 'drop', 'ind': 0.6})
     L.append({'src': 'assets/art/brand/google_g.png', 'x': 340, 'y': 1690, 'w': 70, 't0': 0.4, 'in': 'fade'})
     L.append({'text': {'ko': 'Google Play', 'en': 'Google Play', 'ja': 'Google Play', 'es': 'Google Play', 'size': 64, 'color': [255, 255, 255]}, 'x': 575, 'y': 1688, 'w': 360, 't0': 0.4, 'in': 'fade'})
@@ -393,7 +393,7 @@ def end_layers(lang, dur):
 
 def end_simple(lang, end):
     """끝 카드 (3편~): 완성 정원 위에 로고 + Google Play 한 줄만."""
-    logo = 'title/logo_' + (lang if lang in ('ko', 'ja') else 'en')
+    logo = f'title/logo_{lang}'
     line = end.get(lang, END[lang])
     f = font(lang, 60)
     tw = f.getlength(line)

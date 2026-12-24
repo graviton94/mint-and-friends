@@ -107,6 +107,12 @@ class TitleLogo extends StatelessWidget {
   const TitleLogo({super.key, this.width = 320});
   final double width;
 
+  /// 로고 그림의 높이. es · id · vi · de · tr 은 영어 로고 아래에 그 나라 말 제목이
+  /// 한 줄 더 있다 (tool/native_logo.py, D-377).
+  static double heightOf(double width) =>
+      width *
+      (const {'ko', 'en', 'ja'}.contains(L10n.instance.lang) ? 0.35 : 0.455);
+
   @override
   Widget build(BuildContext context) {
     final lang = L10n.instance.lang;
@@ -345,7 +351,7 @@ class _TitleViewState extends State<TitleView> with TickerProviderStateMixin {
                     ),
                     // 2-1. 시즌 부제 (로고 아래, 로고가 떨어진 뒤 톡)
                     Positioned(
-                      top: h * 0.11 + min(w * 0.86, 420) * 0.34,
+                      top: h * 0.11 + TitleLogo.heightOf(min(w * 0.86, 420)),
                       left: 0,
                       right: 0,
                       child: Center(

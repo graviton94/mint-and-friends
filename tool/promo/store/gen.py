@@ -21,7 +21,7 @@ SEASONS = {  # 바탕 위 · 아래 · 무늬색, 친구 옷
     'autumn': ('#fbf3e6', '#f5e2c6', '#ecc99c', 'autumn'),
 }
 FRIENDS = ['bangul', 'bogeul', 'bori', 'danpung', 'dotori', 'dubu', 'kongtteok', 'kwak', 'mochi', 'monggeul', 'nabi', 'porong', 'pposong']
-FONT = {'ja': 'MochiyPopOne-ja.ttf', 'vi': 'Nunito-Vietnamese.ttf'}
+FONT = {'ja': 'MochiyPopOne-ja.ttf'}  # vi 는 굵기를 고정한 이 폴더의 글꼴
 # 6번 카드 (capture.sh 의 cd0~8 과 같은 순서): 카드 친구 스프라이트
 CARD_SPRITES = ['bori_winter_wave', 'kwak_summer_happy', 'nabi_pajama_sleep', 'dubu_autumn_idle', 'kongtteok_chef_happy',
                 'dotori_picnic_wave', 'danpung_ocean_idle', 'porong_winter_happy', 'mochi_picnic_wave']
@@ -82,14 +82,16 @@ def build(W, P, season, lang, ev, only):
     logo = f'{A}/title/logo_{lang}.webp'
     if not os.path.exists(logo):
         logo = f'{A}/title/logo_en.webp'
-    font = FONT.get(lang, 'Jua.ttf')
-    css = f'''@font-face{{font-family:Main;src:url(file://{R}/assets/fonts/{font})}}
+    # es · id · vi · de · tr 로고는 그 나라 말 제목이 한 줄 더 있어 그만큼 크게 (D-377)
+    logo_top, logo_h = (40, 128) if lang in ('ko', 'en', 'ja') else (14, 164)
+    font = f'{H}/Nunito-Vietnamese-800.ttf' if lang == 'vi' else f'{R}/assets/fonts/' + FONT.get(lang, 'Jua.ttf')
+    css = f'''@font-face{{font-family:Main;src:url(file://{font})}}
 @font-face{{font-family:Jua;src:url(file://{R}/assets/fonts/Jua.ttf)}}
 *{{box-sizing:border-box}}
 body{{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Main,Jua;font-weight:400;background:linear-gradient(180deg,{sea[0]},{sea[1]});position:relative;color:#27405e}}
 .blob{{position:absolute;border-radius:50%;background:{sea[2]};opacity:.35}}
 .ground{{position:absolute;left:-60px;right:-60px;bottom:-150px;height:300px;border-radius:50%;background:{sea[2]};opacity:.8}}
-.logo{{position:absolute;top:40px;left:0;right:0;text-align:center}}.logo img{{height:128px}}
+.logo{{position:absolute;top:{logo_top}px;left:0;right:0;text-align:center}}.logo img{{height:{logo_h}px}}
 .t{{position:absolute;top:180px;left:40px;right:40px;text-align:center;font-size:104px;line-height:1.08;letter-spacing:-1px;white-space:nowrap}}
 .s{{position:absolute;top:422px;left:40px;right:40px;text-align:center;font-size:40px;color:#5b6d86;white-space:nowrap}}
 .phone{{position:absolute;left:50%;transform:translateX(-50%);top:505px;width:620px;height:1102px;border:16px solid #3b2c22;border-radius:64px;overflow:hidden;background:#fff;box-shadow:0 18px 40px #0003}}

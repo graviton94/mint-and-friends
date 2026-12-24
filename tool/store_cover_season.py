@@ -63,9 +63,11 @@ def make(season, lang, out):
     # 로고 + 시즌 문구
     lp = A + f'title/logo_{lang}.webp'
     logo = sf.fit_h(sf.load(lp if os.path.exists(lp) else A + 'title/logo_en.webp'), 330)
+    if lang not in ('ko', 'en', 'ja'):  # 그 나라 말 제목이 한 줄 더 있는 로고 (D-377)
+        logo = sf.fit_h(sf.load(lp), 428)
     if logo.width > 940:
         logo = logo.resize((940, round(logo.height * 940 / logo.width)), Image.LANCZOS)
-    lx, ly = (W - logo.width) // 2, 300
+    lx, ly = (W - logo.width) // 2, 300 if lang in ('ko', 'en', 'ja') else 245
     g, pad = sf.glow(logo, 30, (255, 252, 235), 255)
     im.alpha_composite(g, (lx - pad, ly - pad)); im.alpha_composite(logo, (lx, ly))
     text, font = fs.TAG[season].get(lang) or sf.TAG[lang]

@@ -28,7 +28,7 @@ const cell=(n,g='')=>`<div class="c ${g}">${n?`<img src="${A}items/${n}.webp">`:
  I('icons/hand_point',818,400,82,'f');I('icons/sparkle',734,326,56);
 }
 const fh=66;for(let x=-30;x<1024;x+=fh*716/335-26)h+=`<img src="../../../docs/store/season/fg/${s}.webp" style="left:${x}px;top:${500-fh+16}px;height:${fh}px">`;
-const lg=['ko','ja'].includes(l)?l:'en';h+=`<img class=logo src="${A}title/logo_${lg}.webp">`;
+h+=`<img class=logo src="${A}title/logo_${l}.webp"${['ko','en','ja'].includes(l)?'':' style="top:78px"'}>`;
 const F={ja:'M',vi:'N'}[l]||'J';h+=`<div class=tag><b id=t style="font-family:${F};font-size:33px">${T}</b></div>`;
 document.body.insertAdjacentHTML('beforeend',h);
 document.fonts.ready.then(()=>{let z=33;while(t.offsetWidth>440&&z>18)t.style.fontSize=--z+'px'});

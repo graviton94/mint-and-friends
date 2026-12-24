@@ -8,7 +8,7 @@
 - 화면은 **지금 코드로 새로 빌드한** 미리보기로 찍는다 (`tool/promo/sync_preview.sh`).
 - 문서 · 이미지 · 도구 커밋은 `[skip ci]`.
 - GitHub Actions 는 꼭 필요할 때만 쓴다 (비공개 저장소 무료 한도 월 2,000분). 촬영 · 합성은 세션에서 한다.
-- 6개 언어: ko en ja es id vi. 언어마다 그 언어로 찍은 화면과 로고를 쓴다 (`assets/art/title/logo_<언어>.webp`, 없으면 en).
+- 6개 언어: ko en ja es id vi. 언어마다 그 언어로 찍은 화면과 로고를 쓴다 (`assets/art/title/logo_<언어>.webp`. es · id · vi · de · tr 은 영어 로고 아래에 그 나라 말 제목이 있다, D-377).
 - 글자만 있는 빈 칸을 만들지 않는다. 상단 제목 · 소개 문구 외에는 게임 화면, 친구, 아이템 스티커로 채운다.
 
 ## 1. 미리보기 앱

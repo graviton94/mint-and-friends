@@ -170,8 +170,7 @@ def end_overlay(lang, strings):
     shade = Image.new('RGBA', (W, 900), (255, 250, 236, 0))
     shade.putalpha(grad.point(lambda v: int(min(255, v * 1.7) * 0.97)))
     ov.alpha_composite(shade, (0, H - 900))
-    logo_lang = lang if lang in ('ko', 'ja') else 'en'
-    logo = Image.open(f'{ROOT}/assets/art/title/logo_{logo_lang}.webp').convert('RGBA')
+    logo = Image.open(f'{ROOT}/assets/art/title/logo_{lang}.webp').convert('RGBA')
     logo = logo.resize((860, int(logo.height * 860 / logo.width)), Image.LANCZOS)
     y = H - 760
     ov.alpha_composite(logo, ((W - logo.width) // 2, y))

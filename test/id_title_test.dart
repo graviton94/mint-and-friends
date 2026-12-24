@@ -6,9 +6,9 @@ import 'package:mint_and_friends/ui/start_screens.dart';
 
 void main() {
   testWidgets(
-    'ID reuses the original English title art in narrow and wide title layouts',
+    'ID uses the English title art with its own title line in narrow and wide layouts',
     (tester) async {
-      const path = 'assets/art/title/logo_en.webp';
+      const path = 'assets/art/title/logo_id.webp';
       await tester.runAsync(() => Art.init());
       expect(Art.has(path), isTrue);
       final l10n = L10n.instance;
