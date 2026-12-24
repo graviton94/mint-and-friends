@@ -15,6 +15,7 @@ import 'package:mint_and_friends/ui/garden/garden_scene.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:mint_and_friends/ui/widgets/reward_popup.dart';
+import 'package:mint_and_friends/ui/widgets/rich_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// D-344 연출 (정원 완성 축하 · 부탁 감사 인사) · D-345 여행 앞당기기 · D-346 첫날 별 110.
@@ -134,7 +135,8 @@ void main() {
     await pumps(32);
     expect(bloom.value, 8);
     expect(says('완성!'), findsWidgets);
-    expect(says('다음은'), findsWidgets);
+    // 다음 정원은 마무리 이야기 뒤에 (D-358)
+    expect(says('다음은'), findsNothing);
     final party = t.widgetList<GardenScene>(find.byType(GardenScene));
     expect(party.where((s) => s.party), hasLength(1));
     expect(says('자랑하기'), findsWidgets);
@@ -149,17 +151,20 @@ void main() {
     final left = t.widgetList<GardenScene>(find.byType(GardenScene));
     expect(left.where((s) => s.party), isEmpty);
     expect(says('자랑하기'), findsNothing);
-    // 이야기가 끝나면 찾은 선물 → 그 창을 닫은 뒤에야 다음 정원 길을 묻는다 (두 창이 겹치지 않게)
+    // 이야기가 끝나면 찾은 선물과 다음 정원 가는 길이 한 창에 (D-358): 창 둘이 겹치거나 이어 뜨지 않는다
     Navigator.of(t.element(talk)).pop();
     await pumps(8);
     expect(talk, findsNothing);
-    if (RewardPopup.showing) {
-      expect(says('길을 놓을까요'), findsNothing);
-      await t.tapAt(const Offset(180, 60));
-    }
-    await pumps(30);
     expect(RewardPopup.showing, isFalse);
-    expect(says('길을 놓을까요'), findsWidgets);
+    expect(find.byType(RichDialog), findsOneWidget);
+    expect(says('찾은 선물'), findsWidgets);
+    expect(says('연못'), findsWidgets);
+    final area = g.currentArea;
+    await t.tap(says('길 놓기').hitTestable().last);
+    await pumps(30);
+    expect(g.currentArea, area + 1);
+    expect(says('새 정원이 열렸어요'), findsWidgets);
+    expect(find.byType(RichDialog), findsNothing);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 60));

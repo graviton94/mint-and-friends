@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,12 +12,15 @@ import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'garden/garden_scene.dart';
+import 'meta_ui.dart' show rewardText;
 import 'reveal_ui.dart';
 import 'theme.dart';
 import 'widgets/confetti.dart';
+import 'widgets/deal_ui.dart' show FillBar;
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/rich_dialog.dart';
 
 const _outline = Color(0xFF6B4527);
 const _ink = Color(0xFF4A2F1B);
@@ -28,19 +32,120 @@ const _ink = Color(0xFF4A2F1B);
 Future<bool> showAreaDone(
   BuildContext context,
   GameState game,
-  int area,
-) async {
+  int area, {
+  bool next = true,
+}) async {
   return await openRevealStage<bool>(
         context,
-        AreaDoneStage(game: game, area: area),
+        AreaDoneStage(game: game, area: area, next: next),
+      ) ??
+      false;
+}
+
+/// 마무리 이야기 다음 (D-358): 찾은 선물과 다음 정원 가는 길을 한 창에. 길을 놓으면 true.
+/// 별이 모자라면 얼마나 모았는지 보여 주고 닫힌다 (그 정원에 머문다, D-223).
+Future<bool> showNextGarden(
+  BuildContext context,
+  GameState game,
+  Reward gift,
+) async {
+  final next = Garden.areaAt(game.currentArea + 1);
+  final can = game.canBuildPath, need = game.pathStars;
+  final bg = Art.areaBackground(next);
+  sfx(Sfx.open);
+  return await showDialog<bool>(
+        context: context,
+        barrierColor: const Color(0xAA1E1A14),
+        builder: (ctx) => RichDialog(
+          // 안개 너머로 비치는 다음 정원 (또렷한 모습은 길을 놓은 뒤에)
+          band: LayoutBuilder(
+            builder: (_, c) => Stack(
+              fit: StackFit.expand,
+              children: [
+                if (bg.available)
+                  ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                    child: Image.asset(
+                      bg.path,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, 0.2),
+                    ),
+                  ),
+                const ColoredBox(color: Color(0x40FFFFFF)),
+                Center(
+                  child: ArtImage(Art.areaIcon(next), size: c.maxHeight * 0.66),
+                ),
+              ],
+            ),
+          ),
+          title: tr('path.name', {'name': areaName(next)}),
+          subtitle: can
+              ? tr('path.note')
+              : tr('path.need', {'n': fmt((need - game.stars).toDouble())}),
+          body: [
+            const SizedBox(height: 10),
+            if (!can) ...[
+              FillBar(
+                value: need <= 0 ? 1 : game.stars / need,
+                note: '',
+                label:
+                    '[[star]] ${fmt(game.stars.toDouble())} / ${fmt(need.toDouble())}',
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (!gift.isEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF0D9A0), width: 2),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FitLine(
+                        tr('diary.reward'),
+                        style: const TextStyle(fontSize: 16, color: _ink),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconText(
+                      rewardText(gift),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        color: Color(0xFF3E8E4E),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          cta: can ? tr('path.ok') : tr('areaDone.ok'),
+          ctaSub: can ? '[[star]] ${fmt(need.toDouble())}' : null,
+          onCta: () => Navigator.pop(ctx, can),
+          later: can ? tr('notifyAsk.later') : null,
+        ),
       ) ??
       false;
 }
 
 class AreaDoneStage extends StatefulWidget {
-  const AreaDoneStage({super.key, required this.game, required this.area});
+  const AreaDoneStage({
+    super.key,
+    required this.game,
+    required this.area,
+    this.next = true,
+  });
   final GameState game;
   final int area;
+
+  /// 다음 정원 줄. 마무리 이야기가 이어지면 이야기 뒤로 미룬다 (D-358: 엔딩보다 먼저 나왔다).
+  final bool next;
   @override
   State<AreaDoneStage> createState() => _AreaDoneStageState();
 }
@@ -221,8 +326,10 @@ class _AreaDoneStageState extends State<AreaDoneStage>
                           SizedBox(height: small ? 2 : 6),
                           _photo(photoW, child!),
                           SizedBox(height: small ? 12 : 18),
-                          _next(photoW),
-                          SizedBox(height: small ? 12 : 18),
+                          if (widget.next) ...[
+                            _next(photoW),
+                            SizedBox(height: small ? 12 : 18),
+                          ],
                           _buttons(context, photoW),
                         ],
                       ),

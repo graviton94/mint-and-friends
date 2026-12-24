@@ -399,17 +399,13 @@ Future<void> showScrapScene(BuildContext context, GameState game) async {
 }
 
 /// 앞마당을 다 꾸며 두 조각을 맞춘다. 위 조각을 못 봤으면(예전 저장) 원래 일기 창.
-Future<void> showFirstDiary(BuildContext context, GameState game) async {
+Future<Reward> showFirstDiary(BuildContext context, GameState game) async {
   if (!game.eventStorySeen.contains('scrap')) {
-    return showDiaryPage(context, 0, found: true);
+    await showDiaryPage(context, 0, found: true);
+    return const Reward();
   }
   await showTalkScene(context, TalkScene.join);
-  if (!context.mounted) return;
-  RewardPopup.show(
-    context,
-    GameState.diaryReward(0),
-    title: tr('diary.reward'),
-  );
+  return GameState.diaryReward(0);
 }
 
 /// 구역 중간 이야기 (D-317). 끝까지 본 뒤에 표시한다.
@@ -424,8 +420,9 @@ Future<void> showMidScene(
   if (done) game.markEventStorySeen(key);
 }
 
-/// 구역을 다 꾸며 일기를 찾았을 때: 마무리 장면이 있으면 장면 → 선물, 없으면 일기 창 (D-317).
-Future<void> showChapterEnd(
+/// 구역을 다 꾸며 일기를 찾았을 때: 마무리 장면이 있으면 장면, 없으면 일기 창 (D-317).
+/// 아직 보여 주지 않은 찾은 선물을 돌려준다: 다음 정원 창에서 함께 보여 준다 (D-358).
+Future<Reward> showChapterEnd(
   BuildContext context,
   GameState game,
   int page,
@@ -434,23 +431,22 @@ Future<void> showChapterEnd(
   final scene = TalkScene.byKey(
     GameState.endScenes[GameState.diaryAreas[page]] ?? '',
   );
-  if (scene == null) return showDiaryPage(context, page, found: true);
+  if (scene == null) {
+    await showDiaryPage(context, page, found: true);
+    return const Reward();
+  }
   await showTalkScene(context, scene);
   game.markEventStorySeen(scene.key);
-  if (!context.mounted) return;
+  final gift = GameState.diaryReward(page);
   // 마지막 장이면 1권 끝 이야기까지 이어서 (D-318)
   if (scene.area == GameState.lastChapter) {
     for (final k in GameState.epilogue) {
+      if (!context.mounted) return gift;
       await showTalkScene(context, TalkScene.byKey(k)!);
       game.markEventStorySeen(k);
-      if (!context.mounted) return;
     }
   }
-  RewardPopup.show(
-    context,
-    GameState.diaryReward(page),
-    title: tr('diary.reward'),
-  );
+  return gift;
 }
 
 /// 새 친구 환영 (장식을 놓아 친구가 합류할 때, D-206 → D-329).

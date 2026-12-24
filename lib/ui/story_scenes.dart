@@ -128,12 +128,27 @@ const List<TalkScene> chapterMids = [
     prefix: 'story.greenhouseEnd',
     picture: garden,
     area: 'greenhouse',
-    speakers: ['dotori', '', '', '', 'dotori', 'bori'],
+    speakers: ['dotori', 'dotori', '', '', '', 'dotori', 'bori'],
     focus: {},
-    pictures: [garden, 'ch3', 'ch3', 'ch3', garden, garden],
-    camera: [.5, .25, .42, .7, .5, .5],
-    calm: {4},
+    pictures: [garden, garden, 'ch3', 'ch3', 'ch3', garden, garden],
+    camera: [.5, .5, .25, .42, .7, .5, .5],
+    calm: {5},
     stage: [
+      // 새싹 줄 끝에서 킁킁 → 여기다!
+      [
+        StageItem('i:flower_02', .70, .79, .10),
+        StageItem('i:flower_02', .81, .79, .10),
+        StageItem('i:flower_02', .92, .79, .10),
+        StageItem('bori', .14, .71, .30, move: StageMove.look),
+        StageItem(
+          'dotori',
+          .47,
+          .69,
+          .40,
+          move: StageMove.bow,
+          beats: [StageBeat(1.7, move: StageMove.jump, pose: 'happy')],
+        ),
+      ],
       [
         StageItem(
           'dotori',

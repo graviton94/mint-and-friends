@@ -10,6 +10,7 @@ import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
+import 'package:mint_and_friends/ui/area_done_ui.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
@@ -129,6 +130,16 @@ void main() {
           showPiggyOffer(c, b, g, rules: true);
         },
         'piggyLocked': (c, g, b) => showPiggyOffer(c, b, g),
+        // 정원을 다 꾸민 뒤: 찾은 선물과 다음 정원 가는 길 (D-358) · 별이 모자랄 때
+        'nextGarden': (c, g, b) {
+          g.placed.addAll([for (var i = 0; i < Garden.slotsPerArea; i++) i]);
+          g.stars = 9000;
+          showNextGarden(c, g, GameState.diaryReward(GameState.part1Last));
+        },
+        'nextGardenShort': (c, g, b) {
+          g.stars = 7;
+          showNextGarden(c, g, GameState.diaryReward(1));
+        },
         // 정원 패스도 같은 창 (D-357) · 끝 알림
         'gardenPassRp': (c, g, b) {
           fakeStore(b);

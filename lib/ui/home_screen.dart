@@ -740,7 +740,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case DiaryEvent(:final page):
         // 정원 완성 축하가 바로 이어서 보여 준다 (D-356). 축하가 없었으면 다른 창이 다 닫힌 뒤
         _diaryDue = page;
-        _whenIdle(_playChapterEnd);
+        _whenIdle(() async {
+          final gift = await _playChapterEnd();
+          if (mounted && !gift.isEmpty) {
+            RewardPopup.show(context, gift, title: tr('diary.reward'));
+          }
+        });
       case MilestoneOfferEvent():
         // 레벨업 · 새 구역 창이 다 닫힌 뒤에 (창이 겹치지 않게)
         _whenIdle(() => showMilestoneOffer(context, widget.billing, game));
@@ -764,7 +769,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         card.ignore(); // 그리다 실패하면 창에서 다시 다룬다
         Future.delayed(const Duration(milliseconds: 1700), () async {
           if (!mounted) return;
-          final share = await showAreaDone(context, game, area);
+          final def = Garden.areaAt(area);
+          final ending =
+              def.round == 1 &&
+              (area == 0 || GameState.endScenes.containsKey(def.id));
+          final share = await showAreaDone(context, game, area, next: !ending);
           if (share && mounted) {
             await showShareDialog(
               context,
@@ -776,25 +785,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
           if (!mounted) return;
           // 마무리 이야기가 있는 구역은 꾸미기 창을 닫아 장면이 바로 이어지게 (D-317)
-          final def = Garden.areaAt(area);
-          if (def.round == 1 &&
-              (area == 0 || GameState.endScenes.containsKey(def.id))) {
-            Navigator.of(context).popUntil((r) => r.isFirst);
-          }
+          if (ending) Navigator.of(context).popUntil((r) => r.isFirst);
           // 사진 속으로 들어가 바로 마무리 이야기 (D-356: 사이에 홈 화면이 1초 넘게 보였다)
-          await _playChapterEnd();
-          // 찾은 선물 창은 다음 프레임에야 붙으므로 한 박자 두고 살핀다 (길 창과 겹치지 않게)
-          do {
-            await Future<void>.delayed(const Duration(milliseconds: 200));
-          } while (mounted && RewardPopup.showing);
+          final gift = await _playChapterEnd();
           if (!mounted) return;
           setState(() => _viewArea = game.currentArea);
-          // 별이 모였으면 다음 정원으로 가는 길까지 이어서 묻는다. 모자라면 여기 머문다 (D-223)
+          // 찾은 선물과 다음 정원 가는 길을 한 창에 (D-358). 별이 모자라면 여기 머문다 (D-223)
           final built =
-              game.canBuildPath &&
+              game.areaFull &&
+              (game.canBuildPath || !gift.isEmpty) &&
               ModalRoute.of(context)?.isCurrent == true &&
-              await _buildPath(Garden.areaAt(game.currentArea + 1));
+              await showNextGarden(context, game, gift);
           if (!mounted) return;
+          if (built) game.buildPath();
           // 길을 놓았으면 새 정원 공개가 끝날 때 풀린다 (그 사이에 도움말이 끼지 않게)
           if (!built) _areaFlow = false;
           // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
@@ -986,11 +989,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 아직 안 보여 준 정원 마무리 이야기 (일기 쪽 번호).
   int? _diaryDue;
-  Future<void> _playChapterEnd() async {
+  Future<Reward> _playChapterEnd() async {
     final page = _diaryDue;
-    if (page == null || !mounted) return;
+    if (page == null || !mounted) return const Reward();
     _diaryDue = null;
-    await showChapterEnd(context, game, page);
+    return showChapterEnd(context, game, page);
   }
 
   /// 이야기 장면 · 새 친구가 이어지는 장식을 놓은 때.
@@ -1086,7 +1089,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     card.ignore();
     Future.delayed(const Duration(milliseconds: 1700), () async {
       if (!mounted) return;
-      final share = await showAreaDone(context, game, view);
+      // 마무리 장면이 이어지니 다음 정원 줄은 뺀다
+      final share = await showAreaDone(context, game, view, next: false);
       if (share && mounted) {
         await showShareDialog(
           context,
@@ -1807,6 +1811,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (_tut != _tutDone || _tips.isEmpty || _levelDialogOpen) return null;
     // 첫 장식 전에는 다른 안내를 끼우지 않는다 (D-211)
     if (_beforeFirstDecor) return null;
+    // 정원 완성 → 엔딩 → 새 정원 공개가 이어지는 동안에는 끼어들지 않는다 (D-358)
+    if (_areaFlow) {
+      _wasCurrent = false;
+      return null;
+    }
     // 홈 화면이 맨 앞일 때만 (정원 · 시트 · 창이 열려 있으면 기다린다)
     final current = ModalRoute.of(context)?.isCurrent ?? true;
     if (current && !_wasCurrent) {
@@ -4569,13 +4578,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
-  /// 놓았으면 true.
-  Future<bool> _buildPath(AreaDef next) async {
+  Future<void> _buildPath(AreaDef next) async {
     sfx(Sfx.open);
     final cost = game.pathStars;
     if (!game.canBuildPath) {
       _toast(tr('path.need', {'n': fmt((cost - game.stars).toDouble())}));
-      return false;
+      return;
     }
     final ok = await confirmPurchase(
       context,
@@ -4586,9 +4594,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       heading: tr('path.title'),
       okLabel: tr('path.ok'),
     );
-    if (!ok || !mounted) return false;
-    game.buildPath();
-    return true;
+    if (ok && mounted) game.buildPath();
   }
 
   /// 정원 창 왼쪽 위: 구역 이름 · 장식 수 · 진행 막대.
