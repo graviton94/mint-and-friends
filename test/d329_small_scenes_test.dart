@@ -15,7 +15,7 @@ import 'package:mint_and_friends/ui/widgets/prose_text.dart';
 
 /// D-329 초상화 + 한 줄이던 작은 창을 이야기 장면으로 (이벤트 · 친구 부탁 이야기 · 새 친구 · 졸업 정원).
 void main() {
-  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id'];
+  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr'];
   final texts = {
     for (final l in langs)
       l: jsonDecode(

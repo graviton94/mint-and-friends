@@ -179,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-                                if (auth.kakaoEnabled) ...[
+                                if (auth.kakaoOffered) ...[
                                   _BrandButton(
                                     label: tr('login.kakao'),
                                     background: const Color(0xFFFEE500),
@@ -322,7 +322,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                   spacing: 8,
                                   runSpacing: 0,
                                   children: [
-                                    for (final e in L10n.supported.entries)
+                                    for (final (i, e)
+                                        in L10n.supported.entries.indexed) ...[
+                                      // 여덟 언어면 마지막 줄에 하나만 남지 않게
+                                      if (i == 6)
+                                        const SizedBox(width: double.infinity),
                                       TextButton(
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(
@@ -335,6 +339,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                         child: Text(
                                           e.value,
                                           style: TextStyle(
+                                            // 언어 이름은 어느 언어에서나 같은 폭으로 (일본어 글꼴 라틴이 넓다)
+                                            fontFamily: 'Jua',
+                                            fontFamilyFallback: const [
+                                              'MochiyPop',
+                                              'NunitoVi',
+                                            ],
                                             fontSize: 14,
                                             color: L10n.instance.lang == e.key
                                                 ? Palette.primary
@@ -342,6 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                         ),
                                       ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -503,7 +514,7 @@ class AccountSection extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, color: Colors.black45),
                   ),
                   if (p == LoginProvider.guest &&
-                      (auth.googleEnabled || auth.kakaoEnabled)) ...[
+                      (auth.googleEnabled || auth.kakaoOffered)) ...[
                     const SizedBox(height: 6),
                     IconText(
                       tr('account.linkHint'),
@@ -513,7 +524,7 @@ class AccountSection extends StatelessWidget {
                 ],
               ),
             ),
-            if (p == LoginProvider.guest && auth.kakaoEnabled)
+            if (p == LoginProvider.guest && auth.kakaoOffered)
               SetButton(
                 '[[kakao]] ${tr('account.linkKakao')}',
                 onPressed: auth.busy ? null : onLinkKakao,

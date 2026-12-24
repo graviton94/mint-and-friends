@@ -39,6 +39,16 @@ python3 tool/promo/store/gen.py $W                 # 4계절 × 6언어 → docs
 
 예) 2월 코코아: `"id": "cocoa", "sticker": "dubu_cocoa_happy"`, 날짜 2월 1일 ~ 2월 28일.
 
+## 검수 중인 언어 (터키어 tr · 독일어 de, D-375)
+승인 전에는 `docs/store/season` 에 넣지 않는다 (자동 업로드 목록 `tool/verify_season_assets.py` 와도 분리).
+미리보기는 `--dart-define=REVIEW_LANGS=true` 로 만들고, 출력은 다른 폴더로:
+```
+tool/promo/store/capture.sh $W tr de
+python3 tool/promo/store/gen.py $W --lang tr,de --out $W/out
+node tool/promo/store/banner.js winter,spring,summer,autumn tr,de $W/out
+OUT=$W/out python3 tool/store_cover_season.py winter tr de
+```
+
 ## 파일
 - `capture.sh` 재료 촬영 · `shot.js` 한 장 촬영 (360×640, 배율 2~3)
 - `gen.py` 합성 (HTML) → `render.js` PNG → JPG

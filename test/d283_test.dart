@@ -52,7 +52,7 @@ void main() {
   });
 
   test('6개 언어 모두 대사 · 제목 · 버튼이 있다', () {
-    for (final l in ['ko', 'en', 'es', 'id', 'ja', 'vi']) {
+    for (final l in ['ko', 'en', 'es', 'id', 'ja', 'vi', 'de', 'tr']) {
       final d = jsonDecode(
         File('assets/i18n/$l.json').readAsStringSync(),
       ) as Map<String, dynamic>;

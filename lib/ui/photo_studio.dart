@@ -1072,7 +1072,7 @@ class _PickTile extends StatelessWidget {
                         minScale: 0.86,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          // 일본어 · 베트남어는 글자가 넓어 조금 작게
+                          // 일본어와 NunitoVi 를 쓰는 언어는 글자가 넓어 조금 작게
                           fontSize:
                               const {'ja', 'vi'}.contains(L10n.instance.lang)
                               ? 12

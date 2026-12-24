@@ -19,7 +19,15 @@ void main() {
       final code = FriendCode.generate(Random(seed));
       expect(code, matches(RegExp(r'^[A-Z2-9]{8}$')));
       final link = Invite.link(code);
-      for (final lang in ['ko', 'en', 'ja', 'es', 'id', 'vi']) {
+      for (final lang in [
+        'ko',
+        'en',
+        'ja',
+        'es',
+        'id',
+        'vi',
+        if (L10n.reviewLangs) ...['de', 'tr'],
+      ]) {
         await L10n.instance.setLanguage(lang);
         final text = tr('share.text', {'code': code, 'link': link});
         final card = tr('share.code', {'code': code});

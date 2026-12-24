@@ -153,21 +153,29 @@ class RichDialog extends StatelessWidget {
                       if (tag != null)
                         Positioned(
                           left: 12,
+                          // 긴 언어도 닫기 단추 밑으로 들어가지 않게
+                          right: closable ? 50 : 12,
                           top: 12,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: tagColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: IconText(
-                              tag!,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.white,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tagColor,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: IconText(
+                                  tag!,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                             ),
                           ),

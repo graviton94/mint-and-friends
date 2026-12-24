@@ -22,7 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// D-365 친구 두 번째 이야기 (친구 레벨 45 · 50 · 55 · 60) 와 다시 찾은 정원 장면.
 void main() {
-  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id'];
+  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr'];
   final texts = {
     for (final l in langs)
       l: jsonDecode(

@@ -17,7 +17,7 @@ const SE={winter:{bg:'snow_village_bg',o:'winter',fog:'#dfeaff',tree:'big_tree_w
 spring:{bg:'yard_bg',o:'picnic',fog:'#fff0f4',tree:'big_tree_spring',f:['dubu_picnic_wave','nabi_picnic_wave','kongtteok_picnic_happy','monggeul_picnic_wave']},
 summer:{bg:'seaside_bg',o:'summer',fog:'#eafaff',tree:'parasol_summer',f:['bogeul_summer_wave','kwak_summer_happy','dubu_summer_happy','dotori_summer_wave']},
 autumn:{bg:'orchard_bg',o:'autumn',fog:'#fff1d8',tree:'apple_tree_autumn',f:['dotori_autumn_happy','danpung_autumn_wave','dubu_autumn_wave','mochi_autumn_happy']}}[s];
-const T={ko:'합치고 꾸미는 우리 정원',en:'Merge & decorate your garden',ja:'合わせて飾る小さな庭',es:'Combina y crea tu jardín',vi:'Ghép đồ, trang trí vườn xinh',id:'Gabung & hias kebunmu'}[l];
+const T={ko:'합치고 꾸미는 우리 정원',en:'Merge & decorate your garden',ja:'合わせて飾る小さな庭',es:'Combina y crea tu jardín',vi:'Ghép đồ, trang trí vườn xinh',id:'Gabung & hias kebunmu',tr:'Birleştir ve bahçeni süsle',de:'Gestalte deinen Garten'}[l];
 let h='';const I=(p,x,y,w,k='f',st='')=>h+=`<img class="${k}" src="${A+p}.webp" style="left:${x}px;top:${y}px;width:${w}px;${st}">`;
 h+=`<img class=bg src="${A}areas/${SE.bg}.webp"><div class=fog style="background:linear-gradient(90deg,${SE.fog}cc 0,${SE.fog}88 45%,${SE.fog}00 62%)"></div>`;
 const cell=(n,g='')=>`<div class="c ${g}">${n?`<img src="${A}items/${n}.webp">`:''}</div>`;

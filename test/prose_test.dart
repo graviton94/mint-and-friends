@@ -27,12 +27,19 @@ void main() {
     for (final (family, file) in [
       ('Jua', 'assets/fonts/Jua.ttf'),
       ('MochiyPop', 'assets/fonts/MochiyPopOne-ja.ttf'),
+      ('NunitoVi', 'assets/fonts/Nunito-Vietnamese.ttf'),
     ]) {
       await (FontLoader(family)..addFont(rootBundle.load(file))).load();
     }
   }
 
-  for (final lang in ['ko', 'en', 'es', 'ja']) {
+  for (final lang in [
+    'ko',
+    'en',
+    'es',
+    'ja',
+    if (L10n.reviewLangs) ...['de', 'tr'],
+  ]) {
     testWidgets('본문 줄바꿈: $lang', (tester) async {
       await tester.runAsync(() async {
         await fonts();

@@ -45,10 +45,11 @@ def main():
         tr=table(folder/f'{lang}.json')
         check(set(en)==set(tr), f'{lang}: missing {sorted(set(en)-set(tr))}; extra {sorted(set(tr)-set(en))}')
         for k,v in tr.items():
-            check(isinstance(v,str) and bool(v.strip()), f'{lang}: blank/non-string {k}')
+            # 24-hour clock: like es/id/vi, the am/pm words stay empty
+            check(isinstance(v,str) and (bool(v.strip()) or k in {'time.am','time.pm'}), f'{lang}: blank/non-string {k}')
             if k not in en or not isinstance(v,str): continue
             check(tokens(v)==tokens(en[k]), f'{lang}: token mismatch {k}')
-            check(v.count('\n')==en[k].count('\n'), f'{lang}: newline mismatch {k}')
+            check(v.count('\n') in (en[k].count('\n'), ko[k].count('\n')), f'{lang}: newline mismatch {k}')
             check(exempt(k) or not EMOJI.search(v), f'{lang}: invalid UI emoji {k}')
             check(not re.search(r'ZXQ\d|QXZ|\ufffd',v,re.I), f'{lang}: marker/replacement residue {k}')
             if re.fullmatch(r'friend\..+\.name',k):

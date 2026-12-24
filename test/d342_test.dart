@@ -51,7 +51,7 @@ void main() {
   });
 
   test('존댓말 친구 대사: 짝이 모두 있고 한국어 · 일본어는 존댓말', () {
-    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id']) {
+    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr']) {
       final m = lang(l);
       for (final k in m.keys.where((k) => k.startsWith('line.')).toList()) {
         expect(m, contains(k.replaceFirst('line.', 'lineP.')), reason: '$l $k');

@@ -145,7 +145,7 @@ void main() {
       for (final p in art) {
         expect(File('assets/art/$p.webp').existsSync(), isTrue, reason: p);
       }
-      for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id']) {
+      for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr']) {
         final t = jsonDecode(
           File('assets/i18n/$l.json').readAsStringSync(),
         ) as Map<String, dynamic>;

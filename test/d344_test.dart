@@ -173,7 +173,7 @@ void main() {
   });
 
   test('친구 모두 6개 언어로 인사가 두 개씩 있다', () {
-    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id']) {
+    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr']) {
       final d = jsonDecode(
         File('assets/i18n/$l.json').readAsStringSync(),
       ) as Map<String, dynamic>;

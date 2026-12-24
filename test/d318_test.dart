@@ -16,7 +16,7 @@ import 'package:mint_and_friends/ui/widgets/prose_text.dart';
 
 /// D-318 모든 장의 중간 · 마무리 이야기 (2 ~ 12장 + 끝 이야기).
 void main() {
-  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id'];
+  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr'];
   final texts = {
     for (final l in langs)
       l: jsonDecode(
@@ -168,7 +168,7 @@ void main() {
   });
 
   test('1부 마무리에서 읽는 일기는 일기장 글 그대로이고, 끝 줄은 첫 일기와 같다', () {
-    String flat(Object? x) => '$x'.replaceAll(RegExp(r'[\s“”「」]'), '');
+    String flat(Object? x) => '$x'.replaceAll(RegExp(r'[\s“”„「」]'), '');
     for (final l in langs) {
       final d = texts[l]!;
       for (final (p, id) in [

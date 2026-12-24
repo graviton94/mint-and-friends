@@ -53,7 +53,7 @@ void main() {
   });
 
   test('이벤트 · 이벤트 정원 문구가 6개 언어에 다 있다 (2월 코코아 정원 이름이 빠졌던 것)', () {
-    for (final l in ['ko', 'en', 'ja', 'es', 'id', 'vi']) {
+    for (final l in ['ko', 'en', 'ja', 'es', 'id', 'vi', 'de', 'tr']) {
       final j = jsonDecode(
         File('assets/i18n/$l.json').readAsStringSync(),
       ) as Map<String, dynamic>;

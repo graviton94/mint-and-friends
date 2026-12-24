@@ -24,4 +24,14 @@ adb exec-out screencap -p > smoke/screen.png || true
   echo '```'
 } > smoke/crash.txt
 cat smoke/crash.txt
-adb shell pidof "$PKG" >/dev/null 2>&1
+adb shell pidof "$PKG" >/dev/null 2>&1; ok=$?
+# 앱 언어를 바꿔 다시 켜고 첫 화면을 찍는다 (자동 감지 확인, D-375)
+for l in ${LOCALES:-}; do
+  adb shell am force-stop "$PKG"
+  adb shell cmd locale set-app-locales "$PKG" --locales "$l"
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+  sleep 25
+  adb exec-out screencap -p > "smoke/screen_$l.png" || true
+  adb shell pidof "$PKG" >/dev/null 2>&1 || { echo "- **$l: app is not running**" | tee -a smoke/crash.txt; ok=1; }
+done
+exit $ok

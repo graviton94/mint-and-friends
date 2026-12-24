@@ -44,6 +44,8 @@ void main() {
       ('es', jua),
       ('vi', vi),
       ('id', jua),
+      ('de', jua),
+      ('tr', jua),
     ]) {
       final all = (jsonDecode(
         File('assets/i18n/$l.json').readAsStringSync(),
@@ -65,7 +67,7 @@ void main() {
     final all = _chars('Jua.ttf')
       ..addAll(_chars('MochiyPopOne-ja.ttf'))
       ..addAll(_chars('Nunito-Vietnamese.ttf'));
-    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id']) {
+    for (final l in ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr']) {
       final text = (jsonDecode(
         File('assets/i18n/$l.json').readAsStringSync(),
       ) as Map<String, dynamic>).values.whereType<String>().join();

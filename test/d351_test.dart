@@ -181,7 +181,7 @@ void main() {
   });
 
   test('바뀐 문구가 6개 언어에 다 있다', () {
-    for (final l in ['ko', 'en', 'ja', 'es', 'id', 'vi']) {
+    for (final l in ['ko', 'en', 'ja', 'es', 'id', 'vi', 'de', 'tr']) {
       final j =
           jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map;
       expect(j['stamp.leftStars'], allOf(contains('{n}'), contains('{s}')));

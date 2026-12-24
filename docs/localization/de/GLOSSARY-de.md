@@ -21,7 +21,11 @@
 | garden renewal | Gartenerneuerung |
 | Golden Seeds | Goldene Samen |
 | Graduation Garden | Erinnerungsgarten |
-| garden pass | Gartenpass |
+| garden pass / monthly pass | Gartenpass / Monatspass |
+| vault / storage | Schließfächer / Lager |
+| boost | Boost |
+| golden / rainbow sparkle | Goldfunkeln / Regenbogenfunkeln |
+| the first gardener (Chamomile) | die Gärtnerin (weiblich, wie in es · vi) |
 | friend trips | Freundereisen |
 | postcard / photo card | Postkarte / Fotokarte |
 | wardrobe | Kleiderschrank |
@@ -46,7 +50,7 @@
 | hot spring village | Thermendorf |
 | hot spring garden | Thermalgarten |
 | cocoa garden | Kakaogarten |
-| Snowy Hot Spring Tea Party | Winterliches Thermalbad-Teefest |
+| Snowy Hot Spring Tea Party | Winter-Teefest im Onsen |
 | Sweet Cocoa Workshop | Süße Kakaowerkstatt |
 | First Bud Picnic | Frühlingsknospen-Picknick |
 
@@ -54,8 +58,9 @@
 
 **Offene Entscheidungen für das Lektorat:**
 - „Erinnerungsgarten“ ist ein verständlicher Arbeitstitel für Graduation Garden; prüfen, ob das Spiel die besondere Funktion (장식 자유 배치, 재단장 기록) anders benennen möchte.
-- „Stufe“ und „Lv.“ müssen ggf. im engen HUD harmonisiert werden; „Sonniges Gemüsebeet“, „Sternenlichthügel“, „Winterliches Thermalbad-Teefest“ und „Freundereisen“ visuell testen.
+- „Stufe“ und „Lv.“ müssen ggf. im engen HUD harmonisiert werden; „Sonniges Gemüsebeet“, „Sternenlichthügel“, „Freundereisen“ visuell testen.
 - „Wunsch“, „Sternwunsch“, „Bitte“ müssen im Rahmen der Spiellogik eindeutig bleiben; keine mechanische Ersetzung in Dialogen.
-- Geschlecht/Anrede der alten Gärtnerin im gesamten Tagebuch mit Story-Bible und koreanischer Originalfassung abgleichen.
 - AGB, Widerruf, Rückerstattung, Beschränkung von Käufen, Abonnement und Datenschutzhinweise (shop.refundNote, refund.*, shop.body, account.deleteConfirm, report.note) sind redaktionelle Übersetzungen, keine geprüfte rechtsverbindliche deutsche Fassung.
 - Zahlenwerte, Kaufvorteile und Events müssen vor Veröffentlichung gegen die dann aktuelle Konfiguration geprüft werden.
+
+**Feste Ausrufe:** Sage „Gähn…“, Nutmeg „Psst!“, Cinnamon „Schleich, schleich… Buh!“, Pepper „Hauruck!“, Lemon Balm „Schuhu!“, Ginger „Hehe“, Rooibos „Weißt du was?“, Lavender „…, miau.“

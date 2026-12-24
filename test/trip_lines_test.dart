@@ -15,7 +15,7 @@ import 'package:mint_and_friends/ui/trip_ui.dart';
 /// 말풍선 · 일기 폭에서 ① 문장마다 줄바꿈 ② 꼬리 한 낱말 없음 ③ 저절로 더 꺾이지 않음.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id'];
+  const langs = ['ko', 'en', 'ja', 'es', 'vi', 'id', 'de', 'tr'];
   const friends = [
     'bori', 'dubu', 'kwak', 'nabi', 'dotori', 'mochi', 'danpung', //
     'kongtteok', 'bogeul', 'pposong', 'monggeul', 'bangul', 'porong',
@@ -34,7 +34,7 @@ void main() {
       k.startsWith('trip.s.') ||
       k.startsWith('trip.o.');
 
-  test('모든 친구 × 여행지 · 상황이 6개 언어에 있고 키가 같다', () {
+  test('모든 친구 × 여행지 · 상황이 모든 언어에 있고 키가 같다', () {
     final ko = load('ko');
     for (final f in friends) {
       for (final a in areas) {
@@ -99,6 +99,8 @@ void main() {
             'vi': 'area.greenhouse',
             'es': 'area.snow_village',
             'id': 'area.greenhouse',
+            'de': 'area.greenhouse',
+            'tr': 'area.snow_village',
           }[lang]!]!;
       final place = tripPlace(raw);
       // 그려진 글에서 여행지 이름 자리 (사이에 낀 묶음 글자는 건너뛴다)

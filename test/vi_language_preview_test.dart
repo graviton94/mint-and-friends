@@ -16,7 +16,10 @@ void main() {
       await l10n.init(deviceLanguage: 'vi');
       expect(
         L10n.supported.keys,
-        unorderedEquals(['ko', 'en', 'ja', 'es', 'id', 'vi']),
+        unorderedEquals([
+          ...['ko', 'en', 'ja', 'es', 'id', 'vi'],
+          if (L10n.reviewLangs) ...['de', 'tr'],
+        ]),
       );
       expect(l10n.lang, 'vi');
       expect(L10n.supported['vi'], 'Tiếng Việt');

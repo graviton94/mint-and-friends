@@ -20,6 +20,7 @@ class Palette {
 
 String languageFont(String language) => switch (language) {
   'ja' => 'MochiyPop',
+  // Jua 에는 베트남어 성조가 없다 (독일어 · 터키어 글자는 D-376 에서 넣었다: tool/font_de_tr.py)
   'vi' => 'NunitoVi',
   _ => 'Jua',
 };

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'analytics_service.dart';
 
 import 'app_check.dart';
+import '../i18n/l10n.dart';
 import 'app_config.dart';
 
 enum LoginProvider { guest, google, kakao }
@@ -50,6 +51,24 @@ class AuthService extends ChangeNotifier {
   bool get googleEnabled => AppConfig.googleEnabled;
   bool get kakaoEnabled => AppConfig.kakaoEnabled;
 
+  /// 카카오 단추를 보일지 (D-376): 한국어에서만. 이 기기에서 카카오로 들어온 적이 있으면
+  /// 다른 언어에서도 보인다 (로그아웃한 뒤 다시 못 들어오는 일이 없게).
+  bool get kakaoOffered =>
+      kakaoEnabled && (L10n.instance.lang == 'ko' || _usedKakao);
+  bool _usedKakao = false;
+  static const _usedKakaoKey = 'auth_used_kakao';
+
+  Future<void> _rememberKakao() async {
+    if (_usedKakao || provider != LoginProvider.kakao) return;
+    _usedKakao = true;
+    try {
+      await (await SharedPreferences.getInstance()).setBool(
+        _usedKakaoKey,
+        true,
+      );
+    } catch (_) {}
+  }
+
   /// 로그인 화면을 건너뛸 수 있는 상태인지.
   bool get signedIn => !_parked && (user != null || _localGuest);
   String? get uid => user?.uid;
@@ -72,6 +91,7 @@ class AuthService extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _localGuest = prefs.getBool(_localGuestKey) ?? false;
     _parked = prefs.getBool(_parkedKey) ?? false;
+    _usedKakao = prefs.getBool(_usedKakaoKey) ?? false;
     if (firebaseEnabled) {
       // 단계마다 따로: 하나가 실패해도 나머지(특히 게스트)는 살린다.
       try {
@@ -86,8 +106,10 @@ class AuthService extends ChangeNotifier {
         }
         await activateAppCheck();
         user = FirebaseAuth.instance.currentUser;
+        unawaited(_rememberKakao());
         _sub = FirebaseAuth.instance.authStateChanges().listen((u) {
           user = u;
+          unawaited(_rememberKakao());
           notifyListeners();
         });
       } catch (e) {

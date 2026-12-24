@@ -7,7 +7,7 @@
 **Tam açıklama (2362/4000):**
 
 Çimenlerin arasında yırtılmış bir günlük parçası buluyorsun.
-‘Küçük bir tavşan çitin ardından başını uzatıp uzun süre izledi.’
+“Küçük bir tavşan çitin ardından başını uzatıp uzun uzun beni seyretti.”
 
 Bu bahçeyi ilk kez yetiştiren bahçıvan nereye gitti? Mint ile birlikte boş bahçeyi yeniden çiçeklerle doldur, günlüğün kalan sayfalarını keşfet.
 
@@ -18,13 +18,13 @@ Aynı çiçekleri, atıştırmalıkları, çay yapraklarını veya yıldız tozl
 Sage, Basil, Lavender… Arkadaşlarının istediği öğeleri teslim et, yıldız ve altın topla. Her arkadaşını 60. seviyeye kadar geliştirerek daha fazla yardım al.
 
 ■ Kendi tarzında bir bahçe
-Güneşli Avlu, Işıltılı Gölet, Güneşli Sebze Bahçesi, Yıldızlı Tepe, Dalgalı Sahil, Kar Tanesi Köyü ve Elma Bahçesi seni bekliyor. Yıldızlarla dekorasyon yerleştir; temel, gelişmiş, özel ve mevsimlik tasarımlar arasından seçim yap. Arkadaşlarının kıyafetlerini de mevsime göre değiştirebilirsin.
+Güneşli Avlu, Işıltılı Gölet, Güneşli Bostan, Yıldızlı Tepe, Dalgalı Sahil, Kar Tanesi Köyü ve Elma Bahçesi seni bekliyor. Yıldızlarla süsler yerleştir; temel, gelişmiş, özel ve mevsimlik tasarımlar arasından seçim yap. Arkadaşlarının kıyafetlerini de mevsime göre değiştirebilirsin.
 
 ■ Sen yokken de büyür
 Uygulama kapalıyken bahçen altın kazanmaya devam eder. Sepetini, üretimini ve gelirini geliştir. Bahçeni yenileyerek gelirini kalıcı olarak artıran Altın Tohumlar kazan.
 
 ■ Arkadaş gezileri
-Arkadaşını bir geziye gönder; hediyeler ve kartpostallarla dönebilir. Kartpostalları topla, bahçene yardımcı olan fotoğraf kartları oluştur.
+Arkadaşını bir geziye gönder; hediyeler ve bir kartpostalla dönsün. Kartpostalları topla, bahçene yardımcı olan fotoğraf kartları oluştur.
 
 ■ Her gün küçük bir adım
 Giriş hediyeleri, günün pazarı, günlük istek ödülleri, hayvan arkadaşlarından notlar ve yüzlerce başarı hedefi. Enerjin dolduğunda nazik bir bildirim alırsın (geceleri değil).
@@ -40,6 +40,6 @@ Arkadaş koduyla arkadaş ekle, her gün enerji hediyesi gönder ve onların bah
 
 Yoğun bir günün arasında kendine ayıracağın huzurlu bir köşe.
 
-Oynaması ücretsizdir. İsteğe bağlı uygulama içi satın alımlar (elmas, Filiz Bahçesi Paketi, Bahçe Bileti aboneliği) bulunur. Reklam içerir: isteğe bağlı ödüllü reklamlar ve dekorasyon yerleştirdikten sonra ara sıra gösterilen kısa reklamlar (Bahçe Bileti ile reklam yok).
+Oynaması ücretsizdir. İsteğe bağlı uygulama içi satın alımlar (elmas, Filiz Bahçesi Paketi, Bahçe Bileti aboneliği) bulunur. Reklam içerir: isteğe bağlı ödüllü reklamlar ve süs yerleştirdikten sonra ara sıra gösterilen kısa reklamlar (Bahçe Bileti ile reklam yok).
 
 > Taslak: yalnızca mağaza metni. tr-TR oyun içi çeviri ve görseller test edilip onaylanmadan Play'e yüklenmemelidir. Mevcut mağaza metnindeki 7 bahçe bilgisini korur; güncel üretim sürümünde açılmış alanlarla tekrar karşılaştırılmalıdır.

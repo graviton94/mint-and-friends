@@ -68,7 +68,7 @@ def make(season, lang, out):
     lx, ly = (W - logo.width) // 2, 300
     g, pad = sf.glow(logo, 30, (255, 252, 235), 255)
     im.alpha_composite(g, (lx - pad, ly - pad)); im.alpha_composite(logo, (lx, ly))
-    text, font = fs.TAG[season].get(lang, sf.TAG[lang])
+    text, font = fs.TAG[season].get(lang) or sf.TAG[lang]
     f = ImageFont.truetype(font, 60)
     d = ImageDraw.Draw(im); tw = d.textlength(text, font=f)
     cx = W // 2; bx0 = int(cx - tw / 2 - 50); bx1 = int(cx + tw / 2 + 50); by = ly + logo.height + 40
@@ -88,7 +88,7 @@ def make(season, lang, out):
     d = ImageDraw.Draw(im)
     big = ImageFont.truetype(sf.JUA, 64)
     small_font = sf.IPA if lang == 'ja' else sf.JUA
-    d.text((cxb, cyb - 18), END[season], font=big, fill=(255, 255, 255), anchor='mm', stroke_width=4, stroke_fill=(150, 30, 30))
+    d.text((cxb, cyb - 18), END_DAY[season] if lang in ('tr', 'de') else END[season], font=big, fill=(255, 255, 255), anchor='mm', stroke_width=4, stroke_fill=(150, 30, 30))
     d.text((cxb, cyb + 40), ONLY[season][lang], font=ImageFont.truetype(small_font, 32), fill=(255, 245, 220), anchor='mm', stroke_width=3, stroke_fill=(150, 30, 30))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im.convert('RGB').save(out, quality=90)
@@ -96,15 +96,17 @@ def make(season, lang, out):
 
 # 시즌이 끝나는 날 (게임 안 시즌 의상 · 장식 판매 기간과 같음: 3~5 · 6~8 · 9~11 · 12~2월)
 END = {'spring': '~5/31!', 'summer': '~8/31!', 'autumn': '~11/30!', 'winter': '~2/28!'}
+END_DAY = {'spring': '~31.5.', 'summer': '~31.8.', 'autumn': '~30.11.', 'winter': '~28.2.'}  # 독일어 · 터키어 날짜 차례
 ONLY = {
-    'spring': {'ko': '봄 한정', 'en': 'Spring only', 'ja': '春限定', 'es': 'Primavera'},
-    'summer': {'ko': '여름 한정', 'en': 'Summer only', 'ja': '夏限定', 'es': 'Verano'},
-    'autumn': {'ko': '가을 한정', 'en': 'Autumn only', 'ja': '秋限定', 'es': 'Otoño'},
-    'winter': {'ko': '겨울 한정', 'en': 'Winter only', 'ja': '冬限定', 'es': 'Invierno'},
+    'spring': {'ko': '봄 한정', 'en': 'Spring only', 'ja': '春限定', 'es': 'Primavera', 'tr': 'Bahara özel', 'de': 'Nur im Frühling'},
+    'summer': {'ko': '여름 한정', 'en': 'Summer only', 'ja': '夏限定', 'es': 'Verano', 'tr': 'Yaza özel', 'de': 'Nur im Sommer'},
+    'autumn': {'ko': '가을 한정', 'en': 'Autumn only', 'ja': '秋限定', 'es': 'Otoño', 'tr': 'Sonbahara özel', 'de': 'Nur im Herbst'},
+    'winter': {'ko': '겨울 한정', 'en': 'Winter only', 'ja': '冬限定', 'es': 'Invierno', 'tr': 'Kışa özel', 'de': 'Nur im Winter'},
 }
 
 
 if __name__ == '__main__':
     season = sys.argv[1]
+    out = os.environ.get('OUT', 'docs/store/season')  # 검수 중인 tr · de 는 OUT=<다른 폴더>
     for l in sys.argv[2:]:
-        make(season, l, f'docs/store/season/{season}/shot_{l}.jpg')
+        make(season, l, f'{out}/{season}/shot_{l}.jpg')

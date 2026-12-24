@@ -11,7 +11,7 @@ cp "$R/pubspec.yaml" "$R/pubspec.lock" "$R/analysis_options.yaml" "$D/"
 cp "$R/tool/promo/preview/"*.dart "$D/lib/"
 cd "$D"
 flutter pub get >/dev/null
-flutter build web -t lib/main_preview.dart --no-web-resources-cdn
+flutter build web -t lib/main_preview.dart --no-web-resources-cdn --dart-define=REVIEW_LANGS=true  # 검수 중인 언어도 찍을 수 있게
 pkill -f "^python3 -m http.server 8766" || true
 (cd build/web && setsid nohup python3 -m http.server 8766 </dev/null >/dev/null 2>&1 &)
 echo "preview on :8766"

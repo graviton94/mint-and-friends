@@ -9,7 +9,7 @@ import 'package:mint_and_friends/services/notify_service.dart';
 /// NotifyService 의 시간을 받아 쓰는지, 채운 결과가 실제 시간과 같은지.
 void main() {
   const keys = ['settings.notifyNote', 'notifyAsk.quiet'];
-  const langs = ['ko', 'en', 'ja', 'es'];
+  const langs = ['ko', 'en', 'ja', 'es', 'de', 'tr'];
 
   String fill(String s, Map<String, Object> a) =>
       s.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => '${a[m[1]] ?? m[0]}');

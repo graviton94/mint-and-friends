@@ -113,7 +113,7 @@ void main() {
   });
 
   test('첫날 장면 글이 6개 언어에 모두 있다', () {
-    for (final l in ['ko', 'en', 'es', 'id', 'ja', 'vi']) {
+    for (final l in ['ko', 'en', 'es', 'id', 'ja', 'vi', 'de', 'tr']) {
       final d = jsonDecode(
         File('assets/i18n/$l.json').readAsStringSync(),
       ) as Map<String, dynamic>;

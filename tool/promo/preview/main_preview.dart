@@ -114,8 +114,8 @@ Future<void> main() async {
   game.addMail(Mail(id: 'g1', kind: MailKind.friendGift, from: 'dubu', titleKey: 'mail.friendGift.1', reward: const Reward(energy: 10), at: now.subtract(const Duration(hours: 2))));
   game.addMail(Mail(id: 'notice-1', kind: MailKind.notice, from: 'team', titleKey: '', text: '정원 오픈 기념 선물이에요!', reward: const Reward(coins: 500), at: now.subtract(const Duration(hours: 5))));
   final server = FakeBackend()..sender = 'u1';
-  server.profiles['u2'] = {'name': {'en': 'Sky Garden', 'ja': 'そらの庭', 'es': 'Cielo Azul'}[lang] ?? '하늘정원', 'code': 'ABCDEFGH', 'level': 14, 'area': 1, 'placed': [0, 1, 2, 3, 5, 6], 'friends': ['bori', 'dubu', 'kwak', 'nabi'], 'avatar': 'kwak'};
-  server.profiles['u3'] = {'name': {'en': 'Acorn Wood', 'ja': 'どんぐりの森', 'es': 'Bosque Bellota'}[lang] ?? '도토리숲', 'code': 'HJKMNPQR', 'level': 6, 'area': 0, 'placed': [0, 2, 4], 'friends': ['bori', 'dubu'], 'avatar': 'dubu'};
+  server.profiles['u2'] = {'name': {'en': 'Sky Garden', 'ja': 'そらの庭', 'es': 'Cielo Azul'}[lang] ?? (lang == 'ko' ? '하늘정원' : 'Sky Garden'), 'code': 'ABCDEFGH', 'level': 14, 'area': 1, 'placed': [0, 1, 2, 3, 5, 6], 'friends': ['bori', 'dubu', 'kwak', 'nabi'], 'avatar': 'kwak'};
+  server.profiles['u3'] = {'name': {'en': 'Acorn Wood', 'ja': 'どんぐりの森', 'es': 'Bosque Bellota'}[lang] ?? (lang == 'ko' ? '도토리숲' : 'Acorn Wood'), 'code': 'HJKMNPQR', 'level': 6, 'area': 0, 'placed': [0, 2, 4], 'friends': ['bori', 'dubu'], 'avatar': 'dubu'};
   server.profiles['r1'] = {'name': '포근한 연못', 'code': 'RRRRRRRA', 'level': 28, 'area': 2, 'avatar': 'nabi'};
   server.profiles['r2'] = {'name': '별빛 정원사', 'code': 'RRRRRRRB', 'level': 33, 'area': 3, 'avatar': 'bori'};
   server.profiles['r3'] = {'name': '느긋한 토끼', 'code': 'RRRRRRRC', 'level': 25, 'area': 2, 'avatar': 'mint'};
@@ -127,7 +127,7 @@ Future<void> main() async {
   });
   game.claimCheckIn();
   final prefs = await SharedPreferences.getInstance();
-  final social = SocialService(backend: server, prefs: prefs, uid: () => 'u1', accountName: () => {'en': 'Mint', 'ja': 'ミント', 'es': 'Menta'}[lang] ?? '민트', random: Random(2), clock: () => now);
+  final social = SocialService(backend: server, prefs: prefs, uid: () => 'u1', accountName: () => {'en': 'Mint', 'ja': 'ミント', 'es': 'Menta'}[lang] ?? (lang == 'ko' ? '민트' : 'Mint'), random: Random(2), clock: () => now);
   if (scenario == 'friends' || scenario == 'visit') { await social.ensureProfile(game); await social.refresh(game, force: true); }
   if (scenario == 'stuck' || scenario == 'tea') {
     game.level = 12; game.currentArea = 2; game.upgrades[UpgradeType.basketTier] = 3;
@@ -571,7 +571,7 @@ Future<void> main() async {
         if (scenario == 'party') { game.renewCount = 3; game.keepsakes.addAll(['k1', 'k2']); game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; game.areaBest = game.currentArea; final n = game.renew(); debugPrint('renew n=$n'); if (game.lastRenewGift != null) showRenewParty(ctx, game, game.lastRenewGift!); }
         if (Uri.base.queryParameters['gv'] != null) Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: int.parse(Uri.base.queryParameters['gv']!), onVisitorTap: () {})));
         if (scenario == 'settings') UpdateService.instance.phase = UpdatePhase.available;
-        if (scenario == 'settings') showSettingsSheet(ctx, listen: game, game: game, version: '1.0.21 (1040)', accountSection: () => SetColumn(children: [Text(tr('account.guest'), style: const TextStyle(fontSize: 17)), SetButton('[[kakao]] ${tr('account.linkKakao')}', onPressed: () {}), SetButton('[[google]] ${tr('account.linkGoogle')}', onPressed: () {}), SetButton(tr('account.logout'), onPressed: () {}), SetButton(tr('account.delete'), kind: SetKind.danger, onPressed: () {})]));
+        if (scenario == 'settings') showSettingsSheet(ctx, listen: game, game: game, version: '1.0.21 (1040)', accountSection: () => SetColumn(children: [Text(tr('account.guest'), style: const TextStyle(fontSize: 17)), if (L10n.instance.lang == 'ko') SetButton('[[kakao]] ${tr('account.linkKakao')}', onPressed: () {}), SetButton('[[google]] ${tr('account.linkGoogle')}', onPressed: () {}), SetButton(tr('account.logout'), onPressed: () {}), SetButton(tr('account.delete'), kind: SetKind.danger, onPressed: () => showDialog<bool>(context: ctx, builder: (c) => GameDialog(content: IconText(tr('account.deleteConfirm')), actions: [TextButton(onPressed: () => Navigator.pop(c), child: IconText(tr('common.cancel'))), FilledButton(style: dangerButton(), onPressed: () => Navigator.pop(c), child: IconText(tr('account.deleteYes')))])))]));
         if (scenario == 'autofx') {
           BoardView.debugAutoFx(Uri.base.queryParameters['fx'] ?? 'fill');
           game.upgrades[UpgradeType.autoMerge] = 60; game.highest[Chain.flower] = 10; game.highest[Chain.snack] = 10; game.upgrades[UpgradeType.autoSpawn] = 40; game.autoSpawnOn = true; game.energy = 100;
@@ -821,6 +821,7 @@ Future<void> main() async {
 
 class _FakeAuth extends AuthService {
   @override bool get kakaoEnabled => true;
+  @override bool get kakaoOffered => L10n.instance.lang == 'ko';
   @override bool get googleEnabled => true;
 }
 
