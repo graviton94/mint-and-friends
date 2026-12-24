@@ -2181,13 +2181,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 졸업 정원이 열렸는데 소개를 아직 안 봤으면 (첫 재단장 직후 · 이미 재단장한 유저는 앱을 켰을 때).
-  /// 다른 창이 다 닫힌 뒤에. '가 보기' 를 누르면 정원 창을 졸업 정원으로 넘긴다.
+  /// 다른 창이 다 닫힌 뒤에. '가 보기' 를 누르면 바로 졸업 정원 꾸미기로.
   void _catchUpFieldIntro() {
     if (!game.needsFieldIntro) return;
     _whenIdle(() async {
       if (!game.needsFieldIntro) return;
       final go = await showFieldIntro(context, game);
-      if (go && mounted) setState(() => _viewArea = FieldGarden.view);
+      if (!go || !mounted) return;
+      // 빈 땅만 보여 주지 않고 바로 꾸미기 화면으로. 닫으면 첫 화면에도 그 정원이 떠 있다
+      setState(() => _viewArea = FieldGarden.view);
+      await showFieldEditor(context, game);
     }, delay: const Duration(milliseconds: 800));
   }
 

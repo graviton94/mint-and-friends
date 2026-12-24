@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/field_theme.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
@@ -33,6 +34,18 @@ import 'package:mint_and_friends/ui/trip_ui.dart';
 import 'package:mint_and_friends/ui/widgets/design_width.dart';
 
 import 'store_prices.dart';
+
+/// 첫 재단장을 한 유저가 이번 주 주제에 어울리는 장식을 [n]개 놓은 졸업 정원.
+void _themed(GameState g, int n, {int week = 0}) {
+  g
+    ..renewCount = 2
+    ..areaBest = 4
+    ..debugFieldWeek = week;
+  final t = g.fieldTheme!;
+  for (final o in g.fieldCatalog.where((o) => t.fits(o.def.id)).take(n)) {
+    g.fieldAdd(o);
+  }
+}
 
 /// 줄바꿈 점검 (D-106): 4개 언어 × 작은 폰에서 주요 화면의 모든 글자를 실제 글꼴로 그려
 /// 낱말 중간 줄바꿈(영어 · 스페인어 · 한국어 낱말, 일본어 말 덩어리)과 한 글자만 넘어간 줄을 찾는다.
@@ -185,6 +198,15 @@ void main() {
           g.areaBest = 4;
           showRenewGuide(c, g, onRenew: () {});
         },
+        // 첫 재단장 앞: '졸업 정원이 열려요' 한 줄 (안내 시트 · 확인 창)
+        'renewGuideFirst': (c, g, b) {
+          g.renewCount = 1;
+          showRenewGuide(c, g, onRenew: () {});
+        },
+        'renewConfirmFirst': (c, g, b) {
+          g.renewCount = 1;
+          showRenewConfirm(c, g, adFree: false);
+        },
         'renewStart': (c, g, b) => showRenewStart(c, g),
         for (final k in Renewal.keepsakes)
           'keep${k.done}': (c, g, b) => showKeepsakeScene(c, g, k),
@@ -196,6 +218,25 @@ void main() {
           }
           g.setFieldLandmark(0);
           showFieldEditor(c, g);
+        },
+        // 이번 주 주제: 완성해 선물을 받을 수 있는 줄 · 카드 · 받은 뒤 · 꾸미기 창
+        'fieldThemeReady': (c, g, b) {
+          _themed(g, 5);
+          showFieldEditor(c, g);
+        },
+        'fieldThemeWon': (c, g, b) {
+          _themed(g, 5);
+          g.claimFieldTheme();
+          showFieldTheme(c, g, g.fieldTheme!);
+        },
+        for (final t in FieldThemes.all)
+          'fieldTheme ${t.id}': (c, g, b) {
+            _themed(g, 3, week: FieldThemes.all.indexOf(t));
+            showFieldTheme(c, g, t);
+          },
+        'fieldSheet': (c, g, b) {
+          _themed(g, 3);
+          showDecorSheet(c, g, view: FieldGarden.view);
         },
         // 작은 이야기 장면 (D-329): 첫 컷과 마지막 컷
         for (final k in [
