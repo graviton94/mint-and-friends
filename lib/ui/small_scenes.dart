@@ -18,12 +18,12 @@ final List<TalkScene> smallScenes = [
     camera: [.02, .05, .05, .02],
     set: StageSet.onsen,
     cues: {
-      0: [(1.6, Sfx.bubble)],
+      0: [(1.75, Sfx.bubble)],
       2: [(1.4, Sfx.bubble)],
       3: [(.55, Sfx.open), (1.15, Sfx.merge2), (1.5, Sfx.merge3)],
     },
     stage: [
-      // 발밑에 쌓인 눈을 살펴보고 → 신나서 폴짝, 온천 쪽으로 손짓
+      // 걸어와 쌓인 눈을 살펴보고 → 신나서 폴짝, 온천 쪽으로 손짓
       [
         StageItem(
           'bori',
@@ -31,11 +31,12 @@ final List<TalkScene> smallScenes = [
           .69,
           .48,
           look: 'onsen',
+          move: StageMove.look,
           face: 'right',
           beats: [
-            StageBeat(.95, move: StageMove.bow),
-            StageBeat(1.6, move: StageMove.jump, pose: 'happy', face: 'left'),
-            StageBeat(2.4, move: StageMove.hop, pose: 'wave'),
+            StageBeat(1.2, move: StageMove.bow),
+            StageBeat(1.75, move: StageMove.jump, pose: 'happy', face: 'left'),
+            StageBeat(2.5, move: StageMove.hop, pose: 'wave'),
           ],
         ),
       ],
