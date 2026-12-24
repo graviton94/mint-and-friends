@@ -52,6 +52,12 @@ jobs:
       - if: env.SKIP != '1'
         run: pip install -q google-auth requests
       - if: env.SKIP != '1'
-        run: python3 tool/play_api.py feature "$SEASON" $APPLY ${ONLY:+--only=$ONLY}
+        # 도중에 끊기면 Play 에는 아무것도 반영되지 않는다 (마지막 확정 한 번으로 바뀐다): 1분 쉬고 세 번까지
+        run: |
+          for n in 1 2 3; do
+            python3 tool/play_api.py feature "$SEASON" $APPLY ${ONLY:+--only=$ONLY} && exit 0
+            echo "::warning::${n}번째 시도 실패"; [ "$n" = 3 ] || sleep 60
+          done
+          exit 1
         env:
           ONLY: ${{ github.event_name == 'schedule' && 'phoneScreenshots' || inputs.only }}

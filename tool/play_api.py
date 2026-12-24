@@ -7,12 +7,18 @@ import json, sys, time
 import requests
 import google.auth
 from google.auth.transport.requests import AuthorizedSession
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 PKG = 'io.github.graviton94.mintandfriends'
 API = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}'
 UP = f'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PKG}'
 cred, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/androidpublisher'])
 s = AuthorizedSession(cred)
+# 구글 서버가 잠깐 못 받을 때(429 · 5xx) 다시: 두 번 보내도 결과가 같은 요청만 (올리기 · 확정 POST 는 빼고)
+s.mount('https://androidpublisher.googleapis.com/', HTTPAdapter(max_retries=Retry(
+    total=5, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504),
+    allowed_methods=('GET', 'PUT', 'PATCH', 'DELETE'), raise_on_status=False)))
 
 
 def ok(r):
