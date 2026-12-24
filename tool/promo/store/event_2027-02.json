@@ -1,0 +1,8 @@
+{
+ "_": "2월 이벤트 그림 (D-382). 결과: docs/store/event/2027-02/<언어>.jpg",
+ "id": "cocoa",
+ "sticker": "dubu_cocoa_happy",
+ "dates": {"ko": "2월 1일 ~ 2월 28일", "en": "Feb 1 – Feb 28", "ja": "2月1日〜2月28日", "es": "1 – 28 de febrero", "id": "1 – 28 Februari", "vi": "1/2 – 28/2", "tr": "1–28 Şubat", "de": "1.–28. Februar"},
+ "ribbon": {"ko": "2월 이벤트", "en": "February event", "ja": "2月イベント", "es": "Evento de febrero", "id": "Event Februari", "vi": "Sự kiện tháng 2", "tr": "Şubat etkinliği", "de": "Februar-Event"},
+ "badge": {"ko": "2월 특별 보상!", "en": "February bonus!", "ja": "2月限定ごほうび!", "es": "¡Premio de febrero!", "id": "Hadiah Februari!", "vi": "Quà tháng 2!", "tr": "Şubat’a özel ödül!", "de": "Februar-Bonus!"}
+}

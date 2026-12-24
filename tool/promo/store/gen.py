@@ -2,7 +2,7 @@
 """스토어 스크린샷 2~8번 합성 (1번 표지는 tool/store_cover_season.py).
 
 사용:
-  python3 tool/promo/store/gen.py <작업 폴더> [--season winter,spring,summer,autumn] [--lang ko,en,ja,es,id,vi]
+  python3 tool/promo/store/gen.py <작업 폴더> [--season winter,spring,summer,autumn] [--lang ko,en,ja,es,id,vi,de,tr]
                                   [--only 8] [--event tool/promo/store/event.json] [--out docs/store/season]
   - 재료는 capture.sh 가 <작업 폴더>/cap 에 찍어 둔 것을 쓴다.
   - 결과: <out>/<계절>/<언어>_<1~7>.jpg (= 스토어 2~8번), 미리보기 묶음 <작업 폴더>/sheet_<계절>_<언어>.png
@@ -205,7 +205,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('work')
     ap.add_argument('--season', default='winter,spring,summer,autumn')
-    ap.add_argument('--lang', default='ko,en,ja,es,id,vi')
+    ap.add_argument('--lang', default='ko,en,ja,es,id,vi,de,tr')
     ap.add_argument('--only', default='')
     ap.add_argument('--event', default=f'{H}/event.json')
     ap.add_argument('--out', default=f'{R}/docs/store/season')

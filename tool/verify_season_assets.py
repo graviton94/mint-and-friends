@@ -1,5 +1,6 @@
 """Offline validation for the exact Mint & Friends season-release inputs."""
 import argparse
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import struct
 
@@ -63,17 +64,42 @@ def verify_file(path, size, max_bytes):
         raise ValueError(f'{path}: {exc}') from exc
 
 
-def verify_season(season, root=Path('docs/store/season')):
+EVENT_LEAD = timedelta(days=2)  # 월말 이틀 전부터 다음 달 이벤트 그림을 쓴다
+
+
+def event_month(now=None):
+    """마지막 장(이달의 이벤트)에 쓸 달 'YYYY-MM' (한국 날짜 + 이틀)."""
+    now = now or datetime.now(timezone.utc)
+    return f'{now.astimezone(timezone(timedelta(hours=9))) + EVENT_LEAD:%Y-%m}'
+
+
+def event_folder(root, month):
+    """docs/store/event/<YYYY-MM>. 그 달 것이 없으면 바로 다음 달 것(미리 알리기), 그것도 없으면 None (D-382)."""
+    y, m = map(int, month.split('-'))
+    after = f'{y + m // 12}-{m % 12 + 1:02d}'
+    for name in (month, after):
+        folder = Path(root).parent / 'event' / name
+        if folder.is_dir():
+            return folder
+    return None
+
+
+def verify_season(season, root=Path('docs/store/season'), month=None):
     if season not in SEASONS:
         raise ValueError(f'unknown season {season!r}')
     base = Path(root) / season
     verify_file(base/'app_icon.png', (1024, 1024), 8_000_000)
     verify_file(base/'icon_512.png', (512, 512), 1_000_000)
+    event = event_folder(root, month or event_month())
+    if event is None:  # 지난 이벤트를 다시 걸지 않는다
+        print('::warning::이달의 이벤트 그림이 없어 마지막 장을 빼고 7장만 씁니다 (docs/store/event/<YYYY-MM>)')
     bundle = {}
     for lang in LOCALES:
         feature = base/f'{lang}.png'
         verify_file(feature, (1024, 500), 15_000_000)
-        shots = [base/f'shot_{lang}.jpg'] + [base/f'{lang}_{n}.jpg' for n in range(1, 8)]
+        shots = [base/f'shot_{lang}.jpg'] + [base/f'{lang}_{n}.jpg' for n in range(1, 7)]
+        if event:
+            shots.append(event/f'{lang}.jpg')
         for shot in shots:
             verify_file(shot, (1080, 1920), 8_000_000)
         bundle[lang] = {'featureGraphic': [feature], 'icon': [base/'icon_512.png'], 'phoneScreenshots': shots}
@@ -89,7 +115,13 @@ def main():
         for season in SEASONS if args.season == 'all' else (args.season,):
             bundle = verify_season(season, args.root)
             shot_count = sum(len(x['phoneScreenshots']) for x in bundle.values())
-            print(f'{season}: {len(bundle)} locales, {shot_count} phone screenshots, {len(bundle)} feature graphics, 2 icon sources; pass')
+            event = event_folder(args.root, event_month())
+            print(f'{season} (event {event.name if event else "none"}): {len(bundle)} locales, {shot_count} phone screenshots, {len(bundle)} feature graphics, 2 icon sources; pass')
+        if args.season == 'all':  # 미리 만들어 둔 달도 모두 검사
+            for folder in sorted((args.root.parent/'event').iterdir()):
+                for lang in LOCALES:
+                    verify_file(folder/f'{lang}.jpg', (1080, 1920), 8_000_000)
+                print(f'event {folder.name}: {len(LOCALES)} locales; pass')
     except ValueError as exc:
         parser.exit(1, f'{exc}\n')
 

@@ -1,8 +1,12 @@
 name: Store season
 
 # 시즌 그래픽 이미지와 휴대전화 스크린샷([시즌 표지] + 기존 1~7)을 Play 스토어 등록정보에 올린다.
-# 수동 전용: 계절 첫날 자동 교체는 Season release 가 앱 배포와 같은 실행에서 한다 (D-103).
+# 계절 첫날 자동 교체는 Season release 가 앱 배포와 같은 실행에서 한다 (D-103).
+# 예약: 매달 끝나기 이틀 전 한국 10시 23분, 마지막 장(이달의 이벤트)만 다음 달 그림으로 바꾼다 (D-382).
+#   docs/store/event/<다음 달 YYYY-MM>/ 이 있을 때만. 없으면 아무것도 하지 않고 경고를 남긴다.
 on:
+  schedule:
+    - cron: "23 1 27-30 * *"
   workflow_dispatch:
     inputs:
       season:
@@ -30,9 +34,11 @@ jobs:
       - name: Which season
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "$(TZ=Asia/Seoul date +%d)" != "01" ]; then echo "not a season start (KST $(TZ=Asia/Seoul date +%F))"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
-            M=$(TZ=Asia/Seoul date +%m)
-            case "$M" in 03) S=spring;; 06) S=summer;; 09) S=autumn;; *) S=winter;; esac
+            NEXT=$(TZ=Asia/Seoul date -d '+2 days' +%F); M=${NEXT:5:2}
+            if [ "${NEXT:8:2}" != "01" ]; then echo "not two days before a month ends (KST $(TZ=Asia/Seoul date +%F))"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+            case "$M" in 03|06|09|12) echo "새 계절이 시작되는 달: Season release 가 그림을 모두 바꾼다"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0;; esac
+            if [ ! -d "docs/store/event/${NEXT:0:7}" ]; then echo "::warning::docs/store/event/${NEXT:0:7} 이 없어 이벤트 그림을 바꾸지 않습니다"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+            case "$M" in 04|05) S=spring;; 07|08) S=summer;; 10|11) S=autumn;; *) S=winter;; esac
             if [ -f docs/store/season/AUTO ]; then A=--apply; else A=; echo "::notice::AUTO 파일이 없어 확인만 합니다"; fi
           else
             S="${{ inputs.season }}"; A=; [ "${{ inputs.apply }}" = "true" ] && A=--apply
@@ -48,4 +54,4 @@ jobs:
       - if: env.SKIP != '1'
         run: python3 tool/play_api.py feature "$SEASON" $APPLY ${ONLY:+--only=$ONLY}
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: ${{ github.event_name == 'schedule' && 'phoneScreenshots' || inputs.only }}
