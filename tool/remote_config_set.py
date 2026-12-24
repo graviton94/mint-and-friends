@@ -17,7 +17,7 @@ import urllib.request
 ALLOWED = {
     'latest_version_code', 'min_version_code', 'order_quota_per_friend',
     'energy_regen_seconds', 'energy_ad_amount', 'refill_base', 'refill_step', 'refill_max',
-    'rescue_chance', 'easy_order_chance', 'order_level_shift', 'market_price_base', 'area_star_scale', 'path_scale', 'order_quota_cap', 'quota_ad_energy',
+    'rescue_chance', 'easy_order_chance', 'order_level_shift', 'big_order_stars', 'market_price_base', 'area_star_scale', 'path_scale', 'order_quota_cap', 'quota_ad_energy',
     'coin_scale', 'seed_income', 'seed_coin_base', 'area_orchard_open', 'area_orchard_invite',
     'area_mushroom_forest_open', 'area_mushroom_forest_invite', 'area_cloud_garden_open', 'area_cloud_garden_invite',
     'area_bamboo_garden_open', 'area_bamboo_garden_invite', 'area_candy_village_open', 'area_candy_village_invite',

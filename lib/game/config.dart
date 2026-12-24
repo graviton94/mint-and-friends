@@ -314,6 +314,17 @@ class OrderQuota {
   /// 부탁 바꾸기: 하루 무료 횟수 (그다음은 광고).
   static const int freeRerolls = 3;
 
+  /// 큰 부탁 (D-347): 에너지가 가득 남으면 친구가 더 높은 단계를 부탁한다 (Lv20 까지).
+  /// 하루 별 부탁을 첫 접속에 다 써서 2 ~ 4일째에 다시 켜면 부탁이 없던 것. 부탁 수는 그대로 둔다.
+  static int bigStep(int level) => level < 16
+      ? 2
+      : level < 21
+      ? 1
+      : 0;
+
+  /// 큰 부탁은 합칠 자리가 있을 때만 (칸이 가득 차서 에너지가 남은 것일 수 있다).
+  static const int bigFreeCells = 3;
+
   /// 정원 패스: 매일 다이아.
   static const int passDailyGems = 10;
 

@@ -3718,6 +3718,18 @@ class GameState extends ChangeNotifier {
       Leveling.orderLevelCenter(level) +
       Tuning.orderLevelShift;
 
+  /// 큰 부탁 (D-347): 에너지가 가득이고 합칠 자리가 있으면 새 부탁을 이만큼 높은 단계로.
+  int get bigOrderStep {
+    if (Tuning.bigOrderStars <= 0 || !quotaActive || energy < energyCap) {
+      return 0;
+    }
+    var free = 0;
+    for (var i = 0; i < board.length; i++) {
+      if (board[i] == null && isCellOpen(i) && !GameConfig.isVault(i)) free++;
+    }
+    return free < OrderQuota.bigFreeCells ? 0 : OrderQuota.bigStep(level);
+  }
+
   Order _newOrder({Chain? preferChain}) {
     final askers = _askers;
     final home = [
@@ -3753,7 +3765,8 @@ class GameState extends ChangeNotifier {
         orderStarsFor(chain, lvl),
       );
     }
-    final center = orderCenter;
+    final big = bigOrderStep;
+    final center = orderCenter + big;
     // 구조 부탁: 막힌 고단계 아이템을 가끔(1/4, 10분에 한 번까지) 원한다. 별 · 코인은 에너지 비례라 공정하다.
     final stuck = preferChain == null ? stuckItem : null;
     if (stuck != null &&
@@ -3827,7 +3840,12 @@ class GameState extends ChangeNotifier {
           friendId,
           chain,
           lvl,
-          orderStarsFor(chain, lvl),
+          big > 0 && !easy
+              ? max(
+                  1,
+                  (orderStarsFor(chain, lvl) * Tuning.bigOrderStars).round(),
+                )
+              : orderStarsFor(chain, lvl),
         );
       }
     }

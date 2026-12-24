@@ -18,6 +18,9 @@ class Tuning {
   /// 부탁 단계 중심 이동 (D-189): 음수면 부탁이 낮아져 더 자주 전달한다. 별 · 코인은 에너지 비례라 하루 별은 그대로.
   static double orderLevelShift = -1;
 
+  /// 큰 부탁(D-347)의 별 배율: 단계가 오른 만큼의 별에 곱한다. 0 = 큰 부탁 없음.
+  static double bigOrderStars = 0.8;
+
   /// 구조 부탁 확률.
   static double rescueChance = 0.25;
 
@@ -140,6 +143,7 @@ class Tuning {
     'cleanup_chance': (0, 1, (v) => cleanupChance = v.toDouble()),
     'easy_order_chance': (0, 1, (v) => easyOrderChance = v.toDouble()),
     'order_level_shift': (-3, 2, (v) => orderLevelShift = v.toDouble()),
+    'big_order_stars': (0, 1.5, (v) => bigOrderStars = v.toDouble()),
     'market_price_base': (1, 100, (v) => marketPriceBase = v.toInt()),
     'run_cap_base': (5, 40, (v) => runCapBase = v.toInt()),
     'run_cap_step': (1, 10, (v) => runCapStep = v.toInt()),
@@ -188,6 +192,7 @@ class Tuning {
     'cleanup_chance': 0.15,
     'easy_order_chance': 0.33,
     'order_level_shift': -1,
+    'big_order_stars': 0.8,
     'market_price_base': 10,
     'area_star_scale': 1.6,
     'path_scale': 0.5,
