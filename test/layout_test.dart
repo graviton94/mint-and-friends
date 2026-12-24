@@ -144,6 +144,10 @@ void main() {
           g.friends.removeAll(['kwak', 'nabi']);
           showNewAreaDialog(c, g, 1);
         },
+        'newAreaOne': (c, g, b) {
+          g.friends.remove('bogeul');
+          showNewAreaDialog(c, g, 4);
+        },
         'newAreaAgain': (c, g, b) => showNewAreaDialog(c, g, 9, again: true),
         // 오래 쉬다 온 날 (D-360)
         for (final f in ['bori', 'kongtteok', 'bangul'])

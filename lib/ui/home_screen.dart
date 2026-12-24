@@ -6392,13 +6392,13 @@ Future<void> showNewAreaDialog(
       if (d.bringsFriend != null && !game.friends.contains(d.bringsFriend))
         d.bringsFriend!,
   ].take(2).toList();
-  // 새 친구가 하나면 민트가 마중을 나오고, 없으면 아끼는 친구 둘이 함께 본다
+  // 새 친구가 하나면 그 친구만 가운데에, 없으면 아끼는 친구 둘이 함께 본다
   final cast = fresh.isEmpty
       ? ([
               ...game.friends,
             ]..sort((a, b) => game.friendBond(b).compareTo(game.friendBond(a))))
             .take(2)
-      : [if (fresh.length == 1) 'bori', ...fresh];
+      : fresh;
   final baskets = game.takeNewBaskets();
   await showDialog<void>(
     context: context,

@@ -526,6 +526,7 @@ const Map<String, Color> _nameColors = {
   'malang': Color(0xFFD9607F),
   'dalong': Color(0xFF8A7488),
 };
+Color friendTagColor(String id) => _nameColors[id] ?? const Color(0xFF8A6A48);
 
 /// 장면을 끝까지 보면 true (중간에 닫혀도 마지막 줄까지 갔으면 true).
 Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {

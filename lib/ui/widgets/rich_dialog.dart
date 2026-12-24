@@ -32,6 +32,8 @@ class RichDialog extends StatelessWidget {
     this.closable = true,
     this.titleSize = 22,
     this.fadeFrom = 0.65,
+    this.crest,
+    this.crestRise = 0,
   });
 
   /// 위 그림 띠 ([RichBand.image] · [RichBand.art]).
@@ -70,6 +72,25 @@ class RichDialog extends StatelessWidget {
   /// 그림 띠가 종이색으로 번지기 시작하는 높이 (0~1).
   final double fadeFrom;
 
+  /// 위 가운데 테두리에 걸치는 메달. 창 밖으로 [crestRise] 만큼 올라간다.
+  final Widget? crest;
+  final double crestRise;
+
+  Widget _crested(Widget card) => crest == null
+      ? card
+      : Stack(
+          clipBehavior: Clip.none,
+          children: [
+            card,
+            Positioned(
+              top: -crestRise,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(child: Center(child: crest)),
+            ),
+          ],
+        );
+
   /// 내용은 길면 구르고, [actions] 는 늘 아래에 보인다.
   Widget _pinned(Widget content) => actions == null
       ? SingleChildScrollView(child: content)
@@ -102,168 +123,176 @@ class RichDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
         horizontal: size.width < 360 ? 12 : 20,
-        vertical: 16,
+        vertical: 16 + crestRise / 2,
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFBF0),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
-            boxShadow: const [
-              BoxShadow(color: Color(0x55000000), blurRadius: 24),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: _pinned(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Stack(
-                  children: [
-                    AspectRatio(
-                      aspectRatio: bandRatio ?? (size.height < 700 ? 2.6 : 2.1),
-                      child: band,
-                    ),
-                    // 아래로 갈수록 종이색으로 번지게
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                const Color(0x00FFFBF0),
-                                const Color(0x00FFFBF0),
-                                const Color(0xFFFFFBF0).withValues(alpha: 0.95),
-                              ],
-                              stops: [0, fadeFrom, 1],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (tag != null)
-                      Positioned(
-                        left: 12,
-                        top: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tagColor,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: IconText(
-                            tag!,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (front != null) Positioned.fill(child: front!),
-                    if (closable)
-                      Positioned(right: 6, top: 6, child: CloseX(onTap: close)),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: _crested(
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBF0),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFF0D9A0), width: 3),
+              boxShadow: const [
+                BoxShadow(color: Color(0x55000000), blurRadius: 24),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _pinned(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Stack(
                     children: [
-                      FitLine.oneLine(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: titleSize,
-                          color: const Color(0xFF5A3B1E),
+                      AspectRatio(
+                        aspectRatio:
+                            bandRatio ?? (size.height < 700 ? 2.6 : 2.1),
+                        child: band,
+                      ),
+                      // 아래로 갈수록 종이색으로 번지게
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  const Color(0x00FFFBF0),
+                                  const Color(0x00FFFBF0),
+                                  const Color(0xFFFFFBF0)
+                                      .withValues(alpha: 0.95),
+                                ],
+                                stops: [0, fadeFrom, 1],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        IconText(
-                          subtitle!,
+                      if (tag != null)
+                        Positioned(
+                          left: 12,
+                          top: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tagColor,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: IconText(
+                              tag!,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (front != null) Positioned.fill(child: front!),
+                      if (closable)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: CloseX(onTap: close),
+                        ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FitLine.oneLine(
+                          title,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: subtitleRed ? 16 : 14,
-                            color: subtitleRed
-                                ? const Color(0xFFD8392A)
-                                : const Color(0xFF8A6A3A),
+                            fontSize: titleSize,
+                            color: const Color(0xFF5A3B1E),
                           ),
                         ),
-                      ],
-                      ...body,
-                      if (actions == null) const SizedBox(height: 12),
-                      if (actions == null)
-                        SizedBox(
-                          height: ctaSub == null ? 54 : 60,
-                          child: FilledButton(
-                            style: framedButton(
-                              FilledButton.styleFrom(
-                                backgroundColor: ctaFrame == 'button_purple'
-                                    ? Palette.ad
-                                    : null,
-                              ),
-                              ctaFrame,
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          IconText(
+                            subtitle!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: subtitleRed ? 16 : 14,
+                              color: subtitleRed
+                                  ? const Color(0xFFD8392A)
+                                  : const Color(0xFF8A6A3A),
                             ),
-                            onPressed: onCta,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: IconText(
-                                    cta,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      height: 1.1,
-                                      color: Colors.white,
-                                    ),
-                                  ),
+                          ),
+                        ],
+                        ...body,
+                        if (actions == null) const SizedBox(height: 12),
+                        if (actions == null)
+                          SizedBox(
+                            height: ctaSub == null ? 54 : 60,
+                            child: FilledButton(
+                              style: framedButton(
+                                FilledButton.styleFrom(
+                                  backgroundColor: ctaFrame == 'button_purple'
+                                      ? Palette.ad
+                                      : null,
                                 ),
-                                if (ctaSub != null)
+                                ctaFrame,
+                              ),
+                              onPressed: onCta,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: IconText(
-                                      ctaSub!,
+                                      cta,
                                       maxLines: 1,
                                       style: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 20,
                                         height: 1.1,
                                         color: Colors.white,
                                       ),
                                     ),
                                   ),
-                              ],
+                                  if (ctaSub != null)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: IconText(
+                                        ctaSub!,
+                                        maxLines: 1,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          height: 1.1,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ?footer,
-                      if (later != null)
-                        TextButton(
-                          onPressed: close,
-                          child: Text(
-                            later!,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF8A6A3A),
+                        ?footer,
+                        if (later != null)
+                          TextButton(
+                            onPressed: close,
+                            child: Text(
+                              later!,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: Color(0xFF8A6A3A),
+                              ),
                             ),
-                          ),
-                        )
-                      else if (actions == null)
-                        const SizedBox(height: 6),
-                    ],
+                          )
+                        else if (actions == null)
+                          const SizedBox(height: 6),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
