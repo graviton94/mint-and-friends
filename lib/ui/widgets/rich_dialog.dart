@@ -119,12 +119,10 @@ class RichDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final close = onClose ?? () => Navigator.pop(context);
+    final side = size.width < 360 ? 12.0 : 20.0;
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: size.width < 360 ? 12 : 20,
-        vertical: 16 + crestRise / 2,
-      ),
+      insetPadding: EdgeInsets.fromLTRB(side, 16 + crestRise, side, 16),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: _crested(

@@ -163,8 +163,10 @@ void main() {
     await t.tap(says('길 놓기').hitTestable().last);
     await pumps(30);
     expect(g.currentArea, area + 1);
+    // 선물 창은 닫히고 새 정원 공개 창 하나만 (D-359)
     expect(says('새 정원이 열렸어요'), findsWidgets);
-    expect(find.byType(RichDialog), findsNothing);
+    expect(says('찾은 선물'), findsNothing);
+    expect(find.byType(RichDialog), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 60));
