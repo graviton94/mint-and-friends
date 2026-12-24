@@ -9,15 +9,21 @@ import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
+import '../services/story_voice.dart';
 import 'small_scenes.dart';
+import 'story_fx.dart';
 import 'story_scenes.dart';
 import 'story_stage.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
+import 'widgets/typed_text.dart';
 
-export 'story_stage.dart' show StageArt, StageItem, StageMove;
+export 'story_fx.dart'
+    show StageCue, StageEase, StageKey, StageLight, StagePiece, StageSet;
+export 'story_stage.dart'
+    show StageArt, StageBeat, StageEnter, StageItem, StageMove;
 
 /// 이야기 장면 (첫 만남 · 재회): 화면 전체가 그림이고, 아래 대화창에서 친구들이 번갈아 말한다.
 /// 그림은 말하는 친구 쪽으로 천천히 옮겨 가고, 그림이 아직 없으면 그 정원 배경 위에 친구들을 세운다.
@@ -39,6 +45,8 @@ class TalkScene {
     this.camera,
     this.calm = const {},
     this.sounds = const {},
+    this.set,
+    this.cues = const {},
   });
 
   /// 본 표시 키 (eventStorySeen).
@@ -100,6 +108,12 @@ class TalkScene {
 
   /// 그 줄이 시작될 때 나는 소리.
   final Map<int, Sfx> sounds;
+
+  /// 무대 장치 (불빛 · 김 · 뒤의 장식 · 저무는 정도). 없으면 정원마다 정해 둔 것.
+  final StageSet? set;
+
+  /// 줄마다 행동에 맞춰 나는 소리: (줄이 시작된 뒤의 초, 소리).
+  final Map<int, List<StageCue>> cues;
 
   static const String garden = '*garden';
 
@@ -503,10 +517,13 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    StoryVoice.instance.stop();
     _drift.dispose();
     _bob.dispose();
     super.dispose();
   }
+
+  StageSet get _set => s.set ?? StageSet.of(s.area);
 
   /// 말하는 친구가 무대에서 입은 옷 (얼굴 그림도 같은 옷).
   String? _lookOf(int i) =>
@@ -517,11 +534,37 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     sfx(Sfx.tap);
     setState(() => _i++);
     _sound();
+    _voice();
   }
 
   void _skip() {
     if (_last) return;
     setState(() => _i = _n - 1);
+    _voice();
+  }
+
+  /// 대사가 한 글자씩 나오는 동안 나는 소리.
+  void _voice() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    StoryVoice.instance.say(
+      _who,
+      TypedText.time(keepBreaks(tr('${s.prefix}.$_i'))),
+    );
+  }
+
+  /// 정원 배경의 가로 자리. 한 장면 안에서는 조금씩만 옮긴다
+  /// (서 있는 친구들 발밑으로 땅이 미끄러져 보이지 않게).
+  double _panOf(int i) {
+    double at(int n) =>
+        s.camera?[n] ??
+        s.focus[s.speakers[n]] ??
+        (s.speakers[n].isEmpty ? .12 : .45);
+    if (s.set != null) return at(i);
+    var first = 0;
+    while (first < i && (s.pictures?[first] ?? s.picture) != TalkScene.garden) {
+      first++;
+    }
+    return at(first) + (at(i) - at(first)) * .25;
   }
 
   /// 첫 컷 그림을 다 읽었는지. 뒤 컷 그림도 미리 읽어 둔다 (친구가 빈 채로 뛰어 들어오지 않게).
@@ -547,7 +590,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     ]);
     Iterable<ArtRef> cut(int i) => [
       for (final it in s.stage?[i] ?? const <StageItem>[])
-        for (final p in it.poses) it.artOf(p),
+        for (final p in it.allPoses) it.artOf(p),
       if (s.speakers[i].isNotEmpty)
         Art.friend(
           Friends.byId(s.speakers[i]),
@@ -558,7 +601,9 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
         Art.areaBackground(_areaOf(s.area))
       else
         Art.story(s.pictures?[i] ?? s.picture),
+      for (final p in _set.pieces) StageItem(p.id, 0, 0, 0).artOf(''),
     ];
+    _voice();
     load(cut(0)).then((_) {
       if (!mounted) return;
       setState(() => _ready = true);
@@ -576,6 +621,86 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     }
   }
 
+  /// 이야기 그림 한 장: 위 70% 에 두고 천천히 다가간다. 아래는 어두운 바탕으로 녹아든다.
+  Widget _painted(ArtRef pic, double width, double artH, bool wide) {
+    // 1부 일기 그림은 정원사의 지난 기억: 살짝 바랜 색 (D-129)
+    final memory = s != TalkScene.opening && _past.hasMatch(_picture);
+    final who = _who, camera = s.camera;
+    return ColoredBox(
+      key: ValueKey(pic.available ? _picture : 'cast'),
+      color: const Color(0xFF2B2118),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: artH,
+            child: ClipRect(
+              child: AnimatedBuilder(
+                animation: _drift,
+                builder: (_, child) => Transform.scale(
+                  scale: 1.02 + .06 * Curves.easeInOut.transform(_drift.value),
+                  child: child,
+                ),
+                child: !pic.available
+                    ? _CastLayer(scene: s, who: who, height: artH)
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
+                          begin: who.isEmpty && camera == null ? .66 : null,
+                          end:
+                              camera?[_i] ??
+                              s.focus[who] ??
+                              (who.isEmpty ? .12 : .45),
+                        ),
+                        duration: Duration(
+                          milliseconds: who.isEmpty
+                              ? (camera == null ? 4500 : 2200)
+                              : 1000,
+                        ),
+                        curve: Curves.easeInOutCubic,
+                        builder: (_, x, _) {
+                          final image = Image.asset(
+                            pic.path,
+                            fit: BoxFit.cover,
+                            alignment: Alignment(x * 2 - 1, 0),
+                            width: width,
+                            height: artH,
+                          );
+                          return memory
+                              ? ColorFiltered(
+                                  colorFilter: const ColorFilter.matrix(
+                                    StoryTone.faded,
+                                  ),
+                                  child: image,
+                                )
+                              : image;
+                        },
+                      ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: artH * (wide ? .66 : .86),
+            height: artH * (wide ? .34 : .14) + 1,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x002B2118), Color(0xFF2B2118)],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -590,8 +715,6 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
       size.height - pad.bottom - 18 - 246 + 40,
     );
     final stage = s.stage?[_i] ?? const <StageItem>[];
-    // 1부 일기 그림은 정원사의 지난 기억: 살짝 바랜 색 (D-129)
-    final memory = s != TalkScene.opening && _past.hasMatch(_picture);
     return PopScope(
       canPop: _last,
       onPopInvokedWithResult: (didPop, _) {
@@ -604,77 +727,35 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
           color: const Color(0xFF2B2118),
           child: Stack(
             children: [
-              // 그림 (위 70%)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: artH,
+              // 무대: 정원은 화면 끝까지, 이야기 그림은 위 70%
+              Positioned.fill(
                 // 무대는 매 프레임 움직인다: 대화창 · 제목까지 다시 그리지 않게 따로 둔다
                 child: RepaintBoundary(
                   child: ClipRect(
-                    child: AnimatedBuilder(
-                      animation: _drift,
-                      builder: (_, child) => Transform.scale(
-                        scale:
-                            1.02 +
-                            .06 * Curves.easeInOut.transform(_drift.value),
-                        child: child,
-                      ),
-                      child: StoryStage(
-                        items: stage,
-                        cut: _i,
-                        ready: _ready,
-                        who: _who,
-                        size: Size(size.width, artH),
-                        air: s.key.startsWith('ending')
-                            ? StageAir.petal
-                            : StageAir.of(s.area),
-                        back: pic.available || bare
-                            ? TweenAnimationBuilder<double>(
-                                key: ValueKey(_picture),
-                                tween: Tween(
-                                  // 해설로 여는 그림은 오른쪽 정원사에서 왼쪽 울타리로 천천히
-                                  begin:
-                                      _who.isEmpty && !bare && s.camera == null
-                                      ? .66
-                                      : null,
-                                  end:
-                                      s.camera?[_i] ??
-                                      s.focus[_who] ??
-                                      (_who.isEmpty && !bare ? .12 : .45),
-                                ),
-                                duration: Duration(
-                                  milliseconds: _who.isEmpty
-                                      ? (s.camera == null ? 4500 : 2200)
-                                      : 1000,
-                                ),
-                                curve: Curves.easeInOutCubic,
-                                builder: (_, x, _) {
-                                  final image = Image.asset(
-                                    pic.path,
-                                    fit: BoxFit.cover,
-                                    alignment: Alignment(x * 2 - 1, 0),
-                                    width: size.width,
-                                    height: artH,
-                                  );
-                                  return memory
-                                      ? ColorFiltered(
-                                          colorFilter: const ColorFilter.matrix(
-                                            StoryTone.faded,
-                                          ),
-                                          child: image,
-                                        )
-                                      : image;
-                                },
-                              )
-                            : _CastLayer(scene: s, who: _who, height: artH),
-                      ),
+                    child: StoryStage(
+                      items: stage,
+                      cut: _i,
+                      ready: _ready,
+                      who: _who,
+                      size: Size(size.width, artH),
+                      pan: bare && pic.available ? _panOf(_i) : null,
+                      set: _set,
+                      cues: s.cues[_i] ?? const [],
+                      air: s.key.startsWith('ending')
+                          ? StageAir.petal
+                          : StageAir.of(s.area),
+                      back: bare && pic.available
+                          ? StageBackdrop(
+                              key: ValueKey(_picture),
+                              path: pic.path,
+                              size: Size(size.width, artH),
+                            )
+                          : _painted(pic, size.width, artH, stage.isEmpty),
                     ),
                   ),
                 ),
               ),
-              // 위 · 아래 그늘 (리본 글자와 대화창이 그림에 묻히지 않게)
+              // 위 그늘 (리본 글자가 그림에 묻히지 않게)
               Positioned(
                 left: 0,
                 right: 0,
@@ -690,17 +771,35 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                   ),
                 ),
               ),
+              // 정원 장면의 대화창 둘레: 계절 빛으로 짙어진다
               Positioned(
                 left: 0,
                 right: 0,
-                top: artH * (stage.isEmpty ? .66 : .86),
-                height: artH * (stage.isEmpty ? .34 : .14) + 1,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x002B2118), Color(0xFF2B2118)],
+                top: artH * .84,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 600),
+                    opacity: bare ? 1 : 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, .45, 1],
+                          colors: _set.frost
+                              ? const [
+                                  Color(0x002C2F63),
+                                  Color(0x662C2F63),
+                                  Color(0xB32C2F63),
+                                ]
+                              : const [
+                                  Color(0x002B2118),
+                                  Color(0x662B2118),
+                                  Color(0xB32B2118),
+                                ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1091,16 +1190,8 @@ class _TalkBox extends StatelessWidget {
             children: [
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 84),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 280),
-                  builder: (_, v, child) => Opacity(
-                    opacity: v,
-                    child: Transform.translate(
-                      offset: Offset(0, 6 * (1 - v)),
-                      child: child,
-                    ),
-                  ),
+                child: TypedText(
+                  text: keepBreaks(text),
                   child: ProseText(
                     keepBreaks(text),
                     textAlign: narrator ? TextAlign.center : TextAlign.start,
