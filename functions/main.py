@@ -2,10 +2,12 @@
 
 - login(provider, token): 카카오 액세스 토큰을 카카오 서버에서 확인하고 Firebase 커스텀 토큰을 돌려준다.
     uid = "kakao:<카카오 회원번호>". KAKAO_APP_ID 가 설정돼 있으면 다른 카카오 앱이 받은 토큰은 거부한다.
-- deleteAccount(): 로그인한 사용자의 게임 저장(users/{uid}) · 친구 데이터와 Firebase 계정을 지운다 (Play 정책: 앱 안 계정 삭제).
+- deleteAccount(): 로그인한 사용자의 게임 저장(users/{uid}) · 친구 데이터 · 보낸 문의 글과 Firebase 계정을 지운다
+    (Play 정책: 앱 안 계정 삭제).
 - verifyPurchase(product, token): 소모형 결제가 진짜인지 Play 에 물어본다 (D-324). ok · invalid · unknown.
 - sendGift(to, day): 친구에게 하루 한 번 선물 (에너지 5). 친구 관계 · 쌍마다 하루 한 번 · 보내는 사람 하루 3개 ·
     받는 사람 하루 10개를 트랜잭션으로 확인하고 받는 사람의 inbox/{to}/items 에 넣는다.
+    받는 사람이 신고한 사람(reports/{to}_{from})의 선물은 넣지 않는다.
     '하루'는 서버 시계로 센 한국 날짜다 (자정 기준). day(보내는 기기의 날짜 'YYYY-MM-DD')는 형식 · 서버 날짜 ±1일만 확인하고 친구 목록 표시(lastGiftSentDay)에만 쓴다.
 """
 import datetime
@@ -18,6 +20,7 @@ import urllib.request
 
 from firebase_admin import auth, firestore, initialize_app
 from firebase_functions import https_fn
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 initialize_app()
 
@@ -105,6 +108,7 @@ def deleteAccount(req: https_fn.CallableRequest) -> dict:  # noqa: N802 (앱에�
     # 재단장 백업 (D-260)도 진행 데이터다: 문서를 지워도 하위 컬렉션은 남아서 따로 지운다 (D-324).
     # 여기서 실패하면 계정을 지우지 않고 오류를 돌려준다 (다시 누르면 이어서 지운다).
     _delete_backups(db, uid)
+    _delete_feedback(db, uid)
     db.collection('users').document(uid).delete()
     auth.delete_user(uid)
     return {'ok': True}
@@ -113,6 +117,19 @@ def deleteAccount(req: https_fn.CallableRequest) -> dict:  # noqa: N802 (앱에�
 def _delete_backups(db, uid: str) -> None:
     for doc in db.collection('users').document(uid).collection('backups').list_documents(page_size=100):
         doc.delete()
+
+
+def _delete_feedback(db, uid: str) -> None:
+    """'문제 알리기'로 보낸 글 (feedback, from == uid): 본인이 쓴 글 + 기기 진단이라 계정과 함께 지운다.
+
+    문서 이름은 예전 앱이 임의 20글자라 이름이 아니라 from 으로 찾는다. 한 번에 200개씩, 없을 때까지.
+    """
+    while True:
+        docs = list(db.collection('feedback').where(filter=FieldFilter('from', '==', uid)).limit(200).stream())
+        for doc in docs:
+            doc.reference.delete()
+        if len(docs) < 200:
+            return
 
 
 def _delete_social(db, uid: str) -> None:
@@ -171,13 +188,22 @@ def _gift_txn(txn, db, sender: str, to: str, day: str, sday: str, from_name: str
     # 받는 쪽 하루 상한 (giftCounts 에 두어 같은 TTL 정책으로 지워진다)
     recv_ref = db.collection('giftCounts').document(f'{to}_{sday}_in')
     friend_ref = db.collection('users').document(sender).collection('friends').document(to)
+    # 신고 기록 (규칙의 reports/{신고자}_{대상}): 받는 사람이 보내는 사람을 신고했으면 있다
+    report_ref = db.collection('reports').document(f'{to}_{sender}')
     # 트랜잭션에서는 읽기를 모두 먼저
     gift = gift_ref.get(transaction=txn)
     count = count_ref.get(transaction=txn)
     friend = friend_ref.get(transaction=txn)
     recv = recv_ref.get(transaction=txn)
+    reported = report_ref.get(transaction=txn).exists
     if not friend.exists:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, 'not a friend')
+    if reported:
+        # 신고했다는 사실이 상대에게 드러나지 않게, 받는 사람의 하루 상한과 똑같은 말로 거절한다.
+        # 이름 · 선물이 신고한 사람의 선물함에 다시 뜨지 않는다. 보내는 사람의 하루 개수는 줄지 않는다
+        print('sendGift: refused, the receiver reported the sender')
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.RESOURCE_EXHAUSTED, 'receiver daily limit',
+                                  {'reason': 'receiver'})
     if gift.exists:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.ALREADY_EXISTS, 'already sent today')
     n = int((count.to_dict() or {}).get('n', 0)) if count.exists else 0

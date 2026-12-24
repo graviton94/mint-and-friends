@@ -95,14 +95,19 @@ service cloud.firestore {
         && request.resource.data.level >= 1 && request.resource.data.level < 100000
         && request.resource.data.area is int
         && request.resource.data.area >= 0 && request.resource.data.area < 100000
+        // 목록은 안에 든 값까지 본다 (개수만 보면 한 칸에 긴 글을 넣어 남의 화면이 큰 문서를 받게 할 수 있었다).
+        // 규칙에는 반복문이 없어 통째로 비교한다: 장식 자리는 0~7, 친구 id 는 영어 소문자로 모두 합쳐 200자까지
         && request.resource.data.placed is list
         && request.resource.data.placed.size() <= 8
+        && request.resource.data.placed.hasOnly([0, 1, 2, 3, 4, 5, 6, 7])
         && request.resource.data.friends is list
         && request.resource.data.friends.size() <= 16
+        && request.resource.data.friends.join(',').matches('^[a-z,]{0,200}$')
         && request.resource.data.avatar is string
         && request.resource.data.avatar.size() <= 24
         // 초대 (D-045): 플레이한 날 수 · 나를 초대한 사람 · 그때. 초대한 사람은 한 번 정하면 바꿀 수 없다.
-        && (!('days' in request.resource.data) || (request.resource.data.days is int && request.resource.data.days >= 0))
+        && (!('days' in request.resource.data) || (request.resource.data.days is int
+              && request.resource.data.days >= 0 && request.resource.data.days <= 36500))
         && (!('invitedBy' in request.resource.data) || (request.resource.data.invitedBy is string
               && request.resource.data.invitedBy.size() <= 128
               && request.resource.data.invitedBy != uid))
