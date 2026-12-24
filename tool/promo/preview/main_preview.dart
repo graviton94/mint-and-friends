@@ -32,6 +32,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/sheets.dart';
 import 'ui/renew_ui.dart';
 import 'ui/field_ui.dart';
+import 'ui/photo_studio.dart';
 import 'ui/offers_ui.dart';
 import 'ui/event_ui.dart';
 import 'ui/story_ui.dart';
@@ -48,6 +49,7 @@ import 'ui/widgets/settings_kit.dart';
 import 'ui/garden/garden_scene.dart';
 import 'ui/garden/field_gust.dart';
 import 'ui/share_card.dart';
+import 'ui/share_flow.dart';
 import 'ui/cards_ui.dart';
 import 'ui/widgets/fit_line.dart';
 import 'ui/notice_ui.dart';
@@ -741,6 +743,15 @@ Future<void> main() async {
           if (scenario == 'fieldpill') { HomeDebug? hd; void walk(Element e) { if (hd != null) return; if (e is StatefulElement && e.state is HomeDebug) { hd = e.state as HomeDebug; return; } e.visitChildElements(walk); } (ctx as Element).visitChildElements(walk); hd?.debugDialogs()['fieldView']?.call(); }
           else if (scenario == 'fieldsheet') { showDecorSheet(ctx, game, view: FieldGarden.view); }
           else { showFieldEditor(ctx, game); }
+        }
+        // 친구 사진관 (1.3.0): photo = 사진관, photoin = 옷장 위 입구
+        if (scenario == 'photo' || scenario == 'photoin') {
+          ShareInfo.code = () => 'K7MP24QX';
+          Tuning.orchardOpen = true; game.level = 30; game.currentArea = 4; game.areaBest = 4; game.placed = {0, 1, 2, 3, 4, 5}; game.gems = 340;
+          game.friends.addAll(['bori', 'dubu', 'kwak', 'nabi', 'dotori', 'mochi', 'danpung', 'kongtteok']);
+          game.ownedOutfits.addAll({'bori:winter', 'bori:picnic', 'dubu:pajama', 'kwak:summer', 'nabi:pajama'}); game.outfits.addAll({'bori': 'winter', 'dubu': 'pajama'});
+          game.eventGardens['onsen'] = {0, 1, 2, 3, 4, 5, 6, 7};
+          if (scenario == 'photo') { showPhotoStudio(ctx, game, area: int.tryParse(Uri.base.queryParameters['at'] ?? '')); } else { showWardrobePicker(ctx, game); }
         }
         if (scenario == 'storage') showStorageSheet(ctx, game, onMessage: (_) {});
         // 친구 여행 (D-298): trip 여행 창 · tripsend 보내기 · triprepeat 이번 주 또 · tripback 돌아옴 · tripcard 엽서 4장 카드 · triprecall 지금 부르기 · tripnotice 1.2.0 알림 · tripnotice0 (아직 잠김)

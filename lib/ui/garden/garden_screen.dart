@@ -11,7 +11,7 @@ import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
 import '../../services/audio_service.dart';
-import '../share_card.dart';
+import '../photo_studio.dart';
 import '../share_flow.dart';
 import '../theme.dart';
 import '../widgets/frame_box.dart';
@@ -234,18 +234,15 @@ class _GardenScreenState extends State<GardenScreen> {
                                     ),
                                   ),
                                 ),
-                                // 자랑하기: 정원 그림 오른쪽 위 (D-201: 위 줄에서 빼 구역 이름 칸을 넓혔다)
+                                // 카메라: 이 정원을 배경으로 친구 사진관 (D-201 자리 그대로, 1.3.0)
                                 Positioned(
                                   right: 8,
                                   top: 8,
                                   child: ShareButton(
                                     size: 42,
-                                    onTap: () => showShareDialog(
+                                    onTap: () => showPhotoStudio(
                                       context,
                                       game,
-                                      _area < game.currentArea
-                                          ? ShareKind.area
-                                          : ShareKind.garden,
                                       area: _area,
                                     ),
                                   ),

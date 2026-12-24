@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
-import '../game/event_garden.dart';
 import '../game/field_theme.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
@@ -472,7 +471,7 @@ class _FieldEditorState extends State<FieldEditor> {
           tiles.add(
             _Tile(
               on: on,
-              label: _bgName(b),
+              label: fieldBgName(b),
               onTap: () {
                 sfx(Sfx.tap);
                 game.setFieldBg(b);
@@ -530,14 +529,12 @@ class _FieldEditorState extends State<FieldEditor> {
     if (k != null) return tr(k.nameKey);
     return tr('landmark.${Landmarks.idOf(a)}');
   }
+}
 
-  String _bgName(String id) {
-    final k = Renewal.keepsakes.where((x) => x.id == id).firstOrNull;
-    if (k != null) return tr(k.nameKey);
-    final ev = EventGardens.all.where((g) => g.id == id).firstOrNull;
-    if (ev != null) return tr('area.${ev.id}');
-    return tr('area.$id');
-  }
+/// 정원 배경 이름: 회차 기념품 · 이벤트 정원 · 구역 (졸업 정원 꾸미기 · 친구 사진관).
+String fieldBgName(String id) {
+  final k = Renewal.keepsakes.where((x) => x.id == id).firstOrNull;
+  return k != null ? tr(k.nameKey) : tr('area.$id');
 }
 
 /// 정원 아래 한 줄: 이번 주 주제 · 모은 수. 완성하면 금빛 '선물 받기', 받은 뒤엔 완성 표시.

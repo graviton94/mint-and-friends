@@ -110,6 +110,9 @@ class GardenScene extends StatefulWidget {
   /// 장식 · 친구 크기 (장면 폭 대비). D-048: 18% · 15% → 15% · 12% (가운데 랜드마크 자리).
   static const double decorK = 0.15, friendK = 0.12;
 
+  /// 장식 · 친구의 가로 자리 (친구 사진관도 같은 자리에 그린다).
+  static double gx(double x, double width) => _GardenSceneState.gx(x, width);
+
   /// 미리보기 · 점검용: 친구를 이 자리(정원 좌표 0~1)에 세워 두고 이 말을 계속 하게 한다.
   @visibleForTesting
   static Map<String, (Offset, String)>? debugSpeech;

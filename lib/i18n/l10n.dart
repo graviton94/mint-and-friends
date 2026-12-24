@@ -180,7 +180,8 @@ String jaPhrases(String s) {
     }
     final c = s.codeUnitAt(i);
     final ch = s[i];
-    if (ch == '\n' || ch == ' ') {
+    // U+200B: 붙여 쓰는 긴 가타카나 이름에서 낱말 사이 (パジャマ|パーティー)
+    if (ch == '\n' || ch == ' ' || ch == '\u200b') {
       out.write(ch);
       prev = -1;
       i++;

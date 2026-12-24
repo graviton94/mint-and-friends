@@ -3482,5 +3482,20 @@
   "areaDone.path": "Gom [[star]] {n} để làm đường",
   "ep.doneSub": "Bạn đã nghe hết câu chuyện của {name}",
   "checkIn.week": "Đủ 7 lần ghé thăm!",
-  "checkIn.weekSub": "Cảm ơn bạn đã đến chơi"
+  "checkIn.weekSub": "Cảm ơn bạn đã đến chơi",
+  "studio.title": "Tiệm ảnh bạn bè",
+  "studio.entrySub": "Diện đồ rồi chụp chung nhé!",
+  "studio.bg": "Nền",
+  "studio.friends": "Bạn bè",
+  "studio.outfit": "Quần áo",
+  "studio.pose": "Dáng",
+  "studio.shoot": "Tách!",
+  "studio.hint": "Kéo để di chuyển, chụm hai ngón để đổi cỡ",
+  "studio.pick": "Hãy chọn một bạn trước nhé",
+  "studio.trying": "Đang thử: {name}",
+  "studio.own": "Mặc lại đồ cũ",
+  "studio.wardrobe": "Xem tủ đồ",
+  "studio.done": "Ảnh xong rồi!",
+  "studio.save": "Lưu",
+  "studio.saved": "Đã lưu vào thư viện ảnh"
 }

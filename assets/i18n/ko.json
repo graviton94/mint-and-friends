@@ -3483,5 +3483,20 @@
   "areaDone.path": "[[star]] {n}개를 모으면 길이 열려요",
   "ep.doneSub": "{name}의 이야기를 끝까지 들어줬어요",
   "checkIn.week": "7일 출석 완성!",
-  "checkIn.weekSub": "일곱 번이나 만나러 와 줬어요"
+  "checkIn.weekSub": "일곱 번이나 만나러 와 줬어요",
+  "studio.title": "친구 사진관",
+  "studio.entrySub": "옷 입고 같이 찰칵!",
+  "studio.bg": "배경",
+  "studio.friends": "친구",
+  "studio.outfit": "옷",
+  "studio.pose": "자세",
+  "studio.shoot": "찰칵!",
+  "studio.hint": "끌어서 옮기고, 두 손가락으로 크기를 바꿔요",
+  "studio.pick": "먼저 친구를 골라 주세요",
+  "studio.trying": "{name} 입어보는 중",
+  "studio.own": "원래 옷으로",
+  "studio.wardrobe": "옷장 보기",
+  "studio.done": "사진이 나왔어요!",
+  "studio.save": "저장",
+  "studio.saved": "휴대폰 갤러리에 저장했어요"
 }
