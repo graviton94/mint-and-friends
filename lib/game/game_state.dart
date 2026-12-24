@@ -6712,6 +6712,13 @@ class GameState extends ChangeNotifier {
         g,
   ];
 
+  /// 넘겨 볼 수 있는 정원 순서: 지난 구역 … 지금 구역, 이벤트 정원들, 졸업 정원(맨 끝).
+  List<int> get gardenViews => [
+    for (var a = 0; a <= currentArea; a++) a,
+    for (final g in eventGardensVisible) g.view,
+    if (fieldOpen) FieldGarden.view,
+  ];
+
   /// 이 구역(정원 창 번호)에 지금 장식을 놓을 수 있는 곳인지: 지금 구역 · 이달 이벤트 정원.
   bool editable(int area) =>
       area == currentArea ||

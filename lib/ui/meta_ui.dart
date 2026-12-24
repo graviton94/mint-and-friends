@@ -225,13 +225,18 @@ Future<void> showMenuSheet(
 }) => showGameSheet(context, listen, () {
   final list = entries();
   // 7칸 이상이면 4칸씩 2줄 (D-201: 3칸씩이면 설정 하나만 아래 줄에 혼자 남았다)
-  final cols = list.length > 6 ? 4 : 3;
+  // 9칸은 3칸씩 3줄로 딱 맞게 (D-371)
+  final cols = list.length > 6 && list.length != 9 ? 4 : 3;
   return SheetFrame(
     title: title ?? tr('menu.title'),
     icon: icon ?? 'menu',
     child: GridView.count(
       crossAxisCount: cols,
-      childAspectRatio: cols == 4 ? 0.86 : 1,
+      childAspectRatio: cols == 4
+          ? 0.86
+          : list.length == 9
+          ? 1.2
+          : 1,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,

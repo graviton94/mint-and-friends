@@ -7,11 +7,14 @@ import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/field_theme.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
+import 'package:mint_and_friends/i18n/names.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
+import 'package:mint_and_friends/ui/garden/garden_screen.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/theme.dart';
+import 'package:mint_and_friends/ui/widgets/frame_box.dart';
 import 'package:mint_and_friends/ui/widgets/rich_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -105,6 +108,75 @@ void main() {
     await t.tap(says('좋아요!').hitTestable().first);
     await pumps(t, 4);
     expect(says('선물 받기'), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('졸업 정원을 보고 있으면 꾸미기 버튼이 바로 꾸미기 화면을 연다 (D-371)', (t) async {
+    final g = graduated()..markFieldIntroSeen();
+    // 지금 정원을 다 꾸며 버튼이 '길 만들기' 여도 졸업 정원에서는 꾸미기
+    for (final full in [false, true]) {
+      if (full) g.placed.addAll([for (var i = 0; i < 8; i++) i]);
+      g.setShowcase(FieldGarden.view);
+      await boot(
+        t,
+        HomeScreen(
+          key: UniqueKey(),
+          game: g,
+          ads: AdsService(isAdFree: () => false),
+          billing: BillingService(),
+          openSettings: (_) {},
+        ),
+      );
+      await pumps(t, 6);
+      expect(says('0/${FieldGarden.maxPieces}'), findsWidgets);
+      await t.tap(says(tr('menu.decorate')).hitTestable().first);
+      await pumps(t, 6);
+      expect(find.byType(FieldEditor), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 60));
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('크게 보기에서도 졸업 정원까지 넘겨 보고 바로 꾸민다 (D-371)', (t) async {
+    final g = graduated()
+      ..markFieldIntroSeen()
+      ..currentArea = 2;
+    expect(g.gardenViews, [0, 1, 2, FieldGarden.view]);
+    await boot(
+      t,
+      GardenScreen(game: g, area: FieldGarden.view, onVisitorTap: () {}),
+    );
+    expect(says(tr('field.title')), findsWidgets);
+    // 왼쪽 화살표 (정원 친구도 좌우로 뒤집혀 있어 위 이름표 안에서만 찾는다)
+    final prev = find.descendant(
+      of: find.byType(FrameBox),
+      matching: find.byWidgetPredicate(
+        (w) => w is Transform && w.transform.storage[0] == -1,
+      ),
+    );
+    // 왼쪽: 바로 앞 정원(지금 정원), 다시 오른쪽: 졸업 정원
+    await t.tap(prev.hitTestable().first);
+    await pumps(t, 3);
+    expect(says(areaName(Garden.areaAt(2))), findsWidgets);
+    expect(says(tr('field.open')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await boot(
+      t,
+      GardenScreen(
+        key: UniqueKey(),
+        game: g,
+        area: FieldGarden.view,
+        onVisitorTap: () {},
+      ),
+    );
+    await t.tap(says(tr('field.open')).hitTestable().first);
+    await pumps(t, 6);
+    expect(find.byType(FieldEditor), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 60));

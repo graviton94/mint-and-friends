@@ -4629,13 +4629,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     for (final g in game.eventGardensVisible) g.view,
   ];
 
-  /// 정원 창 순서: 지난 구역 … 지금 구역, 이벤트 정원들.
-  List<int> get _viewOrder => [
-    for (var a = 0; a <= game.currentArea; a++) a,
-    ..._eventViews,
-    // 졸업 정원 (D-265): 맨 끝
-    if (game.fieldOpen) FieldGarden.view,
-  ];
+  /// 정원 창 순서: 지난 구역 … 지금 구역, 이벤트 정원들, 졸업 정원.
+  List<int> get _viewOrder => game.gardenViews;
 
   void _stepView(int d) {
     final order = _viewOrder;
@@ -5121,6 +5116,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             tr('menu.diary'),
             () => showDiarySheet(context, game),
           ),
+        // 졸업 정원 (D-371): 어느 정원을 보고 있든 메뉴에서 바로 꾸미기로
+        if (game.fieldOpen)
+          MenuEntry(
+            'party',
+            tr('field.short'),
+            () => showFieldEditor(context, game),
+            badge: game.fieldThemeReady || game.fieldThemeNew ? -1 : 0,
+          ),
         // 친구 여행 (D-298): 첫 재단장 뒤
         if (game.tripsOpen)
           MenuEntry(
@@ -5199,7 +5202,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       child: Row(
         children: [
           Expanded(
-            child: game.areaFull
+            // 졸업 정원을 보고 있으면 버튼도 졸업 정원 것 (D-371): 놓은 수를 보여 주고, 누르면 바로 꾸미기 화면
+            child: _viewArea == FieldGarden.view
+                ? _BarTile(
+                    key: _kDecor,
+                    icon: 'decorate',
+                    label: tr('menu.decorate'),
+                    sub:
+                        '[[party]] ${game.field.length}/${FieldGarden.maxPieces}',
+                    badge: game.fieldThemeReady || game.fieldThemeNew,
+                    onTap: () => showFieldEditor(context, game),
+                  )
+                : game.areaFull
                 ? _pathTile()
                 : _BarTile(
                     key: _kDecor,
@@ -5220,12 +5234,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     onTap: () {
                       sfx(Sfx.open);
                       // 정원 창이 보고 있는 구역의 꾸미기 (D-245): 지난 구역은 디자인 바꾸기 · 이벤트 정원은 그 장식.
-                      // 졸업 정원을 보고 있어도 버튼은 진행 중인 정원으로 연다 (D-271, 버튼의 별 · 빨간 점이 그 정원 것).
-                      // 졸업 정원은 창 맨 끝 갈래에서 꾸미러 간다
                       final v = _viewArea;
-                      final view =
-                          v != FieldGarden.view &&
-                              (v <= game.currentArea || game.editable(v))
+                      final view = v <= game.currentArea || game.editable(v)
                           ? v
                           : game.currentArea;
                       setState(() => _viewArea = view);

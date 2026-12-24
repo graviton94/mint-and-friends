@@ -135,6 +135,11 @@ class _GardenScreenState extends State<GardenScreen> {
             _area = game.currentArea;
           }
           final a = Garden.areaAt(_area);
+          // 첫 화면과 같은 순서로 넘긴다 (전에는 번호를 1씩 빼서 졸업 정원 · 이벤트 정원에서 엉뚱한 곳이 나왔다)
+          final order = game.gardenViews;
+          final at = order.indexOf(_area);
+          final field = _area == FieldGarden.view;
+          final ev = EventGardens.byView(_area);
           return Stack(
             children: [
               // 바탕: 같은 배경을 흐리게 꽉 채워 위아래 빈 곳을 자연스럽게 잇는다
@@ -162,6 +167,8 @@ class _GardenScreenState extends State<GardenScreen> {
                       top: 64,
                       bottom: _area == game.currentArea
                           ? _panelHeight(MediaQuery.sizeOf(context).width)
+                          : _area == FieldGarden.view
+                          ? 80
                           : 16,
                     ),
                     child: LayoutBuilder(
@@ -294,8 +301,9 @@ class _GardenScreenState extends State<GardenScreen> {
                                     _Circle(
                                       icon: Icons.chevron_left_rounded,
                                       size: 28,
-                                      enabled: _area > 0,
-                                      onTap: () => setState(() => _area--),
+                                      enabled: at > 0,
+                                      onTap: () =>
+                                          setState(() => _area = order[at - 1]),
                                     ),
                                     // 구역 이름은 13px 아래로 줄이지 않는다 (D-201: 8px까지 줄었다).
                                     // 지금 구역의 n/8 은 아래 장식 판에 있어 여기선 뺀다
@@ -305,14 +313,20 @@ class _GardenScreenState extends State<GardenScreen> {
                                             MainAxisAlignment.center,
                                         children: [
                                           ArtImage(
-                                            Art.icon('area_${a.id}'),
+                                            field
+                                                ? Art.icon('party')
+                                                : Art.areaIcon(a),
                                             size: 20,
                                           ),
                                           const SizedBox(width: 4),
                                           Flexible(
                                             child: FitLine(
-                                              _area == game.currentArea &&
-                                                      !game.areaLocked
+                                              field
+                                                  ? tr('field.title')
+                                                  : ev != null ||
+                                                        (_area ==
+                                                                game.currentArea &&
+                                                            !game.areaLocked)
                                                   ? areaName(a)
                                                   : areaLabel(
                                                       game,
@@ -336,8 +350,9 @@ class _GardenScreenState extends State<GardenScreen> {
                                     _Circle(
                                       icon: Icons.chevron_right_rounded,
                                       size: 28,
-                                      enabled: _area < game.currentArea,
-                                      onTap: () => setState(() => _area++),
+                                      enabled: at >= 0 && at < order.length - 1,
+                                      onTap: () =>
+                                          setState(() => _area = order[at + 1]),
                                     ),
                                   ],
                                 ),
@@ -379,6 +394,25 @@ class _GardenScreenState extends State<GardenScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // 졸업 정원: 바로 꾸미러 가는 버튼 (D-371)
+                      if (field)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: FilledButton(
+                            style: framedButton(
+                              FilledButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 56),
+                              ),
+                              'button_gold',
+                            ),
+                            onPressed: () => showFieldEditor(context, game),
+                            child: IconText(
+                              '[[party]] ${tr('field.open')}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                          ),
+                        ),
                       // 아래 장식 줄 (지금 꾸미는 구역일 때)
                       if (_area == game.currentArea)
                         Container(

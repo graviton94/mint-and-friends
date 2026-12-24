@@ -15,6 +15,7 @@ import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/area_done_ui.dart';
 import 'package:mint_and_friends/ui/welcome_back_ui.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
+import 'package:mint_and_friends/ui/garden/garden_screen.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/ui/event_ui.dart';
@@ -259,6 +260,18 @@ void main() {
             _themed(g, 3, week: FieldThemes.all.indexOf(t));
             showFieldTheme(c, g, t);
           },
+        'fieldBig': (c, g, b) {
+          _themed(g, 3);
+          Navigator.of(c).push(
+            MaterialPageRoute<void>(
+              builder: (_) => GardenScreen(
+                game: g,
+                area: FieldGarden.view,
+                onVisitorTap: () {},
+              ),
+            ),
+          );
+        },
         'fieldSheet': (c, g, b) {
           _themed(g, 3);
           showDecorSheet(c, g, view: FieldGarden.view);
