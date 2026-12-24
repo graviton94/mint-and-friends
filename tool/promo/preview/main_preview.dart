@@ -776,7 +776,7 @@ Future<void> main() async {
           ShareInfo.code = () => 'K7MP24QX';
           Tuning.orchardOpen = true; game.level = 30; game.currentArea = 4; game.areaBest = 4; game.placed = {0, 1, 2, 3, 4, 5}; game.gems = 340;
           game.friends.addAll(['bori', 'dubu', 'kwak', 'nabi', 'dotori', 'mochi', 'danpung', 'kongtteok']);
-          game.ownedOutfits.addAll({'bori:winter', 'bori:picnic', 'dubu:pajama', 'kwak:summer', 'nabi:pajama'}); game.outfits.addAll({'bori': 'winter', 'dubu': 'pajama'});
+          game.ownedOutfits.addAll({'bori:winter', 'bori:picnic', 'dubu:pajama', 'kwak:summer', 'nabi:pajama'}); final po = Uri.base.queryParameters['po'] ?? 'winter'; game.ownedOutfits.add('bori:$po'); game.outfits.addAll({'bori': po, 'dubu': 'pajama'});
           game.eventGardens['onsen'] = {0, 1, 2, 3, 4, 5, 6, 7};
           if (scenario == 'photo') { showPhotoStudio(ctx, game, area: int.tryParse(Uri.base.queryParameters['at'] ?? '')); } else { showWardrobePicker(ctx, game); }
         }

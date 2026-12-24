@@ -285,7 +285,7 @@ Play 한도가 8장이라 자리가 없다. 새로 넣으려면 하나를 빼야
 | 3 | 일곱 곳의 정원, 그리고… | Seven gardens, and more… | 7つの庭、そして… | Siete jardines y más… | Tujuh kebun, dan lagi… | Bảy khu vườn, và còn nữa… |
 | 4 | 계절도 시간도 바뀌어요 | Seasons and skies keep changing | 季節も時間もうつりかわる | Cambian el cielo y las estaciones | Musim dan langit terus berganti | Mùa và bầu trời luôn đổi thay |
 | 5 | 옷 입은 친구들 카드로 모아요 | Dress up friends, collect cards | おめかし友だちをカードで集めよう | Viste a tus amigos y junta cartas | Dandani teman, kumpulkan kartu | Diện đồ cho bạn, sưu tầm thẻ |
-| 6 | 졸업할수록 더 큰 선물 | Graduate for bigger gifts | 卒業するほど大きなごほうび | Gradúate y gana más regalos | Makin sering lulus, makin besar hadiah | Càng tốt nghiệp, quà càng lớn |
+| 6 | 옷 갈아입고 다 같이 찰칵! | Dress up and say cheese! | おめかししてみんなでパシャ！ | ¡Vístelos y a posar juntos! | Dandan dulu, lalu cekrek! | Diện đồ rồi chụp chung nhé! |
 | 7 | 이달의 이벤트 · 눈꽃 온천 다과회 | This month's event · Snowy Hot Spring Tea Party | 今月のイベント · 雪の温泉お茶会 | Evento del mes · Té en las termas nevadas | Event bulan ini · Pesta Teh Onsen Bersalju | Sự kiện tháng này · Tiệc trà suối nước nóng mùa tuyết |
 
 글: `tool/promo/store/text/<언어>.json` · 파일: `docs/store/season/winter/<언어>_1.jpg` ~ `_7.jpg` · 그래픽 이미지 `docs/store/season/winter/<언어>.png` · 아이콘 `docs/store/season/winter/icon_512.png` (계절이 바뀌면 `season/<계절>/`)

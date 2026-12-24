@@ -54,6 +54,17 @@ def prep(W):
             im = im.crop((int((w - s) / 2), 0, int((w + s) / 2), h)).resize((664, 544))
             return ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(14))).enhance(0.75)
         once(f'{P}/lock_{n}.png', lock)
+    for f in os.listdir(C):  # 사진관에서 나온 사진: 액자만 (친구 코드는 뺀다)
+        if '_card_' in f:
+            def photo(f=f):
+                im = Image.open(f'{C}/{f}').convert('RGBA').crop((181, 424, 899, 1192))
+                if len(im.resize((60, 64)).getcolors(9999)) < 400:
+                    raise SystemExit(f'{f}: 사진이 뜨기 전에 찍혔다. capture.sh studio 로 다시 찍는다')
+                m = Image.new('L', (im.width * 2, im.height * 2), 0)
+                ImageDraw.Draw(m).rounded_rectangle((2, 2, im.width * 2 - 3, im.height * 2 - 3), radius=64, fill=255)
+                im.putalpha(m.resize(im.size, Image.LANCZOS))
+                return im
+            photo().save(f'{P}/{f}')  # 다시 찍을 수 있어 매번 새로 자른다
     return P
 
 
@@ -158,11 +169,13 @@ while((e.scrollWidth>e.clientWidth+1||e.scrollHeight>mh)&&s>24){s-=2;e.style.fon
         b += st(f'{A}/friends/{CARD_SPRITES[i]}.webp', x + 175, y + 225, 190, -rots[i], 20 + i)
     b += st(icon('outfit'), 40, 1700, 190, -6, 40) + st(icon('album'), 40, 1710, 180, 6, 40, right=True) + st(icon('sparkle'), 450, 1760, 120, 0, 40)
     cards['6'] = page(b)
-    # 7 졸업 파티 (화면 그대로) + 졸업 선물 스티커
-    b = head('7') + f'<div class=phone><img src="file://{C}/{lang}_party.png"></div>'
-    b += st(icon('golden_seed'), 30, 600, 200, -10) + st(icon('diamond'), 30, 800, 170, 10, right=True)
-    b += st(icon('energy'), 40, 1060, 170, -6) + st(icon('renew_gift_open'), 20, 1160, 210, 8, right=True)
-    b += st(icon('party'), 370, 1700, 160, -8) + st(icon('star_jar'), 560, 1700, 160, 6) + friends_bottom()
+    # 7 친구 사진관: 고르는 화면 + 나온 사진 (12-24 까지는 졸업 파티)
+    b = head('7') + f'<div class=phone><img src="file://{C}/{lang}_pose_{sea[3]}.png"></div>'
+    b += ('<div style="position:absolute;right:52px;top:1300px;padding:20px 20px 46px;background:#fff;border-radius:22px;'
+          f'transform:rotate(6deg);z-index:42;box-shadow:0 16px 34px #0004"><img src="file://{P}/{lang}_card_{sea[3]}.png" style="display:block;width:400px"></div>')
+    b += st(icon('outfit'), 30, 640, 170, -8) + st(icon('sparkle'), 60, 600, 130, 8, right=True) + st(icon('album'), 40, 1010, 160, 8, right=True)
+    b += st(friend(), -10, 1500, 400, -4, 41) + st(icon('sparkle'), 440, 1770, 110, 0, 40)
+    friend()  # 오른쪽은 사진 자리. 8번 친구가 바뀌지 않게 순서만 넘긴다
     cards['7'] = page(b)
     # 8 이달의 이벤트 (event.json 으로 매달 교체)
     evname = names.get(f'event.name.{ev["id"]}', ev['id'])
