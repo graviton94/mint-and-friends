@@ -1,0 +1,106 @@
+{
+  "locale": {
+    "code": "tr-TR",
+    "label": "Türkçe",
+    "default": false,
+    "appLabel": "Mint & Friends",
+    "title": "Mint & Friends: Bahçe Oyunu",
+    "short": "Çiçekleri ve atıştırmalıkları birleştir; kendi bahçeni süsle, altın biriktir.",
+    "full": "Çimenlerin arasında yırtılmış bir günlük parçası buluyorsun.\n‘Küçük bir tavşan çitin ardından başını uzatıp uzun süre izledi.’\n\nBu bahçeyi ilk kez yetiştiren bahçıvan nereye gitti? Mint ile birlikte boş bahçeyi yeniden çiçeklerle doldur, günlüğün kalan sayfalarını keşfet.\n\n■ Birleştir, hepsi bu!\nAynı çiçekleri, atıştırmalıkları, çay yapraklarını veya yıldız tozlarını sürükleyip birleştirerek daha güzel öğeler oluştur. Her seri, küçük bir filizden efsanevi bir hazineye kadar 30 seviyede büyür.\n\n■ Arkadaşlarının istekleri\nSage, Basil, Lavender… Arkadaşlarının istediği öğeleri teslim et, yıldız ve altın topla. Her arkadaşını 60. seviyeye kadar geliştirerek daha fazla yardım al.\n\n■ Kendi tarzında bir bahçe\nGüneşli Avlu, Işıltılı Gölet, Güneşli Sebze Bahçesi, Yıldızlı Tepe, Dalgalı Sahil, Kar Tanesi Köyü ve Elma Bahçesi seni bekliyor. Yıldızlarla dekorasyon yerleştir; temel, gelişmiş, özel ve mevsimlik tasarımlar arasından seçim yap. Arkadaşlarının kıyafetlerini de mevsime göre değiştirebilirsin.\n\n■ Sen yokken de büyür\nUygulama kapalıyken bahçen altın kazanmaya devam eder. Sepetini, üretimini ve gelirini geliştir. Bahçeni yenileyerek gelirini kalıcı olarak artıran Altın Tohumlar kazan.\n\n■ Arkadaş gezileri\nArkadaşını bir geziye gönder; hediyeler ve kartpostallarla dönebilir. Kartpostalları topla, bahçene yardımcı olan fotoğraf kartları oluştur.\n\n■ Her gün küçük bir adım\nGiriş hediyeleri, günün pazarı, günlük istek ödülleri, hayvan arkadaşlarından notlar ve yüzlerce başarı hedefi. Enerjin dolduğunda nazik bir bildirim alırsın (geceleri değil).\n\n■ Bahçede saklı hikâyeler\nHer bölgeyi tamamladığında bahçeye ilk kez bakan bahçıvanın günlüğünden bir sayfa keşfedersin. Arkadaşların sana yakınlaştıkça kendi hikâyelerini anlatan mektuplar gönderir.\n\n■ Her ay yeni bir etkinlik\nGünlük görevleri tamamlayarak etkinlik basamaklarını ilerle ve ayın hatırasını, özel arkadaş kıyafetlerini kazan.\n\n■ Arkadaşlarla birlikte\nArkadaş koduyla arkadaş ekle, her gün enerji hediyesi gönder ve onların bahçelerini ziyaret et.\n\nYoğun bir günün arasında kendine ayıracağın huzurlu bir köşe.\n\nOynaması ücretsizdir. İsteğe bağlı uygulama içi satın alımlar (elmas, Filiz Bahçesi Paketi, Bahçe Bileti aboneliği) bulunur. Reklam içerir: isteğe bağlı ödüllü reklamlar ve dekorasyon yerleştirdikten sonra ara sıra gösterilen kısa reklamlar (Bahçe Bileti ile reklam yok).",
+    "shots": "tr",
+    "lens": {
+      "title": 27,
+      "short": 77,
+      "full": 2362
+    }
+  },
+  "productText": {
+    "oneTime": {
+      "gems_50": {
+        "tr": [
+          "Biraz Elmas (50)",
+          "50 elmas. İlk elmas satın alımında iki katı."
+        ]
+      },
+      "gems_100": {
+        "tr": [
+          "Bir Avuç Elmas (100)",
+          "Bahçe mağazasında enerji, güçlendirme, altın, kıyafet ve dekorasyon için 100 elmas."
+        ]
+      },
+      "gems_430": {
+        "tr": [
+          "Bir Sepet Elmas (430)",
+          "430 elmas; Bir Avuç Elmas paketine göre yaklaşık 1,4 kat değer. Enerji, güçlendirme, altın ve kıyafetlerde kullan."
+        ]
+      },
+      "gems_900": {
+        "tr": [
+          "Bir Kese Elmas (900)",
+          "900 elmas; Bir Avuç Elmas paketine göre yaklaşık 1,7 kat değer. Enerji ve mevsimlik kıyafetler için."
+        ]
+      },
+      "gems_2000": {
+        "tr": [
+          "Bir Kutu Elmas (2.000)",
+          "2.000 elmas; Bir Avuç Elmas paketinin iki kat değeri. Depo ve mevsimlik dekorasyonlar için."
+        ]
+      },
+      "gems_6000": {
+        "tr": [
+          "Elmas Sandığı (6.000)",
+          "6.000 elmas; Bir Avuç Elmas paketinin üç kat değeri. Bahçenin her köşesini süslemek için."
+        ]
+      },
+      "gems_14000": {
+        "tr": [
+          "Elmas Küpü (14.000)",
+          "14.000 elmas; Bir Avuç Elmas paketine göre yaklaşık 3,4 kat değer."
+        ]
+      },
+      "starter_2900": {
+        "tr": [
+          "Filiz Bahçesi Paketi",
+          "Hesap başına bir kez: 7 günlük Bahçe Bileti, 100 elmas, 100 enerji, güçlendirme paketi, mevsimlik bahçe efekti ve Mint'in Yıldız Perisi kıyafeti."
+        ]
+      },
+      "piggy_5900": {
+        "tr": [
+          "Elmas Kumbarası",
+          "Kumbaranı kır ve isteklerden biriken elmasların tamamını al (en fazla 900)."
+        ]
+      },
+      "energy_3900": {
+        "tr": [
+          "Enerji Yenileme Paketi",
+          "300 enerji, 100 elmas ve 60 dakikalık enerji tasarrufu güçlendirmesi. Günde bir kez."
+        ]
+      },
+      "milestone_4900": {
+        "tr": [
+          "Dönüm Noktası Paketi",
+          "250 elmas, 200 enerji, 8 saatlik altın ve 2 saatlik altın güçlendirmesi."
+        ]
+      },
+      "event_pass_5900": {
+        "tr": [
+          "Aylık Etkinlik Bileti",
+          "Bu ayın bilet ödüllerini açar: özel arkadaş kıyafeti, 110 elmas, enerji ve güçlendirmeler."
+        ]
+      }
+    },
+    "subscription": {
+      "id": "garden_pass_1m",
+      "tr": {
+        "name": "Bahçe Bileti (1 ay)",
+        "benefits": [
+          "Reklam izlemeden reklam ödülleri",
+          "Her gün 10 elmas",
+          "Arkadaş başına günde +2 yıldız isteği",
+          "2 ek depo hücresi"
+        ],
+        "desc": "Aylık bilet: reklamsız ödüller, günlük elmaslar ve daha fazla istek."
+      }
+    }
+  }
+}

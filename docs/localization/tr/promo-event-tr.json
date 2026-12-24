@@ -1,0 +1,28 @@
+{
+  "onsen": {
+    "id": "onsen",
+    "sticker": "bori_onsen_happy",
+    "dates": {
+      "tr": "1–31 Ocak"
+    },
+    "ribbon": {
+      "tr": "Ocak etkinliği"
+    },
+    "badge": {
+      "tr": "Ocak özel ödülü!"
+    }
+  },
+  "cocoa": {
+    "id": "cocoa",
+    "sticker": "dubu_cocoa_happy",
+    "dates": {
+      "tr": "1–28 Şubat"
+    },
+    "ribbon": {
+      "tr": "Şubat etkinliği"
+    },
+    "badge": {
+      "tr": "Şubat özel ödülü!"
+    }
+  }
+}

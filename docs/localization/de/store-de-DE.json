@@ -1,0 +1,106 @@
+{
+  "locale": {
+    "code": "de-DE",
+    "label": "Deutsch",
+    "default": false,
+    "appLabel": "Mint & Friends",
+    "title": "Mint & Friends: Merge Garten",
+    "short": "Kombiniere Blumen & Leckereien, gestalte Gärten und sammle offline Münzen.",
+    "full": "Du findest ein zerrissenes Tagebuchblatt im Gras.\n„Ein kleines Kaninchen spähte über den Zaun und schaute eine ganze Weile zu.“\n\nWohin ist der Mensch verschwunden, der diesen Garten einst angelegt hat? Lass den leeren Garten gemeinsam mit Mint wieder aufblühen und finde die übrigen Tagebuchseiten.\n\n■ Einfach zusammenfügen\nZiehe zwei gleiche Blumen, Leckereien, Teeblätter oder Portionen Sternenstaub zusammen, um etwas noch Schöneres zu erschaffen. Jede Reihe wächst über 30 Stufen: vom kleinen Keimling bis zum legendären Schatz.\n\n■ Wünsche deiner Freunde\nSage, Basil, Lavender … Erfülle die Wünsche deiner Freunde und sammle Sterne und Münzen. Erhöhe die Freundschaftsstufe bis auf 60, um größere Hilfsboni zu erhalten.\n\n■ Dein eigener Garten\nSieben Gärten warten auf dich: Sonniger Hof, Funkelteich, Sonniges Gemüsebeet, Sternenlichthügel, Wellenstrand, Schneeflockendorf und Apfelgarten. Stelle mit Sternen Dekorationen auf und wähle für jeden Platz zwischen Standard-, Deluxe- und Spezialdesigns. Saisonale Dekorationen und Outfits wechseln im Laufe des Jahres.\n\n■ Wächst auch in deiner Abwesenheit\nDein Garten verdient auch bei geschlossener App Münzen. Verbessere Korb, Produktion und Einkommen und erneuere deinen Garten, um Goldene Samen für dauerhaft mehr Einkommen zu erhalten.\n\n■ Freunde auf Reisen\nSchicke einen Freund auf Reisen. Er bringt Geschenke und eine Postkarte zurück. Sammle Postkarten, um Fotokarten zu erhalten, die deinem Garten helfen.\n\n■ Jeden Tag ein bisschen\nAnmeldegeschenke, Tagesmarkt, tägliche Wunschbelohnungen, Briefe deiner Tierfreunde, Hunderte Erfolge und sanfte Hinweise bei voller Energie (nie nachts).\n\n■ Verborgene Geschichten im Garten\nJedes Mal, wenn du ein Gebiet fertigstellst, entdeckst du eine Seite aus dem Tagebuch des Menschen, der diesen Garten einst gepflegt hat. Wenn du deinen Freunden näherkommst, schreiben sie dir Briefe über sich selbst.\n\n■ Jeden Monat ein neues Event\nErfülle tägliche Aufgaben, erklimme die Belohnungsstufen und sichere dir das Erinnerungsstück des Monats und ein exklusives Outfit.\n\n■ Gemeinsam mit Freunden\nFüge Freunde per Code hinzu, verschenke täglich Energie und besuche ihre Gärten.\n\nEin Wohlfühlspiel für ruhige Momente in einem bewegten Alltag.\n\nKostenlos spielbar. Optionale In-App-Käufe (Diamanten, Keimlings-Gartenpaket, Gartenpass-Abonnement). Enthält Werbung: freiwillige Werbevideos für Belohnungen und gelegentlich kurze Werbung nach dem Dekorieren (keine Werbung mit Gartenpass).",
+    "shots": "de",
+    "lens": {
+      "title": 28,
+      "short": 74,
+      "full": 2476
+    }
+  },
+  "productText": {
+    "oneTime": {
+      "gems_50": {
+        "de": [
+          "Ein paar Diamanten (50)",
+          "50 Diamanten. Doppelter Bonus beim ersten Diamantenkauf."
+        ]
+      },
+      "gems_100": {
+        "de": [
+          "Handvoll Diamanten (100)",
+          "100 Diamanten für Energie, Boosts, Münzpakete, Outfits, Deko und mehr."
+        ]
+      },
+      "gems_430": {
+        "de": [
+          "Korb Diamanten (430)",
+          "430 Diamanten, etwa 1,4-mal so viel Gegenwert wie bei der Handvoll. Für Energie, Boosts, Münzpakete und Outfits."
+        ]
+      },
+      "gems_900": {
+        "de": [
+          "Beutel Diamanten (900)",
+          "900 Diamanten, etwa 1,7-mal so viel Gegenwert wie bei der Handvoll. Für Energie und saisonale Outfits."
+        ]
+      },
+      "gems_2000": {
+        "de": [
+          "Kiste Diamanten (2.000)",
+          "2.000 Diamanten, doppelt so viel Gegenwert wie bei der Handvoll. Für Lagerplätze, saisonale Dekosets und mehr."
+        ]
+      },
+      "gems_6000": {
+        "de": [
+          "Truhe Diamanten (6.000)",
+          "6.000 Diamanten, dreimal so viel Gegenwert wie bei der Handvoll. Ein großer Vorrat für deinen Garten."
+        ]
+      },
+      "gems_14000": {
+        "de": [
+          "Topf Diamanten (14.000)",
+          "14.000 Diamanten, etwa 3,4-mal so viel Gegenwert wie bei der Handvoll. Unser bestes Preis-Leistungs-Verhältnis."
+        ]
+      },
+      "starter_2900": {
+        "de": [
+          "Keimlings-Gartenpaket",
+          "Einmal pro Konto: Gartenpass für 7 Tage, 100 Diamanten, 100 Energie, Boost-Paket, saisonaler Garteneffekt und Mints Sternenfee-Outfit."
+        ]
+      },
+      "piggy_5900": {
+        "de": [
+          "Diamanten-Sparschwein",
+          "Öffne dein Sparschwein und erhalte alle mit Wünschen gesammelten Diamanten (bis zu 900)."
+        ]
+      },
+      "energy_3900": {
+        "de": [
+          "Energiepaket",
+          "300 Energie, 100 Diamanten und 60 Min. Energiespar-Boost. Einmal täglich."
+        ]
+      },
+      "milestone_4900": {
+        "de": [
+          "Meilenstein-Paket",
+          "250 Diamanten, 200 Energie, Münzen für 8 Stunden und 2 Stunden Münz-Boost."
+        ]
+      },
+      "event_pass_5900": {
+        "de": [
+          "Monatlicher Eventpass",
+          "Schaltet die Passbelohnungen frei: ein exklusives Outfit, 110 Diamanten, Energie und Boosts."
+        ]
+      }
+    },
+    "subscription": {
+      "id": "garden_pass_1m",
+      "de": {
+        "name": "Gartenpass (1 Monat)",
+        "benefits": [
+          "Werbebelohnungen ohne Werbevideos",
+          "Täglich 10 Diamanten",
+          "Täglich +2 Sternwünsche pro Freund",
+          "2 zusätzliche Lagerplätze"
+        ],
+        "desc": "Monatlicher Pass: werbefreie Belohnungen, täglich Diamanten und mehr Wünsche."
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "keys": 3764,
+  "translated_or_preserved": 3764,
+  "manual_override_keys": 320,
+  "source_placeholder_icon_token_occurrences": 925,
+  "placeholder_icon_token_mismatch": 0,
+  "malformed_markers": 0,
+  "unchanged_suspect_count": 0,
+  "mt": {
+    "unique_segments": 4305,
+    "fallback_lines": [
+      [
+        "hud.boost",
+        0
+      ],
+      [
+        "toast.discovery",
+        0
+      ],
+      [
+        "toast.needStars",
+        0
+      ],
+      [
+        "market.level",
+        0
+      ],
+      [
+        "boost.count",
+        0
+      ],
+      [
+        "reward.times",
+        0
+      ],
+      [
+        "order.reward",
+        0
+      ],
+      [
+        "time.dayClock",
+        0
+      ],
+      [
+        "invite.note",
+        0
+      ],
+      [
+        "upgrade.max",
+        0
+      ],
+      [
+        "social.giftLeft",
+        0
+      ],
+      [
+        "story.bangul.5",
+        0
+      ],
+      [
+        "trip.go",
+        0
+      ],
+      [
+        "ep2.dotori.2",
+        0
+      ]
+    ],
+    "segment_fallback_unique": 16,
+    "seconds": 81
+  },
+  "unchanged_suspect": [],
+  "disallowed_ui_emoji_count": 0,
+  "store_title_short_full_chars": {
+    "title": 28,
+    "short": 74,
+    "full": 2476
+  },
+  "store_one_time_product_count": 12,
+  "store_subscription_count": 1,
+  "promo_store_schema_matches": true,
+  "independent_structural_check": {
+    "keys": 3764,
+    "missing_keys": [],
+    "extra_keys": [],
+    "blank_keys": [],
+    "source_token_occurrences": 925,
+    "token_mismatch": [],
+    "bad_ui_emoji": [],
+    "malformed_translation_markers": [],
+    "unchanged_non_name_text": [
+      "app.title",
+      "common.lockedLevel",
+      "menu.book",
+      "ctrl.boost",
+      "ctrl.ad",
+      "board.itemName",
+      "toast.coins",
+      "toast.gift",
+      "toast.giftStars",
+      "levelUp.reward",
+      "feature.boost",
+      "visitor.takeBig",
+      "upgrade.needLevel",
+      "decor.done",
+      "book.title",
+      "shop.title",
+      "settings.version",
+      "account.provider.google",
+      "account.provider.kakao",
+      "area.round",
+      "friend.mochi.species",
+      "friend.kongtteok.species",
+      "item.flower.9",
+      "item.flower.12",
+      "item.snack.7",
+      "item.snack.8",
+      "item.snack.13",
+      "energy.watch",
+      "board.storeOpen",
+      "energy.next",
+      "social.levelArea",
+      "menu.shop",
+      "style.1",
+      "style.change",
+      "friend.bogeul.species",
+      "boost.title",
+      "deal.gift",
+      "style.3",
+      "upgrade.flowerPower.short",
+      "upgrade.snackPower.short",
+      "upgrade.teaPower.short",
+      "upgrade.stardustPower.short",
+      "item.snack.26",
+      "share.gardenSub",
+      "upgrade.maxDone",
+      "landmark.lvTitle",
+      "mail.updateTitle",
+      "book.seasonTitle",
+      "event.passTrack",
+      "settings.haptic",
+      "upgrade.fruitPower.short",
+      "gardens.short",
+      "card.grade.gold",
+      "decor.bonsai",
+      "decor.cupcakes",
+      "studio.outfit",
+      "studio.pose"
+    ],
+    "newline_differences_count": 0
+  },
+  "source_commit": "f1baf78e09d503ae4803bedc736eccd0d306f194"
+}
