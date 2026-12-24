@@ -1101,6 +1101,7 @@ class HoldBuyButton extends StatefulWidget {
     required this.canBuy,
     required this.buy,
     this.stopAfter,
+    this.burst,
     this.onHoldDone,
     this.frame = 'button_green',
     this.why,
@@ -1116,6 +1117,9 @@ class HoldBuyButton extends StatefulWidget {
 
   /// 방금 산 단계에서 멈출지 (보너스 · 등급업).
   final bool Function()? stopAfter;
+
+  /// 꾹 누르는 동안 여러 단계씩 사기: 지금까지 산 수를 받아 이번에 더 산 수를 돌려준다 (0 이면 한 단계씩).
+  final int Function(int bought)? burst;
 
   /// 꾹 눌러 n 단계 산 뒤 (2단계 이상일 때만).
   final void Function(int n)? onHoldDone;
@@ -1176,10 +1180,12 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
 
   void _step() {
     if (!_holding || !mounted) return;
-    if (!widget.buy()) return _stop();
-    _bought++;
+    final first = _bought == 0;
+    final many = first ? 0 : widget.burst?.call(_bought) ?? 0;
+    if (many == 0 && !widget.buy()) return _stop();
+    _bought += max(1, many);
     haptic(Haptic.tick);
-    if (_bought == 1) sfx(Sfx.upgrade);
+    if (first) sfx(Sfx.upgrade);
     if (widget.stopAfter?.call() ?? false) {
       sfx(Sfx.levelup);
       return _stop();
@@ -1193,6 +1199,7 @@ class _HoldBuyButtonState extends State<HoldBuyButton> {
     _timer = null;
     if (!_holding) return;
     _holding = false;
+    _down = false; // 보너스에서 멈춘 뒤 손을 떼는 것이 한 번 더 누른 것으로 읽혀 한 단계를 더 사던 것
     if (_bought >= 2) widget.onHoldDone?.call(_bought);
     _bought = 0;
   }
@@ -1244,9 +1251,16 @@ class _UpgradeBuy extends StatelessWidget {
       why: whyUpgrade(game, t),
       canBuy: game.canBuyUpgrade(t),
       buy: () => game.buyUpgrade(t),
-      stopAfter: () => t == UpgradeType.basketTier
-          ? game.basketStep == 0
-          : every != null && game.lv(t) % every == 0,
+      // 지난 회차에 올려 본 단계까지는 멈추지 않고, 열 단계마다 한 번에 사는 수를 하나씩 늘린다
+      stopAfter: () =>
+          game.reclimbLeft(t) == 0 &&
+          (t == UpgradeType.basketTier
+              ? game.basketStep == 0
+              : every != null && game.lv(t) % every == 0),
+      burst: (bought) {
+        final n = min(game.reclimbLeft(t), 1 + bought ~/ 10);
+        return n < 2 ? 0 : game.buyUpgradeN(t, n);
+      },
       onHoldDone: (n) {
         game.markTip('holdBuy');
         TopToast.celebrate(
@@ -6338,6 +6352,14 @@ Future<void> showPassSheet(
           done: true,
         ),
         row(
+          'storage',
+          tr('pass.vault', {'n': GameConfig.passVault.length}),
+          tr('pass.vaultUsed', {
+            'n': game.passVaultUsed,
+            'max': GameConfig.passVault.length,
+          }),
+        ),
+        row(
           'xp',
           tr('pass.xp', {'p': OrderQuota.passXpPct}),
           tr('pass.on'),
@@ -6348,14 +6370,6 @@ Future<void> showPassSheet(
           tr('pass.quota', {'n': OrderQuota.passShown}),
           tr('pass.on'),
           done: true,
-        ),
-        row(
-          'storage',
-          tr('pass.vault', {'n': GameConfig.passVault.length}),
-          tr('pass.vaultUsed', {
-            'n': game.passVaultUsed,
-            'max': GameConfig.passVault.length,
-          }),
         ),
         const SizedBox(height: 10),
         IconText(tr('pass.value'), style: const TextStyle(fontSize: 17)),

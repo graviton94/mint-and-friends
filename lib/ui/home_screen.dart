@@ -1373,7 +1373,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
     );
     // 새 기능 소개는 레벨업 창 한 장으로 끝 (D-323: 레벨 하나에 창이 넷 · 다섯 이어졌다)
-    // 간식 · 코인 주머니 · 보관함은 여기서 소개하지 않았으니 쓸모가 생길 때 따로 (D-327)
+    // 간식 · 코인 주머니는 여기서 소개하지 않았으니 쓸모가 생길 때 따로 (D-327)
     for (final f in e.unlocked) {
       if (_cardTips.containsKey(f.name)) continue;
       if (mounted) await _markTipSeen(f.name);
@@ -1402,7 +1402,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 레벨마다 새로운 것 하나 (D-327). 여기 없는 기능(간식 · 코인 주머니 · 보관함 · 광고)은
+  /// 레벨마다 새로운 것 하나 (D-327). 여기 없는 기능(간식 · 코인 주머니 · 광고)은
   /// 레벨과 상관없이 쓸모가 생기는 순간에 알려 준다.
   static const Map<int, String> _intros = {
     2: 'upgrades',
@@ -1476,7 +1476,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   static const _cardTips = {
     'snack': 'shop',
     'coinBag': 'coinbag',
-    'storage': 'storage',
     'friends': 'friends',
     'design': 'decorate',
     'wardrobe': 'outfit',
@@ -1488,7 +1487,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 안내 순서 (게임 진행 순서): 줄은 늘 이 순서로 정렬한다.
   static const List<String> _tipOrder = [
     'snack',
-    'storage',
     'coinBag',
     'checkIn',
     'friends',
@@ -1530,10 +1528,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 지금 조건이 맞는 안내들.
   List<String> get _tipsNow => [
-    // 레벨이 아니라 쓸모가 생긴 순간에 (D-327): 간식이 처음 나왔을 때 · 칸이 처음 가득 찼을 때 ·
+    // 레벨이 아니라 쓸모가 생긴 순간에 (D-327): 간식이 처음 나왔을 때 ·
     // 코인 주머니가 처음 보일 때 · 다음 날 · 정원 하나를 다 꾸몄을 때 · 두 번째 정원부터
     if (game.board.any((it) => it?.chain == Chain.snack)) 'snack',
-    if (_storageTip) 'storage',
     if (game.level <= 12 &&
         game.isUnlocked(Feature.coinBag) &&
         game.coinBagAvailable)
@@ -1570,12 +1567,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     _queueTips(want);
   }
-
-  bool get _storageTip =>
-      game.level <= 12 &&
-      game.isUnlocked(Feature.storage) &&
-      game.boardFull &&
-      game.storage.every((it) => it == null);
 
   /// 출석은 설치한 날에는 먼저 띄우지 않는다 (D-327): 다음 날 처음 들어왔을 때부터. 선물함 점은 그대로.
   bool get _checkInTime => game.checkInReady && !game.onInstallDay;
@@ -1844,7 +1835,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             size: 52,
           ),
           title: tr(
-            const {'snack', 'coinBag', 'storage'}.contains(id)
+            const {'snack', 'coinBag'}.contains(id)
                 ? 'feature.$id'
                 : 'tipTitle.$id',
           ).replaceAll(RegExp(r'\[\[[^\]]*\]\]\s*'), ''),
@@ -2396,7 +2387,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   ],
                 ),
                 for (final f in Feature.values)
-                  if (Leveling.unlockLevel[f] == game.level + 1)
+                  // 보관함은 보관 칸으로 바뀌어 없어졌다 (D-017): 열린다고 알리지 않는다
+                  if (f != Feature.storage &&
+                      Leveling.unlockLevel[f] == game.level + 1)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: IconText(
@@ -4141,6 +4134,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         radius: 19,
         focusY: 1.0,
         markerScale: 1.1,
+        // 아래 두 모서리에 걸친 둥근 칸(46): 값 표가 그 밑에 깔려 안 보이던 것
+        corners: const Size(52, 38),
         onSlotTap: _onSlotTap,
         onVisitorTap: _onVisitorTap,
         // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
