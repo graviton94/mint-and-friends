@@ -16,10 +16,14 @@ class ProseText extends StatelessWidget {
     super.key,
     required this.style,
     this.textAlign = TextAlign.start,
+    this.compact = false,
   });
   final String text;
   final TextStyle style;
   final TextAlign textAlign;
+
+  /// 문장마다 줄을 바꾸지 않는다: 넘칠 때만 고르게 나눈다 (짧은 한마디 말풍선, D-369).
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -28,7 +32,9 @@ class ProseText extends StatelessWidget {
       // 잰 글꼴과 그리는 글꼴이 같아야 계산한 줄이 그대로 나온다
       final st = appFontStyle(DefaultTextStyle.of(context).style.merge(style));
       final laid = c.maxWidth.isFinite
-          ? proseLayout(text, st, c.maxWidth, scaler)
+          ? proseLayout(text, st, c.maxWidth, scaler, compact: compact)
+          : compact
+          ? text
           : splitSentences(text);
       return IconText(laid, style: st, textAlign: textAlign, prose: false);
     },

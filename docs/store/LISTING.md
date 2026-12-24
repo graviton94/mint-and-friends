@@ -1,9 +1,9 @@
 # 플레이스토어 등록정보
 
-> 원본 데이터: `docs/store/store.json` · 게시본: https://claude.ai/artifact/6T4VkNzgGRzQVaiqAYojuq · 기준 2026-11-21
+> 원본은 `docs/store/store.json` (스토어에 올리는 글). 이 문서는 읽기용 사본이고 2026-12-24 에 맞췄다. 출시 노트는 `assets/i18n` 의 `patch.<버전>`.
 
 - 패키지: `io.github.graviton94.mintandfriends`
-- 기본 언어: **en-US** (번역: ko-KR · ja-JP)
+- 기본 언어: **en-US** (번역: ko-KR · ja-JP · es-419 · id · vi)
 - 카테고리: 게임 › 퍼즐 (태그: 병합 퍼즐, 퍼즐, 증분 게임, 디자인, 캐주얼) · 무료 · 문의 ruahn49@gmail.com
 - 개인정보처리방침: https://graviton94.github.io/mintandfriends/privacy/
 - 계정 삭제: https://graviton94.github.io/mintandfriends/privacy/#delete
@@ -14,26 +14,38 @@
 
 - **런처 이름:** `Mint & Friends`
 - **앱 이름 (28):** `Mint & Friends: Merge Garden`
-- **간단한 설명 (80):** `Merge flowers and treats, help cute animal friends and decorate your cozy garden`
-- **자세한 설명:**
+- **간단한 설명 (76):** `Merge flowers and treats, decorate a cozy garden, and earn coins while away.`
+- **자세한 설명 (2157):**
 
 ```
-Come visit a little garden where Mint the bunny and her herb-named friends live.
+You find a torn piece of a diary in the grass.
+“A little bunny peeked over the fence and watched for a long time.”
+
+Where did the garden's first gardener go? Bring the empty garden back into bloom with Mint the bunny, and find the rest of the diary.
 
 ■ Just merge
 Drag two matching flowers, treats, tea leaves or stardust together to make something lovelier. Every chain grows through 30 levels, from a tiny sprout to a legendary treasure.
 
 ■ Friends' requests
-Sage, Basil, Lavender... bring your friends what they ask for and collect stars and coins. Level up each friend to 30 for bigger helping bonuses.
+Sage, Basil, Lavender... bring your friends what they ask for and collect stars and coins. Level up each friend to 60 for bigger helping bonuses.
 
 ■ Your own garden
-Sunny Yard, Sparkle Pond, Sunny Veggie Patch, Starlight Hill, Wave Beach and Snowflake Village. Place decorations with stars and pick a basic, deluxe or special design for each, plus seasonal decor and outfits that change through the year.
+Seven gardens to fill: Sunny Yard, Sparkle Pond, Sunny Veggie Patch, Starlight Hill, Wave Beach, Snowflake Village and Apple Orchard. Place decorations with stars and pick a basic, deluxe or special design for each, plus seasonal decor and outfits that change through the year.
 
 ■ Grows while you're away
 Your garden keeps earning coins when the app is closed. Upgrade your basket, production and income, then renew your garden for Golden Seeds that boost your income for good.
 
+■ Friends on a trip
+Send a friend on a trip and they come back with gifts and a postcard. Collect postcards to get photo cards that help your garden.
+
 ■ A little every day
 Daily check-in gifts, today's market, daily request rewards, notes from your animal friends, hundreds of achievement goals, and gentle reminders when your energy is full (never at night).
+
+■ Stories hidden in the garden
+Each time you complete an area, you find a page from the diary of the gardener who first tended this garden. As friends grow closer, they send you letters about themselves.
+
+■ A new event every month
+Climb the ladder with daily quests to earn the month's keepsake and an exclusive friend outfit.
 
 ■ With friends
 Add friends by code, send a daily energy gift and visit their gardens.
@@ -43,38 +55,42 @@ A cozy game for quiet moments in a busy day.
 Free to play. Optional in-app purchases (diamonds, Sprout Garden Package, Garden Pass subscription). Contains ads: rewarded ads you choose to watch, and an occasional short ad after placing decorations (none with the Garden Pass).
 ```
 
-- **출시 노트 (1.0.0):**
-
-```
-Thanks for joining the Mint & Friends closed test!
-Merging, requests, garden decorating, upgrades, garden renewal, friends and daily gifts are all in.
-Please send bugs or anything confusing through the contact email in Settings.
-```
-
 ## 한국어 `ko-KR`
 
 - **런처 이름:** `민트앤프렌즈`
-- **앱 이름 (17):** `민트앤프렌즈: 방치형 힐링게임`
-- **간단한 설명 (52):** `아이템을 합쳐 동물 친구들의 부탁을 들어주고, 별을 모아 나만의 정원을 꾸미는 힐링 머지 게임`
-- **자세한 설명:**
+- **앱 이름 (20):** `민트앤프렌즈: 정원 꾸미기 머지 퍼즐`
+- **간단한 설명 (47):** `꽃과 간식을 합쳐 사계절 정원을 꾸며요. 앱을 꺼도 코인이 쌓이는 방치형 힐링 게임.`
+- **자세한 설명 (1056):**
 
 ```
-토끼 민트와 허브 친구들이 사는 작은 정원으로 놀러 오세요.
+풀숲에서 찢어진 일기 한 조각을 주웠어요.
+“울타리 너머로 작은 토끼가 고개를 쏙 내밀고 한참 구경하더라고요.”
+
+이 정원을 처음 가꾼 정원사는 어디로 갔을까요? 토끼 민트와 함께 빈 정원을 하나씩 피우며 남은 일기를 찾아요.
 
 ■ 합치기만 하면 끝
 같은 꽃 · 간식 · 찻잎 · 별가루를 끌어다 합치면 더 예쁜 아이템이 돼요. 모든 아이템은 새싹부터 전설의 보물까지 30단계로 자라요.
 
 ■ 친구들의 부탁
-세이지, 바질, 라벤더… 친구들이 원하는 아이템을 전해 주고 별과 코인을 모아요. 친구 레벨을 30까지 올리면 더 크게 도와줘요.
+세이지, 바질, 라벤더… 친구들이 원하는 아이템을 전해 주고 별과 코인을 모아요. 친구 레벨을 60까지 올리면 더 크게 도와줘요.
 
 ■ 나만의 정원
-햇살 앞마당, 반짝 연못, 햇살 텃밭, 별빛 언덕, 파도 모래사장, 눈꽃 마을까지. 별로 장식을 놓고 기본 · 고급 · 특별 디자인을 골라요. 계절마다 바뀌는 시즌 장식과 친구 의상도 있어요.
+햇살 앞마당, 반짝 연못, 햇살 텃밭, 별빛 언덕, 파도 모래사장, 눈꽃 마을, 사과 과수원까지 일곱 곳. 별로 장식을 놓고 기본 · 고급 · 특별 디자인을 골라요. 계절마다 바뀌는 시즌 장식과 친구 의상도 있어요.
 
 ■ 방치해도 자라요
 앱을 꺼 둬도 정원이 코인을 모아요. 바구니 · 생산력 · 수익을 강화하고, 정원을 재단장하면 영원히 수입을 늘려 주는 황금 씨앗을 받아요.
 
+■ 친구들의 여행
+친구를 여행 보내면 선물과 엽서를 들고 돌아와요. 엽서를 모으면 정원에 힘이 되는 사진 카드를 받아요.
+
 ■ 매일 조금씩
 7일 출석 선물, 오늘의 시장, 하루 부탁 보상, 동물 친구의 쪽지 선물, 수백 단계의 업적. 에너지가 가득 차면 살짝 알려 드려요 (밤에는 조용히).
+
+■ 정원에 숨은 이야기
+구역을 완성할 때마다 이 정원을 처음 가꾼 정원사의 일기를 한 장씩 찾아요. 친구들과 가까워지면 저마다의 사연이 담긴 편지도 와요.
+
+■ 매달 새 이벤트
+하루 퀘스트로 사다리를 한 칸씩 올라 이달의 기념품과 친구 한정 의상을 받아요.
 
 ■ 친구와 함께
 친구 코드로 친구를 맺고, 하루 한 번 에너지 선물을 보내고, 친구의 정원을 구경해요.
@@ -84,38 +100,42 @@ Please send bugs or anything confusing through the contact email in Settings.
 ※ 게임은 무료이며, 다이아 · 새싹 정원 패키지 · 정원 패스(월 구독) 등 선택형 인앱 구매가 있어요. 광고 포함: 원할 때만 보는 보상형 광고와, 장식을 놓은 뒤 가끔 나오는 짧은 광고가 있어요 (정원 패스는 광고 없음).
 ```
 
-- **출시 노트 (1.0.0):**
-
-```
-민트앤프렌즈 비공개 테스트에 와 주셔서 고마워요!
-합치기 · 부탁 · 정원 꾸미기 · 강화 · 정원 재단장 · 친구 · 출석까지 모두 들어 있어요.
-불편한 점이나 버그는 앱 설정의 문의 메일로 알려 주세요.
-```
-
 ## 日本語 `ja-JP`
 
 - **런처 이름:** `ミント＆フレンズ`
-- **앱 이름 (16):** `ミント＆フレンズ：癒しのマージ庭`
-- **간단한 설명 (48):** `お花とおやつを合成して動物の仲間のお願いを叶え、星を集めて自分だけのお庭を飾る癒しのマージゲーム`
-- **자세한 설명:**
+- **앱 이름 (17):** `ミント＆フレンズ：マージで庭づくり`
+- **간단한 설명 (44):** `花やおやつをマージして、動物たちと四季のお庭づくり。放置中もコインが貯まる癒しのパズル。`
+- **자세한 설명 (987):**
 
 ```
-ウサギのミントとハーブの名前の仲間たちが暮らす小さなお庭へようこそ。
+草むらで、やぶれた日記のかけらを見つけました。
+「柵の向こうから小さなうさぎがちょこんと顔を出して、しばらく見ていました。」
+
+このお庭をはじめて育てた庭師さんは、どこへ行ったのでしょう？ウサギのミントといっしょに、からっぽのお庭にもう一度花を咲かせて、残りの日記を探しましょう。
 
 ■ 合成するだけ
 同じお花・おやつ・茶葉・星くずをドラッグして合わせると、もっとかわいいアイテムに。どのアイテムも新芽から伝説の宝物まで30段階に育ちます。
 
 ■ 仲間のお願い
-セージ、バジル、ラベンダー…仲間が欲しいアイテムを届けて、星とコインを集めましょう。仲間のレベルを30まで上げると、もっと手伝ってくれます。
+セージ、バジル、ラベンダー…仲間が欲しいアイテムを届けて、星とコインを集めましょう。仲間のレベルを60まで上げると、もっと手伝ってくれます。
 
 ■ 自分だけのお庭
-ひだまりの前庭、きらきら池、ひだまり菜園、星あかりの丘、波の砂浜、雪の花の村まで。星で飾りを置き、ベーシック・デラックス・スペシャルのデザインから選べます。季節ごとの飾りや仲間の衣装も。
+ひだまりの前庭、きらきら池、ひだまり菜園、星あかりの丘、波の砂浜、雪の花の村、りんご果樹園まで7つのお庭。星で飾りを置き、ベーシック・デラックス・スペシャルのデザインから選べます。季節ごとの飾りや仲間の衣装も。
 
 ■ 放置でも育つ
-アプリを閉じていてもお庭がコインを集めます。かご・生産力・収益を強化し、お庭をリニューアルすると、ずっと収益を増やす金の種がもらえます。
+アプリを閉じていてもお庭がコインを集めます。かご・生産力・収益を強化し、お庭をリニューアルすると、ずっと収益を増やす黄金の種がもらえます。
+
+■ おともだち旅行
+仲間を旅行に送り出すと、おみやげと絵はがきを持って帰ってきます。絵はがきを集めると、お庭の力になる写真カードがもらえます。
 
 ■ 毎日すこしずつ
 7日間のログインギフト、今日のマーケット、毎日のお願い報酬、仲間からのお手紙、数百段階の実績。エネルギーが満タンになったらそっとお知らせ（夜は静かに）。
+
+■ お庭に隠れた物語
+エリアを完成するたびに、このお庭をはじめて育てた庭師の日記を1ページずつ見つけます。仲よくなった友だちからは、それぞれの思い出の手紙も届きます。
+
+■ 毎月の新イベント
+毎日のクエストではしごを1マスずつ登って、今月の記念品と友だちの限定衣装をもらおう。
 
 ■ フレンドと一緒に
 フレンドコードでつながり、毎日エネルギーを贈って、お庭を見に行けます。
@@ -125,12 +145,133 @@ Please send bugs or anything confusing through the contact email in Settings.
 基本プレイ無料。ダイヤ・新芽ガーデンパック・ガーデンパス（月額）などの任意のアプリ内課金があります。広告を含みます：見たいときだけ見るリワード広告と、飾りを置いたあとにときどき出る短い広告（ガーデンパスは広告なし）。
 ```
 
-- **출시 노트 (1.0.0):**
+## Español (es-419 · es-ES · es-US) `es-419`
+
+- **런처 이름:** `Mint & Friends`
+- **앱 이름 (29):** `Mint & Friends: Jardín Fusión`
+- **간단한 설명 (75):** `Combina flores y dulces, decora tu jardín y gana monedas incluso sin jugar.`
+- **자세한 설명 (2344):**
 
 ```
-ミント＆フレンズのクローズドテストにご参加ありがとうございます！
-合成・お願い・お庭づくり・強化・リニューアル・フレンド・ログインギフトまで全部入っています。
-不具合や分かりにくい点は、設定のお問い合わせメールで教えてください。
+Entre la hierba encuentras un pedazo de un diario roto.
+“Un conejito asomó la cabeza por encima de la cerca y se quedó mirando un buen rato.”
+
+¿Adónde fue la primera persona que cuidó este jardín? Haz florecer de nuevo el jardín vacío junto a la conejita Mint y encuentra el resto del diario.
+
+■ Solo combina
+Arrastra dos flores, dulces, hojas de té o polvo estelar iguales para crear algo más bonito. Cada cadena crece a lo largo de 30 niveles, desde un brote diminuto hasta un tesoro legendario.
+
+■ Pedidos de tus amigos
+Salvia, Albahaca, Lavanda... lleva a tus amigos lo que piden y gana estrellas y monedas. Sube a cada amigo hasta el nivel 60 para recibir más ayuda.
+
+■ Tu propio jardín
+Siete jardines: Patio Soleado, Estanque Brillante, Huerto Soleado, Colina Estelar, Playa de las Olas, Aldea Copo de Nieve y Huerto de Manzanas. Coloca adornos con estrellas y elige un diseño básico, de lujo o especial, además de decoración y trajes de temporada durante todo el año.
+
+■ Crece aunque no estés
+Tu jardín sigue ganando monedas con la app cerrada. Mejora tu cesta, la producción y los ingresos, y renueva tu jardín para obtener Semillas doradas que aumentan tus ingresos para siempre.
+
+■ Amigos de viaje
+Envía a un amigo de viaje y volverá con regalos y una postal. Junta postales para conseguir cartas de foto que ayudan a tu jardín.
+
+■ Un poco cada día
+Regalos de asistencia diaria, el mercado de hoy, premios por pedidos diarios, cartas de tus amigos animales, cientos de logros y avisos suaves cuando tu energía está llena (nunca de noche).
+
+■ Historias escondidas en el jardín
+Cada vez que completas una zona encuentras una página del diario de la jardinera que cuidó este jardín por primera vez. Al hacerte más cercano a tus amigos, te envían cartas sobre su vida.
+
+■ Un evento nuevo cada mes
+Sube la escalera con misiones diarias para ganar el recuerdo del mes y un traje exclusivo de un amigo.
+
+■ Con amigos
+Agrega amigos con un código, envía un regalo de energía cada día y visita sus jardines.
+
+Un juego acogedor para los momentos tranquilos de un día ajetreado.
+
+Gratis para jugar. Compras opcionales dentro de la app (diamantes, Paquete Jardín Brote, suscripción Pase del Jardín). Contiene anuncios: anuncios con recompensa que eliges ver y, a veces, un anuncio corto después de colocar adornos (ninguno con el Pase del Jardín).
+```
+
+## Bahasa Indonesia `id`
+
+- **런처 이름:** `Mint & Friends`
+- **앱 이름 (28):** `Mint & Friends: Kebun Santai`
+- **간단한 설명 (73):** `Gabungkan bunga dan camilan, hias kebun, dan kumpulkan koin saat offline.`
+- **자세한 설명 (1928):**
+
+```
+Di rerumputan, kamu menemukan sepotong buku harian yang sobek.
+“Seekor kelinci kecil mengintip dari balik pagar dan memperhatikanku lama sekali.”
+
+Ke mana perginya pekebun pertama kebun ini? Bersama Mint si kelinci, buat kebun yang kosong berbunga lagi dan temukan sisa buku hariannya.
+
+■ Tinggal gabungkan
+Geser dua bunga, camilan, daun teh, atau serbuk bintang yang sama untuk membuat benda yang lebih cantik. Setiap benda tumbuh sampai 30 tingkat, dari tunas kecil hingga harta legendaris.
+
+■ Permintaan teman
+Berikan benda yang diminta teman-temanmu, lalu kumpulkan bintang dan koin. Naikkan level teman sampai 60 agar bantuannya makin besar.
+
+■ Kebunmu sendiri
+Tujuh kebun: Halaman Cerah, Kolam Berkilau, Kebun Sayur Cerah, Bukit Bintang, Pantai Ombak, Desa Salju, dan Kebun Apel. Pasang hiasan dengan bintang dan pilih desain yang kamu suka. Ada juga hiasan musiman dan kostum teman.
+
+■ Tetap tumbuh saat kamu pergi
+Kebun mengumpulkan koin walau aplikasi ditutup, sampai batas waktu pengumpulan. Tingkatkan keranjang dan hasil kebun, lalu renovasi kebun untuk mendapat Benih Emas yang menambah penghasilan selamanya.
+
+■ Liburan teman
+Kirim teman berlibur, dan ia pulang membawa hadiah serta kartu pos. Kumpulkan kartu pos untuk mendapat kartu foto yang membantu kebunmu.
+
+■ Cerita di balik kebun
+Setiap kali satu area selesai, kamu menemukan satu halaman buku harian. Makin akrab dengan teman, makin banyak surat yang datang.
+
+■ Acara baru setiap bulan
+Selesaikan misi harian untuk mendapat kenang-kenangan bulan itu dan kostum khusus.
+
+■ Bersama teman
+Tambah teman dengan kode, kirim hadiah energi setiap hari, dan kunjungi kebun mereka.
+
+Permainan santai untuk waktu luangmu.
+
+Gratis dimainkan. Ada pembelian opsional di dalam aplikasi (permata, Paket Kebun Tunas, langganan Pas Kebun). Berisi iklan: iklan berhadiah yang kamu pilih sendiri, dan kadang iklan singkat setelah memasang hiasan (tidak ada dengan Pas Kebun).
+```
+
+## Tiếng Việt `vi`
+
+- **런처 이름:** `Mint & Friends`
+- **앱 이름 (29):** `Mint & Friends: Vườn Bình Yên`
+- **간단한 설명 (67):** `Ghép hoa, trang trí vườn cùng bạn thú và nhận xu cả khi không chơi.`
+- **자세한 설명 (1770):**
+
+```
+Trong bụi cỏ, bạn nhặt được một mảnh nhật ký bị rách.
+“Một chú thỏ nhỏ ló đầu qua hàng rào và đứng nhìn thật lâu.”
+
+Người làm vườn đầu tiên của khu vườn này đã đi đâu? Hãy cùng thỏ Mint làm khu vườn trống nở hoa trở lại và tìm những trang nhật ký còn lại.
+
+■ Chỉ cần ghép
+Kéo hai bông hoa, món ăn vặt, lá trà hay bụi sao giống nhau lại để tạo ra món đẹp hơn. Mỗi món lớn dần qua 30 cấp, từ mầm non nhỏ xíu đến báu vật huyền thoại.
+
+■ Lời nhờ của bạn bè
+Mang cho các bạn thú món họ cần để nhận sao và xu. Nâng cấp bạn bè đến cấp 60 để được giúp nhiều hơn.
+
+■ Khu vườn của riêng bạn
+Bảy khu vườn: Sân Nắng, Ao Lấp Lánh, Vườn Rau Đón Nắng, Đồi Ánh Sao, Bãi Biển Sóng Vỗ, Làng Bông Tuyết và Vườn Táo. Dùng sao để đặt đồ trang trí và chọn mẫu bạn thích. Còn có đồ trang trí theo mùa và trang phục cho bạn bè.
+
+■ Vườn vẫn lớn khi bạn vắng nhà
+Khu vườn vẫn tích xu khi bạn tắt ứng dụng, trong một khoảng thời gian nhất định. Nâng cấp giỏ và thu nhập, rồi làm mới vườn để nhận Hạt giống vàng giúp tăng thu nhập mãi mãi.
+
+■ Bạn bè du lịch
+Cho một bạn đi du lịch, bạn ấy sẽ mang quà và bưu thiếp về. Gom bưu thiếp để nhận thẻ ảnh giúp ích cho khu vườn.
+
+■ Câu chuyện ẩn trong vườn
+Mỗi khi hoàn thành một khu, bạn tìm thấy một trang nhật ký. Càng thân với bạn bè, bạn càng nhận được nhiều lá thư.
+
+■ Sự kiện mới mỗi tháng
+Làm nhiệm vụ mỗi ngày để nhận quà kỷ niệm của tháng và trang phục đặc biệt.
+
+■ Cùng bạn bè
+Kết bạn bằng mã, gửi quà năng lượng mỗi ngày và ghé thăm vườn của nhau.
+
+Một trò chơi nhẹ nhàng cho những phút rảnh trong ngày.
+
+Chơi miễn phí. Có mua hàng tùy chọn trong ứng dụng (kim cương, Gói Vườn Mầm Non, gói tháng Thẻ Vườn). Có quảng cáo: quảng cáo nhận thưởng do bạn chọn xem, và đôi khi một quảng cáo ngắn sau khi đặt đồ trang trí (không có khi dùng Thẻ Vườn).
 ```
 
 ## 스크린샷 (1080×1920, 언어별 8장)
@@ -153,13 +294,18 @@ Please send bugs or anything confusing through the contact email in Settings.
 | ID | 이름 | 종류 | 가격 |
 |---|---|---|---|
 | `starter_2900` | 새싹 정원 패키지 | 관리형 (1회) | ₩2,900 |
-| `gems_100` | 다이아 100 | 관리형 (소모성) | ₩1,900 |
-| `gems_430` | 다이아 430 | 관리형 (소모성) | ₩5,900 |
-| `gems_900` | 다이아 900 | 관리형 (소모성) | ₩9,900 (새로 등록) |
-| `gems_2000` | 다이아 2,000 | 관리형 (소모성) | ₩19,000 |
-| `gems_6000` | 다이아 6,000 | 관리형 (소모성) | ₩38,000 |
-| `gems_14000` | 다이아 14,000 | 관리형 (소모성) | ₩79,000 |
+| `gems_50` | 다이아 조금 (50) | 관리형 (소모성) | ₩1,200 |
+| `gems_100` | 다이아 한 줌 (100) | 관리형 (소모성) | ₩1,900 |
+| `gems_430` | 다이아 바구니 (430) | 관리형 (소모성) | ₩5,900 |
+| `gems_900` | 다이아 주머니 (900) | 관리형 (소모성) | ₩9,900 |
+| `gems_2000` | 다이아 상자 (2,000) | 관리형 (소모성) | ₩19,000 |
+| `gems_6000` | 다이아 보물 상자 (6,000) | 관리형 (소모성) | ₩38,000 |
+| `gems_14000` | 다이아 보물단지 (14,000) | 관리형 (소모성) | ₩79,000 |
 | `garden_pass_1m` | 정원 패스 | 정기 결제 (월) | ₩5,900 |
+| `piggy_5900` | 다이아 저금통 | 관리형 (소모성) | ₩5,900 |
+| `energy_3900` | 에너지 충전 묶음 | 관리형 (소모성) | ₩3,900 |
+| `milestone_4900` | 성장 기념 묶음 | 관리형 (소모성) | ₩4,900 |
+| `event_pass_5900` | 이달의 이벤트 패스 | 관리형 (소모성) | ₩5,900 |
 
 ## 앱 콘텐츠 답안
 
@@ -190,4 +336,4 @@ Play Console 화면 순서대로 정리한 답안: [DATA_SAFETY.md](DATA_SAFETY.
 
 ## 타깃 연령 · 광고
 - 타깃 연령: 13세 이상 (가족 정책 대상 아님). "어린이가 관심을 가질 수 있음" 질문에는 귀여운 그림체라 "예"로 답하고, 아동 대상 아님을 설명.
-- 광고 포함: **예** (보상형 광고만, 전면 · 배너 없음)
+- 광고 포함: **예** (보상형 + 장식을 놓은 뒤 가끔 전면 광고, 배너 없음. 정원 패스는 없음)

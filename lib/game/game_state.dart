@@ -7224,8 +7224,12 @@ class GameState extends ChangeNotifier {
     }
     // 처음 설치한 사람(진행이 거의 없음)에게는 '업데이트' 안내를 보내지 않는다
     final fresh = _updateSeen == 0 && level <= 1;
+    // 같은 버전을 다시 올린 빌드(버전 코드만 다름)면 먼저 온 안내로 충분하다 (글은 새 빌드 것이 보인다)
+    final same = mail.any(
+      (m) => m.id.startsWith('update-') && m.args['version'] == versionName,
+    );
     _updateSeen = versionCode;
-    if (fresh) return false;
+    if (fresh || same) return false;
     addMail(
       Mail(
         id: id,

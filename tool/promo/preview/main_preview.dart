@@ -477,6 +477,30 @@ Future<void> main() async {
           final who = Uri.base.queryParameters['w'];
           if (who != null) showMailDetail(ctx, game, game.mail.firstWhere((m) => m.id == 'story-$who'));
         }
+        // 새 쪽지함 (D-369): mailbox = 섞인 목록 (st=done 모두 읽음 · empty 빈 상자 · one=1 새 쪽지 하나), mailg = 친구 선물 창 (f 친구 · n 말 0~3 · r 보상), mailo = 그 밖의 선물 (w=social|welcome|gardener)
+        if (scenario == 'mailbox') {
+          final st = Uri.base.queryParameters['st'] ?? '';
+          game.mail.clear();
+          if (st != 'empty') {
+            Mail fg(String f, int n, Reward r, Duration ago, {bool done = false}) => Mail(id: 'fg-$f$n', kind: MailKind.friendGift, from: f, titleKey: 'mail.friendGift.$n', reward: r, at: game.now.subtract(ago), claimed: done);
+            final ms = [
+              fg('dubu', 2, const Reward(energy: 15), const Duration(hours: 1)),
+              if (Uri.base.queryParameters['one'] != '1') ...[
+                fg('danpung', 0, const Reward(coins: 128000), const Duration(hours: 4)),
+                Mail(id: 'story-kwak-5', kind: MailKind.notice, from: 'kwak', titleKey: 'story.letterTitle', bodyKey: 'story.kwak.5', reward: const Reward(energy: 20), at: game.now.subtract(const Duration(hours: 7))),
+                Mail(id: 'gift-1', kind: MailKind.social, from: '하늘', titleKey: 'social.mail.gift', reward: const Reward(energy: 5), at: game.now.subtract(const Duration(hours: 9))),
+              ],
+              fg('nabi', 3, const Reward(stars: 42), const Duration(days: 1), done: true),
+              Mail(id: 'story-mochi-3', kind: MailKind.notice, from: 'mochi', titleKey: 'story.letterTitle', bodyKey: 'story.mochi.3', reward: const Reward(energy: 20), at: game.now.subtract(const Duration(days: 2)), claimed: true),
+              Mail(id: 'update-1113', kind: MailKind.notice, from: 'team', titleKey: 'mail.updateTitle', args: const {'version': '1.3.0'}, bodyKey: 'patch.1.3.0', reward: const Reward(energy: 30), at: game.now.subtract(const Duration(days: 3)), claimed: true),
+            ];
+            for (final m in ms) { if (st == 'done') m.claimed = true; }
+            game.mail.addAll(ms);
+          }
+          showMailSheet(ctx, game);
+        }
+        if (scenario == 'mailg') { final q = Uri.base.queryParameters; final f = q['f'] ?? 'dubu'; game.friends.add(f); final r = switch (q['r']) { 'c' => const Reward(coins: 1280000), 's' => const Reward(stars: 42), 'm' => const Reward(coins: 128000, energy: 30, gems: 20), _ => const Reward(energy: 15) }; final m = Mail(id: 'fg-1', kind: MailKind.friendGift, from: f, titleKey: 'mail.friendGift.${q['n'] ?? '2'}', reward: r, at: game.now.subtract(const Duration(hours: 1)), claimed: q['done'] == '1'); game.mail.add(m); showMailDetail(ctx, game, m); }
+        if (scenario == 'mailo') { final w = Uri.base.queryParameters['w'] ?? 'social'; final m = switch (w) { 'welcome' => Mail(id: 'welcome', kind: MailKind.notice, from: 'team', titleKey: 'mail.welcome', reward: const Reward(energy: 30, gems: 20), at: game.now), 'gardener' => Mail(id: 'story-teaser', kind: MailKind.notice, from: 'gardener', titleKey: 'story.teaserTitle', bodyKey: 'story.teaser', at: game.now.subtract(const Duration(days: 1))), _ => Mail(id: 'gift-1', kind: MailKind.social, from: '하늘', titleKey: 'social.mail.gift', reward: const Reward(energy: 5), at: game.now.subtract(const Duration(hours: 9))) }; if (w == 'gardener' && Uri.base.queryParameters['met'] != '1') game.friends.remove('monggeul'); game.mail.add(m); showMailDetail(ctx, game, m); }
         if (scenario == 'stamp') { game.stampDays..clear()..addAll(['1','2','3','4','5']); showCheckInSheet(ctx, game, stampAt: 4); }
         if (scenario == 'fieldintro') { game.renewCount = 2; showFieldIntro(ctx, game); }
         if (scenario == 'meet9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.currentArea = 8; game.eventStorySeen.remove('meet:9'); showReunionScene(ctx, game); }

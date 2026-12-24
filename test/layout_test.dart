@@ -29,6 +29,7 @@ import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/ui/trip_ui.dart';
 
 import 'store_prices.dart';
+import 'mail_samples.dart';
 
 /// 첫 재단장을 한 유저가 이번 주 주제에 어울리는 장식을 [n]개 놓은 졸업 정원.
 void _themed(GameState g, int n, {int week = 0}) {
@@ -242,6 +243,14 @@ void main() {
           _themed(g, 3);
           showDecorSheet(c, g, view: FieldGarden.view);
         },
+        // 쪽지함 · 쪽지 창 (D-369)
+        for (final e in mailScreens([
+          'dubu',
+          'danpung',
+          'monggeul',
+          'dalong',
+        ]).entries)
+          e.key: (c, g, b) => e.value(c, g),
         'keepMail': (c, g, b) => showMailDetail(
           c,
           g,

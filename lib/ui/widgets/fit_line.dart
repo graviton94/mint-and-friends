@@ -57,7 +57,7 @@ class FitLine extends StatelessWidget {
       final w = tp.width;
       // 낱말 하나가 칸보다 길면 나눠도 낱말 가운데서 끊긴다 → 그때는 한 줄로 줄인다
       final longest =
-          _unbreakable(text.replaceAll(RegExp(r'\[\[[a-z_0-9:]+\]\]'), '■■'))
+          unbreakable(text.replaceAll(RegExp(r'\[\[[a-z_0-9:]+\]\]'), '■■'))
               .map(
                 (word) => (TextPainter(
                   text: TextSpan(text: word, style: st),
@@ -141,7 +141,7 @@ class FitLine extends StatelessWidget {
 
 /// 줄을 바꿀 수 없는 덩어리들: 띄어쓰기 사이 낱말. 일본어처럼 말 덩어리를 U+2060 으로 묶은 글은
 /// 묶이지 않은 글자 사이에서도 바꿀 수 있다.
-List<String> _unbreakable(String t) {
+List<String> unbreakable(String t) {
   final out = <String>[];
   for (final word in t.split(RegExp(r'\s+'))) {
     if (!word.contains('\u2060')) {

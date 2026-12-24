@@ -32,6 +32,7 @@ class RichDialog extends StatelessWidget {
     this.front,
     this.closable = true,
     this.titleSize = 22,
+    this.titleLines = 1,
     this.fadeFrom = 0.65,
     this.crest,
     this.crestRise = 0,
@@ -69,6 +70,9 @@ class RichDialog extends StatelessWidget {
   /// 오른쪽 위 X. 버튼 하나로 이어지는 장면에서는 뺀다.
   final bool closable;
   final double titleSize;
+
+  /// 제목이 길 때 나눌 수 있는 줄 수 (원격 공지처럼 길이를 모르는 글).
+  final int titleLines;
 
   /// 그림 띠가 종이색으로 번지기 시작하는 높이 (0~1).
   final double fadeFrom;
@@ -182,14 +186,26 @@ class RichDialog extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        FitLine.oneLine(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: titleSize,
-                            color: const Color(0xFF5A3B1E),
+                        if (titleLines > 1)
+                          FitLine(
+                            title,
+                            maxLines: titleLines,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: titleSize,
+                              height: 1.2,
+                              color: const Color(0xFF5A3B1E),
+                            ),
+                          )
+                        else
+                          FitLine.oneLine(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: titleSize,
+                              color: const Color(0xFF5A3B1E),
+                            ),
                           ),
-                        ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
                           IconText(

@@ -775,6 +775,9 @@ void main() {
     g.level = 10;
     expect(g.addUpdateMail(1020, '1.0.5'), isTrue);
     expect(g.addUpdateMail(1020, '1.0.5'), isFalse);
+    // 같은 버전을 다시 올린 빌드: 안내가 두 번 오지 않는다
+    expect(g.addUpdateMail(1021, '1.0.5'), isFalse);
+    expect(g.mail.where((x) => x.id.startsWith('update-')).length, 1);
     final m = g.mail.firstWhere((x) => x.id == 'update-1020');
     expect(m.bodyKey, 'patch.1.0.5');
     expect(m.reward.energy, MailConfig.updateGiftEnergy);

@@ -1845,6 +1845,7 @@ class GardenBubble extends StatelessWidget {
     this.tailX,
     this.down = false,
     this.oneLine = false,
+    this.compact = false,
     this.size = 13,
   });
   final String text;
@@ -1854,6 +1855,9 @@ class GardenBubble extends StatelessWidget {
 
   /// 짧은 인사: 줄을 나누지 않는다 (길면 글씨를 조금 줄인다).
   final bool oneLine;
+
+  /// 짧은 한마디: 문장마다 나누지 않고 넘칠 때만 두 줄로 (쪽지 창, D-369).
+  final bool compact;
 
   /// 꼬리가 위로 (말풍선이 친구 아래에 있을 때).
   final bool down;
@@ -1880,7 +1884,12 @@ class GardenBubble extends StatelessWidget {
         // 말풍선 안도 같은 줄바꿈 규칙 (꾸미는 말로 줄이 끝나지 않게 · 고르게)
         child: oneLine
             ? FitLine.oneLine(text, textAlign: TextAlign.center, style: style)
-            : ProseText(text, textAlign: TextAlign.center, style: style),
+            : ProseText(
+                text,
+                textAlign: TextAlign.center,
+                style: style,
+                compact: compact,
+              ),
       ),
     );
   }

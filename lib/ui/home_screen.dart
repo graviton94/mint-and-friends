@@ -2264,9 +2264,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                             ),
                             size: 44,
                           ),
-                          Text(
-                            friendName(id),
-                            style: const TextStyle(fontSize: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: FitLine.oneLine(
+                              friendName(id),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
                           IconText(
                             '[[heart]]${game.affection(id)}/${Friends.maxAffection}',

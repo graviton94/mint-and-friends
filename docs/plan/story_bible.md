@@ -1,6 +1,6 @@
 # 스토리 바이블 (11-28 확정, D-124)
 
-시안: https://claude.ai/artifact/2DUtbiLVF5pwuzKWK7KeFY (같은 내용)
+시안: https://claude.ai/artifact/YLp2F7R6x8Gkqmhf5Na5U1#old-storybible (같은 내용, 1.3.0 정리판 안)
 친구 성격 · 말투 · 언어별 말버릇 정본: [personas.md](personas.md)
 
 ## 큰 줄기
@@ -47,11 +47,11 @@
 ## 친구마다
 사연 편지 3통(친구 레벨 5 · 15 · 30) · 친구 이야기 네 토막(친구 레벨 2 · 10 · 20 · 35) · 두 번째 이야기 네 토막(45 · 50 · 55 · 60) · 1년 한 번 번외편 주인공 · 본편 역할.
 
-## 흐름 점검 (12-19, D-284, 시안 REFgVezut7118fDVURDkud)
+## 흐름 점검 (12-19, D-284, 시안 https://claude.ai/artifact/YLp2F7R6x8Gkqmhf5Na5U1#old-flow12)
 - 장마다 다음 장 단서 하나: 1 일기를 찾자 → 3 잠긴 상자 → 4 언덕 너머 과수원 → 5 배로 떠남 → 6 사과 향 나는 양(바닐라를 도와줌) → 7 재회 · 빈 지도 → 8 조각1(구름 그림) → 9 조각2(찻잎 향) → 10 조각3(달콤한 냄새) → 11 조각4(따끈함) → 12 조각5, 지도가 가리킨 곳 = 처음 앞마당 → 끝 장면: 앞마당에 씨앗, 모두의 꽃, 꽃씨가 바다 건너로.
 - 첫 만남 대사 1 · 3 · 6장 수정(6개 언어). 10~12장 첫 만남 대사는 D-318 에서 앱에 넣었다.
 
-## 장마다 세 장면 (12-22, D-318, 전체 대사 https://claude.ai/artifact/YSbxoiSY9AjcVL3hU1EGrV)
+## 장마다 세 장면 (12-22, D-318, 전체 대사 https://claude.ai/artifact/YLp2F7R6x8Gkqmhf5Na5U1#old-story12)
 정본 글은 assets/i18n 의 `story.<구역>1 · 2 · End.*`, 장면은 lib/ui/story_scenes.dart.
 | 장 | 장식 3개째 | 5개째 | 완성 | 속마음 |
 |---|---|---|---|---|
