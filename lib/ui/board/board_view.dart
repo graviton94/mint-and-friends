@@ -1145,92 +1145,97 @@ class _TopMergeFx extends StatelessWidget {
       final out = Curves.easeOutCubic.transform(fly);
       final glow = v < _pop ? v / _pop : (1 - fly * 1.8).clamp(0.0, 1.0);
       final rise = ((v - 0.38) / 0.62).clamp(0.0, 1.0);
-      return Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Opacity(
-            opacity: glow,
-            child: Transform.scale(
-              scale: 1 + 0.9 * out,
-              child: Container(
-                width: size * 2,
-                height: size * 2,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [Color(0xFFFFE07A), Color(0x00FFE27A)],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (fly < 0.25)
+      // 빛과 코인 수는 칸보다 크다
+      return OverflowBox(
+        maxWidth: size * 5,
+        maxHeight: size * 5,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
             Opacity(
-              opacity: 1 - fly * 4,
-              child: Transform.rotate(
-                angle: sin(v / _pop * pi * 4) * 0.07 * (1 - fly * 4),
-                child: Transform.scale(
-                  scale: 0.9 + 0.75 * grow + fly * 2,
-                  child: ArtImage(
-                    Art.item(item.chain, item.level),
-                    size: size * 0.86,
-                  ),
-                ),
-              ),
-            ),
-          if (fly > 0)
-            for (var i = 0; i < 10; i++)
-              Transform.translate(
-                offset:
-                    Offset.fromDirection(
-                      -pi / 2 + 2 * pi * (i + 0.5) / 10,
-                      size * (i.isEven ? 1.35 : 0.95) * out,
-                    ) +
-                    Offset(0, size * 0.8 * fly * fly),
-                child: Opacity(
-                  opacity: (1.6 - 1.6 * fly).clamp(0.0, 1.0),
-                  child: Transform.rotate(
-                    angle: (i.isEven ? 1 : -1) * 2.4 * fly,
-                    child: ArtImage(
-                      i % 3 == 2 ? Art.icon('sparkle') : Art.coin,
-                      size: size * (i.isEven ? 0.36 : 0.28),
+              opacity: glow,
+              child: Transform.scale(
+                scale: 1 + 0.9 * out,
+                child: Container(
+                  width: size * 2,
+                  height: size * 2,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [Color(0xFFFFE07A), Color(0x00FFE27A)],
                     ),
                   ),
                 ),
               ),
-          if (rise > 0)
-            Transform.translate(
-              offset: Offset(
-                0,
-                -size * (0.2 + 0.75 * Curves.easeOut.transform(rise)),
+            ),
+            if (fly < 0.25)
+              Opacity(
+                opacity: 1 - fly * 4,
+                child: Transform.rotate(
+                  angle: sin(v / _pop * pi * 4) * 0.07 * (1 - fly * 4),
+                  child: Transform.scale(
+                    scale: 0.9 + 0.75 * grow + fly * 2,
+                    child: ArtImage(
+                      Art.item(item.chain, item.level),
+                      size: size * 0.86,
+                    ),
+                  ),
+                ),
               ),
-              child: Opacity(
-                opacity: rise < 0.8 ? 1 : (1 - rise) / 0.2,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ArtImage(Art.coin, size: size * 0.42),
-                    Text(
-                      '+${fmt(coins)}',
-                      softWrap: false,
-                      overflow: TextOverflow.visible,
-                      style: TextStyle(
-                        fontSize: size * 0.38,
-                        color: Colors.white,
-                        shadows: const [
-                          Shadow(color: _edge, offset: Offset(1.5, 0)),
-                          Shadow(color: _edge, offset: Offset(-1.5, 0)),
-                          Shadow(color: _edge, offset: Offset(0, 1.5)),
-                          Shadow(color: _edge, offset: Offset(0, -1.5)),
-                        ],
+            if (fly > 0)
+              for (var i = 0; i < 10; i++)
+                Transform.translate(
+                  offset:
+                      Offset.fromDirection(
+                        -pi / 2 + 2 * pi * (i + 0.5) / 10,
+                        size * (i.isEven ? 1.35 : 0.95) * out,
+                      ) +
+                      Offset(0, size * 0.8 * fly * fly),
+                  child: Opacity(
+                    opacity: (1.6 - 1.6 * fly).clamp(0.0, 1.0),
+                    child: Transform.rotate(
+                      angle: (i.isEven ? 1 : -1) * 2.4 * fly,
+                      child: ArtImage(
+                        i % 3 == 2 ? Art.icon('sparkle') : Art.coin,
+                        size: size * (i.isEven ? 0.36 : 0.28),
                       ),
                     ),
-                  ],
+                  ),
+                ),
+            if (rise > 0)
+              Transform.translate(
+                offset: Offset(
+                  0,
+                  -size * (0.2 + 0.75 * Curves.easeOut.transform(rise)),
+                ),
+                child: Opacity(
+                  opacity: rise < 0.8 ? 1 : (1 - rise) / 0.2,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ArtImage(Art.coin, size: size * 0.42),
+                      Text(
+                        '+${fmt(coins)}',
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                        style: TextStyle(
+                          fontSize: size * 0.38,
+                          color: Colors.white,
+                          shadows: const [
+                            Shadow(color: _edge, offset: Offset(1.5, 0)),
+                            Shadow(color: _edge, offset: Offset(-1.5, 0)),
+                            Shadow(color: _edge, offset: Offset(0, 1.5)),
+                            Shadow(color: _edge, offset: Offset(0, -1.5)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       );
     },
   );
