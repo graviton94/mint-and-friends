@@ -3,9 +3,9 @@
 
 흰 바탕에서 오려 낸 그림은 외곽선이 흰색과 섞인 1~2픽셀이 불투명하게 남아, 어두운 정원 위에서 옅은 점선으로 보인다.
 섞인 색 C = t·외곽선 + (1-t)·흰색 에서 t 를 되찾아 투명도로 바꾸고 색은 외곽선 색으로 되돌린다.
-외곽선이 어두운 곳만 고친다. 외곽선이 없는 빛 · 눈 · 구름은 건드리지 않는다.
+외곽선이 어두운 곳만 고친다. 외곽선이 없는 빛 · 눈 · 구름은 건드리지 않는다 (불티 · 김처럼 바탕이 비치면 --glow).
 
-  python3 tool/defringe.py [--from <커밋>] <그림.webp ...>     # --from: 압축 전 그림이 그 커밋 앞에 있으면 거기서 다시 만든다
+  python3 tool/defringe.py [--from <커밋>] [--glow] <그림.webp ...>     # --from: 압축 전 그림이 그 커밋 앞에 있으면 거기서 다시 만든다
 """
 import io
 import os
@@ -63,6 +63,28 @@ def defringe(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.dstack([col, new]).round().clip(0, 255).astype(np.uint8), 'RGBA')
 
 
+def glow(im: Image.Image) -> Image.Image:
+    """외곽선 없는 빛 · 김 · 바닥 (--glow): 바깥과 이어진 흰 테를 서서히 사라지게. 색이 진한 곳은 그대로."""
+    a = np.array(im.convert('RGBA')).astype(np.float32)
+    rgb, al = a[..., :3], a[..., 3]
+    k = im.width / 384
+    out = al < 8
+    light = ~out & (rgb.max(-1) >= 205) & (rgb.min(-1) >= 120)
+    near = nd.distance_transform_edt(np.pad(~out, 1))[1:-1, 1:-1]
+    reach = nd.binary_propagation(light & (near <= 2.5), mask=light) & (near <= 26 * k)
+    f = nd.gaussian_filter(rgb.min(-1) * al, 1.0) / np.maximum(nd.gaussian_filter(al, 1.0), 1)
+    v = np.clip((250 - f) / 95, 0, 1)
+    x = np.clip((near - 1) / (13 * k), 0, 1)
+    t = np.maximum(v * np.clip((near - .4) / 1.6, 0, 1), x * x * (3 - 2 * x))
+    new, col = al.copy(), rgb.copy()
+    new[reach] = al[reach] * t[reach]
+    u = np.clip((rgb - (1 - v[..., None]) * 255) / np.maximum(v[..., None], .25), 0, 255)
+    m = np.where(v > x, 1.0, 0.0)[..., None]
+    col[reach] = (u * m + rgb * (1 - m))[reach]
+    new[new < 6] = 0
+    return Image.fromarray(np.dstack([col, new]).round().clip(0, 255).astype(np.uint8), 'RGBA')
+
+
 def source(p, base):
     """압축하기 전 그림 (그 뒤로 바뀌지 않았을 때만)."""
     if base:
@@ -78,14 +100,17 @@ def source(p, base):
 
 
 def run(arg):
-    p, base, dst = arg
+    p, base, dst, soft = arg
     before = os.path.getsize(p)
     im = source(p, base)
     if 'A' not in im.getbands() and 'transparency' not in im.info:
         return before, before
     fine = os.path.basename(os.path.dirname(p)) in FINE
     b = io.BytesIO()
-    defringe(im).save(b, 'WEBP', quality=85 if fine else 80, method=6, alpha_quality=90)
+    im = defringe(im)
+    if soft:
+        im = glow(im)
+    im.save(b, 'WEBP', quality=85 if fine else 80, method=6, alpha_quality=90)
     q = os.path.join(dst, p) if dst else p
     os.makedirs(os.path.dirname(q), exist_ok=True)
     with open(q, 'wb') as f:
@@ -94,7 +119,7 @@ def run(arg):
 
 
 if __name__ == '__main__':
-    args, base, dst = sys.argv[1:], None, None
+    args, base, dst, soft = [x for x in sys.argv[1:] if x != '--glow'], None, None, '--glow' in sys.argv
     while args and args[0].startswith('--'):
         if args[0] == '--from':
             base = args[1]
@@ -102,5 +127,5 @@ if __name__ == '__main__':
             dst = args[1]
         args = args[2:]
     with Pool(3) as pool:
-        r = pool.map(run, [(p, base, dst) for p in args], chunksize=8)
+        r = pool.map(run, [(p, base, dst, soft) for p in args], chunksize=8)
     print(f'{len(args)}장 {sum(a for a, _ in r) / 1e6:.2f}MB → {sum(b for _, b in r) / 1e6:.2f}MB')

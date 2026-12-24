@@ -274,7 +274,9 @@ Một trò chơi nhẹ nhàng cho những phút rảnh trong ngày.
 Chơi miễn phí. Có mua hàng tùy chọn trong ứng dụng (kim cương, Gói Vườn Mầm Non, gói tháng Thẻ Vườn). Có quảng cáo: quảng cáo nhận thưởng do bạn chọn xem, và đôi khi một quảng cáo ngắn sau khi đặt đồ trang trí (không có khi dùng Thẻ Vườn).
 ```
 
-## 스크린샷 (1080×1920, 언어별 7장 · 겨울)
+## 스크린샷 (1080×1920, 언어별 8장 = 표지 + 아래 7장 · 겨울)
+
+Play 한도가 8장이라 자리가 없다. 새로 넣으려면 하나를 빼야 한다. 1번 표지는 `shot_<언어>.jpg`, 아래 표의 1~7 이 스토어 2~8번.
 
 | # | 한국어 | English | 日本語 | Español | Bahasa Indonesia | Tiếng Việt |
 |---|---|---|---|---|---|---|
