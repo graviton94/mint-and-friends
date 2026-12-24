@@ -115,6 +115,9 @@ def feature(season, apply=False, only=None):
                     print(f'{image_type} {code}: live {len(live)}, same ' + ''.join('=' if h in live else 'x' for h in mine))
                     if only and image_type != only:
                         continue
+                    if live == mine:  # 지금 스토어 것과 같으면 다시 올리지 않는다
+                        print(f'unchanged {image_type} {code}')
+                        continue
                     print(('replace ' if apply else 'would replace ') + f'{image_type} {code}: ' + ', '.join(x.name for x in inputs))
                     if not apply:
                         continue
