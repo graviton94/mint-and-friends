@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../art/art.dart';
 import '../theme.dart';
 import 'icon_text.dart';
+import 'offer_parts.dart';
 import 'rich_dialog.dart';
 import 'stage_band.dart';
 import 'why_tap.dart';
@@ -721,24 +722,7 @@ class PopupHero extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (withArt) ...[art, const SizedBox(height: 6)],
-        IconText(
-          big,
-          textAlign: TextAlign.center,
-          iconScale: 1.1,
-          style: const TextStyle(
-            fontSize: 32,
-            height: 1.15,
-            color: Color(0xFF3A2E22),
-          ),
-        ),
-        if (note != null) ...[
-          const SizedBox(height: 4),
-          IconText(
-            note!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: Color(0xFF6B5A44)),
-          ),
-        ],
+        if (big.isNotEmpty) OfferPlate(big: big, note: note),
         if (extra != null) ...[const SizedBox(height: 10), extra!],
       ],
     );

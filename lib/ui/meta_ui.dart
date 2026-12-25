@@ -12,6 +12,9 @@ import '../i18n/l10n.dart';
 import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import 'sheets.dart';
+import 'widgets/rich_dialog.dart';
+import 'widgets/round_frame.dart';
+import 'widgets/stage_band.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
@@ -317,81 +320,118 @@ Future<void> showCheckInSheet(
   BuildContext context,
   GameState game, {
   int? stampAt,
-}) => showGameSheet(
-  context,
-  game,
-  () => SheetFrame(
-    title: tr('checkIn.title'),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IconText(
-          tr('checkIn.note'),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: Colors.black54),
+}) => showDialog<void>(
+  context: context,
+  barrierColor: const Color(0xAA1E1A14),
+  builder: (c) => ListenableBuilder(
+    listenable: game,
+    builder: (c, _) => _CheckInWindow(game: game, stampAt: stampAt),
+  ),
+);
+
+/// 출석 선물 창: 위는 오늘 받을 선물, 아래는 일주일 선물 길과 도장판.
+class _CheckInWindow extends StatelessWidget {
+  const _CheckInWindow({required this.game, this.stampAt});
+  final GameState game;
+  final int? stampAt;
+
+  void _claim(BuildContext context) {
+    sfx(Sfx.coin);
+    final last = game.checkInToday == CheckIn.days - 1;
+    final r = game.claimCheckIn();
+    if (r == null || rewardText(r).isEmpty) return;
+    if (last) {
+      RewardPopup.showBig(
+        context,
+        r,
+        title: tr('checkIn.week'),
+        sub: tr('checkIn.weekSub'),
+      );
+    } else {
+      RewardPopup.show(context, r, title: tr('reward.checkIn'));
+    }
+    // 받으면 할 일이 끝났으니 창도 닫힌다 (D-323)
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = game.checkInReady;
+    final mint = Friends.byId('bori');
+    final look = game.outfitOf('bori');
+    Widget tile(int d) => _CheckInTile(game: game, day: d);
+    return RichDialog(
+      bandRatio: 2.7,
+      band: StageBand(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ArtImage(
+              Art.friendPose(mint, 'wave', outfit: look) ??
+                  Art.friend(mint, happy: true, outfit: look),
+              size: 104,
+            ),
+            const SizedBox(width: 6),
+            ArtImage(
+              Art.icon(ready ? 'renew_gift_closed' : 'renew_gift_open'),
+              size: 74,
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, c) {
-            final w = (c.maxWidth - 3 * 8) / 4;
-            return Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (var d = 0; d < CheckIn.days; d++)
-                  SizedBox(
-                    width: d == CheckIn.days - 1 ? w * 2 + 8 : w,
-                    child: _CheckInTile(game: game, day: d),
-                  ),
-              ],
-            );
-          },
+      ),
+      title: tr('checkIn.title').replaceAll(RegExp(r'\[\[.*?\]\]\s*'), ''),
+      subtitle: tr('checkIn.note'),
+      titleSize: 23,
+      body: [
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (var d = 0; d < 4; d++) ...[
+              if (d > 0) const SizedBox(width: 6),
+              Expanded(child: tile(d)),
+            ],
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(flex: 10, child: tile(4)),
+            const SizedBox(width: 6),
+            Expanded(flex: 10, child: tile(5)),
+            const SizedBox(width: 6),
+            Expanded(flex: 21, child: tile(6)),
+          ],
+        ),
+        const SizedBox(height: 10),
         _StampCard(game: game, stampAt: stampAt),
-        const SizedBox(height: 14),
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(minimumSize: const Size(160, 52)),
-            'button_green',
-          ),
-          onPressed: game.checkInReady
-              ? () {
-                  sfx(Sfx.coin);
-                  {
-                    final last = game.checkInToday == CheckIn.days - 1;
-                    final r = game.claimCheckIn();
-                    if (r != null && rewardText(r).isNotEmpty) {
-                      if (last) {
-                        RewardPopup.showBig(
-                          context,
-                          r,
-                          title: tr('checkIn.week'),
-                          sub: tr('checkIn.weekSub'),
-                        );
-                      } else {
-                        RewardPopup.show(
-                          context,
-                          r,
-                          title: tr('reward.checkIn'),
-                        );
-                      }
-                      // 받으면 할 일이 끝났으니 창도 닫힌다 (D-323)
-                      Navigator.of(context).pop();
-                    }
-                  }
-                }
-              : null,
-          child: IconText(
-            game.checkInReady ? tr('checkIn.claim') : tr('checkIn.done'),
-            style: const TextStyle(fontSize: 18),
+        const SizedBox(height: 4),
+      ],
+      actions: [
+        SizedBox(
+          height: 54,
+          child: FilledButton(
+            style: framedButton(
+              FilledButton.styleFrom(),
+              ready ? 'button_green' : 'button_white',
+            ),
+            onPressed: ready
+                ? () => _claim(context)
+                : () => Navigator.of(context).pop(),
+            child: FitLine.oneLine(
+              ready ? tr('checkIn.claim') : tr('checkIn.done'),
+              style: TextStyle(
+                fontSize: 19,
+                color: ready ? Colors.white : const Color(0xFF4E3B29),
+              ),
+            ),
           ),
         ),
       ],
-    ),
-  ),
-);
+      onClose: () => Navigator.of(context).pop(),
+    );
+  }
+}
 
 /// 출석 도장 (D-158): 하루 별 부탁 5번 = 도장, 5개 · 7개 보상.
 class _StampCard extends StatelessWidget {
@@ -405,11 +445,11 @@ class _StampCard extends StatelessWidget {
     final left = game.stampOrdersLeft;
     final due = game.stampStarsDue;
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      padding: const EdgeInsets.fromLTRB(8, 9, 8, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+        color: const Color(0xFFFFF1EC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE9B7A6), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -594,44 +634,115 @@ class _CheckInTile extends StatelessWidget {
     final claimed = game.checkInReady ? day < next : (next == 0 || day < next);
     final isToday = game.checkInReady && day == next;
     final r = game.checkInReward(day);
-    return Container(
-      height: 96,
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-      decoration: BoxDecoration(
-        color: isToday
-            ? const Color(0xFFFFF3C4)
-            : claimed
-            ? const Color(0xFFE6F2E0)
-            : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isToday ? const Color(0xFFE0A100) : const Color(0xFFE2D3B5),
-          width: isToday ? 2.5 : 1.5,
+    final last = day == CheckIn.days - 1;
+    final arts = [
+      if (r.energy > 0) ('energy', '${r.energy}'),
+      if (r.coins > 0)
+        ('coins_${day == 4 ? 'm' : 's'}', fmt(r.coins.toDouble())),
+      if (r.gems > 0)
+        (
+          'dia_${last
+              ? 3
+              : day == 5
+              ? 2
+              : 1}',
+          '${r.gems}',
         ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            tr('checkIn.day', {'n': day + 1}),
-            style: const TextStyle(fontSize: 13, color: Color(0xFF6B5638)),
-          ),
-          const SizedBox(height: 4),
-          Opacity(
-            opacity: claimed ? 0.45 : 1,
-            // 보상은 한 줄로: 길면 칸 너비에 맞춰 줄인다 (칸 높이는 모두 같게)
-            child: FitLine.oneLine(
-              rewardText(r),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15),
+    ];
+    final tile = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        SizedBox(
+          height: 100,
+          child: RoundFrame(
+            radius: 14,
+            width: isToday ? 3 : 1.5,
+            line: isToday
+                ? const Color(0xFFE0A100)
+                : last
+                ? const Color(0xFFB79AE0)
+                : const Color(0xFFE2D3B5),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isToday
+                      ? const [Color(0xFFFFF7D6), Color(0xFFFFDF7E)]
+                      : claimed
+                      ? const [Color(0xFFEFF6E9), Color(0xFFDDEBD2)]
+                      : last
+                      ? const [Color(0xFFF7F0FF), Color(0xFFE4D4FA)]
+                      : const [Color(0xFFFFFFFF), Color(0xFFFFF6E2)],
+                ),
+              ),
+              child: Column(
+                children: [
+                  // 날짜 띠
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    color: isToday
+                        ? const Color(0xFFE9A92B)
+                        : claimed
+                        ? const Color(0xFFA9C99A)
+                        : last
+                        ? const Color(0xFFA98AD6)
+                        : const Color(0xFFF1E4C6),
+                    child: FitLine.oneLine(
+                      isToday
+                          ? tr('checkIn.today')
+                          : tr('checkIn.day', {'n': day + 1}),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isToday || claimed || last
+                            ? Colors.white
+                            : const Color(0xFF6B5638),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Opacity(
+                      opacity: claimed ? 0.45 : 1,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (final (i, a) in arts.indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Flexible(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ArtImage(Art.icon(a.$1), size: 40),
+                                  const SizedBox(height: 2),
+                                  FitLine.oneLine(
+                                    a.$2,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: Color(0xFF4E3B29),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          if (claimed) ...[
-            const SizedBox(height: 2),
-            ArtImage(Art.icon('check'), size: 18),
-          ],
-        ],
-      ),
+        ),
+        if (claimed)
+          Positioned.fill(
+            top: 16,
+            child: Center(child: ArtImage(Art.icon('check'), size: 34)),
+          ),
+      ],
     );
+    return isToday ? Shine(child: tile) : tile;
   }
 }

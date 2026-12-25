@@ -29,7 +29,11 @@ import '../game/deal.dart';
 import 'outfit_shop_ui.dart';
 import 'explain_ui.dart';
 import 'renew_ui.dart';
+import 'garden/garden_scene.dart';
+import 'meta_ui.dart' show showCheckInSheet;
 import 'theme.dart';
+import 'widgets/offer_parts.dart';
+import 'widgets/round_frame.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/adaptive_row.dart';
 import 'widgets/fit_line.dart';
@@ -1522,19 +1526,13 @@ Future<void> showUpgradeAmount(
 
           return GameDialog(
             bg: 'candy_village',
+            stage: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 100),
             title: IconText(upgradeTitle(t), textAlign: TextAlign.center),
             onClose: () => Navigator.pop(ctx),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: ArtImage(
-                    IconText.resolve(Upgrades.of(t).icon),
-                    size: 64,
-                  ),
-                ),
-                const SizedBox(height: 6),
                 // 이 강화가 무엇인지 쉬운 말로 (D-322)
                 ProseText(
                   upgradeHelp(t),
@@ -1554,39 +1552,14 @@ Future<void> showUpgradeAmount(
                   ],
                 ),
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF6DE),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    children: [
-                      FitLine.oneLine(
-                        n > 0
-                            ? '${lvText(lv)} → ${lvText(lv + n)}'
-                            : lvText(lv),
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(height: 2),
-                      // 지금 효과는 흐리게, 올린 뒤 효과는 아래 줄에 (한 줄에 다 넣으면 어색하게 꺾여서)
-                      if (n > 0)
-                        FitLine.oneLine(
-                          upgradeValue(t, lv),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF8A7A62),
-                          ),
-                        ),
-                      FitLine.oneLine(
-                        n > 0
-                            ? '→ ${upgradeValue(t, lv + n)}'
-                            : upgradeValue(t, lv),
-                        style: _kEffect.copyWith(fontSize: 15),
-                      ),
-                    ],
-                  ),
-                ),
+                // 지금 → 올린 뒤
+                if (n > 0)
+                  NowThen(
+                    now: (lvText(lv), upgradeValue(t, lv)),
+                    then: (lvText(lv + n), upgradeValue(t, lv + n)),
+                  )
+                else
+                  OfferPlate(big: lvText(lv), note: upgradeValue(t, lv)),
                 const SizedBox(height: 12),
                 CostButton(
                   width: double.infinity,
@@ -2321,21 +2294,21 @@ Future<void> showDecorSheet(
     if (at == FieldGarden.view) {
       return SheetFrame(
         title: '[[decorate]] ${tr('menu.decorate')}',
-        wallet: [
-          '[[decorate]]${game.field.length}/${FieldGarden.maxPieces}',
-          '[[star]]${fmt(game.stars.toDouble())}',
-        ],
-        pinned: _GardenSwitch(
-          game: game,
-          at: at,
-          index: list.indexOf(at),
-          count: list.length,
-          onStep: step,
-        ),
+        wallet: ['[[star]]${fmt(game.stars.toDouble())}'],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 8),
+            _GardenBanner(
+              game: game,
+              at: at,
+              built: game.field.length,
+              total: FieldGarden.maxPieces,
+              onLeft: list.indexOf(at) > 0 ? () => step(-1) : null,
+              onRight: list.indexOf(at) < list.length - 1
+                  ? () => step(1)
+                  : null,
+            ),
+            const SizedBox(height: 10),
             IconText(
               game.fieldTheme != null && !game.fieldThemeClaimed
                   ? '${tr('fieldTheme.tag')}\n${tr(game.fieldTheme!.nameKey)}'
@@ -2393,20 +2366,9 @@ Future<void> showDecorSheet(
 
     // 바꾸기 줄이 있으면 이름은 그 줄에 (제목과 겹치지 않게)
     final frame = SheetFrame(
-      title: list.length > 1
-          ? '[[decorate]] ${tr('menu.decorate')}'
-          : tr('decor.title', {'name': areaName(area)}),
+      title: '[[decorate]] ${tr('menu.decorate')}',
       // 몇 개 놓았는지는 아래 막대가 말해 준다 (D-323: 같은 숫자가 두 번이었다)
       wallet: ['[[star]]${fmt(game.stars.toDouble())}'],
-      pinned: list.length > 1
-          ? _GardenSwitch(
-              game: game,
-              at: at,
-              index: list.indexOf(at),
-              count: list.length,
-              onStep: step,
-            )
-          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2419,33 +2381,29 @@ Future<void> showDecorSheet(
                 style: const TextStyle(fontSize: 16, color: Color(0xFFB0640A)),
               ),
             ),
-          LinearProgressIndicator(
-            value: built / total,
-            minHeight: 10,
-            borderRadius: BorderRadius.circular(5),
+          _GardenBanner(
+            game: game,
+            at: at,
+            built: built,
+            total: total,
+            low: hand != null || (due && game.hintsOn),
+            onLeft: list.length > 1 && list.indexOf(at) > 0
+                ? () => step(-1)
+                : null,
+            onRight: list.length > 1 && list.indexOf(at) < list.length - 1
+                ? () => step(1)
+                : null,
           ),
-          const SizedBox(height: 6),
-          IconText(
-            tr('decor.progress', {
-              'done': built,
-              'total': total,
-              'stars': game.stars,
-              'mult': game.gardenMultiplier.toStringAsFixed(1),
-            }),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (at == game.currentArea) _DecorBulkButton(game: game),
           if (due) ?landmark,
-          for (var i = 0; i < area.decor.length; i++)
-            _DecorRow(
-              game: game,
-              area: area,
-              at: at,
-              slot: i,
-              buyKey: i == hand ? handKey : null,
-            ),
+          _DecorGrid(
+            game: game,
+            area: area,
+            at: at,
+            hand: hand,
+            handKey: handKey,
+          ),
           if (!due) ?landmark,
         ],
       ),
@@ -2503,83 +2461,6 @@ class _DecorBulkButton extends StatelessWidget {
   }
 }
 
-/// 꾸미기 창 위 정원 바꾸기 (D-249): < 그림 · 이름 · n/8 >
-class _GardenSwitch extends StatelessWidget {
-  const _GardenSwitch({
-    required this.game,
-    required this.at,
-    required this.index,
-    required this.count,
-    required this.onStep,
-  });
-  final GameState game;
-  final int at;
-  final int index;
-  final int count;
-  final ValueChanged<int> onStep;
-
-  @override
-  Widget build(BuildContext context) {
-    final field = at == FieldGarden.view;
-    final a = Garden.areaAt(field ? 0 : at);
-    Widget arrow(bool left) {
-      final on = left ? index > 0 : index < count - 1;
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: on ? () => onStep(left ? -1 : 1) : null,
-        child: SizedBox(
-          width: 48,
-          height: 44,
-          child: Center(
-            child: Opacity(
-              opacity: on ? 1 : 0.25,
-              child: ArtImage(
-                Art.icon(left ? 'arrow_left' : 'arrow_right'),
-                size: 28,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E8),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFD9C29A), width: 1.5),
-        ),
-        child: Row(
-          children: [
-            arrow(true),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ArtImage(
-                    field ? Art.icon('party') : Art.areaIcon(a),
-                    size: 26,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: FitLine.oneLine(
-                      field ? tr('field.title') : areaName(a),
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            arrow(false),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// 꾸미기 창의 랜드마크 줄 (D-394): 정원을 완성하는 마지막 조각이라 금빛으로.
 class _LandmarkDecorRow extends StatelessWidget {
   const _LandmarkDecorRow({required this.game, required this.at, this.buyKey});
@@ -2593,64 +2474,284 @@ class _LandmarkDecorRow extends StatelessWidget {
     final open = game.landmarkOpen(at);
     final cost = game.landmarkBuildStars(at);
     final name = tr('landmark.${Landmarks.idOf(at)}');
-    return Card(
-      color: lv > 0 ? const Color(0xFFE3F1DD) : const Color(0xFFFFF6D8),
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: lv > 0
-            ? BorderSide.none
-            : const BorderSide(color: Color(0xFFE0A93A), width: 2),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
-        child: AdaptiveRow(
-          leadingWidth: 56,
-          fitText: name,
-          fitStyle: const TextStyle(fontSize: 17),
-          leading: ArtImage(Art.landmark(at, game.landmarkLook(at)), size: 56),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FitLine(name, maxLines: 2, style: const TextStyle(fontSize: 17)),
-              IconText(
-                lv > 0
-                    ? tr('landmark.lv', {'n': lv})
-                    : tr(open ? 'landmark.finish' : 'landmark.after'),
-                style: const TextStyle(fontSize: 14, color: Color(0xFF8A5A10)),
+    final bg = Art.areaBackground(Garden.areaAt(at));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RoundFrame(
+        radius: 16,
+        width: 3,
+        line: lv > 0 ? const Color(0xFFA9C99A) : const Color(0xFFE0A93A),
+        color: lv > 0 ? const Color(0xFFEFF6E9) : const Color(0xFFFFF6D8),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 148,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (bg.available)
+                    Opacity(
+                      opacity: lv > 0 ? 1 : .7,
+                      child: Image.asset(
+                        bg.path,
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0, .1),
+                        cacheWidth: 900,
+                      ),
+                    ),
+                  Center(
+                    child: open && lv == 0
+                        ? GlowHalo(
+                            size: 150,
+                            child: ArtImage(
+                              Art.landmark(at, game.landmarkLook(at)),
+                              size: 132,
+                            ),
+                          )
+                        : ArtImage(
+                            Art.landmark(at, game.landmarkLook(at)),
+                            size: 132,
+                          ),
+                  ),
+                  if (lv > 0)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: ArtImage(Art.icon('check'), size: 28),
+                    ),
+                ],
               ),
-            ],
-          ),
-          trailing: lv > 0
-              ? SizedBox(
-                  width: 108,
-                  height: 44,
-                  child: Center(
-                    child: IconText(
-                      tr('decor.done'),
-                      style: const TextStyle(fontSize: 15),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 10, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FitLine(
+                          name,
+                          maxLines: 2,
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                        FitLine(
+                          lv > 0
+                              ? tr('landmark.lv', {'n': lv})
+                              : tr(open ? 'landmark.finish' : 'landmark.after'),
+                          maxLines: 2,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF8A5A10),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                )
-              : CostButton(
-                  key: buyKey,
-                  label: '[[star]] ${fmt(cost.toDouble())}',
-                  why: open ? whyStars(game, cost) : tr('landmark.after'),
-                  onPressed: game.canBuildLandmark(at)
-                      ? () {
-                          sfx(Sfx.tap);
-                          raiseLandmark(context, game, at);
-                        }
-                      : null,
-                ),
+                  if (lv == 0) ...[
+                    const SizedBox(width: 8),
+                    CostButton(
+                      key: buyKey,
+                      height: 46,
+                      width: 118,
+                      label: '[[star]] ${fmt(cost.toDouble())}',
+                      why: open ? whyStars(game, cost) : tr('landmark.after'),
+                      onPressed: game.canBuildLandmark(at)
+                          ? () {
+                              sfx(Sfx.tap);
+                              raiseLandmark(context, game, at);
+                            }
+                          : null,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _DecorRow extends StatelessWidget {
-  const _DecorRow({
+/// 꾸미기 창 맨 위: 지금 이 정원의 모습. 이름 · 몇 개 놓았는지 · 다른 정원으로 가는 화살표.
+class _GardenBanner extends StatelessWidget {
+  const _GardenBanner({
+    required this.game,
+    required this.at,
+    required this.built,
+    required this.total,
+    this.onLeft,
+    this.onRight,
+    this.low = false,
+  });
+
+  /// 손으로 짚어 주는 동안은 낮게 (장식 카드의 버튼이 첫 화면에 보이게).
+  final bool low;
+  final GameState game;
+  final int at, built, total;
+  final VoidCallback? onLeft, onRight;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget arrow(String icon, VoidCallback? tap) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: tap,
+      child: SizedBox(
+        width: 48,
+        height: 52,
+        child: tap == null
+            ? null
+            : Center(
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xF2FFFBF0),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF7A5230),
+                      width: 2,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: ArtImage(Art.icon(icon), size: 22),
+                ),
+              ),
+      ),
+    );
+    return RoundFrame(
+      radius: 18,
+      width: 2.5,
+      line: const Color(0xFF7A5230),
+      color: Colors.white,
+      child: Column(
+        children: [
+          AspectRatio(
+            aspectRatio: low || MediaQuery.sizeOf(context).height < 700
+                ? 2.3
+                : GardenScene.aspect,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                IgnorePointer(
+                  child: GardenScene(
+                    key: ValueKey('decor-$at'),
+                    game: game,
+                    area: at,
+                    radius: 0,
+                    showEmptySlots: false,
+                    onSlotTap: (_) {},
+                    onVisitorTap: () {},
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: arrow('arrow_left', onLeft),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: arrow('arrow_right', onRight),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 9),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: FitLine.oneLine(
+                        areaName(Garden.areaAt(at)),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Color(0xFF4E3B29),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$built/$total',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Color(0xFF4E7A2E),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: built / total,
+                  minHeight: 8,
+                  color: const Color(0xFF6DBB3A),
+                  backgroundColor: const Color(0xFFE6DCC4),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 장식 카드 두 줄: 아직 못 놓은 것이 먼저, 놓은 것은 뒤로.
+class _DecorGrid extends StatelessWidget {
+  const _DecorGrid({
+    required this.game,
+    required this.area,
+    required this.at,
+    required this.hand,
+    required this.handKey,
+  });
+  final GameState game;
+  final AreaDef area;
+  final int at;
+  final int? hand;
+  final GlobalKey handKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final slots = [
+      for (final want in const [false, true])
+        for (var i = 0; i < area.decor.length; i++)
+          if (game.isPlaced(at, i) == want) i,
+    ];
+    return Column(
+      children: [
+        for (var r = 0; r < slots.length; r += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                for (var k = r; k < r + 2; k++) ...[
+                  if (k > r) const SizedBox(width: 8),
+                  Expanded(
+                    child: k < slots.length
+                        ? _DecorCard(
+                            game: game,
+                            area: area,
+                            at: at,
+                            slot: slots[k],
+                            buyKey: slots[k] == hand ? handKey : null,
+                          )
+                        : const SizedBox(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DecorCard extends StatelessWidget {
+  const _DecorCard({
     required this.game,
     required this.area,
     required this.at,
@@ -2660,8 +2761,6 @@ class _DecorRow extends StatelessWidget {
   final GameState game;
   final AreaDef area;
   final GlobalKey? buyKey;
-
-  /// 구역 번호 (지난 구역 · 이벤트 정원 1001~ 도).
   final int at;
   final int slot;
 
@@ -2669,7 +2768,7 @@ class _DecorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = area.decor[slot];
     final placed = game.isPlaced(at, slot);
-    // 앞마당은 두 번째 장식이면 어느 것이든 세이지가 온다 (D-315): 맨 위 빈 장식에만 적는다
+    final can = game.canPlaceAt(at, slot);
     final yardFirst =
         at != 0 ||
         !List.generate(slot, (i) => i).any((i) => !game.isPlaced(at, i));
@@ -2677,88 +2776,137 @@ class _DecorRow extends StatelessWidget {
         ? null
         : game.friendFor(at, slot);
     final newFriend = fid != null && !placed && yardFirst;
-    return Card(
-      color: placed ? const Color(0xFFE3F1DD) : Colors.white,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
-        child: AdaptiveRow(
-          leadingWidth: 40,
-          fitText: decorName(d),
-          fitStyle: const TextStyle(fontSize: 17),
-          leading: ArtImage(
-            Art.decor(d, style: game.styleOf(at, slot)),
-            size: 40,
-          ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FitLine(
-                decorName(d),
-                maxLines: 2,
-                style: const TextStyle(fontSize: 17),
-              ),
-              if (newFriend)
-                IconText(
-                  tr('decor.bringsFriend', {
-                    'emoji': friendToken(fid),
-                    'name': friendName(fid),
-                  }),
-                  style: const TextStyle(fontSize: 14, color: Colors.black54),
+    final bg = Art.areaBackground(area);
+    return RoundFrame(
+      radius: 16,
+      width: can ? 2.5 : 2,
+      line: can
+          ? const Color(0xFFE9A92B)
+          : placed
+          ? const Color(0xFFA9C99A)
+          : const Color(0xFFE2D3B5),
+      color: placed ? const Color(0xFFEFF6E9) : Colors.white,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 96,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (bg.available)
+                  Opacity(
+                    opacity: placed ? 1 : .55,
+                    child: Image.asset(
+                      bg.path,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(-.2, .35),
+                      cacheWidth: 500,
+                    ),
+                  ),
+                Center(
+                  child: ArtImage(
+                    Art.decor(d, style: game.styleOf(at, slot)),
+                    size: 82,
+                  ),
                 ),
-            ],
-          ),
-          trailing: placed
-              ? (Art.decorStyles(d).length > 1
-                    ? Stack(
-                        clipBehavior: Clip.none,
+                if (newFriend)
+                  Positioned(
+                    left: 5,
+                    top: 5,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(3, 2, 8, 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xF2FFFBF0),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          CostButton(
-                            label: tr('style.change'),
-                            frame: 'button_white',
-                            onPressed: () =>
-                                showStyleSheet(context, game, at, slot),
-                          ),
-                          // 사 두고 아직 안 써 본 디자인만 (D-322: 살 수 있는 줄마다 점이 떠 화면이 점투성이였다)
-                          if (game.designDot(at, slot))
-                            const Positioned(
-                              right: -3,
-                              top: -3,
-                              child: RedDot(),
+                          ArtImage(Art.friend(Friends.byId(fid)), size: 24),
+                          const SizedBox(width: 3),
+                          Text(
+                            friendName(fid),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF4E3B29),
                             ),
-                        ],
-                      )
-                    : SizedBox(
-                        width: 108,
-                        height: 44,
-                        child: Center(
-                          child: IconText(
-                            tr('decor.done'),
-                            style: const TextStyle(fontSize: 15),
                           ),
-                        ),
-                      ))
-              : CostButton(
-                  key: buyKey,
-                  label: game.lockedAt(at)
-                      ? tr('common.lockedLevel', {'n': game.areaRequiredLevel})
-                      : '[[star]] ${UnitFmt.of([for (var i = 0; i < area.decor.length; i++) game.slotCost(at, i).toDouble()])(game.slotCost(at, slot))}',
-                  why: game.lockedAt(at)
-                      ? whyLevel(game, game.areaRequiredLevel)
-                      : whyStars(game, game.slotCost(at, slot)),
-                  // 창을 닫고 정원에 솟아오르는 모습을 보여 준다 (D-323: 창 뒤에서 혼자 나타났다)
-                  onPressed: game.canPlaceAt(at, slot)
-                      ? () {
-                          sfx(Sfx.tap);
-                          Navigator.of(context).pop();
-                          Future.delayed(
-                            const Duration(milliseconds: 280),
-                            () => game.placeAt(at, slot),
-                          );
-                        }
-                      : null,
+                        ],
+                      ),
+                    ),
+                  ),
+                if (placed)
+                  Positioned(
+                    right: 6,
+                    top: 6,
+                    child: ArtImage(Art.icon('check'), size: 26),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            child: Column(
+              children: [
+                FitLine.oneLine(
+                  decorName(d),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF4E3B29),
+                  ),
                 ),
-        ),
+                const SizedBox(height: 5),
+                if (placed)
+                  Art.decorStyles(d).length > 1
+                      ? Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            CostButton(
+                              label: tr('style.change'),
+                              frame: 'button_white',
+                              width: double.infinity,
+                              height: 42,
+                              onPressed: () =>
+                                  showStyleSheet(context, game, at, slot),
+                            ),
+                            if (game.designDot(at, slot))
+                              const Positioned(
+                                right: -3,
+                                top: -3,
+                                child: RedDot(),
+                              ),
+                          ],
+                        )
+                      : const SizedBox(height: 42)
+                else
+                  CostButton(
+                    key: buyKey,
+                    width: double.infinity,
+                    height: 42,
+                    label: game.lockedAt(at)
+                        ? tr('common.lockedLevel', {
+                            'n': game.areaRequiredLevel,
+                          })
+                        : '[[star]] ${UnitFmt.of([for (var i = 0; i < area.decor.length; i++) game.slotCost(at, i).toDouble()])(game.slotCost(at, slot))}',
+                    why: game.lockedAt(at)
+                        ? whyLevel(game, game.areaRequiredLevel)
+                        : whyStars(game, game.slotCost(at, slot)),
+                    onPressed: can
+                        ? () {
+                            sfx(Sfx.tap);
+                            Navigator.of(context).pop();
+                            Future.delayed(
+                              const Duration(milliseconds: 280),
+                              () => game.placeAt(at, slot),
+                            );
+                          }
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -3598,30 +3746,17 @@ Future<void> showCollectionSheet(
           ),
           const SizedBox(height: 14),
         ],
-        // 도감 배치 규칙 (D-239): 칸마다 머리 줄 + 가로 한 줄 + '전체 보기'. 도감이 끝없이 길어지지 않게.
-        BookStrip(
-          title: tr('book.friends'),
-          count: '${game.friends.length}/${_bookFriends(game).length}',
-          height: 124,
-          onAll: () => _showBookFriends(context, game),
+        _BookFriendsCard(game: game),
+        const SizedBox(height: 10),
+        Row(
           children: [
-            for (final f in _bookFriends(game))
-              FriendTile(
-                def: f,
-                has: game.friends.contains(f.id),
-                level: game.friendLevel(f.id),
-                outfit: game.outfitOf(f.id),
-                onTap:
-                    game.friends.contains(f.id) && Art.outfitsFor(f).isNotEmpty
-                    ? () => showOutfitSheet(context, game, f)
-                    : null,
-              ),
+            Expanded(child: _BookCardsCard(game: game)),
+            const SizedBox(width: 10),
+            Expanded(child: _BookSeasonCard(game: game)),
           ],
         ),
-        const SizedBox(height: 16),
-        _CardStrip(game: game),
         if (visibleEventGardens(game).isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           BookStrip(
             title: tr('book.eventGardens'),
             height: 104,
@@ -3631,66 +3766,421 @@ Future<void> showCollectionSheet(
             ],
           ),
         ],
-        // 계절 컬렉션: 구역 × 계절 시즌 장식 모은 수 (8종 완성 = 계절 풍경 + 정원 매력)
-        if (Garden.seasonStyles.keys.any(
-          (st) => Art.decorStyle(Garden.areaAt(0).decor[0], st).available,
-        )) ...[
-          const SizedBox(height: 16),
-          BookStrip(
-            title: tr('book.seasons'),
-            count:
-                '${game.completedSeasonSets}/${Garden.firstAreas(game.areaTop).length * Garden.seasonOrder.length}',
-            note: tr('book.seasonsNote', {
-              'n': (Garden.seasonSetBonus * 100).round(),
-            }),
-            height: 104,
-            onAll: () => _showBookSeasons(context, game),
-            children: [
-              for (final a in Garden.firstAreas(game.areaTop))
-                _SeasonTile(game: game, area: a),
-            ],
-          ),
-        ],
         const SizedBox(height: 16),
-        // 도감 줄 보상 (D-158): 5단계씩 한 줄, 줄을 다 찾으면 다이아
-        _BookProgress(game: game),
-        for (final chain in Chain.values.where(Chains.ready)) ...[
-          const SizedBox(height: 14),
-          BookStrip(
-            title: chainName(chain),
-            count: '${_found(game, chain)}/${Chains.maxLevel(chain)}',
-            height: 54,
-            onAll: () => _showBookChain(context, game, chain, isNew),
-            // 새로 찾은 단계 · 받을 줄 보상이 있으면 '전체 보기'에 점, 새 단계가 보이게 밀어 둔다 (D-257)
-            dot:
-                fresh.any((e) => e.$1 == chain) ||
-                [
-                  for (var r = 0; r < BookRows.rows; r++)
-                    game.bookRowClaimable(chain, r),
-                ].any((b) => b),
-            startAt:
-                [
-                  for (final (c, lv) in fresh)
-                    if (c == chain) lv - 1,
-                ].firstOrNull ??
-                0,
-            itemExtent: 54,
-            children: [
-              for (var lv = 1; lv <= Chains.maxLevel(chain); lv++)
-                _ItemChip(
-                  chain: chain,
-                  level: lv,
-                  found: _isFound(game, chain, lv),
-                  isNew: isNew(chain, lv),
-                  bonus: game.rankBonus(chain),
+        // 아이템: 줄 보상 설명은 물음표로
+        Row(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 190),
+              child: HintLabel(
+                hint: tr('book.rowsNote', {
+                  'per': BookRows.per,
+                  'lv': (BookRows.sparkFrom + 1) * BookRows.per,
+                }),
+                child: FitLine.oneLine(
+                  tr('book.items'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: Color(0xFF4E3B29),
+                  ),
                 ),
-            ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _BookBar(
+                n: game.bookRowsDoneCount,
+                max: game.bookRowsTotal,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (final (r, pair) in [
+          for (var k = 0; k < Chain.values.where(Chains.ready).length; k += 2)
+            Chain.values.where(Chains.ready).skip(k).take(2).toList(),
+        ].indexed)
+          Padding(
+            padding: EdgeInsets.only(top: r == 0 ? 0 : 10),
+            child: Row(
+              children: [
+                for (var k = 0; k < 2; k++) ...[
+                  if (k > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: k < pair.length
+                        ? _BookChainCard(
+                            game: game,
+                            chain: pair[k],
+                            dot:
+                                fresh.any((e) => e.$1 == pair[k]) ||
+                                [
+                                  for (var r = 0; r < BookRows.rows; r++)
+                                    game.bookRowClaimable(pair[k], r),
+                                ].any((b) => b),
+                            onTap: () =>
+                                _showBookChain(context, game, pair[k], isNew),
+                          )
+                        : const SizedBox(),
+                  ),
+                ],
+              ],
+            ),
           ),
-        ],
       ],
     ),
   );
 });
+
+/// 도감 막대: 몇 개 모았는지.
+class _BookBar extends StatelessWidget {
+  const _BookBar({required this.n, required this.max});
+  final int n, max;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: LinearProgressIndicator(
+          value: max == 0 ? 0 : n / max,
+          minHeight: 9,
+          color: const Color(0xFFE9A92B),
+          backgroundColor: const Color(0xFFEDE3CC),
+          borderRadius: BorderRadius.circular(5),
+        ),
+      ),
+      const SizedBox(width: 7),
+      Text(
+        '$n/$max',
+        style: const TextStyle(fontSize: 14, color: Color(0xFF6B5638)),
+      ),
+    ],
+  );
+}
+
+/// 도감의 큰 칸: 위는 그림, 아래는 이름과 막대.
+class _BookPanel extends StatelessWidget {
+  const _BookPanel({
+    required this.title,
+    required this.art,
+    required this.onTap,
+    required this.height,
+    this.foot,
+    this.dot = false,
+    this.line = const Color(0xFFE2D3B5),
+  });
+  final String title;
+  final Widget art;
+  final Widget? foot;
+  final VoidCallback? onTap;
+  final double height;
+  final bool dot;
+  final Color line;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap == null
+        ? null
+        : () {
+            sfx(Sfx.tap);
+            onTap!();
+          },
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        RoundFrame(
+          radius: 16,
+          width: 2,
+          line: line,
+          color: Colors.white,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: height, child: art),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(11, 6, 9, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FitLine.oneLine(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Color(0xFF4E3B29),
+                            ),
+                          ),
+                        ),
+                        if (onTap != null) ...[
+                          const SizedBox(width: 4),
+                          ArtImage(Art.icon('chevron'), size: 18),
+                        ],
+                      ],
+                    ),
+                    if (foot != null) ...[
+                      const SizedBox(height: 4),
+                      SizedBox(height: 20, child: Center(child: foot)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (dot) const Positioned(right: 7, top: 7, child: RedDot()),
+      ],
+    ),
+  );
+}
+
+class _BookFriendsCard extends StatelessWidget {
+  const _BookFriendsCard({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = _bookFriends(game);
+    final met = [
+      for (final f in all)
+        if (game.friends.contains(f.id)) f,
+    ];
+    final next = [
+      for (final f in all)
+        if (!game.friends.contains(f.id)) f,
+    ];
+    final show = [...met.reversed.take(5).toList().reversed, ...next].take(5);
+    return _BookPanel(
+      title: tr('book.friends'),
+      height: 112,
+      onTap: () => _showBookFriends(context, game),
+      foot: _BookBar(n: met.length, max: all.length),
+      art: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            Art.areaBackground(Garden.areaAt(game.homeArea)).path,
+            fit: BoxFit.cover,
+            alignment: const Alignment(0, -.1),
+            cacheWidth: 900,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final f in show)
+                  Expanded(
+                    child: game.friends.contains(f.id)
+                        ? FittedBox(
+                            alignment: Alignment.bottomCenter,
+                            fit: BoxFit.scaleDown,
+                            child: ArtImage(
+                              Art.friend(
+                                f,
+                                happy: true,
+                                outfit: game.outfitOf(f.id),
+                              ),
+                              size: 74,
+                            ),
+                          )
+                        : Opacity(
+                            opacity: .7,
+                            child: FittedBox(
+                              alignment: Alignment.bottomCenter,
+                              fit: BoxFit.scaleDown,
+                              child: ColorFiltered(
+                                colorFilter: const ColorFilter.mode(
+                                  Color(0xFF2F4A3A),
+                                  BlendMode.srcIn,
+                                ),
+                                child: ArtImage(Art.friend(f), size: 66),
+                              ),
+                            ),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookCardsCard extends StatelessWidget {
+  const _BookCardsCard({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = [for (final k in game.cards.keys) ?PhotoCard.parse(k)]
+      ..sort((a, b) => b.grade.index.compareTo(a.grade.index));
+    return _BookPanel(
+      title: tr('card.album'),
+      height: 104,
+      dot: game.newCards.isNotEmpty,
+      // 아직 한 장도 없으면 출석 도장이 얼마나 모였는지 (누르면 출석 창)
+      onTap: () => list.isEmpty
+          ? showCheckInSheet(context, game)
+          : showCardAlbum(context, game),
+      foot: list.isEmpty
+          ? Row(
+              children: [
+                ArtImage(Art.icon('stamp'), size: 20),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: _BookBar(n: game.stamps, max: CheckIn.stampAlbumAt),
+                ),
+              ],
+            )
+          : FitLine.oneLine(
+              cardFxLong(CardEffect.coins, game.cardFx(CardEffect.coins)),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF8A7458)),
+            ),
+      art: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFE9E2), Color(0xFFFFD6CB)],
+          ),
+        ),
+        child: list.isEmpty
+            ? Center(child: ArtImage(Art.icon('garden_album'), size: 76))
+            : Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final (i, c) in list.take(3).toList().reversed.indexed)
+                    Transform.translate(
+                      offset: Offset(
+                        (i - (min(3, list.length) - 1) / 2) * 34,
+                        4,
+                      ),
+                      child: Transform.rotate(
+                        angle: (i - (min(3, list.length) - 1) / 2) * .16,
+                        child: SizedBox(
+                          height: 92,
+                          child: FittedBox(
+                            child: PhotoCardView(
+                              card: c,
+                              count: 1,
+                              isNew: false,
+                              onTap: null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _BookSeasonCard extends StatelessWidget {
+  const _BookSeasonCard({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) => _BookPanel(
+    title: tr('book.seasons'),
+    height: 104,
+    onTap: () => _showBookSeasons(context, game),
+    foot: _BookBar(
+      n: game.completedSeasonSets,
+      max: Garden.firstAreas(game.areaTop).length * Garden.seasonOrder.length,
+    ),
+    art: Row(
+      children: [
+        for (final (i, st) in Garden.seasonOrder.take(4).indexed)
+          Expanded(
+            child: ColoredBox(
+              color: const [
+                Color(0xFFFFE3EC),
+                Color(0xFFDDF1FF),
+                Color(0xFFFFE7C7),
+                Color(0xFFE6ECFA),
+              ][i],
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: ArtImage(
+                    Art.decorStyle(Garden.areaAt(0).decor[0], st),
+                    size: 46,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _BookChainCard extends StatelessWidget {
+  const _BookChainCard({
+    required this.game,
+    required this.chain,
+    required this.dot,
+    required this.onTap,
+  });
+  final GameState game;
+  final Chain chain;
+  final bool dot;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = _found(game, chain), max = Chains.maxLevel(chain);
+    // 가장 높은 것이 가운데 크게, 그 아래 단계가 양옆에
+    final lv = n == 0 ? 1 : n;
+    return _BookPanel(
+      title: chainName(chain),
+      height: 84,
+      dot: dot,
+      line: dot ? const Color(0xFFE9A92B) : const Color(0xFFE2D3B5),
+      onTap: onTap,
+      foot: _BookBar(n: n, max: max),
+      art: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFF9EA), Color(0xFFFFEFC9)],
+          ),
+        ),
+        child: n == 0
+            ? Center(
+                child: Opacity(
+                  opacity: .35,
+                  child: ArtImage(Art.icon('unknown'), size: 46),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 36,
+                    child: lv > 2
+                        ? ArtImage(Art.item(chain, lv - 2), size: 32)
+                        : null,
+                  ),
+                  ArtImage(Art.item(chain, lv), size: 62),
+                  SizedBox(
+                    width: 36,
+                    child: lv > 1
+                        ? ArtImage(Art.item(chain, lv - 1), size: 36)
+                        : null,
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
 
 // ---------------------------------------------------------------- 도감 칸 '전체 보기' (D-239)
 
@@ -3743,6 +4233,10 @@ Future<void> _showBookSeasons(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        OfferNote(
+          tr('book.seasonsNote', {'n': (Garden.seasonSetBonus * 100).round()}),
+        ),
+        const SizedBox(height: 10),
         for (final a in Garden.firstAreas(game.areaTop))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -3832,127 +4326,6 @@ Future<void> _showBookChain(
     ),
   ),
 );
-
-/// 계절 칸 (가로 줄): 구역 아이콘 · 이름 · 완성한 계절 수.
-class _SeasonTile extends StatelessWidget {
-  const _SeasonTile({required this.game, required this.area});
-  final GameState game;
-  final int area;
-  @override
-  Widget build(BuildContext context) {
-    final a = Garden.areaAt(area);
-    final done = [
-      for (final st in Garden.seasonOrder)
-        if (game.seasonSetComplete(area, st)) st,
-    ].length;
-    return GestureDetector(
-      onTap: () => _showBookSeasons(context, game),
-      child: Container(
-        width: 120,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: done == Garden.seasonOrder.length
-              ? const Color(0xFFFFF0B8)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            ArtImage(Art.areaIcon(a), size: 34),
-            const SizedBox(height: 4),
-            FitLine.oneLine(
-              areaName(a),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13),
-            ),
-            Text(
-              '$done/${Garden.seasonOrder.length}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF5E6B5E)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 사진 카드 줄: 새 카드 · 높은 등급부터 12장, 효과 합계 한 줄, 전체 보기 = 사진첩.
-class _CardStrip extends StatelessWidget {
-  const _CardStrip({required this.game});
-  final GameState game;
-  @override
-  Widget build(BuildContext context) {
-    final list =
-        [
-          for (final e in game.cards.entries)
-            if (PhotoCard.parse(e.key) case final c?) (c, e.value),
-        ]..sort((a, b) {
-          final fa = game.newCards.contains(a.$1.key) ? 1 : 0;
-          final fb = game.newCards.contains(b.$1.key) ? 1 : 0;
-          if (fa != fb) return fb - fa;
-          return b.$1.grade.index.compareTo(a.$1.grade.index);
-        });
-    final coins = game.cardFx(CardEffect.coins);
-    return BookStrip(
-      title: tr('card.album'),
-      // 전체 장면이 17,600개라 분수는 뜻이 없다: 모은 수만 (D-322)
-      count: '${game.cardScenes}',
-      note: list.isEmpty
-          ? tr('card.empty', {'n': CheckIn.stampAlbumAt})
-          : '${cardFxLong(CardEffect.coins, coins)} · ${tr('card.more')}',
-      height: list.isEmpty ? 0 : 128,
-      onAll: list.isEmpty ? null : () => showCardAlbum(context, game),
-      dot: game.newCards.isNotEmpty,
-      children: [
-        for (final (c, n) in list.take(12))
-          PhotoCardView(
-            card: c,
-            count: n,
-            isNew: game.newCards.contains(c.key),
-            onTap: () => showCardAlbum(context, game),
-          ),
-      ],
-    );
-  }
-}
-
-/// 도감 줄 진행 (D-158)
-class _BookProgress extends StatelessWidget {
-  const _BookProgress({required this.game});
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final done = game.bookRowsDoneCount, total = game.bookRowsTotal;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IconText(
-          tr('book.rows', {'n': done, 'max': total}),
-          style: const TextStyle(fontSize: 18),
-        ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: total == 0 ? 0 : done / total,
-            minHeight: 10,
-            backgroundColor: const Color(0xFFEDE3CC),
-            color: const Color(0xFFE0A21B),
-          ),
-        ),
-        const SizedBox(height: 4),
-        IconText(
-          tr('book.rowsNote', {
-            'per': BookRows.per,
-            'lv': (BookRows.sparkFrom + 1) * BookRows.per,
-          }),
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
-        ),
-      ],
-    );
-  }
-}
 
 /// 도감 한 줄: 5단계 + 보상 칸. 받은 줄은 금빛 띠.
 class _BookRow extends StatelessWidget {
@@ -4321,15 +4694,10 @@ Future<void> showSeasonInfo(
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          IconText(
-            tr('book.seasonInfo', {
-              'n': game.seasonSetOwned(area, st),
-              'total': Garden.slotsPerArea,
-            }),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Color(0xFF5E4B36)),
-          ),
+          const SizedBox(height: 12),
+          _BookBar(n: game.seasonSetOwned(area, st), max: Garden.slotsPerArea),
+          const SizedBox(height: 6),
+          OfferNote(tr('book.seasonInfo')),
         ],
       ),
     );
@@ -4370,19 +4738,13 @@ Future<void> showItemInfo(
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconText(
-          '${chainName(chain)} · ${lvText(level)}',
-          style: const TextStyle(fontSize: 17),
-        ),
-        const SizedBox(height: 6),
-        IconText(
-          found
+        OfferPlate(
+          big: '${chainName(chain)} · ${lvText(level)}',
+          note: found
               ? tr('book.itemIncome', {
                   'v': fmt(GameConfig.incomeOf(chain, level, bonus) * 3600),
                 })
               : tr('book.itemHint'),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: Color(0xFF5E4B36)),
         ),
         // 찾은 아이템: 정원 이야기 한 줄 (D-081)
         if (found) ...[
@@ -5119,26 +5481,8 @@ Future<bool> confirmPurchase(
         heading ?? tr('buy.confirmTitle'),
         textAlign: TextAlign.center,
       ),
-      content: PopupHero(
-        art: ArtImage(art, size: 76),
-        big: price,
-        note: title,
-        // 무엇을 사는지 한 줄 더 (부스트: 어떤 효과인지)
-        extra: detail == null
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: IconText(
-                  detail,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    height: 1.3,
-                    color: Color(0xFF7A6650),
-                  ),
-                ),
-              ),
-      ),
+      stage: ArtImage(art, size: 110),
+      content: OfferPlate(big: title, note: detail),
       actionsAlignment: MainAxisAlignment.center,
       onClose: () => Navigator.pop(ctx, false),
       actions: [
@@ -5152,8 +5496,8 @@ Future<bool> confirmPurchase(
             'button_green',
           ),
           onPressed: () => Navigator.pop(ctx, true),
-          child: IconText(
-            okLabel ?? tr('buy.confirm'),
+          child: FitLine.oneLine(
+            '$price  ${okLabel ?? tr('buy.confirm')}',
             style: const TextStyle(fontSize: 18),
           ),
         ),

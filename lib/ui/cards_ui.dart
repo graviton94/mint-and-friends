@@ -46,7 +46,8 @@ const Map<CardEffect, String> cardFxIcon = {
 String cardFxValue(CardEffect e, double v) => switch (e) {
   CardEffect.energyCap => '+${v.round()}',
   CardEffect.offline => tr('card.min', {'n': v.round()}),
-  _ => '+${_pct(v)}%',
+  // 터키어는 % 를 숫자 앞에 쓴다
+  _ => L10n.instance.lang == 'tr' ? '+%${_pct(v)}' : '+${_pct(v)}%',
 };
 
 String _pct(double v) {

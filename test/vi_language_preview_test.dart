@@ -31,10 +31,7 @@ void main() {
         l10n.t('account.synced', {'time': '05:07'}),
         'Đã lưu lên đám mây · 05:07',
       );
-      expect(
-        l10n.t('offline.timeOf', {'time': '2 giờ', 'max': '4 giờ'}),
-        'Đã tích lũy trong 2 giờ\nTối đa 4 giờ',
-      );
+      expect(l10n.t('quota.leftShort', {'n': 3}), 'Còn 3 lần');
       expect(
         l10n.t('energy.gems', {'n': 30, 'cost': 10}),
         '[[energy]]+30 · [[diamond]] 10',

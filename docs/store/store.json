@@ -528,7 +528,7 @@
     ],
     "es": [
      "Puñado de diamantes (100)",
-     "100 diamantes para la tienda del jardín: energía, potenciadores, monedas, trajes, decoración y más."
+     "100 diamantes para la tienda del jardín: energía, impulsos, monedas, trajes, decoración y más."
     ],
     "de": [
      "Handvoll Diamanten (100)",
@@ -562,7 +562,7 @@
     ],
     "es": [
      "Cesta de diamantes (430)",
-     "430 diamantes, cerca de 1,4 veces el valor del Puñado. Úsalos en energía, potenciadores, monedas y trajes."
+     "430 diamantes, cerca de 1,4 veces el valor del Puñado. Úsalos en energía, impulsos, monedas y trajes."
     ],
     "de": [
      "Korb Diamanten (430)",
@@ -618,7 +618,7 @@
    "gems_2000": {
     "en": [
      "Box of Diamonds (2,000)",
-     "2,000 diamonds, 2× the value of the Handful. Enough for storage cells, seasonal decor sets and more."
+     "2,000 diamonds, 2× the value of the Handful. Enough for vault cells, seasonal decor sets and more."
     ],
     "ko": [
      "다이아 상자 (2,000)",
@@ -732,7 +732,7 @@
     ],
     "es": [
      "Paquete Jardín Brote",
-     "Uno por cuenta: Pase del Jardín por 7 días, 100 diamantes, 100 de energía, potenciadores, el efecto de temporada y el traje Hada Estelar de Mint."
+     "Uno por cuenta: Pase del Jardín por 7 días, 100 diamantes, 100 de energía, impulsos, el efecto de temporada y el traje Hada Estelar de Mint."
     ],
     "de": [
      "Keimling-Gartenpaket",
@@ -765,8 +765,8 @@
      "お願いを終えるたびに貯まったダイヤ（最大900個）をまとめて受け取れます。"
     ],
     "es": [
-     "Hucha de diamantes",
-     "Rompe la hucha y recibe todos los diamantes ahorrados con tus pedidos (hasta 900)."
+     "Alcancía de diamantes",
+     "Rompe la alcancía y recibe todos los diamantes ahorrados con tus pedidos (hasta 900)."
     ],
     "de": [
      "Diamanten-Sparschwein",
@@ -868,7 +868,7 @@
     ],
     "es": [
      "Pase del evento del mes",
-     "Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y potenciadores."
+     "Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y impulsos."
     ],
     "de": [
      "Monatspass zum Event",
@@ -896,7 +896,7 @@
      "Ad rewards without watching ads",
      "10 diamonds every day",
      "+10 star requests every day",
-     "2 extra storage cells"
+     "2 extra vault cells"
     ],
     "desc": "Monthly pass: ad-free rewards, daily diamonds and more requests."
    },

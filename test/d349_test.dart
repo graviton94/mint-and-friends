@@ -8,8 +8,8 @@ import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/audio_service.dart';
 import 'package:mint_and_friends/ui/offline_ui.dart';
 import 'package:mint_and_friends/ui/widgets/confetti.dart';
-import 'package:mint_and_friends/ui/widgets/frame_box.dart';
 import 'package:mint_and_friends/ui/widgets/icon_text.dart';
+import 'package:mint_and_friends/ui/widgets/offer_parts.dart';
 import 'package:mint_and_friends/ui/widgets/reward_popup.dart';
 import 'package:mint_and_friends/ui/widgets/wear_pop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,11 +86,18 @@ void main() {
       onAd: (_) async => ads++,
     ).then((v) => result = v);
     await t.pump(const Duration(milliseconds: 600));
-    await t.tap(find.byType(DialogAdButton));
+    // 두 카드 가운데 광고 쪽 · 그냥 쪽 (D-399)
+    Finder pick(bool ad) => find
+        .descendant(
+          of: find.byType(OfferPair),
+          matching: find.byType(FilledButton),
+        )
+        .at(ad ? 1 : 0);
+    await t.tap(pick(true));
     await t.pump(const Duration(milliseconds: 100));
     expect(ads, 1);
     expect(result, isNull);
-    await t.tap(find.byType(DialogPlainButton));
+    await t.tap(pick(false));
     await t.pump(const Duration(milliseconds: 600));
     expect(result, isFalse);
   });

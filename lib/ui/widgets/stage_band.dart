@@ -15,7 +15,11 @@ class StageBand extends StatefulWidget {
     this.bg = here,
     this.fill = 0.74,
     this.pop = true,
+    this.still = false,
   });
+
+  /// 목록 안에 늘 놓여 있는 무대: 햇살을 돌리지 않는다 (배터리).
+  final bool still;
 
   /// 주인공. 없으면 정원 풍경만 (글이 주인공인 창의 얇은 띠).
   final Widget? child;
@@ -55,7 +59,7 @@ class _StageBandState extends State<StageBand> with TickerProviderStateMixin {
       _in.value = 1;
     } else if (_in.value == 0) {
       _in.forward();
-      _spin.repeat();
+      if (!widget.still) _spin.repeat();
     }
   }
 

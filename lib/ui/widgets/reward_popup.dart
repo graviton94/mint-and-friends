@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
+import '../../game/config.dart';
 import '../../game/format.dart';
 import '../../game/meta.dart' show Reward;
 import '../../i18n/l10n.dart';
@@ -12,6 +13,7 @@ import 'confetti.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
+import 'offer_parts.dart';
 import 'round_frame.dart';
 import 'sprout_scrollbar.dart';
 import 'stage_band.dart';
@@ -237,20 +239,29 @@ class _RewardView extends StatelessWidget {
       );
     }
     if (art != null) return ArtImage(art!, size: 130);
+    final mint = Friends.byId(Friends.starter);
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final (i, e) in items.indexed) ...[
-          if (i > 0) const SizedBox(width: 14),
-          _Pop(
-            delay: 120 + i * 110,
-            child: _StageItem(icon: e.$1, value: e.$2),
-          ),
-        ],
+        ArtImage(
+          Art.friendPose(mint, 'cheer') ?? Art.friend(mint, happy: true),
+          size: 112,
+        ),
+        const SizedBox(width: 8),
+        _Pop(delay: 160, child: ArtImage(_big(items.first.$1), size: 96)),
       ],
     );
   }
+
+  /// 재화마다 푸짐한 그림.
+  static ArtRef _big(ArtRef a) => a.path == Art.coin.path
+      ? Art.icon('coins_l')
+      : a.path == Art.icon('energy').path
+      ? Art.icon('energy_crate')
+      : a.path == Art.icon('star').path
+      ? Art.icon('star_jar')
+      : Art.icon('dia_3');
 
   @override
   Widget build(BuildContext context) {
@@ -372,6 +383,20 @@ class _RewardView extends StatelessWidget {
                                 ],
                               ),
                             ],
+                            if (items.isNotEmpty && !chips) ...[
+                              const SizedBox(height: 10),
+                              RewardTiles([
+                                for (final (i, e) in items.indexed)
+                                  _Pop(
+                                    delay: 220 + i * 110,
+                                    child: RewardTile(
+                                      art: ArtImage(e.$1, size: 48),
+                                      size: 48,
+                                      value: '+${e.$2}',
+                                    ),
+                                  ),
+                              ]),
+                            ],
                             const SizedBox(height: 14),
                             _buttons(),
                           ],
@@ -451,40 +476,6 @@ class _RewardView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 무대에 선 재화 하나: 큰 그림 + 아래 수량 딱지.
-class _StageItem extends StatelessWidget {
-  const _StageItem({required this.icon, required this.value});
-  final ArtRef icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ArtImage(icon, size: 92),
-      Transform.translate(
-        offset: const Offset(0, -6),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 1, 14, 2),
-          decoration: BoxDecoration(
-            color: const Color(0xFF5E9E45),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white, width: 2.5),
-            boxShadow: const [
-              BoxShadow(color: Color(0x40000000), offset: Offset(0, 2)),
-            ],
-          ),
-          child: Text(
-            '+$value',
-            maxLines: 1,
-            style: const TextStyle(fontSize: 25, color: Colors.white),
-          ),
-        ),
-      ),
-    ],
-  );
 }
 
 /// 물건과 함께 받은 재화: 작은 그림 + 수량 한 줄.

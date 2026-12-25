@@ -308,6 +308,10 @@ void main() {
   testWidgets('꾸미기 창에서도 멈춰 있으면 놓을 장식을 짚고, 만지면 사라진다', (t) async {
     final g = lv1()..stars = 9;
     g.orders = [];
+    // 낮은 폰에서도 첫 화면에 살 버튼이 보여야 짚을 수 있다 (D-399)
+    t.view.physicalSize = const Size(360, 640) * 3;
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(),

@@ -22,6 +22,7 @@ import 'tutorial.dart' show CoachSay;
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/offer_parts.dart';
 import 'widgets/rich_dialog.dart';
 import 'widgets/round_frame.dart';
 import 'widgets/sprout_scrollbar.dart';
@@ -478,11 +479,26 @@ class _FriendsBodyState extends State<_FriendsBody> {
                         ),
                       )
                     else
-                      for (final r in social.recommended)
-                        _RecRow(
-                          profile: r,
-                          enabled: !social.busy && social.addsLeft > 0,
-                          onAdd: () => _addRec(r),
+                      // 세 명이면 한 줄에 셋 (둘 + 하나로 빈자리가 남지 않게)
+                      for (final row in _recRows(social.recommended))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              for (final (k, r) in row.indexed) ...[
+                                if (k > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: _RecCard(
+                                    profile: r,
+                                    narrow: row.length > 2,
+                                    enabled:
+                                        !social.busy && social.addsLeft > 0,
+                                    onAdd: () => _addRec(r),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                     const _VineDivider(),
                     _InviteCard(
@@ -1210,64 +1226,104 @@ class _GiftDone extends StatelessWidget {
 }
 
 /// 추천 친구 한 줄: 얼굴 · Lv · 이름 · 구역 · 추가.
-class _RecRow extends StatelessWidget {
-  const _RecRow({
+/// 추천 친구를 빈자리 없이 줄로: 홀수면 앞줄에 셋, 나머지는 둘씩.
+List<List<SocialProfile>> _recRows(List<SocialProfile> all) {
+  final rows = <List<SocialProfile>>[];
+  var i = 0;
+  if (all.length.isOdd && all.length >= 3) {
+    rows.add(all.sublist(0, 3));
+    i = 3;
+  }
+  for (; i < all.length; i += 2) {
+    rows.add(all.sublist(i, min(i + 2, all.length)));
+  }
+  return rows;
+}
+
+/// 추천 친구 한 장: 가꾸는 정원 앞에 선 얼굴 + 이름 + 추가.
+class _RecCard extends StatelessWidget {
+  const _RecCard({
     required this.profile,
     required this.enabled,
     required this.onAdd,
+    this.narrow = false,
   });
+
+  /// 셋이 한 줄이면 좁아서 정원 이름은 배경 그림에 맡기고 레벨만 쓴다.
+  final bool narrow;
   final SocialProfile profile;
   final bool enabled;
   final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-    decoration: _card(),
-    child: Row(
-      children: [
-        _Avatar(id: safeAvatar(profile.avatar), size: 42),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _LevelChip(level: profile.level),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: FitLine.oneLine(
-                      profile.name,
-                      style: const TextStyle(fontSize: 15),
-                    ),
+  Widget build(BuildContext context) {
+    final area = Garden.areaAt(profile.area);
+    final bg = Art.areaBackground(area);
+    return RoundFrame(
+      radius: 16,
+      width: 2,
+      line: const Color(0xFFE2D3B5),
+      color: Colors.white,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 74,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                bg.available
+                    ? Image.asset(
+                        bg.path,
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0, -.1),
+                        cacheWidth: 500,
+                      )
+                    : ColoredBox(color: Color(area.ground)),
+                Center(
+                  child: _VisitFace(
+                    avatar: safeAvatar(profile.avatar),
+                    size: 54,
                   ),
-                ],
-              ),
-              IconText(
-                areaName(Garden.areaAt(profile.area)),
-                maxLines: 1,
-                style: _sub,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(
-              minimumSize: const Size(60, 38),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+              ],
             ),
-            'button_green',
           ),
-          onPressed: enabled ? onAdd : null,
-          child: IconText(tr('social.add')),
-        ),
-      ],
-    ),
-  );
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FitLine.oneLine(
+                  profile.name,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF4E3B29),
+                  ),
+                ),
+                FitLine.oneLine(
+                  narrow
+                      ? lvText(profile.level)
+                      : tr('social.levelArea', {
+                          'n': profile.level,
+                          'area': areaName(area),
+                        }),
+                  textAlign: TextAlign.center,
+                  style: _sub,
+                ),
+                const SizedBox(height: 6),
+                _RowButton(
+                  text: tr('social.add'),
+                  frame: 'button_green',
+                  onTap: enabled ? onAdd : null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 친구 얼굴: 민트 동그라미 위에.
@@ -1299,7 +1355,7 @@ class _Plaque extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
+            padding: const EdgeInsets.fromLTRB(32, 6, 32, 8),
             child: Center(child: child),
           ),
         ],
@@ -1462,24 +1518,6 @@ class _AvatarChoice extends StatelessWidget {
         alignment: Alignment.center,
         child: ArtImage(avatarArt(id), size: 56),
       ),
-    ),
-  );
-}
-
-class _LevelChip extends StatelessWidget {
-  const _LevelChip({required this.level});
-  final int level;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-    decoration: BoxDecoration(
-      color: const Color(0xFF6DBB3A),
-      borderRadius: BorderRadius.circular(9),
-      border: Border.all(color: const Color(0xFF4E8A2A), width: 1.2),
-    ),
-    child: Text(
-      lvText(level),
-      style: const TextStyle(fontSize: 12, color: Colors.white, height: 1.2),
     ),
   );
 }
@@ -1896,90 +1934,108 @@ class _InviteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF6E0),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2C48E), width: 2),
-      ),
+    return RoundFrame(
+      radius: 18,
+      width: 2.5,
+      line: const Color(0xFFE6BD62),
+      color: const Color(0xFFFFFBF0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              ArtImage(Art.icon('invite'), size: 52),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconText(
-                      tr('invite.title'),
-                      style: const TextStyle(fontSize: 17),
-                    ),
-                    IconText(
-                      tr('invite.note', {
-                        'gems': Invite.rewardGems,
-                        'welcome': Invite.welcomeGems,
-                        'done': game.inviteRewarded.length,
-                        'max': Invite.maxRewards,
-                      }),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF7A6248),
-                      ),
-                    ),
-                  ],
+          SizedBox(
+            height: 104,
+            child: StageBand(
+              bg: 'renew_meadow',
+              still: true,
+              child: ArtImage(Art.icon('invite'), size: 92),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FitLine.oneLine(
+                  tr('invite.title'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    color: Color(0xFF4E3B29),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+                const SizedBox(height: 8),
+                RewardTiles([
+                  RewardTile(
+                    art: ArtImage(Art.icon('dia_3'), size: 50),
+                    size: 50,
+                    value: '+${Invite.rewardGems}',
+                    label: tr('invite.me'),
+                  ),
+                  RewardTile(
+                    art: ArtImage(Art.icon('dia_2'), size: 50),
+                    size: 50,
+                    value: '+${Invite.welcomeGems}',
+                    label: tr('invite.friend'),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                MeterCard(
+                  art: Art.icon('friends'),
+                  label: tr('invite.count'),
+                  n: game.inviteRewarded.length,
+                  max: Invite.maxRewards,
+                ),
+                const SizedBox(height: 8),
+                OfferNote(tr('invite.when')),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 50,
                   child: FilledButton(
                     style: framedButton(
-                      FilledButton.styleFrom(minimumSize: const Size(72, 44)),
+                      FilledButton.styleFrom(),
                       'button_green',
                     ),
                     onPressed: onInvite,
-                    child: IconText(tr('invite.button')),
+                    child: FitLine.oneLine(
+                      tr('invite.button'),
+                      style: const TextStyle(fontSize: 18, color: Colors.white),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          for (final f in social.invitees)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                children: [
-                  ArtImage(avatarArt(f.profile.avatar), size: 30),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FitLine.oneLine(
-                      f.profile.name,
-                      style: const TextStyle(fontSize: 15),
+                for (final f in social.invitees)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        ArtImage(avatarArt(f.profile.avatar), size: 30),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FitLine.oneLine(
+                            f.profile.name,
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                        ),
+                        IconText(
+                          game.inviteRewarded.contains(f.uid)
+                              ? tr('invite.rewarded')
+                              : tr('invite.progress', {
+                                  'lv': f.profile.level,
+                                  'needLv': Invite.needLevel,
+                                  'days': f.profile.days,
+                                  'needDays': Invite.needDays,
+                                  'left': f.profile.inviteDaysLeft(now),
+                                }),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF7A6248),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  IconText(
-                    game.inviteRewarded.contains(f.uid)
-                        ? tr('invite.rewarded')
-                        : tr('invite.progress', {
-                            'lv': f.profile.level,
-                            'needLv': Invite.needLevel,
-                            'days': f.profile.days,
-                            'needDays': Invite.needDays,
-                            'left': f.profile.inviteDaysLeft(now),
-                          }),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF7A6248),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );

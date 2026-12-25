@@ -55,6 +55,7 @@ import 'widgets/rich_dialog.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/offer_parts.dart';
 import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
 import 'widgets/why_tap.dart';
@@ -2719,67 +2720,87 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         ? m.toStringAsFixed(1)
         : fmt(m);
     const ink = Color(0xFF5E4B36);
-    Widget line(String a, String b, {bool sub = false, bool total = false}) =>
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: total ? 6 : 3),
-          child: Row(
-            children: [
-              Expanded(
-                child: IconText(
-                  a,
-                  style: TextStyle(
-                    fontSize: total ? 18 : 15,
-                    color: sub || total ? Palette.primary : ink,
-                  ),
-                ),
+    Widget line(String a, String b, {bool sub = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: IconText(
+              a,
+              style: TextStyle(
+                fontSize: 15,
+                color: sub ? Palette.primary : ink,
               ),
-              IconText(
-                b,
-                style: TextStyle(
-                  fontSize: total ? 20 : 15,
-                  color: sub || total ? Palette.primary : ink,
-                ),
-              ),
-            ],
+            ),
           ),
-        );
+          IconText(
+            b,
+            style: TextStyle(fontSize: 15, color: sub ? Palette.primary : ink),
+          ),
+        ],
+      ),
+    );
     const rule = Divider(height: 10, thickness: 1.2, color: Color(0xFFE2D3B5));
     return showDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'greenhouse',
+        stage: ArtImage(Art.icon('coins_l'), size: 110),
         title: IconText(tr('income.title'), textAlign: TextAlign.center),
         onClose: () => Navigator.pop(ctx),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            IconText(
-              tr('income.board'),
-              style: const TextStyle(fontSize: 13, color: Colors.black45),
+            // 총액을 먼저 크게, 어디서 왔는지는 그 아래 그림 칸으로 (D-399)
+            OfferPlate(
+              big: '[[coin]] ${fmt(items * mult)}',
+              note: tr('income.total'),
             ),
-            for (final c in Chain.values)
-              if ((byChain[c] ?? 0) > 0)
-                line(
-                  '[[item:${c.name}:3]] ${chainName(c)}',
-                  '[[coin]]${fmt(byChain[c]!)}',
-                ),
-            rule,
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                for (final (i, c) in [
+                  for (final c in Chain.values)
+                    if ((byChain[c] ?? 0) > 0) c,
+                ].indexed) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(4, 7, 4, 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0xFFE2D3B5),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          ArtImage(Art.item(c, 3), size: 34),
+                          const SizedBox(height: 2),
+                          FitLine.oneLine(
+                            fmt(byChain[c]!),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 15, color: ink),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
             line(tr('income.items'), '[[coin]]${fmt(items)}', sub: true),
             if (mults.isNotEmpty) ...[
-              const SizedBox(height: 6),
               // 배율끼리는 곱한다 (D-262: '+%' 로 보여 더하는 줄 알았다). 줄마다 ×, 합계도 ×
               for (final (a, m) in mults) line(a, '×${times(m)}'),
               rule,
               line(tr('income.multTotal'), '×${times(mult)}', sub: true),
             ],
-            const Divider(height: 14, thickness: 2, color: Color(0xFFB89A6E)),
-            line(
-              tr('income.total'),
-              '[[coin]]${fmt(items * mult)}',
-              total: true,
-            ),
-            const SizedBox(height: 8),
+            rule,
             line(
               tr('income.offline'),
               tr('unit.hour', {'n': game.offlineCap.inHours}),
@@ -2844,36 +2865,33 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           allDone ? tr('quota.allTitle') : tr('quota.title'),
           textAlign: TextAlign.center,
         ),
-        content: PopupHero(
-          art: GlowHalo(
-            child: ArtImage(
-              Art.friend(f, outfit: game.outfitOf(friendId)),
-              size: 92,
+        stage: ArtImage(
+          Art.friendPose(f, 'cheer', outfit: game.outfitOf(friendId)) ??
+              Art.friend(f, happy: true, outfit: game.outfitOf(friendId)),
+          size: 120,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MeterCard(
+              art: Art.icon('star'),
+              label: tr('quota.of', {'name': friendName(friendId)}),
+              n: game.starOrderLimit(friendId),
+              max: game.starOrderLimit(friendId),
             ),
-          ),
-          big:
-              '[[star]]${game.starOrderLimit(friendId)} / ${game.starOrderLimit(friendId)}',
-          note: allDone
-              ? tr('quota.allNote', {
-                  'name': friendName(friendId),
-                  'max': game.starOrderLimit(friendId),
-                  'n': OrderQuota.perAd,
-                })
-              : tr('quota.note', {
-                      'name': friendName(friendId),
-                      'max': game.starOrderLimit(friendId),
-                      'n': OrderQuota.perAd,
-                    }) +
-                    // 친구 레벨이 별 부탁 수를 늘린다는 힌트 (D-216)
-                    (game.friendLevel(friendId) < Friends.starMilestone
-                        ? '\n${tr('quota.lvHint', {'m': Friends.starMilestone})}'
-                        : ''),
+            const SizedBox(height: 10),
+            _quotaGift(),
+            if (game.friendLevel(friendId) < Friends.starMilestone) ...[
+              const SizedBox(height: 8),
+              OfferNote(tr('quota.lvHint', {'m': Friends.starMilestone})),
+            ],
+          ],
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx, false),
         actions: [
           DialogAdButton(
-            label: tr('quota.watch', {'n': OrderQuota.perAd}),
+            label: tr('offer.watch'),
             sub: tr('energy.left', {'n': game.adsLeft(AdKind.quota)}),
             adFree: adFree,
             onTap: () => Navigator.pop(ctx, true),
@@ -2898,6 +2916,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
+  /// 광고를 보면 받는 것: 별 부탁 몇 번 + 에너지.
+  Widget _quotaGift() => RewardTiles([
+    RewardTile(
+      art: ArtImage(Art.icon('star_jar'), size: 58),
+      value: '+${OrderQuota.perAd}',
+      label: tr('quota.unit'),
+    ),
+    if (Tuning.quotaAdEnergy > 0)
+      RewardTile(
+        art: ArtImage(Art.icon('energy_jar'), size: 58),
+        value: '+${Tuning.quotaAdEnergy}',
+        label: tr('energy.title'),
+      ),
+  ]);
+
   /// 오늘 별 부탁 총량을 다 썼을 때 (D-230): 큰 숫자 한 줄 + 짧은 인사 + 광고 (별 부탁 · 에너지).
   Future<void> _quotaTotalDialog() async {
     final fs = game.friends.toList()
@@ -2906,9 +2939,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       );
     final cap = game.starOrdersCapToday;
     final energy = Tuning.quotaAdEnergy;
-    final reward =
-        '[[star]]+${OrderQuota.perAd}'
-        '${energy > 0 ? '  [[energy]]+$energy' : ''}';
     // 아직 남았으면 '끝' 대신 남은 수 (D-262: 남았는데 '오늘 별 부탁 끝!' 이 떴다)
     final left = game.starOrdersLeftToday;
     final canAd = left <= 0 && game.adsLeft(AdKind.quota) > 0;
@@ -2921,33 +2951,42 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           tr(left > 0 ? 'quota.todayTitle' : 'quota.totalTitle'),
           textAlign: TextAlign.center,
         ),
-        content: PopupHero(
-          art: Art.frame('quota_done_hero').available
-              ? ArtImage(Art.frame('quota_done_hero'), size: 150)
-              : GlowHalo(
-                  size: 150,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final f in fs.take(3))
-                        ArtImage(
-                          Art.friend(Friends.byId(f), happy: true),
-                          size: 60,
-                        ),
-                    ],
-                  ),
-                ),
-          big: '[[star]]${game.starOrdersUsedToday} / $cap',
-          note: left > 0
-              ? tr('quota.leftNote', {'n': left})
-              : tr('quota.tomorrow'),
+        stage: Art.frame('quota_done_hero').available
+            ? ArtImage(Art.frame('quota_done_hero'), size: 150)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final f in fs.take(3))
+                    ArtImage(
+                      Art.friend(Friends.byId(f), happy: true),
+                      size: 60,
+                    ),
+                ],
+              ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MeterCard(
+              art: Art.icon('star'),
+              label: left > 0
+                  ? tr('quota.leftShort', {'n': left})
+                  : tr('quota.allShort'),
+              n: game.starOrdersUsedToday,
+              max: cap,
+            ),
+            const SizedBox(height: 10),
+            if (canAd)
+              _quotaGift()
+            else
+              OfferNote(left > 0 ? tr('quota.howStar') : tr('quota.tomorrow')),
+          ],
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx, false),
         actions: [
           if (canAd)
             DialogAdButton(
-              label: reward,
+              label: tr('offer.watch'),
               sub: tr('energy.left', {'n': game.adsLeft(AdKind.quota)}),
               adFree: adFree,
               onTap: () => Navigator.pop(ctx, true),
@@ -2982,19 +3021,28 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Future<void> _vaultDialog(int cell) async {
     final cost = game.vaultCostNext;
     final enough = game.gems >= cost;
-    final passCell = GameConfig.passVault.contains(cell);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'seaside',
         title: IconText(tr('vault.title'), textAlign: TextAlign.center),
-        content: PopupHero(
-          art: ArtImage(
-            Art.hero('vault_open_hero') ?? Art.icon('storage'),
-            size: Art.hero('vault_open_hero') != null ? 120 : 76,
-          ),
-          big: '[[diamond]]$cost',
-          note: tr(passCell ? 'vault.notePass' : 'vault.note'),
+        stage: ArtImage(
+          Art.hero('vault_open_hero') ?? Art.icon('storage'),
+          size: 130,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 이 칸이 무엇을 해 주는지 (D-399: 맡겨 두는 칸이라는 말이 없었다)
+            OfferFacts([
+              (Art.icon('storage'), tr('vault.f1')),
+              (Art.icon('auto'), tr('vault.f2')),
+              (Art.icon('order_book'), tr('vault.f3')),
+              (Art.icon('coins_s'), tr('vault.f4')),
+            ]),
+            const SizedBox(height: 8),
+            OfferNote(tr('vault.keep')),
+          ],
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx, false),
@@ -3006,7 +3054,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: IconText(
-              enough ? tr('cell.open') : tr('vault.needGems'),
+              enough
+                  ? '[[diamond]] $cost  ${tr('cell.open')}'
+                  : tr('vault.needGems'),
               style: const TextStyle(fontSize: 18),
             ),
           ),
@@ -3111,12 +3161,23 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       builder: (ctx) => GameDialog(
         bg: 'yard',
         title: IconText(tr('cell.title'), textAlign: TextAlign.center),
-        content: PopupHero(
-          art: ArtImage(
-            Art.hero('vault_open_hero') ?? Art.lock,
-            size: Art.hero('vault_open_hero') != null ? 120 : 76,
-          ),
-          big: '[[coin]]${fmt(cost)}',
+        stage: ArtImage(
+          Art.hero('vault_open_hero') ?? Art.icon('storage'),
+          size: 130,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RewardTiles([
+              RewardTile(
+                art: ArtImage(Art.icon('expand'), size: 58),
+                value: '+1',
+                label: tr('cell.unit'),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            OfferNote(tr('cell.more')),
+          ],
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx, false),
@@ -3128,7 +3189,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
             onPressed: enough ? () => Navigator.pop(ctx, true) : null,
             child: IconText(
-              enough ? tr('cell.open') : tr('cell.needCoins'),
+              enough
+                  ? '[[coin]] ${fmt(cost)}  ${tr('cell.open')}'
+                  : tr('cell.needCoins'),
               style: const TextStyle(fontSize: 18),
             ),
           ),
@@ -3318,36 +3381,43 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         banner: 'gold',
         title: IconText(tr('visitor.title'), textAlign: TextAlign.center),
         onClose: () => Navigator.pop(ctx),
-        content: PopupHero(
-          art: GlowHalo(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                ArtImage(Art.visitor('wave'), size: 92),
-                ArtImage(Art.gift, size: 56),
-              ],
-            ),
-          ),
-          big: '[[coin]]${fmt(base)}',
-          note: tr('visitor.body'),
+        stage: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ArtImage(Art.visitor('wave'), size: 92),
+            ArtImage(Art.gift, size: 56),
+          ],
         ),
-        actions: [
-          DialogAdButton(
-            label: tr('reward.times', {
-              'n': GameConfig.visitorAdMultiplier.toInt(),
-            }),
-            // 광고 선물에는 부스트 체험도 (D-246)
-            sub:
-                '[[coin]]${fmt(game.visitorCoins(withAd: true))}  [[star]]${GameConfig.visitorAdStars}${game.isUnlocked(Feature.boost) ? '  [[boost]]' : ''}',
-            adFree: adFree,
-            onTap: () => Navigator.pop(ctx, true),
-          ),
-          DialogPlainButton(
-            label: '${tr('visitor.take')}  [[coin]]${fmt(base)}',
-            onTap: () => Navigator.pop(ctx, false),
-          ),
-        ],
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            OfferNote(tr('visitor.body')),
+            const SizedBox(height: 10),
+            OfferPair(
+              plain: OfferChoice(
+                title: tr('offer.plain'),
+                items: [(Art.icon('coins_s'), fmt(base))],
+                button: tr('visitor.take'),
+                onTap: () => Navigator.pop(ctx, false),
+              ),
+              big: OfferChoice(
+                title: tr('offer.times', {
+                  'n': GameConfig.visitorAdMultiplier.toInt(),
+                }),
+                items: [
+                  (Art.icon('coins_l'), fmt(game.visitorCoins(withAd: true))),
+                  (Art.icon('star'), '+${GameConfig.visitorAdStars}'),
+                  if (game.isUnlocked(Feature.boost)) (Art.icon('boost'), ''),
+                ],
+                button: tr('offer.watch'),
+                best: true,
+                ad: !adFree,
+                onTap: () => Navigator.pop(ctx, true),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     if (withAd == null) return;

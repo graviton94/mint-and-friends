@@ -12,7 +12,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | English (en-US, 기본) | Handful of Diamonds (100) | 100 diamonds for the garden shop: energy, boosts, coin bundles, outfits, decor and more. |
 | 한국어 (ko-KR) | 다이아 한 줌 (100) | 정원 상점에서 쓰는 다이아 100개. 에너지 · 부스트 · 코인 꾸러미 · 의상 · 장식 등에 쓸 수 있어요. |
 | 日本語 (ja-JP) | ひとつかみのダイヤ (100) | お庭のショップで使えるダイヤ100個。エネルギー・ブースト・コインのたば・衣装・飾りなどに使えます。 |
-| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Puñado de diamantes (100) | 100 diamantes para la tienda del jardín: energía, potenciadores, monedas, trajes, decoración y más. |
+| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Puñado de diamantes (100) | 100 diamantes para la tienda del jardín: energía, impulsos, monedas, trajes, decoración y más. |
 
 ### `gems_430` · ₩5,900
 
@@ -21,7 +21,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | English (en-US, 기본) | Basket of Diamonds (430) | 430 diamonds, about 1.4× the value of the Handful. Use them for energy, boosts, coin bundles and outfits. |
 | 한국어 (ko-KR) | 다이아 바구니 (430) | 다이아 430개, 한 줌보다 약 1.4배 이득이에요. 에너지 · 부스트 · 코인 꾸러미 · 의상에 쓸 수 있어요. |
 | 日本語 (ja-JP) | ダイヤのかご (430) | ダイヤ430個。ひとつかみより約1.4倍おトク。エネルギー・ブースト・コインのたば・衣装に使えます。 |
-| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Cesta de diamantes (430) | 430 diamantes, cerca de 1,4 veces el valor del Puñado. Úsalos en energía, potenciadores, monedas y trajes. |
+| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Cesta de diamantes (430) | 430 diamantes, cerca de 1,4 veces el valor del Puñado. Úsalos en energía, impulsos, monedas y trajes. |
 
 ### `gems_900` · ₩9,900
 
@@ -36,7 +36,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 
 | 언어 | 이름 | 설명 |
 |---|---|---|
-| English (en-US, 기본) | Box of Diamonds (2,000) | 2,000 diamonds, 2× the value of the Handful. Enough for storage cells, seasonal decor sets and more. |
+| English (en-US, 기본) | Box of Diamonds (2,000) | 2,000 diamonds, 2× the value of the Handful. Enough for vault cells, seasonal decor sets and more. |
 | 한국어 (ko-KR) | 다이아 상자 (2,000) | 다이아 2,000개, 한 줌보다 2배 이득이에요. 보관 칸 · 시즌 장식 세트 등에 넉넉해요. |
 | 日本語 (ja-JP) | ダイヤのはこ (2,000) | ダイヤ2,000個。ひとつかみの2倍おトク。保管マスや季節の飾りセットなどにたっぷり使えます。 |
 | Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Caja de diamantes (2000) | 2000 diamantes, el doble de valor que el Puñado. Suficiente para casillas de almacén, sets de temporada y más. |
@@ -66,7 +66,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | English (en-US, 기본) | Sprout Garden Pack | One per account: 7-day Garden Pass, 100 diamonds, 100 energy, a boost bundle, the seasonal garden effect and Mint's Starlight Fairy outfit. |
 | 한국어 (ko-KR) | 새싹 정원 패키지 | 계정당 한 번: 정원 패스 7일 · 다이아 100 · 에너지 100 · 부스트 묶음 · 계절 정원 효과 · 민트의 한정 의상 「별빛 요정」. |
 | 日本語 (ja-JP) | 新芽ガーデンパック | アカウントにつき1回：ガーデンパス7日間・ダイヤ100・エネルギー100・ブーストセット・季節のお庭エフェクト・ミントの限定衣装「星あかりの妖精」。 |
-| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Paquete Jardín Brote | Uno por cuenta: Pase del Jardín por 7 días, 100 diamantes, 100 de energía, potenciadores, el efecto de temporada y el traje Hada Estelar de Mint. |
+| Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Paquete Jardín Brote | Uno por cuenta: Pase del Jardín por 7 días, 100 diamantes, 100 de energía, impulsos, el efecto de temporada y el traje Hada Estelar de Mint. |
 
 ## 결제 묶음 (D-110 · D-112, 관리형 제품 · 소모형)
 
@@ -80,7 +80,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | English (en-US, 기본) | Diamond Piggy Bank | Break your piggy bank and get every diamond saved from your requests (up to 900). |
 | 한국어 (ko-KR) | 다이아 저금통 | 부탁을 끝낼 때마다 모인 다이아(최대 900개)를 한 번에 받아요. |
 | 日本語 (ja-JP) | ダイヤ貯金箱 | お願いを終えるたびに貯まったダイヤ（最大900個）をまとめて受け取れます。 |
-| Español (es-419 · es-ES · es-US) | Hucha de diamantes | Rompe la hucha y recibe todos los diamantes ahorrados con tus pedidos (hasta 900). |
+| Español (es-419 · es-ES · es-US) | Alcancía de diamantes | Rompe la alcancía y recibe todos los diamantes ahorrados con tus pedidos (hasta 900). |
 
 ### `energy_3900` · ₩3,900
 
@@ -107,14 +107,14 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | English (en-US, 기본) | Monthly Event Pass | Unlocks this month's pass rewards: an exclusive friend outfit, 110 diamonds, energy and boosts. |
 | 한국어 (ko-KR) | 이달의 이벤트 패스 | 이달 이벤트의 패스 보상: 친구 한정 의상 · 다이아 110 · 에너지 · 부스트. |
 | 日本語 (ja-JP) | 今月のイベントパス | 今月のパス報酬：友だちの限定衣装・ダイヤ110・エネルギー・ブースト。 |
-| Español (es-419 · es-ES · es-US) | Pase del evento del mes | Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y potenciadores. |
+| Español (es-419 · es-ES · es-US) | Pase del evento del mes | Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y impulsos. |
 
 ## 정기 결제
 ### `garden_pass_1m` · ₩5,900 / 월
 
 | 언어 | 이름 | 혜택 (최대 4개) | 설명 |
 |---|---|---|---|
-| English (en-US, 기본) | Garden Pass (1 month) | Ad rewards without watching ads / 10 diamonds every day / +2 star requests per friend daily / 2 extra storage cells | Monthly pass: ad-free rewards, daily diamonds and more requests. |
+| English (en-US, 기본) | Garden Pass (1 month) | Ad rewards without watching ads / 10 diamonds every day / +2 star requests per friend daily / 2 extra vault cells | Monthly pass: ad-free rewards, daily diamonds and more requests. |
 | 한국어 (ko-KR) | 정원 패스 (1개월) | 광고 없이 광고 보상 받기 / 매일 다이아 10개 / 친구마다 하루 별 부탁 +2 / 보관 칸 2칸 추가 | 월간 패스: 광고 없이 보상, 매일 다이아, 부탁이 더 많이. |
 | 日本語 (ja-JP) | ガーデンパス (1か月) | 広告なしで広告報酬 / 毎日ダイヤ10個 / 友だちの星のお願い 毎日+2 / 保管マス2つ追加 | 月額パス：広告なしで報酬、毎日ダイヤ、お願いがもっと。 |
 | Español (es-419 · es-ES · es-US, 스페인어 등록정보를 열 때) | Pase del Jardín (1 mes) | Premios de anuncios sin verlos / 10 diamantes cada día / +2 pedidos con estrella por amigo / 2 casillas de almacén extra | Pase mensual: premios sin anuncios, diamantes diarios y más pedidos. |
