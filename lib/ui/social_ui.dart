@@ -1320,9 +1320,12 @@ Future<void> showVisitSheet(
   final p = friend.profile;
   final visit = p.toVisitGame(); // 시트가 열려 있는 동안만 쓰는 일회용
   final area = p.showcaseArea;
+  // 졸업 정원을 꾸민 친구는 그 정원부터 (D-386). 지금 꾸미는 정원은 옆 갈래로
+  final graduated = visit.field.isNotEmpty || visit.fieldLandmark != null;
+  final at = ValueNotifier<int>(graduated ? FieldGarden.view : area);
   return showGameSheet(
     context,
-    social,
+    Listenable.merge([social, at]),
     () => SheetFrame(
       title: tr('social.visitTitle', {'name': p.name}),
       icon: 'visit',
@@ -1350,12 +1353,35 @@ Future<void> showVisitSheet(
             ],
           ),
           const SizedBox(height: 8),
+          if (graduated) ...[
+            Row(
+              children: [
+                for (final v in [FieldGarden.view, area]) ...[
+                  if (v == area) const SizedBox(width: 6),
+                  Expanded(
+                    child: _VisitTab(
+                      label: v == area
+                          ? areaName(Garden.areaAt(area))
+                          : tr('field.title'),
+                      on: at.value == v,
+                      onTap: () {
+                        sfx(Sfx.tap);
+                        at.value = v;
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           AspectRatio(
             aspectRatio: GardenScene.aspect,
             child: IgnorePointer(
               child: GardenScene(
+                key: ValueKey('visit-${at.value}'),
                 game: visit,
-                area: area,
+                area: at.value,
                 radius: 16,
                 showEmptySlots: false,
                 onSlotTap: (_) {},
@@ -1401,6 +1427,37 @@ Future<void> showVisitSheet(
             ),
           ),
         ],
+      ),
+    ),
+  ).whenComplete(at.dispose);
+}
+
+/// 친구 정원 갈래: 졸업 정원 | 지금 꾸미는 정원 (졸업 정원 꾸미기의 갈래와 같은 모양).
+class _VisitTab extends StatelessWidget {
+  const _VisitTab({required this.label, required this.on, required this.onTap});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      height: 40,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: on ? const Color(0xFFFFE9AE) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: on ? const Color(0xFFE0A21E) : const Color(0xFFE2D3B5),
+          width: on ? 2.5 : 1.5,
+        ),
+      ),
+      child: FitLine.oneLine(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 15, color: Color(0xFF5A3E12)),
       ),
     ),
   );

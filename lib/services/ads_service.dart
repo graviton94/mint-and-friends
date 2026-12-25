@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../game/config.dart';
@@ -20,6 +20,36 @@ class AdsService extends ChangeNotifier {
   bool _loadingRewarded = false;
   DateTime _startedAt = DateTime.now();
   DateTime? _lastInterstitial;
+
+  /// 지금 광고가 화면을 덮고 있다 (앱이 뒤로 간 까닭이 광고인지 가르는 데, D-386).
+  static bool get covering => _covering;
+  static bool _covering = false;
+
+  void _opened() {
+    _covering = true;
+    _sound.adOpened();
+  }
+
+  void _closed() {
+    _covering = false;
+    _sound.adClosed();
+  }
+
+  /// 다음 광고는 조금 뒤에 부른다: 닫히자마자 부르면 돌아온 화면 · 보상 창이 버벅였다 (D-386).
+  /// 그 전에 광고 버튼을 누르면 [showRewarded] 가 바로 부른다.
+  static const Duration reloadDelay = Duration(seconds: 3);
+
+  /// 광고에서 돌아와 우리 화면이 다시 그려질 때까지 (길어야 1초).
+  static Future<void> backOnScreen() async {
+    final b = WidgetsBinding.instance;
+    final until = DateTime.now().add(const Duration(seconds: 1));
+    while (b.lifecycleState != null &&
+        b.lifecycleState != AppLifecycleState.resumed &&
+        DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+  }
 
   bool get rewardedReady => isAdFree() || _owed || _rewarded != null;
 
@@ -94,7 +124,8 @@ class AdsService extends ChangeNotifier {
   }
 
   /// 자연스러운 휴식 지점(정원 작업 완료 등)에서 호출. 빈도 제한은 여기서 처리.
-  void maybeShowInterstitial() {
+  /// 띄웠으면 닫고 돌아온 뒤에, 안 띄웠으면 바로 끝난다 (뒤에 이어질 장면 · 축하 창이 기다린다, D-386).
+  Future<void> maybeShowInterstitial() async {
     if (isAdFree()) return;
     final now = DateTime.now();
     if (now.difference(_startedAt) < GameConfig.interstitialGrace) return;
@@ -106,20 +137,22 @@ class AdsService extends ChangeNotifier {
     if (ad == null) return;
     _interstitial = null;
     _lastInterstitial = now;
+    final done = Completer<void>();
+    void end(InterstitialAd a) {
+      _closed();
+      a.dispose();
+      Future.delayed(reloadDelay, _loadInterstitial);
+      if (!done.isCompleted) done.complete();
+    }
+
     ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (a) {
-        _sound.adClosed();
-        a.dispose();
-        _loadInterstitial();
-      },
-      onAdFailedToShowFullScreenContent: (a, _) {
-        _sound.adClosed();
-        a.dispose();
-        _loadInterstitial();
-      },
+      onAdDismissedFullScreenContent: end,
+      onAdFailedToShowFullScreenContent: (a, _) => end(a),
     );
-    _sound.adOpened();
-    ad.show();
+    _opened();
+    unawaited(ad.show());
+    await done.future.timeout(const Duration(minutes: 3), onTimeout: () {});
+    await backOnScreen();
   }
 
   /// 광고가 떠 있는 동안 우리 음악 · 효과음을 쉰다 (모든 광고).
@@ -141,7 +174,8 @@ class AdsService extends ChangeNotifier {
     onLateReward?.call();
   }
 
-  Future<bool> showRewarded() async {
+  /// [onClosed] 는 광고 화면이 닫힌 순간 (보상 알림이 늦게 오면 그 뒤로 몇 초 더 기다린다).
+  Future<bool> showRewarded({VoidCallback? onClosed}) async {
     if (isAdFree()) return true;
     if (_owed) {
       _owed = false;
@@ -165,9 +199,10 @@ class AdsService extends ChangeNotifier {
     var earned = false, dismissed = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
-        _sound.adClosed();
+        _closed();
         a.dispose();
-        _loadRewarded();
+        Future.delayed(reloadDelay, _loadRewarded);
+        onClosed?.call();
         // 일부 기기 · 광고는 '보상' 알림이 창을 닫은 뒤에 온다: 잠깐 더 기다린다
         dismissed = true;
         if (earned) {
@@ -180,13 +215,13 @@ class AdsService extends ChangeNotifier {
         }
       },
       onAdFailedToShowFullScreenContent: (a, _) {
-        _sound.adClosed();
+        _closed();
         a.dispose();
-        _loadRewarded();
+        Future.delayed(reloadDelay, _loadRewarded);
         if (!done.isCompleted) done.complete(false);
       },
     );
-    _sound.adOpened();
+    _opened();
     await ad.show(
       onUserEarnedReward: (_, _) {
         earned = true;
@@ -195,6 +230,8 @@ class AdsService extends ChangeNotifier {
         if (dismissed) done.isCompleted ? lateReward() : done.complete(true);
       },
     );
-    return done.future;
+    final ok = await done.future;
+    await backOnScreen();
+    return ok;
   }
 }

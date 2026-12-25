@@ -1877,6 +1877,7 @@
   "patch.1.2.2": "• Kéo nhanh vẫn nhặt đúng món\n• Đồ trang trí mới hiện ngay trong vườn\n• Bớt cửa sổ lên cấp và gợi ý, chơi liền mạch hơn\n• Màn hình nâng cấp và mẫu trang trí dễ xem hơn\n• Bạn bè gửi yêu cầu thường xuyên hơn ở hai khu vườn đầu\n• Nút chưa dùng được sẽ cho bạn biết lý do\n\nGửi bạn chút năng lượng làm quà cập nhật nhé!",
   "patch.1.2.4": "• Bạn mới, chuyện của các bạn và sự kiện hằng tháng giờ hiện thành cảnh truyện\n• Mỗi người bạn đều có lời thoại mới\n• Bong bóng yêu cầu không còn chồng lên nhau khi mở vườn\n• Tiệc trà suối nước nóng mùa tuyết mở từ 1/1\n\nTặng bạn năng lượng nhân dịp cập nhật!",
   "patch.1.3.0": "• Tiệm ảnh: thay đồ cho bạn thú rồi chụp ảnh trong vườn\n• Mỗi người bạn có thêm câu chuyện thứ hai\n• Vườn Tốt Nghiệp có chủ đề mới mỗi tuần\n• Xong vườn: ăn mừng, kể chuyện rồi sang vườn mới\n• Vườn 4 đến 6 cần ít sao hơn. Từ vườn 8 thêm một chút\n• Làm mới vườn xong, trang trí và lối đi cũ chỉ tốn nửa số sao\n• Khi đầy năng lượng, sẽ có yêu cầu lớn cho nhiều sao hơn\n• Bạn bè du lịch từ khu vườn thứ 4\n• Hộp thư mới, mỗi bạn nhắn một câu\n• Nhạc mới ban đêm và trong cảnh truyện\n\nTặng bạn năng lượng mừng cập nhật!",
+  "patch.1.3.2": "• Mua đồ trang trí mới sẽ có màn chúc mừng\n• Vườn Tốt Nghiệp báo ngay khi bạn mua được đồ trang trí mới\n• Chỉnh kích thước đồ trang trí trong Vườn Tốt Nghiệp\n• Bạn bè có thể ghé thăm Vườn Tốt Nghiệp của bạn\n• Bớt giật sau quảng cáo, cửa sổ quà ngoại tuyến không còn bị kẹt lại",
   "patch.1.3.1": "• Đã có tiếng Đức và tiếng Thổ Nhĩ Kỳ\n• Chỉnh âm lượng nhạc nền và hiệu ứng theo ý bạn\n• Quà trong thư dễ thấy hơn và hiện ngay phần thưởng vừa nhận\n• Lời thoại và chỉ dẫn tự nhiên hơn ở nhiều ngôn ngữ\n\nTặng bạn năng lượng mừng cập nhật!",
   "patch.1.2.5": "• Mở túi quà khi bạn thú đi du lịch về, và chạm để lật thẻ ảnh\n• Ba người bạn thân nhất giờ luôn có mặt trong vườn (những bạn thú đã được mặc đồ và lên cấp)\n• Bạn thú còn cấp thấp cũng lần lượt ghé chơi\n• Sửa lỗi đổi thiết bị có thể làm tiến độ quay về bản cũ\n• Sửa một số hình và làm ứng dụng nhẹ hơn\n\nTặng bạn năng lượng nhân dịp cập nhật!",
   "patch.1.2.3": "• Chạm vật phẩm để mở ngay nâng cấp của loại đó\n• Mint chỉ cho người mới một điều ở mỗi cấp\n• Chạm dấu ? cạnh từ khó để xem giải thích ngắn\n• Viết lại các hướng dẫn gượng gạo và nhiều lời thoại của bạn thú\n• Cửa sổ năng lượng ít hiện gói bán hơn\n• Nút vườn chính đổi từ trái tim sang cổng vườn\n• Tài khoản và giao dịch được bảo vệ tốt hơn\n\nTặng bạn năng lượng nhân dịp cập nhật!",
@@ -3778,5 +3779,13 @@
   "studio.wardrobe": "Xem tủ đồ",
   "studio.done": "Ảnh xong rồi!",
   "studio.save": "Lưu",
-  "studio.saved": "Đã lưu vào thư viện ảnh"
+  "studio.saved": "Đã lưu vào thư viện ảnh",
+  "decor.bought": "Có đồ trang trí mới!",
+  "decor.readyTitle": "Mua được rồi",
+  "decor.readyNow": "Bạn có thể mua {name} ngay!",
+  "decor.readyGo": "Đến {area} để mua nhé?",
+  "decor.readyYes": "Đi thôi",
+  "decor.readyNo": "Trang trí vườn này",
+  "field.size": "Kích thước",
+  "toast.adCheck": "Đang kiểm tra phần thưởng…"
 }

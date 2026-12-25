@@ -2387,6 +2387,64 @@ Future<void> showDecorSheet(
   }).whenComplete(sel.dispose);
 }
 
+/// 졸업 정원에서 꾸미기를 눌렀는데 다른 정원에 살 수 있는 새 장식이 있을 때 (D-386).
+/// true = 그 정원으로, false = 졸업 정원 꾸미기, null = 닫기.
+Future<bool?> askDecorReady(
+  BuildContext context,
+  GameState game,
+  ({int area, int slot}) ready,
+) {
+  final area = Garden.areaAt(ready.area), d = area.decor[ready.slot];
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => GameDialog(
+      stackActions: true,
+      onClose: () => Navigator.pop(ctx),
+      title: IconText(tr('decor.readyTitle'), textAlign: TextAlign.center),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ArtImage(Art.decor(d), size: 96),
+          const SizedBox(height: 6),
+          IconText(
+            tr('decor.readyNow', {'name': decorName(d)}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 19, color: Color(0xFF3A2E22)),
+          ),
+          const SizedBox(height: 4),
+          IconText(
+            tr('decor.readyGo', {'area': areaName(area)}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: Color(0xFF6B5A44)),
+          ),
+        ],
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        FilledButton(
+          style: framedButton(
+            FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
+            'button_green',
+          ),
+          onPressed: () {
+            sfx(Sfx.tap);
+            Navigator.pop(ctx, true);
+          },
+          child: FitLine(
+            '${tr('decor.readyYes')}  [[star]] '
+            '${fmt(game.slotCost(ready.area, ready.slot).toDouble())}',
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+        DialogPlainButton(
+          label: tr('decor.readyNo'),
+          onTap: () => Navigator.pop(ctx, false),
+        ),
+      ],
+    ),
+  );
+}
+
 /// 꾸미기 한 번에 (D-287): 싼 것부터 별이 되는 만큼. 놓을 수 있는 장식이 2개 이상일 때만.
 class _DecorBulkButton extends StatelessWidget {
   const _DecorBulkButton({required this.game});

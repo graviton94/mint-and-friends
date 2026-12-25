@@ -16,6 +16,7 @@ import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/rich_dialog.dart';
+import 'widgets/settings_kit.dart';
 
 /// 졸업 정원 꾸미기 (D-265): 한 번이라도 연 장식 · 랜드마크 · 기념품을 마음대로 놓는다.
 /// 아래 목록을 누르면 놓이고, 정원에서 끌어 옮긴다. 놓인 것을 누르면 고르고 '빼기'.
@@ -45,6 +46,68 @@ class _FieldEditorState extends State<FieldEditor> {
   int? _sel;
   String? _note;
   int _noteId = 0;
+
+  /// 끌거나 크기를 바꾸는 동안의 조각 (D-386). 손을 뗄 때 한 번만 게임에 적는다:
+  /// 전에는 손가락이 움직일 때마다 뒤의 첫 화면과 아래 목록까지 다시 그려 버벅였다.
+  final _live =
+      ValueNotifier<({int i, double x, double y, double scale, bool drag})?>(
+        null,
+      );
+
+  /// 이 화면에 보이는 것이 바뀔 때만 다시 그린다 (게임은 0.1초마다 '바뀌었다' 고 알린다).
+  int _sig = 0;
+  int get _sigNow => Object.hash(
+    Object.hashAll([
+      for (final p in game.field) ...[p.key, p.style, p.x, p.y, p.scale],
+    ]),
+    game.fieldLandmark,
+    game.fieldLandmarkX,
+    game.fieldLandmarkY,
+    game.fieldLandmarkScale,
+    game.fieldBgNow,
+    game.fieldTheme?.id,
+    game.fieldThemeClaimed,
+  );
+  void _onGame() {
+    final s = _sigNow;
+    if (s != _sig) setState(() => _sig = s);
+  }
+
+  void _onLang() => setState(() => _listKey = null);
+
+  @override
+  void initState() {
+    super.initState();
+    _sig = _sigNow;
+    game.addListener(_onGame);
+    L10n.instance.addListener(_onLang);
+  }
+
+  @override
+  void dispose() {
+    game.removeListener(_onGame);
+    L10n.instance.removeListener(_onLang);
+    _live.dispose();
+    super.dispose();
+  }
+
+  /// 아래 목록은 놓은 것 · 갈래가 바뀔 때만 새로 만든다.
+  Object? _listKey;
+  Widget _listNow = const SizedBox.shrink();
+  Widget _cachedList() {
+    final key = Object.hash(
+      _tab,
+      Object.hashAll([for (final p in game.field) p.key]),
+      game.fieldLandmark,
+      game.fieldBgNow,
+      _open?.id,
+    );
+    if (key != _listKey) {
+      _listKey = key;
+      _listNow = _list();
+    }
+    return _listNow;
+  }
 
   void _say(String t) {
     final id = ++_noteId;
@@ -101,32 +164,29 @@ class _FieldEditorState extends State<FieldEditor> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Palette.bgTop,
-      body: ListenableBuilder(
-        listenable: Listenable.merge([game, L10n.instance]),
-        builder: (context, _) => SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _topBar(),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _topBar(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+              child: _canvas(),
+            ),
+            if (game.fieldTheme case final t?)
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
-                child: _canvas(),
-              ),
-              if (game.fieldTheme case final t?)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                  child: _ThemeBar(
-                    game: game,
-                    theme: t,
-                    onTap: () => _onTheme(t),
-                  ),
-                )
-              else
-                const SizedBox(height: 10),
-              _tabs(),
-              Expanded(child: _list()),
-            ],
-          ),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: _ThemeBar(
+                  game: game,
+                  theme: t,
+                  onTap: () => _onTheme(t),
+                ),
+              )
+            else
+              const SizedBox(height: 10),
+            _tabs(),
+            Expanded(child: _cachedList()),
+          ],
         ),
       ),
     );
@@ -178,36 +238,22 @@ class _FieldEditorState extends State<FieldEditor> {
       final w = c.maxWidth;
       final h = w / GardenScene.aspect;
       final sz = w * GardenScene.decorK;
-      final lmH = sz * Landmarks.scale;
       final layers = <({double y, Widget child})>[];
       final lm = game.fieldLandmark;
       if (lm != null) {
-        final x = game.fieldLandmarkX * w, y = game.fieldLandmarkY * h;
         layers.add((
-          y: y,
-          child: Positioned(
-            key: const ValueKey('field-lm'),
-            left: x - lmH * 0.6,
-            top: y - lmH,
-            width: lmH * 1.2,
-            height: lmH,
-            child: _drag(
-              selected: _sel == -1,
-              onSelect: () => setState(() => _sel = -1),
-              onMove: (d) => game.fieldMoveLandmark(
-                game.fieldLandmarkX + d.dx / w,
-                game.fieldLandmarkY + d.dy / h,
-              ),
-              onRemove: () {
-                game.setFieldLandmark(null);
-                setState(() => _sel = null);
-              },
-              child: Image.asset(
-                Art.fieldLandmark(lm, game.landmarkLook(lm)).path,
-                fit: BoxFit.contain,
-                alignment: Alignment.bottomCenter,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
+          y: game.fieldLandmarkY * h,
+          child: _piece(
+            -1,
+            w,
+            h,
+            (x: game.fieldLandmarkX, y: game.fieldLandmarkY),
+            game.fieldLandmarkScale,
+            Image.asset(
+              Art.fieldLandmark(lm, game.landmarkLook(lm)).path,
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
         ));
@@ -216,28 +262,15 @@ class _FieldEditorState extends State<FieldEditor> {
         final p = game.field[i];
         final d = game.fieldDef(p.key);
         if (d == null) continue;
-        final x = p.x * w, y = p.y * h;
         layers.add((
-          y: y + sz * 0.44,
-          child: Positioned(
-            key: ValueKey('field-${p.key}'),
-            left: x - sz * 0.6,
-            top: y - sz * 0.6,
-            width: sz * 1.2,
-            height: sz * 1.2,
-            child: _drag(
-              selected: _sel == i,
-              onSelect: () => setState(() => _sel = i),
-              onMove: (dd) =>
-                  game.fieldMove(i, p.x + dd.dx / w, p.y + dd.dy / h),
-              onRemove: () {
-                game.fieldRemove(i);
-                setState(() => _sel = null);
-              },
-              child: Center(
-                child: ArtImage(Art.decor(d, style: p.style), size: sz),
-              ),
-            ),
+          y: p.y * h + sz * 0.44,
+          child: _piece(
+            i,
+            w,
+            h,
+            (x: p.x, y: p.y),
+            p.scale,
+            FittedBox(child: ArtImage(Art.decor(d, style: p.style), size: 100)),
           ),
         ));
       }
@@ -257,14 +290,17 @@ class _FieldEditorState extends State<FieldEditor> {
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
-                  child: Image.asset(
-                    'assets/art/areas/${game.fieldBgNow}_bg.webp',
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const ColoredBox(color: Color(0xFFE9F2DA)),
+                  child: RepaintBoundary(
+                    child: Image.asset(
+                      'assets/art/areas/${game.fieldBgNow}_bg.webp',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: Color(0xFFE9F2DA)),
+                    ),
                   ),
                 ),
                 for (final l in layers) l.child,
+                if (_sel case final i? when _has(i)) _sizeBar(i, w, h),
                 // 짧은 안내: 비어 있으면 놓는 법, 꽉 찼으면 잠깐 알림
                 if (_note != null || (game.field.isEmpty && lm == null))
                   Positioned(
@@ -304,11 +340,163 @@ class _FieldEditorState extends State<FieldEditor> {
     },
   );
 
+  bool _has(int i) =>
+      i == -1 ? game.fieldLandmark != null : i < game.field.length;
+
+  /// 조각 [i] 가 차지하는 칸 (-1 = 랜드마크). 크기를 바꿔도 바닥 자리는 그대로.
+  static Rect _box(int i, double w, double h, double x, double y, double k) {
+    final base = w * GardenScene.decorK;
+    if (i == -1) {
+      final s = base * Landmarks.scale * k;
+      return Rect.fromLTWH(x * w - s * 0.6, y * h - s, s * 1.2, s);
+    }
+    final s = base * k;
+    return Rect.fromCenter(
+      center: Offset(x * w, y * h - base * 0.44 * (k - 1)),
+      width: s * 1.2,
+      height: s * 1.2,
+    );
+  }
+
+  Widget _piece(
+    int i,
+    double w,
+    double h,
+    ({double x, double y}) at,
+    double scale,
+    Widget art,
+  ) {
+    void put() {
+      final l = _live.value;
+      if (l == null || l.i != i) return;
+      i == -1 ? game.fieldMoveLandmark(l.x, l.y) : game.fieldMove(i, l.x, l.y);
+      _live.value = null;
+    }
+
+    return ValueListenableBuilder(
+      key: ValueKey(i == -1 ? 'field-lm' : 'field-${game.field[i].key}'),
+      valueListenable: _live,
+      child: RepaintBoundary(child: art),
+      builder: (_, live, art) {
+        final l = live?.i == i ? live : null;
+        final x = l?.x ?? at.x, y = l?.y ?? at.y, k = l?.scale ?? scale;
+        return Positioned.fromRect(
+          rect: _box(i, w, h, x, y, k),
+          child: _drag(
+            selected: _sel == i,
+            onSelect: () {
+              if (_sel != i) setState(() => _sel = i);
+            },
+            onMove: (d) {
+              final c = i == -1
+                  ? GameState.fieldLandmarkAt(x + d.dx / w, y + d.dy / h)
+                  : GameState.fieldAt(x + d.dx / w, y + d.dy / h);
+              _live.value = (i: i, x: c.$1, y: c.$2, scale: k, drag: true);
+            },
+            onDrop: put,
+            onRemove: () {
+              i == -1 ? game.setFieldLandmark(null) : game.fieldRemove(i);
+              setState(() => _sel = null);
+            },
+            // 여백 1.2배 안에 그림
+            child: i == -1
+                ? art!
+                : Center(
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / 1.2,
+                      heightFactor: 1 / 1.2,
+                      child: art,
+                    ),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// 고른 조각의 크기 막대 (D-386): 하늘 쪽 빈 곳에. 조각이 거기까지 닿으면 아래쪽에.
+  /// 끄는 동안에는 숨는다.
+  Widget _sizeBar(int i, double w, double h) {
+    final lm = i == -1;
+    final min = lm ? FieldGarden.lmMinScale : FieldGarden.minScale;
+    final max = lm ? FieldGarden.lmMaxScale : FieldGarden.maxScale;
+    final p = lm ? null : game.field[i];
+    final x = p?.x ?? game.fieldLandmarkX, y = p?.y ?? game.fieldLandmarkY;
+    final scale = p?.scale ?? game.fieldLandmarkScale;
+    final top = _box(i, w, h, x, y, max).top > 58;
+    final art = lm
+        ? Art.fieldLandmark(
+            game.fieldLandmark!,
+            game.landmarkLook(game.fieldLandmark!),
+          )
+        : Art.decor(game.fieldDef(p!.key)!, style: p.style);
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: top ? 8 : null,
+      bottom: top ? null : 8,
+      child: ValueListenableBuilder(
+        valueListenable: _live,
+        builder: (_, live, _) {
+          if (live?.drag ?? false) return const SizedBox.shrink();
+          final now = live?.i == i ? live!.scale : scale;
+          return Center(
+            child: GestureDetector(
+              onTap: () {}, // 막대 둘레를 눌러도 고른 것이 풀리지 않게
+              child: Container(
+                key: const ValueKey('field-size'),
+                width: 226,
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(23),
+                  border: Border.all(
+                    color: const Color(0xFFE2D3B5),
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    ArtImage(art, size: 17),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: GameSlider(
+                        value: ((now - min) / (max - min)).clamp(0.0, 1.0),
+                        label: tr('field.size'),
+                        onChanged: (v) => _live.value = (
+                          i: i,
+                          x: x,
+                          y: y,
+                          scale: _round(min + v * (max - min)),
+                          drag: false,
+                        ),
+                        onEnd: (v) {
+                          game.fieldResize(i, _round(min + v * (max - min)));
+                          _live.value = null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    ArtImage(art, size: 31),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static double _round(double v) => (v * 100).round() / 100;
+
   /// 끌어 옮기는 조각: 고르면 금빛 바닥 고리 + 오른쪽 위 빼기 단추.
   Widget _drag({
     required bool selected,
     required VoidCallback onSelect,
     required ValueChanged<Offset> onMove,
+    required VoidCallback onDrop,
     required VoidCallback onRemove,
     required Widget child,
   }) => GestureDetector(
@@ -316,6 +504,8 @@ class _FieldEditorState extends State<FieldEditor> {
     onTap: onSelect,
     onPanStart: (_) => onSelect(),
     onPanUpdate: (e) => onMove(e.delta),
+    onPanEnd: (_) => onDrop(),
+    onPanCancel: onDrop,
     child: Stack(
       clipBehavior: Clip.none,
       children: [
@@ -500,18 +690,17 @@ class _FieldEditorState extends State<FieldEditor> {
       );
     }
     return LayoutBuilder(
-      builder: (context, c) {
-        final cols = max(3, (c.maxWidth / 110).floor());
-        final tw = (c.maxWidth - 20 - 8 * (cols - 1)) / cols;
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final t in tiles) SizedBox(width: tw, child: t)],
-          ),
-        );
-      },
+      builder: (context, c) => GridView.builder(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: max(3, (c.maxWidth / 110).floor()),
+          mainAxisExtent: 112,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        ),
+        itemCount: tiles.length,
+        itemBuilder: (_, i) => tiles[i],
+      ),
     );
   }
 

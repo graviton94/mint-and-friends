@@ -21,7 +21,7 @@ class _Ads extends AdsService {
   _Ads() : super(isAdFree: () => false);
   int shown = 0;
   @override
-  void maybeShowInterstitial() => shown++;
+  Future<void> maybeShowInterstitial() async => shown++;
 }
 
 /// D-339: 이야기 앞 광고 · 겹치는 창 · 모두 받기 · 남의 이름.
@@ -79,13 +79,17 @@ void main() {
     return g;
   }
 
-  testWidgets('전면 광고: 새 친구 · 이야기가 이어지는 장식에는 없고, 평범한 장식에는 있다', (t) async {
+  testWidgets('전면 광고: 새 친구 · 이야기가 이어지면 장면보다 먼저, 평범한 장식에도 한 번 (D-386)', (
+    t,
+  ) async {
     final g = make(days: 2, decor: 1);
     final ads = await boot(t, g);
     expect(g.placeDecor(1), isTrue); // 두 번째 장식: 세이지를 만난다
     expect(g.friends, contains('dubu'));
-    await live(t, 4000);
-    expect(ads.shown, 0);
+    await live(t, 2000);
+    expect(ads.shown, 1);
+    await live(t, 3000);
+    expect(ads.shown, 1);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));
 

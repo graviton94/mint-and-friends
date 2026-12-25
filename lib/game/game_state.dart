@@ -517,12 +517,15 @@ class RenewGift {
 
 /// 졸업 정원에 놓은 조각 하나 (D-265). [key]: 'd:구역:자리' · 'e:이벤트:자리' · 'souv:그림'.
 class FieldPiece {
-  FieldPiece(this.key, this.style, this.x, this.y);
+  FieldPiece(this.key, this.style, this.x, this.y, [this.scale = 1]);
   final String key;
   final int style;
   double x, y;
 
-  List<Object> toJson() => [key, style, x, y];
+  /// 고른 크기 (D-386). 1 이면 저장하지 않는다 (예전 앱은 다섯째 값을 그냥 지나친다).
+  double scale;
+
+  List<Object> toJson() => [key, style, x, y, if (scale != 1) scale];
   static FieldPiece? fromJson(Object? j) {
     if (j is! List || j.length < 4) return null;
     return FieldPiece(
@@ -530,8 +533,13 @@ class FieldPiece {
       (j[1] as num).toInt(),
       (j[2] as num).toDouble(),
       (j[3] as num).toDouble(),
+      j.length > 4 ? clampScale((j[4] as num).toDouble()) : 1,
     );
   }
+
+  static double clampScale(double v) => v.isFinite
+      ? v.clamp(FieldGarden.minScale, FieldGarden.maxScale).toDouble()
+      : 1;
 }
 
 /// 졸업 정원에 놓을 수 있는 것 하나 (한 번이라도 연 장식 · 기념품).
@@ -6409,6 +6417,7 @@ class GameState extends ChangeNotifier {
   int? fieldLandmark;
   double fieldLandmarkX = FieldGarden.landmarkX;
   double fieldLandmarkY = FieldGarden.landmarkY;
+  double fieldLandmarkScale = 1;
   String? fieldBg;
 
   /// 첫 재단장 뒤 열린다.
@@ -6576,6 +6585,7 @@ class GameState extends ChangeNotifier {
   }
 
   String get fieldBgNow {
+    if (_fieldGuest) return fieldBg ?? Garden.areaAt(0).id;
     final bgs = fieldBgs;
     final b = fieldBg;
     if (b != null && bgs.contains(b)) return b;
@@ -6590,10 +6600,11 @@ class GameState extends ChangeNotifier {
     0xFFF4F8EA,
     [
       for (final p in field)
-        DecorDef(fieldDef(p.key)?.id ?? p.key, '', p.x, p.y),
+        DecorDef(fieldDef(p.key)?.id ?? p.key, '', p.x, p.y, scale: p.scale),
     ],
     landmarkX: fieldLandmarkX,
     landmarkY: fieldLandmarkY,
+    landmarkScale: fieldLandmarkScale,
   );
 
   bool fieldHas(String key) => field.any((p) => p.key == key);
@@ -6616,10 +6627,96 @@ class GameState extends ChangeNotifier {
 
   void fieldMove(int i, double x, double y) {
     if (i < 0 || i >= field.length) return;
+    final (px, py) = fieldAt(x, y);
     field[i]
-      ..x = x.clamp(FieldGarden.minX, FieldGarden.maxX).toDouble()
-      ..y = y.clamp(FieldGarden.minY, FieldGarden.maxY).toDouble();
+      ..x = px
+      ..y = py;
     notifyListeners();
+  }
+
+  /// 조각 · 랜드마크를 놓을 수 있는 자리로 당긴 값.
+  static (double, double) fieldAt(double x, double y) => (
+    x.clamp(FieldGarden.minX, FieldGarden.maxX).toDouble(),
+    y.clamp(FieldGarden.minY, FieldGarden.maxY).toDouble(),
+  );
+  static (double, double) fieldLandmarkAt(double x, double y) => (
+    x.clamp(0.15, 0.85).toDouble(),
+    y.clamp(FieldGarden.minY + 0.1, FieldGarden.maxY).toDouble(),
+  );
+
+  /// 크기 바꾸기 (D-386). [i] 가 -1 이면 랜드마크.
+  void fieldResize(int i, double scale) {
+    if (i == -1) {
+      fieldLandmarkScale = scale
+          .clamp(FieldGarden.lmMinScale, FieldGarden.lmMaxScale)
+          .toDouble();
+    } else if (i >= 0 && i < field.length) {
+      field[i].scale = FieldPiece.clampScale(scale);
+    } else {
+      return;
+    }
+    notifyListeners();
+  }
+
+  /// 친구에게서 받은 모습을 보여 주는 일회용 정원.
+  bool _fieldGuest = false;
+
+  /// 친구 구경용 한 줄 (D-386): '배경;랜드마크,레벨,x,y,크기;조각,디자인,x,y,크기;…'. 비었으면 ''.
+  String get fieldShare {
+    if (!fieldOpen || (field.isEmpty && fieldLandmark == null)) return '';
+    String n(double x, double y, double s) =>
+        '${(x * 1000).round()},${(y * 1000).round()},${(s * 100).round()}';
+    final lm = fieldLandmark;
+    return [
+      fieldBgNow,
+      lm == null
+          ? ''
+          : '$lm,${lm < 0 ? 1 : landmarkLook(lm)},'
+                '${n(fieldLandmarkX, fieldLandmarkY, fieldLandmarkScale)}',
+      for (final p in field) '${p.key},${p.style},${n(p.x, p.y, p.scale)}',
+    ].join(';');
+  }
+
+  /// [fieldShare] 를 읽어 놓는다. 남이 쓴 값이라 모르는 것 · 이상한 값은 버린다. 보여 줄 것이 있으면 true.
+  bool loadFieldShare(String text) {
+    _fieldGuest = true;
+    field.clear();
+    fieldLandmark = null;
+    final rows = text.split(';');
+    if (text.length > 700 || rows.length < 2) return false;
+    final known =
+        Renewal.keepsakes.any((k) => k.id == rows[0]) ||
+        EventGardens.all.any((g) => g.id == rows[0]) ||
+        Garden.areas.any((a) => a.id == rows[0]);
+    fieldBg = known ? rows[0] : null;
+    (double, double, double)? at(List<String> c) {
+      final v = [for (final e in c.skip(2)) int.tryParse(e)];
+      if (v.length != 3 || v.contains(null)) return null;
+      return (v[0]! / 1000, v[1]! / 1000, v[2]! / 100);
+    }
+
+    final l = rows[1].split(',');
+    final code = int.tryParse(l.first),
+        lv = l.length > 1 ? int.tryParse(l[1]) : null;
+    if (code != null && code > -100 && code < 500 && lv != null) {
+      if (at(l) case (final x, final y, final s)) {
+        fieldLandmark = code;
+        if (code >= 0) landmarks[code] = lv.clamp(1, 99);
+        fieldMoveLandmark(x, y);
+        fieldResize(-1, s);
+      }
+    }
+    for (final r in rows.skip(2).take(FieldGarden.maxPieces)) {
+      final c = r.split(',');
+      final style = c.length > 1 ? int.tryParse(c[1]) : null;
+      if (style == null || style < 0 || style >= Garden.styles) continue;
+      if (fieldDef(c.first) == null || fieldHas(c.first)) continue;
+      if (at(c) case (final x, final y, final s)) {
+        field.add(FieldPiece(c.first, style, 0, 0, FieldPiece.clampScale(s)));
+        fieldMove(field.length - 1, x, y);
+      }
+    }
+    return field.isNotEmpty || fieldLandmark != null;
   }
 
   void fieldRemove(int i) {
@@ -6635,10 +6732,9 @@ class GameState extends ChangeNotifier {
   }
 
   void fieldMoveLandmark(double x, double y) {
-    fieldLandmarkX = x.clamp(0.15, 0.85).toDouble();
-    fieldLandmarkY = y
-        .clamp(FieldGarden.minY + 0.1, FieldGarden.maxY)
-        .toDouble();
+    final (px, py) = fieldLandmarkAt(x, y);
+    fieldLandmarkX = px;
+    fieldLandmarkY = py;
     notifyListeners();
   }
 
@@ -6733,6 +6829,22 @@ class GameState extends ChangeNotifier {
   }
 
   bool lockedAt(int area) => !EventGardens.isView(area) && areaLocked;
+
+  /// 지금 바로 살 수 있는 새 장식 (D-386): 지금 구역이 먼저, 없으면 이벤트 정원. 가장 싼 것.
+  ({int area, int slot})? get decorReady {
+    for (final area in [currentArea, ?eventGardenOpen?.view]) {
+      if (!editable(area)) continue;
+      int? best;
+      for (var i = 0; i < Garden.areaAt(area).decor.length; i++) {
+        if (isPlaced(area, i) || lockedAt(area) || !canPlaceAt(area, i)) {
+          continue;
+        }
+        if (best == null || slotCost(area, i) < slotCost(area, best)) best = i;
+      }
+      if (best != null) return (area: area, slot: best);
+    }
+    return null;
+  }
 
   bool canPlaceAt(int area, int slot) {
     final g = EventGardens.byView(area);
@@ -8284,6 +8396,7 @@ class GameState extends ChangeNotifier {
           if (fieldLandmark != null) 'lm': fieldLandmark,
           'lx': fieldLandmarkX,
           'ly': fieldLandmarkY,
+          if (fieldLandmarkScale != 1) 'ls': fieldLandmarkScale,
         },
       if (fieldThemesDone > 0) 'fTheme': [fieldThemeWeek, fieldThemesDone],
       if (fieldThemeSeen >= 0) 'fSeen': fieldThemeSeen,
@@ -8868,6 +8981,9 @@ class GameState extends ChangeNotifier {
     fieldLandmark = (fj['lm'] as num?)?.toInt();
     fieldLandmarkX = (fj['lx'] as num?)?.toDouble() ?? FieldGarden.landmarkX;
     fieldLandmarkY = (fj['ly'] as num?)?.toDouble() ?? FieldGarden.landmarkY;
+    fieldLandmarkScale = ((fj['ls'] as num?)?.toDouble() ?? 1)
+        .clamp(FieldGarden.lmMinScale, FieldGarden.lmMaxScale)
+        .toDouble();
     final ft = j['fTheme'];
     fieldThemeWeek = ft is List ? (ft.firstOrNull as num?)?.toInt() ?? -1 : -1;
     fieldThemesDone = ft is List && ft.length > 1

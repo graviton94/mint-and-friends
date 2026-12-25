@@ -128,13 +128,16 @@ class PhotoShot {
     final out = <(double, ArtRef, Rect)>[];
     final lm = _landmark(n, g);
     if (lm != null) {
-      final h = unit * Landmarks.scale, p = at(a.landmarkX, a.landmarkY);
+      final h = unit * Landmarks.scale * a.landmarkScale,
+          p = at(a.landmarkX, a.landmarkY);
       out.add((p.dy, lm, Rect.fromLTWH(p.dx - h * 0.6, p.dy - h, h * 1.2, h)));
     }
-    final sz = unit * decorScale;
     for (var i = 0; i < a.decor.length; i++) {
       if (!g.isPlaced(n, i)) continue;
-      final p = at(a.decor[i].x, a.decor[i].y);
+      final k = a.decor[i].scale, sz = unit * decorScale * k;
+      final p =
+          at(a.decor[i].x, a.decor[i].y) -
+          Offset(0, unit * decorScale * 0.44 * (k - 1));
       out.add((
         p.dy + sz * 0.44,
         Art.decor(a.decor[i], style: g.styleOf(n, i)),

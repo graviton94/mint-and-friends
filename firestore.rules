@@ -71,7 +71,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit <= 30;
       allow create, update: if isMe(uid)
-        && request.resource.data.keys().hasOnly(['name', 'nameAt', 'code', 'level', 'area', 'placed', 'friends', 'avatar', 'days', 'invitedBy', 'invitedAt', 'invitedTs', 'invitedDays', 'score', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'nameAt', 'code', 'level', 'area', 'placed', 'friends', 'avatar', 'days', 'invitedBy', 'invitedAt', 'invitedTs', 'invitedDays', 'score', 'field', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         // 앱은 16글자 (이모지 등 2칸 글자를 생각해 32, D-211)
@@ -128,6 +128,9 @@ service cloud.firestore {
                           && request.resource.data.invitedDays == resource.data.get('invitedDays', -1)))))
         && (!('score' in request.resource.data) || (request.resource.data.score is int
               && request.resource.data.score >= 0 && request.resource.data.score <= 10000))
+        // 졸업 정원의 모습 (D-386): 앱이 만든 한 줄. 정해진 글자만, 700자까지
+        && (!('field' in request.resource.data) || (request.resource.data.field is string
+              && request.resource.data.field.matches('^[A-Za-z0-9_:;,-]{0,700}$')))
         && (resource == null || !('invitedBy' in resource.data) || resource.data.invitedBy == ''
               || request.resource.data.get('invitedBy', '') == resource.data.invitedBy)
         && request.resource.data.updatedAt == request.time;

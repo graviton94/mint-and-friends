@@ -371,8 +371,11 @@ void main() {
       final src = File('lib/services/ads_service.dart').readAsStringSync();
       int n(String s) => s.allMatches(src).length;
       expect(n('ad.show('), 2);
-      expect(n('_sound.adOpened();'), n('ad.show('));
-      expect(n('_sound.adClosed();'), n('FullScreenContentCallback(') * 2);
+      // 여닫는 자리는 한 곳에 모았다 (D-386). 전면의 두 갈래(닫힘 · 못 띄움)는 end 하나로
+      expect(n('_sound.adOpened();'), 1);
+      expect(n('_sound.adClosed();'), 1);
+      expect(n(' _opened();'), n('ad.show('));
+      expect(n(' _closed();'), 3);
       for (final f in Directory(
         'lib',
       ).listSync(recursive: true).whereType<File>()) {

@@ -1001,7 +1001,8 @@ class _GardenSceneState extends State<GardenScene>
     // 랜드마크 (D-048): 구역 가운데 큰 조형물, 바닥 높이로 다른 것들과 앞뒤를 정한다
     final lm = _landmarkArt;
     if (lm != null) {
-      final h = unit * GardenScene.decorK * Landmarks.scale;
+      final h =
+          unit * GardenScene.decorK * Landmarks.scale * area.landmarkScale;
       final p = px(area.landmarkX, area.landmarkY);
       layers.add((
         y: p.dy,
@@ -1040,8 +1041,11 @@ class _GardenSceneState extends State<GardenScene>
 
     for (var i = 0; i < area.decor.length; i++) {
       final d = area.decor[i];
-      final p = px(d.x, d.y);
-      final sz = unit * GardenScene.decorK;
+      final sz = unit * GardenScene.decorK * d.scale;
+      // 크기를 바꿔도 바닥 자리는 그대로 (D-386)
+      final p =
+          px(d.x, d.y) -
+          Offset(0, unit * GardenScene.decorK * 0.44 * (d.scale - 1));
       Widget child;
       if (game.isPlaced(widget.area, i) && _bloomed(i)) {
         final style = game.styleOf(widget.area, i);

@@ -1549,7 +1549,17 @@ class DecorDef {
   final double x; // 정원 씬 안의 상대 위치 (0~1)
   final double y;
   final String? bringsFriend; // 설치하면 놀러 오는 친구
-  const DecorDef(this.id, this.emoji, this.x, this.y, {this.bringsFriend});
+
+  /// 졸업 정원에서 고른 크기 (D-386). 바닥 자리는 그대로 두고 위로 커진다.
+  final double scale;
+  const DecorDef(
+    this.id,
+    this.emoji,
+    this.x,
+    this.y, {
+    this.bringsFriend,
+    this.scale = 1,
+  });
 
   String get key => 'decor.$id';
 }
@@ -1582,6 +1592,7 @@ class AreaDef {
 
   /// 랜드마크(D-048)가 서는 자리: 가운데 x · 바닥 y (씬 대비 0~1). 구역마다 조금씩 다르게.
   final double landmarkX, landmarkY;
+  final double landmarkScale;
   const AreaDef(
     this.id,
     this.emoji,
@@ -1593,6 +1604,7 @@ class AreaDef {
     this.water = const [],
     this.landmarkX = 0.5,
     this.landmarkY = 0.62,
+    this.landmarkScale = 1,
   });
 
   String get key => 'area.$id';
@@ -2519,6 +2531,10 @@ class FieldGarden {
 
   /// 랜드마크 기본 자리.
   static const double landmarkX = 0.5, landmarkY = 0.62;
+
+  /// 고를 수 있는 크기 (D-386). 랜드마크는 원래 커서 폭을 좁게.
+  static const double minScale = 0.6, maxScale = 1.6;
+  static const double lmMinScale = 0.7, lmMaxScale = 1.3;
 
   /// 정원 씬이 그리는 모양 (게임 상태가 바꿔 낀다: 놓은 조각 · 배경).
   static AreaDef Function() area = () =>

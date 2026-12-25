@@ -43,13 +43,14 @@ for(const[name,o]of Object.entries({
   'placed 9':{placed:[0,1,2,3,4,5,6,7,0]},'placed 8th slot':{placed:[8]},'placed long text':{placed:['x'.repeat(9000)]},'placed map':{placed:[{a:1}]},
   'friends 17':{friends:[...all,'bori']},'friends long id':{friends:['a'.repeat(201)]},'friends capital':{friends:['Bori']},'friends number':{friends:[1]},'friends map':{friends:[{a:'b'}]},
   'days text':{days:'4'},'days -1':{days:-1},'days 36501':{days:36501},'score 10001':{score:10001},'score text':{score:'1'},
+  'field 701':{field:'a'.repeat(701)},'field list':{field:['a']},'field html':{field:'yard;<b>'},'field korean':{field:'정원'},
   'unknown field':{memo:'x'},'other code':{code:'ABCD2345'},
 })){
   // 앞 경우가 (잘못) 통과해도 '10초에 한 번' 규칙이 다음 경우를 가리지 않게 비우고 시작한다
   await env.withSecurityRulesDisabled(c=>deleteDoc(doc(c.firestore(),'profiles/'+U)));
   await T('profile '+name+' denied',assertFails(put(o)));
 }
-await T('profile full',assertSucceeds(put({placed:[0,1,2,3,4,5,6,7],friends:all,days:900,area:11,level:240})));
+await T('profile full',assertSucceeds(put({placed:[0,1,2,3,4,5,6,7],friends:all,days:900,area:11,level:240,field:'renew_studio;-16,1,500,620,130;souv:renew_lantern,0,300,700,160;e:onsen:3,0,700,700,60;d:11:7,3,120,860,100'})));
 // 예전 앱: 날 수 · 초대 · 점수 없이 문서 전체를 덮어쓴다 / 새 앱: 합치기로 쓴다 / 막 시작한 유저: 빈 목록
 await T('profile old app',assertSucceeds(setDoc(doc(env.authenticatedContext('old').firestore(),'profiles/old'),{name:'old',code:'CCCC2345',level:2,area:0,placed:[],friends:[],avatar:'bori',updatedAt:serverTimestamp()})));
 await T('profile merge',assertSucceeds(setDoc(doc(env.authenticatedContext('back').firestore(),'profiles/back'),{name:'back',code:'DDDD2345',level:10,area:1,placed:[1,2],friends:['bori','dubu'],avatar:'dubu',days:5,invitedBy:'',invitedAt:0,score:3,updatedAt:serverTimestamp()},{merge:true})));

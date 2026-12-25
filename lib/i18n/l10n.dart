@@ -132,13 +132,16 @@ String josa(String s) {
     '(과)와': ('과', '와'),
     '(이)랑': ('이랑', '랑'),
     '(이)에요': ('이에요', '예요'),
+    '(으)로': ('으로', '로'),
   };
   for (final e in pairs.entries) {
     var i = s.indexOf(e.key);
     while (i >= 0) {
       final before = i > 0 ? s.codeUnitAt(i - 1) : 0;
       final hangul = before >= 0xAC00 && before <= 0xD7A3;
-      final batchim = hangul && (before - 0xAC00) % 28 != 0;
+      // '로' 앞의 ㄹ 받침(8)은 없는 것처럼 (교실로, 숲으로)
+      final end = hangul ? (before - 0xAC00) % 28 : 0;
+      final batchim = end != 0 && !(end == 8 && e.key == '(으)로');
       final pick = hangul ? (batchim ? e.value.$1 : e.value.$2) : e.value.$2;
       s = s.replaceRange(i, i + e.key.length, pick);
       i = s.indexOf(e.key, i + pick.length);

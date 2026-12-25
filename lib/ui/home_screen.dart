@@ -514,7 +514,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _allDoneShown = true;
           _whenIdle(_allDoneDialog, delay: const Duration(milliseconds: 900));
         }
-      case EventDecorEvent(:final garden, :final done):
+      case EventDecorEvent(:final garden, :final slot, :final done):
         // 이벤트 정원 장식 (D-240): 일반 장식과 같은 축하. 다 꾸미면 카드 뒤 원래 구역으로
         sfx(Sfx.place);
         haptic(Haptic.big);
@@ -522,17 +522,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         setState(() => _viewArea = garden.view);
         if (done) {
           _eventGardenDone(garden.view);
-        } else if (game.eventActDue != null) {
-          _sceneAt = DateTime.now();
-          _storyNext(_playEventActs);
+        } else {
+          if (game.eventActDue != null) {
+            _sceneAt = DateTime.now();
+            _storyNext(_playEventActs);
+          }
+          _decorThanks(garden.view, [slot]);
         }
       case ViewAreaEvent(:final area):
         Navigator.of(context).popUntil((r) => r.isFirst);
         setState(() => _viewArea = area);
-      case DecorPlacedEvent(:final area):
+      case DecorPlacedEvent(:final area, :final slot):
         sfx(Sfx.place);
         haptic(Haptic.big);
-        // 축하는 정원에서 (D-323): 솟아오르는 모습 · 반짝임 · 이름표. 창으로 가리지 않는다
+        // 정원에 솟아오르는 모습을 먼저 보고 (D-323), 광고 · 이야기가 지나간 뒤 축하 창 (D-386)
         _showPlaced();
         setState(() => _viewArea = area);
         // 튜토리얼을 건너뛰어 미뤄 둔 첫 만남 일기는 첫 장식 뒤에 (D-211)
@@ -541,7 +544,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             if (!game.storyIntroSeen) showStoryIntro(context, game);
           }, delay: const Duration(milliseconds: 2400));
         }
-        _whenIdle(_restAd);
+        // 첫 장식은 민트의 말로 축하한다 (튜토리얼)
+        if (_tut == _tutDone) {
+          _decorThanks(area, [slot]);
+        } else {
+          _whenIdle(_restAd);
+        }
       case DecorBulkEvent(
         :final area,
         :final slots,
@@ -552,42 +560,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         sfx(Sfx.place);
         haptic(Haptic.big);
         setState(() => _viewArea = area);
-        final a = Garden.areaAt(area);
+        if (completed == null) {
+          _showPlaced();
+          _decorThanks(area, slots, back: back);
+          break;
+        }
+        // 다 꾸몄으면 놓은 것을 먼저 보여 주고 완성 축하로 잇는다.
         // 축하 창이 닫힐 때까지 일기 · 새 친구 창은 기다린다 (_whenIdle)
         _areaFlow = true;
         // 정원에 한꺼번에 솟아오르는 모습을 먼저 보고 (D-323)
         Future.delayed(const Duration(milliseconds: 1500), () async {
           if (!mounted) return;
-          await RewardPopup.showGoods(
-            context,
-            goods: [
-              for (final i in slots)
-                Goods(
-                  Art.decor(a.decor[i], style: game.styleOf(area, i)),
-                  decorName(a.decor[i]),
-                ),
-            ],
-            title: tr('decorBulk.title', {'n': slots.length}),
-            sub: [
-              tr('decorBulk.bonus', {
-                'n': (GameConfig.decorIncomeBonus * 100 * slots.length).round(),
-              }),
-              if (back.isNotEmpty)
-                tr('decorBulk.back', {
-                  'names': back.map(friendName).join(' · '),
-                }),
-            ].join('\n'),
-          );
+          await _showBought([for (final i in slots) (area, i)], back);
           if (!mounted) return;
           _areaFlow = false;
           if (_tut == _tutDone && !game.storyIntroSeen) {
             showStoryIntro(context, game);
           }
-          if (completed != null) {
-            _onEvent(completed);
-          } else {
-            _restAd();
-          }
+          _onEvent(completed);
         });
       case FriendJoinedEvent(:final friendId):
         _sceneAt = DateTime.now();
@@ -597,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (friendId == 'dubu' && !game.eventStorySeen.contains('meet:1')) {
           _storyNext(() => showSageScene(context, game));
         } else {
-          _whenIdle(() => showFriendJoined(context, friendId));
+          _storyNext(() => showFriendJoined(context, friendId));
         }
       case ScrapFoundEvent():
         _sceneAt = DateTime.now();
@@ -1003,6 +993,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final busy =
           _placing ||
           _areaFlow ||
+          _thanking ||
           _levelDialogOpen ||
           _levelUps.isNotEmpty ||
           (ModalRoute.of(context)?.isCurrent == false);
@@ -1023,13 +1014,133 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 이야기 장면 · 새 친구가 이어지는 장식을 놓은 때.
   DateTime _sceneAt = DateTime(2000);
 
-  /// 장식을 놓은 뒤의 전면 광고 (D-339): 이야기 장면 · 새 친구 앞에는 끼어들지 않고, 설치한 날에는 띄우지 않는다.
-  void _restAd() {
-    if (game.onInstallDay ||
+  /// 장식을 놓은 뒤의 전면 광고 (D-339): 설치한 날에는 띄우지 않는다.
+  /// 이야기 장면 도중 · 직후에는 끼어들지 않는다. [first] 는 장면보다 먼저 보이는 차례 (D-386).
+  Future<void> _restAd({bool first = false}) async {
+    if (game.onInstallDay) return;
+    if (!first &&
         DateTime.now().difference(_sceneAt) < const Duration(seconds: 20)) {
       return;
     }
-    widget.ads.maybeShowInterstitial();
+    await widget.ads.maybeShowInterstitial();
+  }
+
+  /// 방금 산 장식의 축하 (D-386): 정원에 솟아오름 → (광고) → 이야기 장면 → 축하 창.
+  /// 창이 뜨기 전에 또 사면 한 창에 모은다.
+  final List<(int, int)> _bought = [];
+  final Set<String> _boughtBack = {};
+  bool _thanking = false;
+
+  /// 광고 차례: 장면 · 레벨업 창이 기다린다.
+  bool _adFirst = false;
+
+  Future<void> _decorThanks(
+    int area,
+    List<int> slots, {
+    List<String> back = const [],
+  }) async {
+    _bought.addAll([for (final i in slots) (area, i)]);
+    _boughtBack.addAll(back);
+    if (_thanking) return;
+    _thanking = true;
+    _adFirst = true;
+    try {
+      do {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (!mounted) return;
+      } while (_placing);
+      // 이 장식으로 정원이 완성됐으면 완성 축하가 대신한다. 광고는 그 뒤에
+      if (_areaFlow) {
+        _bought.clear();
+        _boughtBack.clear();
+        _whenIdle(_restAd);
+        return;
+      }
+      if (!EventGardens.isView(area)) await _restAd(first: true);
+      _adFirst = false;
+      if (!mounted) return;
+      // 이야기 장면 · 레벨업 · 열어 둔 창이 모두 끝날 때까지
+      Future<void>? seen;
+      while (!identical(seen, _storyQueue)) {
+        seen = _storyQueue;
+        await seen;
+      }
+      while (mounted &&
+          (_placing ||
+              _areaFlow ||
+              _levelDialogOpen ||
+              _levelUps.isNotEmpty ||
+              RewardPopup.showing ||
+              ModalRoute.of(context)?.isCurrent == false)) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      if (!mounted) return;
+      // 기다리는 사이 그 정원을 다 꾸몄으면 완성 축하를 이미 봤다
+      final got = [
+        for (final e in _bought)
+          if (Garden.areaAt(e.$1).decor.indexed
+              .any((d) => !game.isPlaced(e.$1, d.$1)))
+            e,
+      ];
+      final again = [..._boughtBack];
+      _bought.clear();
+      _boughtBack.clear();
+      if (got.isNotEmpty) await _showBought(got, again);
+    } finally {
+      _thanking = false;
+      _adFirst = false;
+    }
+  }
+
+  /// 구매 축하 창: 산 장식 그림 · 이름, 정원이 얼마나 찼는지 · 코인 보너스.
+  Future<void> _showBought(List<(int, int)> got, List<String> back) async {
+    final one = got.length == 1;
+    final area = got.last.$1, def = Garden.areaAt(area);
+    final placed = [
+      for (var i = 0; i < def.decor.length; i++)
+        if (game.isPlaced(area, i)) i,
+    ].length;
+    final paid = got.where((e) => !EventGardens.isView(e.$1)).length;
+    await RewardPopup.showGoods(
+      context,
+      goods: [
+        for (final (a, i) in got)
+          Goods(
+            Art.decor(Garden.areaAt(a).decor[i], style: game.styleOf(a, i)),
+            decorName(Garden.areaAt(a).decor[i]),
+          ),
+      ],
+      title: one
+          ? tr('decor.bought')
+          : tr('decorBulk.title', {'n': got.length}),
+      sub: [
+        '${areaName(def)} $placed/${def.decor.length}',
+        if (paid > 0)
+          tr('decorBulk.bonus', {
+            'n': (GameConfig.decorIncomeBonus * 100 * paid).round(),
+          }),
+        if (back.isNotEmpty)
+          tr('decorBulk.back', {'names': back.map(friendName).join(' · ')}),
+      ].join('\n'),
+    );
+  }
+
+  /// 졸업 정원의 꾸미기 버튼 (D-386): 다른 정원에 지금 살 수 있는 새 장식이 있으면 그리로 갈지 먼저 묻는다.
+  Future<void> _decorateField(({int area, int slot})? ready) async {
+    if (ready == null) return showFieldEditor(context, game);
+    sfx(Sfx.open);
+    final go = await askDecorReady(context, game, ready);
+    if (go == null || !mounted) return;
+    if (!go) return showFieldEditor(context, game);
+    setState(() => _viewArea = ready.area);
+    await showDecorSheet(
+      context,
+      game,
+      view: ready.area,
+      onView: (v) {
+        if (mounted) setState(() => _viewArea = v);
+      },
+    );
   }
 
   /// 첫날 이야기 (D-315): 장식 축하가 끝나면 꾸미기 창을 닫고 바로 장면으로. 여러 장면은 차례로.
@@ -1041,6 +1152,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (!mounted) return;
       } while (RewardPopup.showing ||
           _placing ||
+          _adFirst ||
           _areaFlow ||
           _levelDialogOpen ||
           _levelUps.isNotEmpty);
@@ -1313,7 +1425,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       do {
         await Future<void>.delayed(const Duration(milliseconds: 60));
         if (!mounted) return;
-      } while (_placing || _areaFlow);
+      } while (_placing || _areaFlow || _adFirst);
       _levelWait = false;
     } else {
       return;
@@ -5181,6 +5293,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       for (var i = 0; i < Garden.slotsPerArea; i++)
         if (!game.placed.contains(i)) game.decorCost(i),
     ].fold<int?>(null, (a, b) => a == null || b < a ? b : a);
+    final ready = _viewArea == FieldGarden.view ? game.decorReady : null;
     final activeBoosts = BoostKind.values.where(game.boosted).toList();
     String boostLine() {
       if (!boostOpen)
@@ -5208,10 +5321,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     key: _kDecor,
                     icon: 'decorate',
                     label: tr('menu.decorate'),
-                    sub:
-                        '[[party]] ${game.field.length}/${FieldGarden.maxPieces}',
-                    badge: game.fieldThemeReady || game.fieldThemeNew,
-                    onTap: () => showFieldEditor(context, game),
+                    // 다른 정원에 살 수 있는 새 장식이 있으면 그 값으로 바뀐다 (D-386)
+                    sub: ready != null
+                        ? '[[star]] ${fmt(game.slotCost(ready.area, ready.slot).toDouble())}'
+                        : '[[party]] ${game.field.length}/${FieldGarden.maxPieces}',
+                    badge:
+                        ready != null ||
+                        game.fieldThemeReady ||
+                        game.fieldThemeNew,
+                    fill: ready != null ? 1 : null,
+                    onTap: () => _decorateField(ready),
                   )
                 : game.areaFull
                 ? _pathTile()

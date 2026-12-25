@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'art/art.dart';
 import 'ui/widgets/reward_popup.dart';
 import 'ui/widgets/design_width.dart';
+import 'ui/widgets/calm.dart';
 import 'game/config.dart'
     show Starter, Offers, EnergyBundle, MilestoneBundle, Piggy, Friends, Gems;
 import 'game/format.dart';
@@ -696,8 +697,10 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _stop();
-      // 앱이 쉬는 동안은 흐른 시간을 셀 수 없다: 돌아오면 서버 시각을 다시 받는다
-      TimeGuard.forget();
+      // 앱이 쉬는 동안은 흐른 시간을 셀 수 없다: 돌아오면 서버 시각을 다시 받는다.
+      // 광고를 보는 동안은 화면이 켜져 있어 그대로 센다 (D-386)
+      _adPauseAt = AdsService.covering ? DateTime.now() : null;
+      if (_adPauseAt == null) TimeGuard.forget();
       AudioService.instance.pauseMusic();
       DevLog.instance.record(game, 'pause');
       // 로그인 화면(게스트 대기 포함)에서는 게임 알림을 걸지 않는다
@@ -715,6 +718,19 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       NotifyService.instance.cancel();
       unawaited(GiftWatch.foreground());
+      // 광고만 보고 바로 돌아왔다 (D-386): 서버 시각 · 친구 · 새 버전 확인을 한꺼번에 다시 하지 않는다.
+      // 전에는 보상 창이 뜨는 순간과 겹쳐 버벅이고, 시각을 받는 동안(최대 3초) 게임이 멈춰 있었다
+      final adAt = _adPauseAt;
+      _adPauseAt = null;
+      if (adAt != null) {
+        if (DateTime.now().difference(adAt) < const Duration(minutes: 3)) {
+          _start();
+          _offerOffline(); // 그동안의 에너지 · 바구니만 채운다 (짧아서 창은 없다)
+          AudioService.instance.resumeMusic();
+          return;
+        }
+        TimeGuard.forget();
+      }
       // 서버 시각을 먼저 받고 (최대 3초) 게임 시계 · 방치 보상을 시작한다 (D-262)
       unawaited(
         TimeGuard.sync()
@@ -749,14 +765,31 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
 
   /// 저장을 통째로 바꿔 불러온 횟수 (열려 있던 방치 보상 창이 다른 저장에 보상을 더하지 않게).
   int _loadGen = 0;
-  BuildContext? _offlineDialog;
+
+  /// 광고가 덮어 앱이 뒤로 간 때 (다른 까닭이면 null).
+  DateTime? _adPauseAt;
+
+  /// 지금 떠 있는 (또는 곧 뜰) 방치 보상 창.
+  _OfflineShow? _offline;
+
+  /// 그 창만 닫는다. 위에 다른 창이 떠 있으면 맨 위 것이 대신 닫히고 이 창은 남던 것 (D-386).
+  void _closeOffline(_OfflineShow o, [bool? result]) {
+    final d = o.dialog;
+    o.dialog = null;
+    if (d == null || !d.mounted) return;
+    final route = ModalRoute.of(d);
+    if (route == null || !route.isActive) return;
+    route.isCurrent
+        ? Navigator.pop(d, result)
+        : Navigator.of(d).removeRoute(route);
+  }
 
   /// 다른 기기 · 클라우드 저장으로 바꿔 불러왔다: 그 저장 기준으로 방치 보상을 다시 (D-140).
   void _onCloudLoaded() {
     _loadGen++;
-    final d = _offlineDialog;
-    _offlineDialog = null;
-    if (d != null && d.mounted) Navigator.pop(d);
+    final o = _offline;
+    _offline = null;
+    if (o != null) _closeOffline(o);
     _offerOffline();
   }
 
@@ -769,43 +802,67 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     final back = game.takeBackGift();
     if (away == null && back == null) return;
     // 선물만 있고 모인 코인은 없는 날 (수입이 아직 없는 새 정원)
-    final reward = away ?? const OfflineReward(Duration.zero, 0);
+    var reward = away ?? const OfflineReward(Duration.zero, 0);
     // 기본 보상은 바로 넣고 저장한다 (창이 떠 있는 동안 앱이 꺼져도 잃지 않게, D-140).
     // 광고 두 배는 같은 만큼을 한 번 더.
     game.grantOffline(reward);
     save.saveLocal(game);
+    // 창을 띄워 둔 채 나갔다 왔으면 창을 또 쌓지 않고 합쳐서 하나로 (D-386)
+    final old = _offline;
+    if (old != null) {
+      if (old.adBusy) {
+        old.extra += reward.coins;
+        return;
+      }
+      final was = old.reward;
+      reward = OfflineReward(
+        was.away + reward.away,
+        was.coins + reward.coins,
+        full: was.full || reward.full,
+        cap: reward.cap,
+      );
+      old.replaced = true;
+      _closeOffline(old);
+    }
     final gen = _loadGen;
+    final o = _offline = _OfflineShow(reward);
     final adFree = widget.billing.adFree;
-    var adBusy = false;
-    // 광고 두 배는 광고가 끝난 그 자리에서 바로 넣는다. 광고 보는 동안 앱이 뒤로 갔다 오며
-    // 창이 닫히거나(다른 저장 불러오기 등) 하면 창이 닫힌 뒤 주던 두 배를 잃던 것 (D-243)
-    var doubledGiven = false;
     Analytics.instance.log('offline_view', {
       'away': reward.away.inMinutes,
       'full': reward.full ? 1 : 0,
     });
+    // 광고 두 배는 광고가 끝난 그 자리에서 바로 넣는다. 광고 보는 동안 앱이 뒤로 갔다 오며
+    // 창이 닫히거나(다른 저장 불러오기 등) 하면 창이 닫힌 뒤 주던 두 배를 잃던 것 (D-243)
     Future<void> onAd(BuildContext ctx) async {
       // 광고가 없으면 다른 보상 버튼처럼 알리고 창을 그대로 둔다 (보상을 쓰지 않는다)
-      if (adBusy) return;
-      adBusy = true;
+      if (o.adBusy) return;
+      o.adBusy = true;
       // 아직 불러오는 중이면 기다린다고 먼저 알린다
       if (!widget.ads.rewardedReady) {
         TopToast.show(ctx, tr('toast.adLoading'));
       }
-      final ok = await widget.ads.showRewarded();
-      adBusy = false;
-      if (ok && !doubledGiven) {
-        doubledGiven = true;
+      final ok = await widget.ads.showRewarded(
+        // 보상 알림이 몇 초 늦게 오는 광고가 있다: 창이 그대로 남은 듯 보이지 않게 알린다
+        onClosed: () => Future.delayed(const Duration(milliseconds: 700), () {
+          if (o.adBusy && ctx.mounted) {
+            TopToast.show(ctx, tr('toast.adCheck'));
+          }
+        }),
+      );
+      o.adBusy = false;
+      if (ok && !o.doubled) {
+        o.doubled = true;
         game.grantOffline(reward);
         save.saveLocal(game);
         Analytics.instance.log('offline_x2', {'away': reward.away.inMinutes});
       }
-      if (!ctx.mounted) {
-        if (ok) game.showCoinsHome(reward.coins * 2);
+      if (!ctx.mounted || o.dialog == null) {
+        // 기다리는 동안 '받기' 로 닫았으면 그만큼은 이미 날아갔다
+        if (ok) game.showCoinsHome(reward.coins * (o.done ? 1 : 2));
         return;
       }
       if (ok) {
-        Navigator.pop(ctx, true);
+        _closeOffline(o, true);
       } else {
         TopToast.show(ctx, tr('toast.adRetry'));
         Analytics.instance.adUnavailable();
@@ -816,7 +873,15 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       }
     }
 
-    void onOpen(BuildContext d) => _offlineDialog = d;
+    // 앱을 막 켠 때는 정원 · 그림을 불러오느라 바쁘다: 창 그림을 미리 풀고 화면이 잔잔해지면 띄운다 (D-386)
+    precacheDialog(ctx, const ['moon', 'coin', 'ad']);
+    await calmFrames();
+    if (!mounted || _offline != o) return;
+    if (!ctx.mounted) {
+      _offline = null;
+      return;
+    }
+    void onOpen(BuildContext d) => o.dialog = d;
     // 사흘 넘게 쉬다 온 날은 친구들이 반겨 주는 창 (D-360), 보통 날은 '쉬는 동안' 창
     final doubled = back != null
         ? await showWelcomeBack(
@@ -837,12 +902,16 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
             onOpen: onOpen,
             onAd: onAd,
           );
-    _offlineDialog = null;
-    if (gen != _loadGen && !doubledGiven) return; // 그 사이 다른 저장을 불러왔다
-    final x2 = doubledGiven || doubled == true; // 두 배는 광고가 끝난 자리에서 이미 넣었다
+    o.dialog = null;
+    if (_offline == o) _offline = null;
+    // 새 창이 이어받았거나 그 사이 다른 저장을 불러왔다
+    if (o.replaced || (gen != _loadGen && !o.doubled)) return;
+    o.done = true;
+    final x2 = o.doubled || doubled == true; // 두 배는 광고가 끝난 자리에서 이미 넣었다
     save.saveLocal(game);
     // 같은 금액을 창으로 또 보여 주지 않고, 코인이 위 코인 칸으로 날아간다
-    if (reward.coins > 0) game.showCoinsHome(reward.coins * (x2 ? 2 : 1));
+    final fly = reward.coins * (x2 ? 2 : 1) + o.extra;
+    if (fly > 0) game.showCoinsHome(fly);
   }
 
   /// 결제 · 광고 보상 축하 창 (결제는 화면 밖에서 끝나므로 맨 위 내비게이터에 띄운다).
@@ -1120,4 +1189,26 @@ void _checkScreen(String version) {
       'version': version,
     }),
   );
+}
+
+/// 방치 보상 창 하나의 형편.
+class _OfflineShow {
+  _OfflineShow(this.reward);
+  final OfflineReward reward;
+  BuildContext? dialog;
+
+  /// 광고를 부르거나 보거나 보상을 기다리는 중.
+  bool adBusy = false;
+
+  /// 두 배를 이미 넣었다.
+  bool doubled = false;
+
+  /// 창이 닫히고 코인이 날아갔다.
+  bool done = false;
+
+  /// 새 창이 이 창의 몫까지 이어받았다.
+  bool replaced = false;
+
+  /// 광고를 보는 동안 더 쌓인 코인 (이미 넣었다).
+  double extra = 0;
 }

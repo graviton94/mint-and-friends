@@ -185,6 +185,9 @@ class SocialProfile {
   /// 꾸밈 점수 × 10 (D-046, 친구에게 보인다).
   final int score;
 
+  /// 졸업 정원의 모습 (D-386, [GameState.fieldShare]). null 이면 보낸 적이 없다.
+  final String? field;
+
   const SocialProfile({
     required this.uid,
     required this.name,
@@ -201,6 +204,7 @@ class SocialProfile {
     this.invitedDays = 0,
     this.updatedAt = 0,
     this.score = 0,
+    this.field,
   });
 
   /// 서버 시각 (Timestamp · 테스트용 DateTime) → ms. 숫자는 기기가 적은 값일 수 있어 받지 않는다.
@@ -237,6 +241,7 @@ class SocialProfile {
       invitedDays: max(0, (m['invitedDays'] as num?)?.toInt() ?? 0),
       updatedAt: _serverMs(m['updatedAt']),
       score: max(0, (m['score'] as num?)?.toInt() ?? 0),
+      field: m['field'] is String ? m['field'] as String : null,
     );
   }
 
@@ -253,6 +258,7 @@ class SocialProfile {
     'invitedBy': invitedBy,
     'invitedAt': invitedAt,
     'score': score,
+    'field': ?field,
   };
 
   SocialProfile copyWith({
@@ -276,6 +282,7 @@ class SocialProfile {
     invitedDays: invitedDays ?? this.invitedDays,
     updatedAt: updatedAt,
     score: score,
+    field: field,
   );
 
   /// [prev] 는 서버에서 읽은 (또는 직전) 내 프로필: 서버 시각 값들은 거기서 이어 받는다.
@@ -302,6 +309,8 @@ class SocialProfile {
     invitedDays: prev?.invitedDays ?? 0,
     updatedAt: prev?.updatedAt ?? 0,
     score: (g.decorScore * 10).round(),
+    // 한 번도 안 꾸민 사람은 칸을 만들지 않는다. 다 뺀 사람은 빈 글로 덮는다
+    field: g.fieldShare.isEmpty && prev?.field == null ? null : g.fieldShare,
   );
 
   /// 초대 보상 조건을 채웠는지 (초대 뒤 7일 · 서로 다른 5일 · Lv15).
@@ -335,6 +344,7 @@ class SocialProfile {
     g.placed = {...placed};
     g.friends = {Friends.starter, ...friends};
     g.mail.clear();
+    if (field case final f?) g.loadFieldShare(f);
     return g;
   }
 
@@ -911,6 +921,9 @@ class SocialService extends ChangeNotifier {
     }
   }
 
+  /// 이번 실행에서 서버가 졸업 정원 칸을 받지 않았다.
+  bool _fieldBlocked = false;
+
   Future<void> _writeProfile({
     bool force = false,
     bool stampName = false,
@@ -940,14 +953,28 @@ class SocialService extends ChangeNotifier {
       if (now.difference(last) < SocialConfig.profileMinGap) return;
     }
     _lastProfileAt = now;
-    await _net(
+    Future<void> put() => _net(
       backend.putProfile(
         m.uid,
-        {...map, if (stamp) 'invitedDays': m.days},
+        {
+          for (final e in map.entries)
+            if (e.key != 'field' || !_fieldBlocked) e.key: e.value,
+          if (stamp) 'invitedDays': m.days,
+        },
         stampInvite: stamp,
         stampName: stampName,
       ),
     );
+    try {
+      await put();
+    } on SocialException catch (e) {
+      // 서버 규칙이 아직 졸업 정원 칸을 모르면 그 칸만 빼고 (이름 · 레벨까지 못 올리지 않게)
+      if (e.code != 'failed' || !map.containsKey('field') || _fieldBlocked) {
+        rethrow;
+      }
+      _fieldBlocked = true;
+      await put();
+    }
     _lastProfileSig = sig;
     final cur = me;
     if (stamp && cur != null && cur.invitedTs <= 0) {

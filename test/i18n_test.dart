@@ -128,6 +128,10 @@ void main() {
     expect(josa('말차(이)가 왔어요'), '말차가 왔어요');
     expect(josa('넛멕(이)가 왔어요'), '넛멕이 왔어요');
     expect(josa('라벤더(을)를 봐요'), '라벤더를 봐요');
+    expect(josa('숲(으)로 가요'), '숲으로 가요');
+    expect(josa('교실(으)로 가요'), '교실로 가요');
+    expect(josa('마당(으)로 가요'), '마당으로 가요');
+    expect(josa('연못가(으)로 가요'), '연못가로 가요');
     expect(josa('Mint(이)가'), 'Mint가');
   });
 }
