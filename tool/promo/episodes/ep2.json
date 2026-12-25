@@ -65,7 +65,13 @@
     "ko": "이 작은 씨앗, 끝까지 합치면 뭐가 될까요?",
     "en": "If you merge this little seed all the way, what will it become?",
     "ja": "この小さなたね、最後まで合わせたら何になる？",
-    "es": "Si combinas esta semillita hasta el final, ¿en qué se convertirá?"
+    "es": "Si combinas esta semillita hasta el final, ¿en qué se convertirá?",
+    "de": "Was wird aus diesem Samen, wenn er immer weiter wächst?",
+    "sub": {
+     "de": "Was wird aus diesem Samen,\nwenn er immer weiter wächst?",
+     "tr": "Bu minik tohumu hep birleştirirsen\nsonunda ne olur?"
+    },
+    "tr": "Bu minik tohumu hep birleştirirsen sonunda ne olur?"
    },
    "min": 3.4,
    "bg": {
@@ -123,7 +129,13 @@
     "ko": "같은 것 두 개를 붙이면, 다음 단계.",
     "en": "Put two of the same together, and it grows to the next stage.",
     "ja": "同じものを2つ合わせると、次の段階へ。",
-    "es": "Junta dos iguales y pasa a la siguiente etapa."
+    "es": "Junta dos iguales y pasa a la siguiente etapa.",
+    "de": "Zwei gleiche zusammen, fertig ist die nächste Stufe.",
+    "sub": {
+     "de": "Zwei gleiche zusammen,\nfertig ist die nächste Stufe.",
+     "tr": "İki aynı öğeyi birleştir,\nbir üst seviyeye geçsin."
+    },
+    "tr": "İki aynı öğeyi birleştir, bir üst seviyeye geçsin."
    },
    "min": 3.8,
    "bg": {
@@ -188,7 +200,9 @@
     "en": "Huh? I thought that was the end.",
     "ja": "あれ？ここで終わりだと思ったのに。",
     "es": "¿Eh? Creí que ahí terminaba.",
-    "at": 5.92
+    "at": 5.92,
+    "de": "Huch? Ich dachte, das war schon alles.",
+    "tr": "Aa? Burada bitiyor sanmıştım."
    },
    "min": 10.16,
    "bg": {
@@ -314,7 +328,9 @@
     "en": "That first seed made it all the way here.",
     "ja": "あの最初のたねが、ここまで来ました。",
     "es": "Aquella primera semilla llegó hasta aquí.",
-    "at": 1.6
+    "at": 1.6,
+    "de": "So weit hat es der kleine Samen geschafft.",
+    "tr": "O ilk tohum ta buralara geldi."
    },
    "min": 4.6,
    "bg": {
@@ -443,7 +459,13 @@
     "ko": "합친 건 친구의 부탁에 쓰고, 받은 별로 정원을 꾸며요.",
     "en": "Use what you merge for friends' requests, and decorate your garden with the stars you earn.",
     "ja": "合わせたものは友だちのお願いに使って、もらった星で庭をかざろう。",
-    "es": "Usa lo que combinas en los pedidos de tus amigos y decora el jardín con las estrellas."
+    "es": "Usa lo que combinas en los pedidos de tus amigos y decora el jardín con las estrellas.",
+    "de": "Erfülle Wünsche, sammle Sterne und schmücke deinen Garten.",
+    "sub": {
+     "de": "Erfülle Wünsche, sammle Sterne\nund schmücke deinen Garten.",
+     "tr": "Arkadaşlarına yardım et,\nyıldızlarla bahçeni süsle."
+    },
+    "tr": "Arkadaşlarına yardım et, yıldızlarla bahçeni süsle."
    },
    "bg": {
     "img": "assets/art/areas/pond_bg.webp",
@@ -638,7 +660,13 @@
     "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
     "en": "Mint & Friends. See you on Google Play.",
     "ja": "ミント＆フレンズ、Google Playで会いましょう。",
-    "es": "Mint & Friends. Nos vemos en Google Play."
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "de": "Mint and Friends. Wir sehen uns bei Google Play.",
+    "sub": {
+     "de": "Mint & Friends.\nWir sehen uns bei Google Play.",
+     "tr": "Mint & Friends.\nGoogle Play’de görüşürüz."
+    },
+    "tr": "Mint and Friends. Google Play’de görüşürüz."
    },
    "min": 4.5,
    "endcard": true,

@@ -16,7 +16,12 @@
     "ko": "이 상자는, 누굴 기다리고 있었을까요?",
     "en": "Who has this box been waiting for?",
     "ja": "この箱は、だれを待っていたのでしょう？",
-    "es": "¿A quién estaba esperando esta caja?"
+    "es": "¿A quién estaba esperando esta caja?",
+    "de": "Auf wen hat diese Kiste wohl gewartet?",
+    "sub": {
+     "de": "Auf wen hat\ndiese Kiste wohl gewartet?"
+    },
+    "tr": "Bu kutu kimi bekliyordu acaba?"
    },
    "min": 3.2,
    "bg": {
@@ -71,7 +76,13 @@
     "ko": "정원사가 떠난 뒤, 남은 건 오래된 일기와 씨앗 상자 하나.",
     "en": "After the gardener left, all that remained was an old diary and a box of seeds.",
     "ja": "庭師がいなくなったあと、残ったのは古い日記と、たねの箱がひとつ。",
-    "es": "Cuando el jardinero se fue, solo quedaron un viejo diario y una caja de semillas."
+    "es": "Cuando el jardinero se fue, solo quedaron un viejo diario y una caja de semillas.",
+    "de": "Als die Gärtnerin ging, blieben Tagebuch und Samenkiste zurück.",
+    "sub": {
+     "de": "Als die Gärtnerin ging, blieben\nTagebuch und Samenkiste zurück.",
+     "tr": "Bahçıvan gidince eski bir günlük\nve bir kutu tohum kaldı."
+    },
+    "tr": "Bahçıvan gidince eski bir günlük ve bir kutu tohum kaldı."
    },
    "bg": {
     "img": "assets/art/story/ch1.webp",
@@ -153,7 +164,13 @@
     "ko": "그리고 이곳을 기억하는 친구, 민트가 있었어요.",
     "en": "And there was Mint, a friend who remembers this place.",
     "ja": "そして、この場所をおぼえている友だち、ミントがいました。",
-    "es": "Y estaba Mint, una amiga que recuerda este lugar."
+    "es": "Y estaba Mint, una amiga que recuerda este lugar.",
+    "de": "Und da war Mint, die diesen Ort nie vergessen hat.",
+    "sub": {
+     "de": "Und da war Mint,\ndie diesen Ort nie vergessen hat.",
+     "tr": "Bir de burayı hiç unutmayan\nbir arkadaş vardı: Mint."
+    },
+    "tr": "Bir de burayı hiç unutmayan bir arkadaş vardı: Mint."
    },
    "bg": {
     "img": "assets/art/areas/yard_bg.webp",
@@ -220,7 +237,13 @@
     "ko": "아직은 텅 비었지만, 처음부터 혼자 가꾸는 건 아니니까.",
     "en": "It's empty for now, but you won't be tending it alone.",
     "ja": "まだからっぽだけど、ひとりで育てるわけじゃないから。",
-    "es": "Aún está vacío, pero no lo cuidarás a solas."
+    "es": "Aún está vacío, pero no lo cuidarás a solas.",
+    "de": "Noch ist hier alles leer, aber du gärtnerst nicht allein.",
+    "sub": {
+     "de": "Noch ist hier alles leer,\naber du gärtnerst nicht allein.",
+     "tr": "Burası şimdilik bomboş\nama bahçede yalnız değilsin."
+    },
+    "tr": "Burası şimdilik bomboş ama bahçede yalnız değilsin."
    },
    "bg": {
     "img": "assets/art/areas/yard_bg.webp",
@@ -308,7 +331,9 @@
     "ko": "이제, 상자는 당신에게.",
     "en": "Now, the box is yours.",
     "ja": "さあ、箱はあなたに。",
-    "es": "Ahora, la caja es tuya."
+    "es": "Ahora, la caja es tuya.",
+    "de": "Jetzt gehört die Kiste dir.",
+    "tr": "Artık bu kutu senin."
    },
    "min": 3.4,
    "bg": {
@@ -394,7 +419,13 @@
     "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
     "en": "Mint & Friends. See you on Google Play.",
     "ja": "ミント＆フレンズ、Google Playで会いましょう。",
-    "es": "Mint & Friends. Nos vemos en Google Play."
+    "es": "Mint & Friends. Nos vemos en Google Play.",
+    "de": "Mint and Friends. Wir sehen uns bei Google Play.",
+    "sub": {
+     "de": "Mint & Friends.\nWir sehen uns bei Google Play.",
+     "tr": "Mint & Friends.\nGoogle Play’de görüşürüz."
+    },
+    "tr": "Mint and Friends. Google Play’de görüşürüz."
    },
    "min": 4.5,
    "endcard": true,

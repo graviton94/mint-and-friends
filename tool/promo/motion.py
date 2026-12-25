@@ -42,6 +42,8 @@ END = {  # 끝 카드 둘째 줄 (첫 줄은 Google Play)
     'es': 'Enlace en el perfil',
     'id': 'Tautan di profil',
     'vi': 'Liên kết trong hồ sơ',
+    'de': 'Link im Profil',
+    'tr': 'Bağlantı profilde',
 }
 
 
@@ -361,7 +363,7 @@ def seq_layers(seq, dur):
         out.append({'src': 'frames/share_halo', 'x': seq['x'], 'y': seq['y'], 'w': seq['w'] * 1.45, 't0': t, 't1': t + 0.4, 'in': 'pop', 'ind': 0.2, 'out': 'fade', 'op': 0.85})
         out.append({'src': seq['src'] % lv, 'x': seq['x'], 'y': seq['y'], 'w': seq['w'], 't0': t, 't1': dur if last else t1,
                     'in': 'pop', 'ind': 0.22, 'loop': 'pulse' if hold > seq['step'] else None})
-        out.append({'text': {'ko': f'Lv.{lv}', 'en': f'Lv.{lv}', 'ja': f'Lv.{lv}', 'es': f'Nv.{lv}', 'size': 72}, 'x': seq['x'], 'y': seq['y'] + seq['w'] * 0.62, 'w': 200,
+        out.append({'text': {'ko': f'Lv.{lv}', 'en': f'Lv.{lv}', 'ja': f'Lv.{lv}', 'es': f'Nv.{lv}', 'de': f'Lv.{lv}', 'tr': f'Sv. {lv}', 'size': 72}, 'x': seq['x'], 'y': seq['y'] + seq['w'] * 0.62, 'w': 200,
                     't0': t, 't1': dur if last else t1, 'in': 'fade', 'ind': 0.1})
         t = t1
     return out
@@ -386,7 +388,7 @@ def end_layers(lang, dur):
     logo = f'title/logo_{lang}'
     L.append({'src': logo, 'x': 540, 'y': 470, 'w': 900, 't0': 0.0, 'in': 'drop', 'ind': 0.6})
     L.append({'src': 'assets/art/brand/google_g.png', 'x': 340, 'y': 1690, 'w': 70, 't0': 0.4, 'in': 'fade'})
-    L.append({'text': {'ko': 'Google Play', 'en': 'Google Play', 'ja': 'Google Play', 'es': 'Google Play', 'size': 64, 'color': [255, 255, 255]}, 'x': 575, 'y': 1688, 'w': 360, 't0': 0.4, 'in': 'fade'})
+    L.append({'text': {'ko': 'Google Play', 'en': 'Google Play', 'ja': 'Google Play', 'es': 'Google Play', 'de': 'Google Play', 'tr': 'Google Play', 'size': 64, 'color': [255, 255, 255]}, 'x': 575, 'y': 1688, 'w': 360, 't0': 0.4, 'in': 'fade'})
     L.append({'text': {**END, 'size': 50, 'color': [255, 255, 255]}, 'x': 540, 'y': 1775, 'w': 900, 't0': 0.5, 'in': 'fade'})
     return L
 

@@ -51,7 +51,7 @@ const hopAt = (a) => (q) => { let h = 0; for (const s of a) { const k = (q - s) 
 const say = (ctx, t, lines, a, b, y) => { const k = Math.min(span(t, a, a + .6), 1 - span(t, b - .5, b)), u = (1 - span(t, a, a + .8)) * 16; caption(ctx, lines, y, 80, k, u); };
 // 끝 화면: 로고 → 게임 소개 (TEXT.tag, 읽지 않는다) → Google Play
 function ending(ctx, t, a) {
-  const e = span(t, a, a + 1); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width; ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, 250 - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
+  const e = span(t, a, a + 1); if (e > 0) { const L = IMG['title/logo_ko'], w = 700, h = w * L.height / L.width, cy = Math.min(250, 378 - h / 2); ctx.save(); ctx.globalAlpha = e; ctx.shadowColor = 'rgba(16,22,64,.6)'; ctx.shadowBlur = 30; ctx.drawImage(L, 540 - w / 2, cy - h / 2 + (1 - e) * 18, w, h); ctx.restore(); }
   caption(ctx, [TEXT.tag], 452, 66, span(t, a + .6, a + 1.5)); caption(ctx, ['Google Play'], 545, 54, span(t, a + 1.1, a + 2));
 }
 `;
@@ -59,7 +59,7 @@ function ending(ctx, t, a) {
   const [scene, out] = process.argv.slice(2), at = process.argv.indexOf('--at'), li = process.argv.indexOf('--lang'), L = li > 0 ? process.argv[li + 1] : 'ko';
   const tf = path.join(path.dirname(scene), 'text.json'), TEXT = fs.existsSync(tf) ? JSON.parse(fs.readFileSync(tf, 'utf8'))[L] : {};
   const font = L === 'ja' ? process.env.PROMO_JA_FONT || path.join(ROOT, 'assets/fonts/MochiyPopOne-ja.ttf') : path.join(ROOT, L === 'vi' ? 'assets/fonts/Nunito-Vietnamese.ttf' : 'assets/fonts/Jua.ttf');
-  const art = n => (n === 'title/logo_ko' ? 'title/logo_' + (['ko', 'ja'].includes(L) ? L : 'en') : n);
+  const art = n => (n === 'title/logo_ko' ? 'title/logo_' + (['ko', 'ja', 'de', 'tr'].includes(L) ? L : 'en') : n);
   const code = fs.readFileSync(scene, 'utf8');
   const names = eval(code.match(/const ASSETS\s*=\s*(\[[\s\S]*?\]);/)[1]);
   const uri = (f, m) => `data:${m};base64,` + fs.readFileSync(path.resolve(ROOT, f)).toString('base64');

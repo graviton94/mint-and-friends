@@ -274,5 +274,97 @@
    "last": "Cả ở nơi bị lãng quên, mùa xuân vẫn tìm đến.",
    "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
   }
+ },
+ "de": {
+  "look": [
+   "An einem Herbsttag",
+   "versteckte Nutmeg eine Eichel"
+  ],
+  "secret": [
+   "Psst! Mein Versteck",
+   "ist geheim!"
+  ],
+  "snow": [
+   "Weißer Schnee fiel,",
+   "und der Winter kam"
+  ],
+  "lost": [
+   "Huch? Wo hab ich sie versteckt?",
+   "Ich hab’s vergessen!"
+  ],
+  "mint": [
+   "Macht nichts! Im Frühling",
+   "suchen wir sie zusammen!"
+  ],
+  "spring": [
+   "Im warmen Frühling wuchs",
+   "genau dort ein Keimling"
+  ],
+  "wow": [
+   "Wow! Aus meiner Eichel",
+   "ist ein Keimling geworden!"
+  ],
+  "last": [
+   "Der Frühling findet auch",
+   "vergessene Orte"
+  ],
+  "who": [
+   "Nutmeg",
+   "Mint"
+  ],
+  "tag": "Gemütliches Idle-Spiel: Gestalte deine Farm",
+  "say": {
+   "look": "An einem Herbsttag versteckte Nutmeg eine Eichel.",
+   "snow": "Weißer Schnee fiel, und der Winter kam.",
+   "spring": "Im warmen Frühling wuchs genau dort ein Keimling.",
+   "last": "Der Frühling findet auch vergessene Orte.",
+   "end": "Mint and Friends. Wir sehen uns bei Google Play."
+  }
+ },
+ "tr": {
+  "look": [
+   "Bir sonbahar günü",
+   "Nutmeg bir palamut sakladı"
+  ],
+  "secret": [
+   "Şşt! Nereye sakladım?",
+   "Söylemem, sır!"
+  ],
+  "snow": [
+   "Bembeyaz kar yağdı",
+   "ve kış geldi"
+  ],
+  "lost": [
+   "Aa? Nereye saklamıştım?",
+   "Unuttum!"
+  ],
+  "mint": [
+   "Olsun! Bahar gelince",
+   "birlikte ararız!"
+  ],
+  "spring": [
+   "Ilık bir bahar günü",
+   "tam orada bir filiz çıktı"
+  ],
+  "wow": [
+   "Vay! Palamudum",
+   "filiz olmuş!"
+  ],
+  "last": [
+   "Unutulan yerlere de",
+   "bahar gelir"
+  ],
+  "who": [
+   "Nutmeg",
+   "Mint"
+  ],
+  "tag": "Çiftliğini süslediğin dinlendirici idle oyun",
+  "say": {
+   "look": "Bir sonbahar günü Nutmeg bir palamut sakladı.",
+   "snow": "Bembeyaz kar yağdı ve kış geldi.",
+   "spring": "Ilık bir bahar günü tam orada bir filiz çıktı.",
+   "last": "Unutulan yerlere de bahar gelir.",
+   "end": "Mint and Friends. Google Play’de görüşürüz."
+  }
  }
 }

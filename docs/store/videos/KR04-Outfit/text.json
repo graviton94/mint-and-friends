@@ -184,5 +184,67 @@
    "friends": "Từng người bạn lần lượt đến, quây quần bên lửa trại.",
    "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
   }
+ },
+ "de": {
+  "snow": [
+   "Ein verschneiter Abend, und",
+   "Basil hatte nichts Warmes an"
+  ],
+  "visit": [
+   "Da kam Mint vorbei"
+  ],
+  "mint": [
+   "Basil, ist dir kalt?",
+   "Komm, wir ziehen uns warm an!"
+  ],
+  "basil": [
+   "Oh, wie schön warm! Quak!"
+  ],
+  "friends": [
+   "Nach und nach kamen",
+   "die Freunde ans Lagerfeuer"
+  ],
+  "tag": "Gemütliches Idle-Spiel: Gestalte deine Farm",
+  "who": [
+   "Mint",
+   "Basil"
+  ],
+  "say": {
+   "snow": "Ein verschneiter Abend, und Basil hatte nichts Warmes an.",
+   "visit": "Da kam Mint vorbei.",
+   "friends": "Nach und nach kamen die Freunde ans Lagerfeuer.",
+   "end": "Mint and Friends. Wir sehen uns bei Google Play."
+  }
+ },
+ "tr": {
+  "snow": [
+   "Karlı bir akşamdı,",
+   "Basil’in kışlık giysisi yoktu"
+  ],
+  "visit": [
+   "Derken Mint çıkageldi"
+  ],
+  "mint": [
+   "Basil, üşüdün mü?",
+   "Gel, birlikte sıcacık giyinelim!"
+  ],
+  "basil": [
+   "Oh, sıcacık! Vak vak!"
+  ],
+  "friends": [
+   "Arkadaşlar birer ikişer",
+   "kamp ateşinin başında toplandı"
+  ],
+  "tag": "Çiftliğini süslediğin dinlendirici idle oyun",
+  "who": [
+   "Mint",
+   "Basil"
+  ],
+  "say": {
+   "snow": "Karlı bir akşamdı, Basil’in kışlık giysisi yoktu.",
+   "visit": "Derken Mint çıkageldi.",
+   "friends": "Arkadaşlar birer ikişer kamp ateşinin başında toplandı.",
+   "end": "Mint and Friends. Google Play’de görüşürüz."
+  }
  }
 }

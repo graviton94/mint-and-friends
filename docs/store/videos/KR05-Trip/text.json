@@ -220,5 +220,79 @@
    "home": "Về đến nhà, các bạn đang chờ sẵn.",
    "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
   }
+ },
+ "de": {
+  "go": [
+   "Cinnamon ging auf Reisen,",
+   "um die Sterne zu sehen"
+  ],
+  "star": [
+   "Über den Hügel",
+   "zog eine Sternschnuppe"
+  ],
+  "wish": [
+   "Wow, eine Sternschnuppe!",
+   "Nächstes Mal sind alle dabei!"
+  ],
+  "home": [
+   "Und zu Hause",
+   "warteten schon die Freunde"
+  ],
+  "boo": [
+   "Schleich, schleich…",
+   "Buh! Da bin ich wieder!"
+  ],
+  "mint": [
+   "Da bist du ja, Cinnamon!",
+   "Gucken wir zusammen Sterne?"
+  ],
+  "who": [
+   "Mint",
+   "Cinnamon"
+  ],
+  "tag": "Gemütliches Idle-Spiel: Gestalte deine Farm",
+  "say": {
+   "go": "Cinnamon ging auf Reisen, um die Sterne zu sehen.",
+   "star": "Über den Hügel zog eine Sternschnuppe.",
+   "home": "Und zu Hause warteten schon die Freunde.",
+   "end": "Mint and Friends. Wir sehen uns bei Google Play."
+  }
+ },
+ "tr": {
+  "go": [
+   "Cinnamon yıldızları görmek için",
+   "yola çıktı"
+  ],
+  "star": [
+   "Tepenin üzerinden",
+   "bir yıldız kaydı"
+  ],
+  "wish": [
+   "Aa, yıldız kaydı!",
+   "Bir dahakine hep birlikte izleyelim!"
+  ],
+  "home": [
+   "Eve döndüğünde",
+   "arkadaşları onu bekliyordu"
+  ],
+  "boo": [
+   "Usul usul…",
+   "Böö! Ben geldim!"
+  ],
+  "mint": [
+   "Hoş geldin, Cinnamon!",
+   "Gel, yıldızları birlikte izleyelim!"
+  ],
+  "who": [
+   "Mint",
+   "Cinnamon"
+  ],
+  "tag": "Çiftliğini süslediğin dinlendirici idle oyun",
+  "say": {
+   "go": "Cinnamon yıldızları görmek için yola çıktı.",
+   "star": "Tepenin üzerinden bir yıldız kaydı.",
+   "home": "Eve döndüğünde arkadaşları onu bekliyordu.",
+   "end": "Mint and Friends. Google Play’de görüşürüz."
+  }
  }
 }
