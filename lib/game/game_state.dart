@@ -1977,11 +1977,13 @@ class GameState extends ChangeNotifier {
         Landmarks.stageOf(lv) > (landmarkSeen[area] ?? 0);
   }
 
-  /// 세울 수 있는 구역: 들어온 구역 (처음 6구역). 지금 꾸미는 구역에서도 세워 늘 보이게.
+  /// 세울 수 있는 구역: 장식을 다 놓은 구역부터 (D-393: 빈 랜드마크 자리가 남았는데 '완성'이라고 떴다).
+  /// 이미 세운 것은 그대로 키운다.
   /// 강화가 열린 뒤부터 (튜토리얼 첫 몇 분에는 안 보이게).
   bool landmarkOpen(int area) =>
       isUnlocked(Feature.upgrades) &&
-      area <= areaTop &&
+      (landmarks[area] != null ||
+          (area == currentArea ? areaFull : area <= areaTop)) &&
       Landmarks.idOf(area) != null;
 
   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).

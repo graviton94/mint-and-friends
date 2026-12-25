@@ -793,12 +793,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case AreaCompletedEvent(:final area, :final first):
         _areaFlow = true;
         haptic(Haptic.big);
-        // 정원 완성 축하 → 원하면 자랑 카드 (D-344). 카드는 축하하는 동안 그려 둔다
-        final card = Future.delayed(
-          const Duration(milliseconds: 1200),
-          () => renderShareCard(game, ShareKind.area, area: area),
-        );
-        card.ignore(); // 그리다 실패하면 창에서 다시 다룬다
+        // 정원 완성 축하 → 원하면 자랑 카드 (D-344). 카드는 누르면 그린다
+        // (축하하는 동안 큰 그림을 그려 두느라 애니메이션이 멈칫했다, D-393)
         Future.delayed(const Duration(milliseconds: 1700), () async {
           if (!mounted) return;
           // 다시 찾은 정원의 짧은 장면 (D-365). 이번에 일기를 찾았으면 마무리 이야기가 먼저
@@ -808,13 +804,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           final ending = _diaryDue != null || again != null;
           final share = await showAreaDone(context, game, area, next: !ending);
           if (share && mounted) {
-            await showShareDialog(
-              context,
-              game,
-              ShareKind.area,
-              area: area,
-              image: card,
-            );
+            await showShareDialog(context, game, ShareKind.area, area: area);
           }
           if (!mounted) return;
           // 마무리 이야기가 있는 구역은 꾸미기 창을 닫아 장면이 바로 이어지게 (D-317)
@@ -1223,23 +1213,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 이벤트 정원을 다 꾸몄다 (D-354): 정규 정원처럼 완성 축하 → 마무리 장면 → 무지개 카드 → 본 정원.
   void _eventGardenDone(int view) {
     _areaFlow = true; // 카드는 장면이 끝날 때까지 기다린다
-    final card = Future.delayed(
-      const Duration(milliseconds: 1200),
-      () => renderShareCard(game, ShareKind.area, area: view),
-    );
-    card.ignore();
     Future.delayed(const Duration(milliseconds: 1700), () async {
       if (!mounted) return;
       // 마무리 장면이 이어지니 다음 정원 줄은 뺀다
       final share = await showAreaDone(context, game, view, next: false);
       if (share && mounted) {
-        await showShareDialog(
-          context,
-          game,
-          ShareKind.area,
-          area: view,
-          image: card,
-        );
+        await showShareDialog(context, game, ShareKind.area, area: view);
       }
       if (!mounted) return;
       Navigator.of(context).popUntil((r) => r.isFirst);

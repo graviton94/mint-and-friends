@@ -730,7 +730,10 @@ void main() {
   test('랜드마크 (D-048): 다 꾸민 구역만, 가격은 지금 수입 × 시간, 매력 · 재단장 유지 · 저장', () {
     final g = make();
     g.level = 30;
-    expect(g.landmarkOpen(0), isTrue); // 지금 구역에서도
+    // 지금 구역은 장식을 다 놓은 다음 (D-393)
+    expect(g.landmarkOpen(0), isFalse);
+    g.placed = {for (var i = 0; i < Garden.slotsPerArea; i++) i};
+    expect(g.landmarkOpen(0), isTrue);
     expect(g.landmarkOpen(1), isFalse);
     g.currentArea = 2;
     expect(g.landmarkOpen(0), isTrue);

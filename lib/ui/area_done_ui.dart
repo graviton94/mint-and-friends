@@ -27,6 +27,7 @@ const _ink = Color(0xFF4A2F1B);
 
 /// 정원 완성 축하 (D-344 → D-356): 다 꾸민 정원을 찰칵 찍어 일기장에 붙이는 사진 한 장.
 /// 빈 정원에 장식이 놓은 순서대로 다시 피어나고 → 친구들이 달려오고 → 찰칵 → 리본 · 고개 내민 친구 · 도장 쿵.
+/// 한 번에 하나씩 (D-393): 꽃가루가 가라앉은 뒤에 버튼이 나오고, 찍힌 사진은 멈춰 있다 (살아 있는 정원을 계속 그리면 버벅였다).
 /// 좋아를 누르면 사진 속으로 들어가며 마무리 이야기로 이어진다.
 /// true 를 돌려주면 자랑하기를 눌렀다.
 Future<bool> showAreaDone(
@@ -35,7 +36,7 @@ Future<bool> showAreaDone(
   int area, {
   bool next = true,
 }) async {
-  return await openRevealStage<bool>(
+  return await openSolidStage<bool>(
         context,
         AreaDoneStage(game: game, area: area, next: next),
       ) ??
@@ -142,7 +143,7 @@ class AreaDoneStage extends StatefulWidget {
 
 class _AreaDoneStageState extends State<AreaDoneStage>
     with TickerProviderStateMixin {
-  static const _ms = 2000.0;
+  static const _ms = 3300.0;
   late final _in = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: _ms.round()),
@@ -286,7 +287,7 @@ class _AreaDoneStageState extends State<AreaDoneStage>
         },
         child: AnimatedBuilder(
           animation: Listenable.merge([_grow, _in, _idle, _out]),
-          child: scene,
+          child: RepaintBoundary(child: scene),
           builder: (context, child) => Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
@@ -314,7 +315,14 @@ class _AreaDoneStageState extends State<AreaDoneStage>
                         children: [
                           _ribbon(),
                           SizedBox(height: small ? 2 : 6),
-                          _photo(photoW, child!),
+                          _photo(
+                            photoW,
+                            // 찰칵 뒤에는 멈춘 사진 한 장
+                            TickerMode(
+                              enabled: _in.value * _ms < 60,
+                              child: child!,
+                            ),
+                          ),
                           SizedBox(height: small ? 12 : 18),
                           if (widget.next) ...[
                             _next(photoW),
@@ -344,7 +352,12 @@ class _AreaDoneStageState extends State<AreaDoneStage>
                   right: 0,
                   top: h * 0.3,
                   child: Center(
-                    child: ConfettiBurst(width: min(w, 420), seed: 23),
+                    child: ConfettiBurst(
+                      width: min(w, 420),
+                      seed: 23,
+                      count: 44,
+                      brisk: true,
+                    ),
                   ),
                 ),
               // 사진 속으로: 끝에 이야기 장면과 같은 어두운 바탕으로 닫힌다
@@ -583,7 +596,7 @@ class _AreaDoneStageState extends State<AreaDoneStage>
         ? Garden.areaAt(game.currentArea)
         : null;
     if (next == null) return const SizedBox.shrink();
-    final t = _at(1250, 1620) * _rest;
+    final t = _at(2400, 2800) * _rest;
     final path = game.areaFull;
     final need = path ? game.pathStars : Garden.slotsPerArea;
     final have = path ? min(game.stars, need) : game.placed.length;
@@ -672,28 +685,27 @@ class _AreaDoneStageState extends State<AreaDoneStage>
     ),
   );
 
-  /// 자랑하기 · 좋아 나란히 (사용자 결정). 게임의 다른 창처럼 주된 버튼이 오른쪽.
+  /// 꽃가루가 가라앉은 뒤에 (D-393): 큰 버튼은 '좋아' 하나, 자랑하기는 그 옆의 작은 그림 버튼.
   Widget _buttons(BuildContext context, double pw) {
-    final t = _at(1500, 1800);
+    final t = _at(2700, 3100);
     Widget button({
       required String frame,
       required Color color,
       required VoidCallback onPressed,
       required Widget child,
-    }) => Expanded(
-      child: FilledButton(
-        style: framedButton(
-          FilledButton.styleFrom(
-            minimumSize: const Size(0, 58),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            backgroundColor: color,
-            foregroundColor: frame == 'button_white' ? _ink : Colors.white,
-          ),
-          frame,
+      double pad = 12,
+    }) => FilledButton(
+      style: framedButton(
+        FilledButton.styleFrom(
+          minimumSize: const Size(0, 58),
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          backgroundColor: color,
+          foregroundColor: frame == 'button_white' ? _ink : Colors.white,
         ),
-        onPressed: onPressed,
-        child: child,
+        frame,
       ),
+      onPressed: onPressed,
+      child: child,
     );
     return IgnorePointer(
       ignoring: t < 0.6 || _out.value > 0,
@@ -706,25 +718,30 @@ class _AreaDoneStageState extends State<AreaDoneStage>
             children: [
               Row(
                 children: [
-                  button(
-                    frame: 'button_white',
-                    color: Colors.white,
-                    onPressed: () => _leave(true),
-                    child: FitLine.oneLine(
-                      tr('share.button'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 18, color: _ink),
+                  Semantics(
+                    label: tr('share.button'),
+                    child: SizedBox(
+                      width: 78,
+                      child: button(
+                        frame: 'button_white',
+                        color: Colors.white,
+                        pad: 0,
+                        onPressed: () => _leave(true),
+                        child: ArtImage(Art.icon('share'), size: 36),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  button(
-                    frame: 'button_green',
-                    color: Palette.primary,
-                    onPressed: () => _leave(false),
-                    child: FitLine.oneLine(
-                      tr('areaDone.ok'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 20),
+                  Expanded(
+                    child: button(
+                      frame: 'button_green',
+                      color: Palette.primary,
+                      onPressed: () => _leave(false),
+                      child: FitLine.oneLine(
+                        tr('areaDone.ok'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 20),
+                      ),
                     ),
                   ),
                 ],
@@ -732,8 +749,8 @@ class _AreaDoneStageState extends State<AreaDoneStage>
               // 하루 첫 자랑의 선물: 버튼 어깨에
               if (game.shareRewardReady)
                 Positioned(
-                  left: -4,
-                  top: -14,
+                  left: -8,
+                  top: -20,
                   child: IgnorePointer(
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(5, 2, 8, 2),

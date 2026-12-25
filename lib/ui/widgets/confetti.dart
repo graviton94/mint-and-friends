@@ -7,9 +7,19 @@ import 'package:material_ui/material_ui.dart';
 /// 종이처럼 팔랑이며(뒤집힘 · 좌우 흔들림) 하늘하늘 내려온다. 한 번 놀고 사라진다.
 /// 위젯 크기 밖으로도 그린다 (부모가 자르지 않는 곳에 둔다).
 class ConfettiBurst extends StatefulWidget {
-  const ConfettiBurst({super.key, this.width = 230, this.seed = 7});
+  const ConfettiBurst({
+    super.key,
+    this.width = 230,
+    this.seed = 7,
+    this.count = 72,
+    this.brisk = false,
+  });
   final double width;
   final int seed;
+  final int count;
+
+  /// 짧게 터지고 사라진다 (뒤에 버튼 · 이야기가 이어지는 축하, D-393).
+  final bool brisk;
 
   @override
   State<ConfettiBurst> createState() => _ConfettiBurstState();
@@ -22,7 +32,11 @@ class _ConfettiBurstState extends State<ConfettiBurst>
     vsync: this,
     duration: const Duration(milliseconds: 7000),
   )..forward();
-  late final List<_Piece> _pieces = _layout(widget.seed);
+  late final List<_Piece> _pieces = _layout(
+    widget.seed,
+    widget.count,
+    widget.brisk ? 0.42 : 1,
+  );
 
   @override
   void dispose() {
@@ -30,7 +44,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
     super.dispose();
   }
 
-  static List<_Piece> _layout(int seed) {
+  static List<_Piece> _layout(int seed, int n, double last) {
     final rng = Random(seed);
     const kinds = [
       _Kind.square,
@@ -51,7 +65,6 @@ class _ConfettiBurstState extends State<ConfettiBurst>
       Color(0xFFF4A0B0),
     ];
     final out = <_Piece>[];
-    const n = 72;
     for (var i = 0; i < n; i++) {
       final k = kinds[i % kinds.length];
       // 두 번 터진다: 처음 60% 는 가운데에서 바로, 나머지는 조금 뒤 양옆에서
@@ -89,7 +102,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
               : rng.nextDouble() * 0.05,
           side: side,
           phase: rng.nextDouble() * pi * 2,
-          life: 4.6 + rng.nextDouble() * 2.2,
+          life: (4.6 + rng.nextDouble() * 2.2) * last,
         ),
       );
     }
@@ -105,8 +118,11 @@ class _ConfettiBurstState extends State<ConfettiBurst>
       height: w * 0.62,
       child: AnimatedBuilder(
         animation: _c,
-        builder: (_, _) => CustomPaint(
-          painter: _ConfettiPainter(_pieces, _c.value * _total, screen),
+        // 뒤의 그림까지 다시 그리지 않게 따로 둔다
+        builder: (_, _) => RepaintBoundary(
+          child: CustomPaint(
+            painter: _ConfettiPainter(_pieces, _c.value * _total, screen),
+          ),
         ),
       ),
     );
@@ -176,29 +192,22 @@ class _ConfettiPainter extends CustomPainter {
       canvas.rotate(p.rot + p.spin * tt);
       // 종이가 뒤집히듯: 한쪽 폭이 줄었다 늘었다
       canvas.scale(0.35 + 0.65 * cos(tt * p.flip + p.phase).abs(), 1);
-      if (fade < 1) {
-        canvas.saveLayer(
-          Rect.fromCircle(center: Offset.zero, radius: s * 2),
-          Paint()..color = Color.fromRGBO(0, 0, 0, fade),
-        );
-        _draw(canvas, p, s);
-        canvas.restore();
-      } else {
-        _draw(canvas, p, s);
-      }
+      // 조각마다 saveLayer 로 흐리게 하면 느린 폰에서 버벅였다 (D-393): 물감 자체를 옅게
+      _draw(canvas, p, s, fade);
       canvas.restore();
     }
   }
 
-  void _draw(Canvas c, _Piece p, double s) {
-    final fill = Paint()..color = p.color;
+  void _draw(Canvas c, _Piece p, double s, double fade) {
+    Color dim(Color x) => fade >= 1 ? x : x.withValues(alpha: x.a * fade);
+    final fill = Paint()..color = dim(p.color);
     final line = Paint()
-      ..color = _dark(p.color)
+      ..color = dim(_dark(p.color))
       ..style = PaintingStyle.stroke
       ..strokeWidth = max(1.6, s * 0.11)
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    final shine = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    final shine = Paint()..color = dim(Colors.white.withValues(alpha: 0.55));
     switch (p.kind) {
       case _Kind.square:
         final r = RRect.fromRectAndRadius(
@@ -225,7 +234,7 @@ class _ConfettiPainter extends CustomPainter {
           pi * 0.56,
           false,
           Paint()
-            ..color = _dark(p.color)
+            ..color = dim(_dark(p.color))
             ..style = PaintingStyle.stroke
             ..strokeWidth = s * 0.34
             ..strokeCap = StrokeCap.round,
@@ -236,7 +245,7 @@ class _ConfettiPainter extends CustomPainter {
           pi * 0.56,
           false,
           Paint()
-            ..color = p.color
+            ..color = dim(p.color)
             ..style = PaintingStyle.stroke
             ..strokeWidth = s * 0.22
             ..strokeCap = StrokeCap.round,
@@ -247,7 +256,7 @@ class _ConfettiPainter extends CustomPainter {
           pi * 0.5,
           false,
           Paint()
-            ..color = Colors.white.withValues(alpha: 0.5)
+            ..color = dim(Colors.white.withValues(alpha: 0.5))
             ..style = PaintingStyle.stroke
             ..strokeWidth = s * 0.06
             ..strokeCap = StrokeCap.round,
@@ -281,7 +290,7 @@ class _ConfettiPainter extends CustomPainter {
         c.drawCircle(
           Offset.zero,
           s * 0.16,
-          Paint()..color = const Color(0xFFFFD34D),
+          Paint()..color = dim(const Color(0xFFFFD34D)),
         );
         c.drawCircle(Offset(-s * 0.05, -s * 0.05), s * 0.06, shine);
     }

@@ -374,8 +374,10 @@ void main() {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = size.width / 360;
           addTearDown(tester.view.reset);
-          if (big) tester.platformDispatcher.textScaleFactorTestValue =
-                lang == 'ja' ? 1.06 : 1.15; // 일본어는 게임이 8% 줄인다
+          if (big)
+            tester.platformDispatcher.textScaleFactorTestValue = lang == 'ja'
+                ? 1.06
+                : 1.15; // 일본어는 게임이 8% 줄인다
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           final now = DateTime(2026, 1, 1, 12);
           final g = richGame(now);

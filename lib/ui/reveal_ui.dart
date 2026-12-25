@@ -66,9 +66,19 @@ Widget _warm(List<(ArtRef, double)> arts, {List<Widget> more = const []}) =>
       ),
     );
 
-/// 어두운 무대를 연다 (사진 카드 · 여행 가방 · 정원 완성이 함께 쓴다).
-Future<T?> openRevealStage<T>(BuildContext context, Widget child) =>
-    _openStage<T>(context, child);
+/// 뒤가 비치지 않는 무대 (정원 완성, D-393): 무대가 다 켜지면 뒤의 홈 화면은 그리지도 움직이지도 않는다.
+/// 비치는 무대에서는 가려진 홈까지 매 프레임 그려 느린 폰이 버벅였다.
+Future<T?> openSolidStage<T>(BuildContext context, Widget child) =>
+    Navigator.of(context, rootNavigator: true).push<T>(
+      PageRouteBuilder<T>(
+        transitionDuration: const Duration(milliseconds: 260),
+        reverseTransitionDuration: const Duration(milliseconds: 260),
+        pageBuilder: (_, _, _) =>
+            Material(color: const Color(0xFF2B271F), child: child),
+        transitionsBuilder: (_, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+      ),
+    );
 
 /// 무대 뒤에서 도는 빛살.
 class StageRays extends StatelessWidget {

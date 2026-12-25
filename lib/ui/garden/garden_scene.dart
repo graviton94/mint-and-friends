@@ -356,8 +356,6 @@ class _GardenSceneState extends State<GardenScene>
       widget.showEmptySlots &&
       widget.onLandmarkTap != null &&
       game.landmarkOpen(widget.area) &&
-      // 첫 구역은 장식을 다 놓은 다음에 (D-323: 꾸미다 말고 풍차에 별을 썼다)
-      (widget.area < game.areaTop || widget.area > 0 || game.areaFull) &&
       game.landmarkLevel(widget.area) == 0 &&
       Art.landmark(widget.area, 1).available;
 

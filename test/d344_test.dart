@@ -132,14 +132,18 @@ void main() {
     expect(says('좋아!').hitTestable(), findsNothing);
     await pumps(8);
     expect(bloom.value, inInclusiveRange(3, 7));
-    await pumps(32);
+    await pumps(22);
     expect(bloom.value, 8);
     expect(says('완성!'), findsWidgets);
+    // 꽃가루가 도는 동안에는 버튼이 없다 (D-393)
+    expect(says('좋아!').hitTestable(), findsNothing);
+    await pumps(24);
     // 다음 정원은 마무리 이야기 뒤에 (D-358)
     expect(says('다음은'), findsNothing);
     final party = t.widgetList<GardenScene>(find.byType(GardenScene));
     expect(party.where((s) => s.party), hasLength(1));
-    expect(says('자랑하기'), findsWidgets);
+    // 자랑하기는 작은 그림 버튼 (D-393)
+    expect(find.bySemanticsLabel('자랑하기'), findsWidgets);
     await t.tap(says('좋아!').hitTestable().first);
     await pumps(8);
     // 사진 속으로 들어가 홈 화면 없이 바로 마무리 이야기 (D-356)
