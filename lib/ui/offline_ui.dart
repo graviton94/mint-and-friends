@@ -17,6 +17,9 @@ Future<bool?> showOfflineWelcome(
   BuildContext context, {
   required OfflineReward reward,
   required bool adFree,
+
+  /// 설치한 날에는 두 배 광고를 권하지 않는다 (D-389).
+  bool offerAd = true,
   required Future<void> Function(BuildContext) onAd,
   void Function(BuildContext)? onOpen,
 }) => showDialog<bool>(
@@ -47,12 +50,13 @@ Future<bool?> showOfflineWelcome(
               }),
       ),
       actions: [
-        DialogAdButton(
-          label: tr('reward.times', {'n': 2}),
-          sub: '[[coin]]${fmt(reward.coins * 2)}',
-          adFree: adFree,
-          onTap: () => onAd(ctx),
-        ),
+        if (offerAd)
+          DialogAdButton(
+            label: tr('reward.times', {'n': 2}),
+            sub: '[[coin]]${fmt(reward.coins * 2)}',
+            adFree: adFree,
+            onTap: () => onAd(ctx),
+          ),
         DialogPlainButton(
           label: '${tr('offline.take')}  [[coin]]${fmt(reward.coins)}',
           onTap: () => Navigator.pop(ctx, false),

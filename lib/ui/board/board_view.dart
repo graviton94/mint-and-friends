@@ -818,12 +818,8 @@ class _BoardViewState extends State<BoardView> {
     // 손으로 합쳤을 때만 진동 (자동 합치기 · 바구니는 없음, D-114)
     if (r == MoveResult.merged) {
       final it = game.board[target];
-      // 최고 단계 · 높은 단계(8 이상, D-189)를 막 만들었으면 조금 세게
-      haptic(
-        it != null && (it.level >= 8 || it.level >= Chains.maxLevel(it.chain))
-            ? Haptic.big
-            : Haptic.tap,
-      );
+      // 단계가 오를수록 묵직하게 (D-389)
+      if (it != null) hapticMerge(it.level, Chains.maxLevel(it.chain));
     }
     if (r == MoveResult.maxMerged) haptic(Haptic.big);
     // 보관 칸에 처음 놓으면 잠금 효과 한 번 안내 (D-262: 아무 데서도 설명하지 않았다)

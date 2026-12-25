@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art/art.dart';
 import '../game/config.dart';
 import '../i18n/l10n.dart';
+import '../services/audio_service.dart';
 import '../i18n/names.dart';
 import 'theme.dart';
 import 'widgets/fit_line.dart';
@@ -15,7 +16,7 @@ import 'widgets/prose_text.dart';
 
 /// 튜토리얼 한 단계를 그리는 덮개.
 ///
-/// - 화면을 어둡게 하고 [hole] 만 뚫어 보여 준다 (둥근 사각형 + 맥박 고리).
+/// - 화면을 어둡게 하고 [hole] 만 (있으면 [lit] 도) 뚫어 보여 준다 (둥근 사각형 + 맥박 고리).
 /// - [action] 단계: 구멍 안만 누를 수 있고 바깥 터치는 막는다 (구멍 안의 버튼 · 보드를 직접 조작).
 /// - 설명 단계: 어디를 눌러도 막고, 말풍선의 버튼으로 넘어간다.
 /// - 말풍선은 구멍이 화면 위쪽이면 아래에, 아래쪽이면 위에 놓아 구멍을 가리지 않는다.
@@ -25,6 +26,7 @@ class CoachOverlay extends StatefulWidget {
     required this.text,
     this.title,
     this.hole,
+    this.lit,
     this.action = false,
     this.buttonLabel,
     this.onNext,
@@ -51,6 +53,9 @@ class CoachOverlay extends StatefulWidget {
   /// 굵은 제목 줄 (새 기능 안내). 없으면 본문만.
   final String? title;
   final Rect? hole;
+
+  /// 누르지는 못하지만 함께 밝게 두는 곳 (바구니를 누르는 동안 씨앗이 나오는 판, D-389).
+  final Rect? lit;
   final bool action;
   final String? buttonLabel;
   final VoidCallback? onNext;
@@ -97,7 +102,9 @@ class _CoachOverlayState extends State<CoachOverlay>
         final children = <Widget>[
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _DimPainter(hole)),
+              child: CustomPaint(
+                painter: _DimPainter(hole, widget.lit?.inflate(2)),
+              ),
             ),
           ),
         ];
@@ -382,6 +389,101 @@ class CoachSay extends StatelessWidget {
         );
 }
 
+/// 멈춘 초보에게 다음에 누를 곳을 짚어 주는 손과 민트의 한마디 (D-389).
+/// [target] 이 짚을 곳 · 기다릴 초 · 말(없으면 손만)을 준다.
+/// 만지면 바로 사라지고 처음부터 다시 센다. 놀이는 막지 않는다.
+class IdleHand extends StatefulWidget {
+  const IdleHand({super.key, required this.target, required this.child});
+  final (GlobalKey, int, String?)? Function() target;
+  final Widget child;
+
+  @override
+  State<IdleHand> createState() => _IdleHandState();
+}
+
+class _IdleHandState extends State<IdleHand> {
+  int _sec = 0;
+  Offset? _at;
+  String? _text;
+  double _h = 0;
+  late final Timer _t = Timer.periodic(const Duration(seconds: 1), _tick);
+
+  @override
+  void initState() {
+    super.initState();
+    _t.isActive;
+  }
+
+  @override
+  void dispose() {
+    _t.cancel();
+    super.dispose();
+  }
+
+  void _tick(Timer _) {
+    if (!mounted) return;
+    final t = widget.target();
+    if (t == null ||
+        CoachOverlay.promo ||
+        !AudioService.instance.mergeHintOn ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return _clear();
+    }
+    if (++_sec < t.$2) return;
+    final box = t.$1.currentContext?.findRenderObject();
+    final me = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || me is! RenderBox) return _clear();
+    final at = MatrixUtils.transformPoint(
+      box.getTransformTo(me),
+      box.size.center(Offset.zero),
+    );
+    // 밀어서 화면 밖에 있으면 짚지 않는다
+    if (!(Offset.zero & me.size).deflate(12).contains(at)) return _clear();
+    if (_at != at || _text != t.$3) {
+      setState(() {
+        _at = at;
+        _text = t.$3;
+        _h = me.size.height;
+      });
+    }
+  }
+
+  void _clear([PointerEvent? _]) {
+    _sec = 0;
+    if (_at != null) setState(() => _at = null);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: _clear,
+    onPointerUp: _clear,
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        widget.child,
+        if (_at case final at?) ...[
+          // 말은 짚는 곳을 가리지 않게: 아래쪽을 짚으면 그 위에, 위쪽이면 손 아래에
+          if (_text case final text?)
+            at.dy > _h * 0.55
+                ? Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: _h - at.dy + (CoachHand.flips(at, _h) ? 96 : 56),
+                    child: CoachSay(text: tr(text)),
+                  )
+                : Positioned(
+                    left: 12,
+                    right: 12,
+                    top: at.dy + 88,
+                    child: CoachSay(text: tr(text)),
+                  ),
+          Positioned.fill(child: CoachHand(from: at)),
+        ],
+      ],
+    ),
+  );
+}
+
 /// 첫 장식 고르기 (D-327): 등급이 아니라 서로 다른 장식 셋. 값이 같고, 안 고른 것도 나중에 놓는다.
 class FirstDecorPick extends StatelessWidget {
   const FirstDecorPick({
@@ -393,9 +495,13 @@ class FirstDecorPick extends StatelessWidget {
   final List<DecorDef> decors;
   final int cost;
   final void Function(int slot) onPick;
+  static final _hand = GlobalKey();
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) =>
+      IdleHand(target: () => (_hand, 5, null), child: _body(context));
+
+  Widget _body(BuildContext context) => ColoredBox(
     color: const Color(0xA6000000),
     child: Center(
       child: SingleChildScrollView(
@@ -465,7 +571,7 @@ class FirstDecorPick extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
         child: Column(
           children: [
-            ArtImage(Art.decor(d), size: 72),
+            ArtImage(Art.decor(d), key: i == 1 ? _hand : null, size: 72),
             const SizedBox(height: 6),
             FitLine.oneLine(
               decorName(d),
@@ -559,8 +665,9 @@ class _SheetCoachState extends State<SheetCoach> {
 }
 
 class _DimPainter extends CustomPainter {
-  _DimPainter(this.hole);
+  _DimPainter(this.hole, this.lit);
   final Rect? hole;
+  final Rect? lit;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -568,10 +675,10 @@ class _DimPainter extends CustomPainter {
     final path = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size);
-    if (hole != null) {
+    for (final r in [hole, lit].nonNulls) {
       path.addRRect(
         RRect.fromRectAndRadius(
-          hole!.intersect(Offset.zero & size),
+          r.intersect(Offset.zero & size),
           const Radius.circular(16),
         ),
       );
@@ -580,7 +687,7 @@ class _DimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DimPainter old) => old.hole != hole;
+  bool shouldRepaint(_DimPainter old) => old.hole != hole || old.lit != lit;
 }
 
 class _RingPainter extends CustomPainter {
@@ -702,6 +809,9 @@ class CoachHand extends StatefulWidget {
 
   /// 없으면 [from] 을 톡톡 누르는 모습.
   final Offset? to;
+
+  /// 화면 아래 끝이라 위에서 누르는 손인지.
+  static bool flips(Offset at, double h) => at.dy > h - _GloveLayout.size - 8;
   @override
   State<CoachHand> createState() => _CoachHandState();
 }
@@ -725,7 +835,7 @@ class _CoachHandState extends State<CoachHand>
       builder: (_, _) => LayoutBuilder(
         builder: (_, box) {
           // 화면 아래 끝이면 위에서 누르는 손으로
-          final flip = widget.from.dy > box.maxHeight - _GloveLayout.size - 8;
+          final flip = CoachHand.flips(widget.from, box.maxHeight);
           return CustomSingleChildLayout(
             delegate: _GloveLayout(
               widget.from,

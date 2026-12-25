@@ -4,7 +4,7 @@ import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 게임 효과음 종류. 파일은 assets/audio/*.ogg (tool/make_audio.py 로 생성).
@@ -478,24 +478,40 @@ Sfx mergeSfx(int level) => switch (level) {
 void sfx(Sfx s, {bool soft = false}) =>
     AudioService.instance.play(s, soft: soft);
 
-/// 진동 세기: 톡(손으로 합치기) · 쿵(최고 단계 · 행운 · 레벨업 · 새 구역)
-/// · 쿵쿵(새 단계 발견 · 전설, D-190: 두 번 이어서).
-/// tick 은 강화처럼 꾹 눌러 이어지는 작은 톡 (D-339: 진동 끄기를 지키게 여기로).
+/// 진동 (D-389): 앱이 진동 모터를 직접 울린다 (MainActivity 'mint/haptic').
+/// 전에 쓰던 [HapticFeedback] 은 폰의 '터치 진동'이 꺼져 있으면 울리지 않고, 켜져 있어도 아주 약했다.
+/// tick 바구니 · 꾹 눌러 강화, tap 작은 확인, big 행운 · 레벨업 · 새 구역, double 새 단계 발견 · 전설.
 enum Haptic { tick, tap, big, double }
 
-void haptic(Haptic h) {
+const _hapticCh = MethodChannel('mint/haptic');
+
+void haptic(Haptic h) => _buzz(h.name, 1, h);
+
+/// 손으로 합쳤을 때: 톡 + 짧은 여운. 단계가 오를수록 묵직하고, 8단계 이상 · 최고 단계는 크게 (D-389).
+void hapticMerge(int level, int max) {
+  if (level >= 8 || level >= max) return haptic(Haptic.big);
+  _buzz('merge', 0.55 + 0.45 * (level - 1).clamp(0, 6) / 6, Haptic.tap);
+}
+
+Future<void> _buzz(String kind, double strength, Haptic fallback) async {
   if (!AudioService.instance.hapticOn) return;
-  switch (h) {
+  try {
+    final ok = await _hapticCh.invokeMethod<bool>('play', {
+      'kind': kind,
+      'strength': strength,
+    });
+    if (ok ?? false) return;
+  } on MissingPluginException catch (_) {
+    // 웹 · 시험
+  } on PlatformException catch (_) {}
+  switch (fallback) {
     case Haptic.tick:
-      HapticFeedback.selectionClick();
+      unawaited(HapticFeedback.selectionClick());
     case Haptic.tap:
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
     case Haptic.big:
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
     case Haptic.double:
-      HapticFeedback.heavyImpact();
-      Future.delayed(const Duration(milliseconds: 140), () {
-        if (AudioService.instance.hapticOn) HapticFeedback.mediumImpact();
-      });
+      unawaited(HapticFeedback.heavyImpact());
   }
 }

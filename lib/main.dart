@@ -899,6 +899,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
             ctx,
             reward: reward,
             adFree: adFree,
+            offerAd: adFree || !game.onInstallDay,
             onOpen: onOpen,
             onAd: onAd,
           );

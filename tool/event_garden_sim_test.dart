@@ -89,7 +89,7 @@ Result run(DateTime start, String mode) {
         }
         if (bags < 2 &&
             g.isUnlocked(Feature.coinBag) &&
-            g.coinBagReady &&
+            g.coinBagAvailable &&
             g.canWatchAd(AdKind.coinBag)) {
           g.recordAd(AdKind.coinBag);
           g.grantCoinBag();

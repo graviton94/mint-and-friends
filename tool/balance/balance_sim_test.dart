@@ -428,7 +428,7 @@ class Sim {
       }
     }
     if (g.isUnlocked(Feature.coinBag) &&
-        g.coinBagReady &&
+        g.coinBagAvailable &&
         _ad(AdKind.coinBag)) {
       track('coinBag', () => g.grantCoinBag());
     }

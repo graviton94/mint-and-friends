@@ -285,6 +285,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     unawaited(Analytics.instance.funnel('home_view'));
     super.initState();
     StageBand.yard = _yard;
+    _armIdle();
     // 대표 정원이 있으면 그 구역부터 (D-224)
     _viewArea = game.homeArea;
     // 졸업 정원 모양은 이 게임 상태에서 (정원 창 이름표 · 크게 보기가 Garden.areaAt 으로 찾는다)
@@ -314,6 +315,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   @override
   void dispose() {
+    _idleT?.cancel();
     if (StageBand.yard == _yard) StageBand.yard = null;
     game.removeListener(_checkNewTips);
     _resume.dispose();
@@ -1034,10 +1036,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 이야기 장면 · 새 친구가 이어지는 장식을 놓은 때.
   DateTime _sceneAt = DateTime(2000);
 
-  /// 장식을 놓은 뒤의 전면 광고 (D-339): 설치한 날에는 띄우지 않는다.
+  /// 장식을 놓은 뒤의 전면 광고 (D-339): 설치한 날과 첫 정원을 꾸미는 동안(D-389)에는 띄우지 않는다.
   /// 이야기 장면 도중 · 직후에는 끼어들지 않는다. [first] 는 장면보다 먼저 보이는 차례 (D-386).
   Future<void> _restAd({bool first = false}) async {
-    if (game.onInstallDay) return;
+    if (game.onInstallDay || game.inFirstYard) return;
     if (!first &&
         DateTime.now().difference(_sceneAt) < const Duration(seconds: 20)) {
       return;
@@ -1284,7 +1286,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   bool get _calm => game.inFirstYard;
 
   /// 손이 짚어 줄 두 칸 (칸이 가득할 때 · 만들러 가기). to 가 없으면 바구니를 짚는다.
-  ({int? from, int? to, int sig})? _hand;
+  ({int? from, int? to, GlobalKey? on, String? say, int sig})? _hand;
   int _handSeq = 0;
 
   void _toast(String msg, {VoidCallback? onTap}) {
@@ -1362,6 +1364,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 부스트가 열린 뒤 한 번: 광고 보고 세 가지 모두 맛보기 (D-246).
   Future<void> _boostTrialOffer() async {
     if (!game.boostTrialDue || !mounted) return;
+    // 설치한 날에는 광고 없이 선물로 (D-389)
+    final gift = game.onInstallDay;
     final go = await showDialog<bool>(
       context: context,
       barrierColor: const Color(0xAA1E1A14),
@@ -1371,7 +1375,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           const [Color(0xFFEDE3FF), Color(0xFFFFF0C2)],
         ),
         tag: tr('boost.trialTitle'),
-        tagColor: Palette.ad,
+        tagColor: gift ? Palette.primary : Palette.ad,
         title: tr('boost.trialBig', {'n': Boosts.firstTrial.inMinutes}),
         body: [
           const SizedBox(height: 10),
@@ -1386,8 +1390,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               ),
           ]),
         ],
-        cta: adFree ? tr('boost.trialGo') : '[[ad]] ${tr('boost.trialGo')}',
-        ctaFrame: 'button_purple',
+        cta: gift || adFree
+            ? tr('boost.trialFree')
+            : '[[ad]] ${tr('boost.trialGo')}',
+        ctaFrame: gift ? 'button_gold' : 'button_purple',
         onCta: () => Navigator.pop(ctx, true),
         onClose: () => Navigator.pop(ctx, false),
         later: tr('notifyAsk.later'),
@@ -1397,14 +1403,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       game.skipBoostTrial();
       return;
     }
-    if (await _rewarded()) {
+    if (gift || await _rewarded()) {
       game.claimBoostTrial();
       sfx(Sfx.unlock);
       if (mounted) {
         RewardPopup.show(
           context,
           const Reward(),
-          title: tr('reward.ad'),
+          title: tr(gift ? 'boost.trialTitle' : 'reward.ad'),
           art: Art.icon('boost'),
           sub: tr('boost.trialAll', {'n': Boosts.firstTrial.inMinutes}),
         );
@@ -1768,7 +1774,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   // ---------------------------------------------------------------- 첫 강화 따라 하기 (D-327)
   // Lv2 레벨업 창 뒤: 꽃 아이템 누르기 → 강화 버튼 → 꽃 수입 한 번. 코인이 모자라면 모일 때까지 기다린다.
   bool _guiding = false;
-  final _kItemUp = GlobalKey();
+  final _kItemUp = GlobalKey(), _kItemSell = GlobalKey();
 
   /// 가리킬 꽃 (낮은 단계부터. 최고 단계는 강화 대신 선물 버튼이라 뺀다).
   int? get _guideCell {
@@ -2063,6 +2069,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       default:
         sfx(Sfx.spawn);
+        haptic(Haptic.tick);
         unawaited(Analytics.instance.funnel('first_spawn'));
     }
   }
@@ -3364,6 +3371,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   final _kBoard = GlobalKey();
   final _kOrders = GlobalKey();
   final _kDecor = GlobalKey();
+  final _kStuckPick = GlobalKey();
   final _kGarden = GlobalKey();
   final _kShop = GlobalKey();
   final _kCoinBag = GlobalKey();
@@ -3803,6 +3811,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         pose: 'wave',
         text: tr('tut.spawner', {'n': GameConfig.energyPerTap}),
         hole: _rectOf(_kSpawner),
+        // 나온 씨앗이 어두운 판에 묻혀 안 보였다 (D-389)
+        lit: _rectOf(_kBoard),
         pointAt: _rectOf(_kSpawner)?.center,
         action: true,
       ),
@@ -3920,277 +3930,290 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
         child: Scaffold(
-          body: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Palette.bgTop, Palette.bgBottom],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+          body: Listener(
+            onPointerDown: _onTouch,
+            onPointerUp: _onTouch,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Palette.bgTop, Palette.bgBottom],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
               ),
-            ),
-            child: SafeArea(
-              child: ListenableBuilder(
-                listenable: Listenable.merge([
-                  game,
-                  widget.ads,
-                  widget.billing,
-                  L10n.instance,
-                  ?extra,
-                ]),
-                builder: (context, _) {
-                  final sel = _selected;
-                  if (sel != null &&
-                      (game.board[sel] == null || game.board[sel]!.isBubble))
-                    _selected = null;
-                  if (_viewArea > game.currentArea &&
-                      !_eventViews.contains(_viewArea) &&
-                      !(_viewArea == FieldGarden.view && game.fieldOpen))
-                    _viewArea = game.currentArea;
-                  return LayoutBuilder(
-                    builder: (context, c) {
-                      // 정원 창은 배경 비율(1.5:1) 그대로가 목표, 판은 폭에 맞춘다 (칸 최대 58dp).
-                      // 높이가 모자라면 정원 → 판 순서로 줄인다.
-                      final w = c.maxWidth;
-                      final h = c.maxHeight;
-                      const gap = 8.0;
-                      const fixed = _hudH + _controlsH + gap * 3;
-                      // 긴 화면 (D-234): 칸을 70dp 까지 키워 남는 높이를 판이 받는다. 정원 창은 배경 비율 그대로
-                      // (늘리면 그림을 확대해 잘라야 해서 양옆 친구 · 말풍선이 가려졌다). 보통 화면은 그대로.
-                      final boardIdeal = min(
-                        w - 20,
-                        70.0 * GameConfig.cols + 10,
-                      );
-                      final natural = (w - 20) / GardenScene.aspect;
-                      final gardenH = (h - fixed - boardIdeal)
-                          .clamp(min(120.0, natural), natural)
-                          .toDouble();
-                      final boardW = min(
-                        boardIdeal,
-                        (h - fixed - gardenH) *
-                            GameConfig.cols /
-                            GameConfig.rows,
-                      );
-                      return Stack(
-                        key: _kStack,
-                        children: [
-                          Column(
-                            children: [
-                              SizedBox(height: _hudH, child: _topBar()),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                child: SizedBox(
-                                  key: _kOrders,
-                                  height: gardenH,
-                                  child: _gardenWindow(),
-                                ),
-                              ),
-                              Expanded(
-                                child: Center(
+              child: SafeArea(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    game,
+                    widget.ads,
+                    widget.billing,
+                    L10n.instance,
+                    ?extra,
+                  ]),
+                  builder: (context, _) {
+                    final sel = _selected;
+                    if (sel != null &&
+                        (game.board[sel] == null || game.board[sel]!.isBubble))
+                      _selected = null;
+                    if (_viewArea > game.currentArea &&
+                        !_eventViews.contains(_viewArea) &&
+                        !(_viewArea == FieldGarden.view && game.fieldOpen))
+                      _viewArea = game.currentArea;
+                    return LayoutBuilder(
+                      builder: (context, c) {
+                        // 정원 창은 배경 비율(1.5:1) 그대로가 목표, 판은 폭에 맞춘다 (칸 최대 58dp).
+                        // 높이가 모자라면 정원 → 판 순서로 줄인다.
+                        final w = c.maxWidth;
+                        final h = c.maxHeight;
+                        const gap = 8.0;
+                        const fixed = _hudH + _controlsH + gap * 3;
+                        // 긴 화면 (D-234): 칸을 70dp 까지 키워 남는 높이를 판이 받는다. 정원 창은 배경 비율 그대로
+                        // (늘리면 그림을 확대해 잘라야 해서 양옆 친구 · 말풍선이 가려졌다). 보통 화면은 그대로.
+                        final boardIdeal = min(
+                          w - 20,
+                          70.0 * GameConfig.cols + 10,
+                        );
+                        final natural = (w - 20) / GardenScene.aspect;
+                        final gardenH = (h - fixed - boardIdeal)
+                            .clamp(min(120.0, natural), natural)
+                            .toDouble();
+                        final boardW = min(
+                          boardIdeal,
+                          (h - fixed - gardenH) *
+                              GameConfig.cols /
+                              GameConfig.rows,
+                        );
+                        return Stack(
+                          key: _kStack,
+                          children: [
+                            Column(
+                              children: [
+                                SizedBox(height: _hudH, child: _topBar()),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
                                   child: SizedBox(
-                                    key: _kBoard,
-                                    width: boardW,
-                                    // 판 밖(정원 · 위아래 버튼 등)을 누르면 판매 창을 닫는다 (D-141)
-                                    child: TapRegion(
-                                      onTapOutside: (_) {
-                                        if (_selected != null) {
-                                          setState(() => _selected = null);
-                                        }
-                                      },
-                                      child: BoardView(
-                                        game: game,
-                                        selected: _selected,
-                                        onSelect: (c) =>
-                                            setState(() => _selected = c),
-                                        onLockedTap: _onLockedCell,
-                                        onBubbleTap: _onBubble,
-                                        floating: _floatingInfo(),
-                                      ),
-                                    ),
+                                    key: _kOrders,
+                                    height: gardenH,
+                                    child: _gardenWindow(),
                                   ),
                                 ),
-                              ),
-                              SizedBox(height: _controlsH, child: _controls()),
-                              const SizedBox(height: gap),
-                            ],
-                          ),
-                          // 왼쪽 아래 한 칸 (D-201): 이달의 이벤트 (남은 날 · 받을 보상 점).
-                          // 오른쪽 저금통 칸과 짝. 선물함 안에 있어 두 번 눌러야 들어가던 것
-                          Positioned(
-                            left: 4,
-                            top: _hudH + gardenH - 36,
-                            child: _OfferSlotHost(game: game, build: _leftSlot),
-                          ),
-                          // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
-                          // 한정 패키지는 고정, 없으면 저금통 · 광고 코인 주머니 교대
-                          Positioned(
-                            right: 4,
-                            top: _hudH + gardenH - 36,
-                            // 게임 틱(1초)에 얹어, 보이는 게 바뀔 때만 다시 그린다
-                            child: _OfferSlotHost(
-                              game: game,
-                              build: (beat) => _offerSlot(
-                                game.isUnlocked(Feature.coinBag),
-                                beat,
-                              ),
-                            ),
-                          ),
-                          // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
-                          Positioned(
-                            left: 16,
-                            right: 16,
-                            top: _hudH + 6,
-                            // 누를 수 있는 알림(쪽지 도착 등)만 누름을 받는다 (D-144)
-                            // 축하 카드가 떠 있으면 그 아래로 비켜선다 (겹쳐 보이지 않게)
-                            child: ValueListenableBuilder<bool>(
-                              valueListenable: TopToast.celebrating,
-                              builder: (_, card, child) => AnimatedPadding(
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOut,
-                                padding: EdgeInsets.only(top: card ? 96 : 0),
-                                child: child,
-                              ),
-                              child: Column(
-                                children: [
-                                  for (final t in _toasts)
-                                    if (t.onTap == null)
-                                      IgnorePointer(
-                                        key: ValueKey(t.id),
-                                        child: _ToastView(text: t.text),
-                                      )
-                                    else
-                                      GestureDetector(
-                                        key: ValueKey(t.id),
-                                        behavior: HitTestBehavior.opaque,
-                                        onTap: () {
-                                          setState(() => _toasts.remove(t));
-                                          sfx(Sfx.tap);
-                                          t.onTap!();
+                                Expanded(
+                                  child: Center(
+                                    child: SizedBox(
+                                      key: _kBoard,
+                                      width: boardW,
+                                      // 판 밖(정원 · 위아래 버튼 등)을 누르면 판매 창을 닫는다 (D-141)
+                                      child: TapRegion(
+                                        onTapOutside: (_) {
+                                          if (_selected != null) {
+                                            setState(() => _selected = null);
+                                          }
                                         },
-                                        child: _ToastView(
-                                          text: t.text,
-                                          tappable: true,
+                                        child: BoardView(
+                                          game: game,
+                                          selected: _selected,
+                                          onSelect: (c) =>
+                                              setState(() => _selected = c),
+                                          onLockedTap: _onLockedCell,
+                                          onBubbleTap: _onBubble,
+                                          floating: _floatingInfo(),
                                         ),
                                       ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          for (final f in _flights)
-                            TweenAnimationBuilder<double>(
-                              key: ValueKey('fly${f.id}'),
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 750),
-                              curve: Curves.easeInOutCubic,
-                              builder: (_, t, child) {
-                                final p = Offset.lerp(f.from, f.to, t)!;
-                                // 위로 살짝 포물선
-                                final lift =
-                                    -60 * (1 - (2 * t - 1) * (2 * t - 1));
-                                final s = f.size * (1 - 0.35 * t);
-                                return Positioned(
-                                  left: p.dx - s / 2,
-                                  top: p.dy - s / 2 + lift,
-                                  width: s,
-                                  height: s,
-                                  child: IgnorePointer(
-                                    child: Opacity(
-                                      opacity: t < 0.8 ? 1 : (1 - t) * 5,
-                                      child: child,
                                     ),
                                   ),
-                                );
-                              },
-                              child: ArtImage(f.art, size: f.size),
+                                ),
+                                SizedBox(
+                                  height: _controlsH,
+                                  child: _controls(),
+                                ),
+                                const SizedBox(height: gap),
+                              ],
                             ),
-                          // 코인 2배 중 (D-246): 코인 칸 x2 딱지 (HUD 는 FittedBox 로 줄어서 밖에 그린다)
-                          if (game.boostActive)
-                            if (_rectOf(_kCoinPill) case final r?)
-                              // 코인 그림 왼쪽 위에 (숫자를 가리지 않게, 320dp 에서도)
-                              Positioned(
-                                left: max(0.0, r.left - 6),
-                                top: max(0.0, r.top - 8),
-                                child: const IgnorePointer(child: _X2Tag()),
+                            // 왼쪽 아래 한 칸 (D-201): 이달의 이벤트 (남은 날 · 받을 보상 점).
+                            // 오른쪽 저금통 칸과 짝. 선물함 안에 있어 두 번 눌러야 들어가던 것
+                            Positioned(
+                              left: 4,
+                              top: _hudH + gardenH - 36,
+                              child: _OfferSlotHost(
+                                game: game,
+                                build: _leftSlot,
                               ),
-                          // 에너지 절약 '무료!' (D-246): 바구니 위로 떠오른다
-                          if (_rectOf(_kSpawner) case final r?)
-                            for (final id in _freePops)
-                              Positioned(
-                                key: ValueKey('free$id'),
-                                left: r.center.dx - 60,
-                                width: 120,
-                                top: r.top - 34,
-                                child: IgnorePointer(
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween(begin: 0, end: 1),
-                                    duration: const Duration(milliseconds: 850),
-                                    builder: (_, v, child) =>
-                                        Transform.translate(
-                                          offset: Offset(0, -22 * v),
-                                          child: Opacity(
-                                            opacity: v < 0.6
-                                                ? 1
-                                                : (1 - v) / 0.4,
-                                            child: child,
+                            ),
+                            // 오른쪽 아래 한 칸 (D-164): 정원 액자 모서리 테두리에 걸쳐 놓는다.
+                            // 한정 패키지는 고정, 없으면 저금통 · 광고 코인 주머니 교대
+                            Positioned(
+                              right: 4,
+                              top: _hudH + gardenH - 36,
+                              // 게임 틱(1초)에 얹어, 보이는 게 바뀔 때만 다시 그린다
+                              child: _OfferSlotHost(
+                                game: game,
+                                build: (beat) => _offerSlot(
+                                  game.isUnlocked(Feature.coinBag),
+                                  beat,
+                                ),
+                              ),
+                            ),
+                            // 알림: 모든 것 위 (HUD 바로 아래). 터치는 통과.
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              top: _hudH + 6,
+                              // 누를 수 있는 알림(쪽지 도착 등)만 누름을 받는다 (D-144)
+                              // 축하 카드가 떠 있으면 그 아래로 비켜선다 (겹쳐 보이지 않게)
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: TopToast.celebrating,
+                                builder: (_, card, child) => AnimatedPadding(
+                                  duration: const Duration(milliseconds: 200),
+                                  curve: Curves.easeOut,
+                                  padding: EdgeInsets.only(top: card ? 96 : 0),
+                                  child: child,
+                                ),
+                                child: Column(
+                                  children: [
+                                    for (final t in _toasts)
+                                      if (t.onTap == null)
+                                        IgnorePointer(
+                                          key: ValueKey(t.id),
+                                          child: _ToastView(text: t.text),
+                                        )
+                                      else
+                                        GestureDetector(
+                                          key: ValueKey(t.id),
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () {
+                                            setState(() => _toasts.remove(t));
+                                            sfx(Sfx.tap);
+                                            t.onTap!();
+                                          },
+                                          child: _ToastView(
+                                            text: t.text,
+                                            tappable: true,
                                           ),
                                         ),
-                                    child: const _FreePop(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            for (final f in _flights)
+                              TweenAnimationBuilder<double>(
+                                key: ValueKey('fly${f.id}'),
+                                tween: Tween(begin: 0, end: 1),
+                                duration: const Duration(milliseconds: 750),
+                                curve: Curves.easeInOutCubic,
+                                builder: (_, t, child) {
+                                  final p = Offset.lerp(f.from, f.to, t)!;
+                                  // 위로 살짝 포물선
+                                  final lift =
+                                      -60 * (1 - (2 * t - 1) * (2 * t - 1));
+                                  final s = f.size * (1 - 0.35 * t);
+                                  return Positioned(
+                                    left: p.dx - s / 2,
+                                    top: p.dy - s / 2 + lift,
+                                    width: s,
+                                    height: s,
+                                    child: IgnorePointer(
+                                      child: Opacity(
+                                        opacity: t < 0.8 ? 1 : (1 - t) * 5,
+                                        child: child,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: ArtImage(f.art, size: f.size),
+                              ),
+                            // 코인 2배 중 (D-246): 코인 칸 x2 딱지 (HUD 는 FittedBox 로 줄어서 밖에 그린다)
+                            if (game.boostActive)
+                              if (_rectOf(_kCoinPill) case final r?)
+                                // 코인 그림 왼쪽 위에 (숫자를 가리지 않게, 320dp 에서도)
+                                Positioned(
+                                  left: max(0.0, r.left - 6),
+                                  top: max(0.0, r.top - 8),
+                                  child: const IgnorePointer(child: _X2Tag()),
+                                ),
+                            // 에너지 절약 '무료!' (D-246): 바구니 위로 떠오른다
+                            if (_rectOf(_kSpawner) case final r?)
+                              for (final id in _freePops)
+                                Positioned(
+                                  key: ValueKey('free$id'),
+                                  left: r.center.dx - 60,
+                                  width: 120,
+                                  top: r.top - 34,
+                                  child: IgnorePointer(
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween(begin: 0, end: 1),
+                                      duration: const Duration(
+                                        milliseconds: 850,
+                                      ),
+                                      builder: (_, v, child) =>
+                                          Transform.translate(
+                                            offset: Offset(0, -22 * v),
+                                            child: Opacity(
+                                              opacity: v < 0.6
+                                                  ? 1
+                                                  : (1 - v) / 0.4,
+                                              child: child,
+                                            ),
+                                          ),
+                                      child: const _FreePop(),
+                                    ),
+                                  ),
+                                ),
+                            // 카드 밖을 누르면 닫는다. 누름은 그대로 아래로 지나간다 (translucent · 자식 없음)
+                            if (_boostEnd != null)
+                              Positioned.fill(
+                                child: Listener(
+                                  behavior: HitTestBehavior.translucent,
+                                  onPointerDown: (_) => _closeBoostEnd(),
+                                ),
+                              ),
+                            // 부스트 끝 카드 (D-246): 아래 버튼 바로 위, 10초. 옆으로 밀면 닫힘
+                            if (_boostEnd case final b?)
+                              Positioned(
+                                left: 12,
+                                right: 12,
+                                bottom: _controlsH + gap + 8,
+                                child: Dismissible(
+                                  key: ValueKey('bend${b.id}'),
+                                  onDismissed: (_) =>
+                                      setState(() => _boostEnd = null),
+                                  child: _BoostEndCard(
+                                    kind: b.kind,
+                                    line: _boostGainLine(b.kind, b.gain),
+                                    adLabel: tr('boost.endMore', {
+                                      'n': Boosts.perAd[b.kind]!.inMinutes,
+                                    }),
+                                    adFree: adFree,
+                                    onAd:
+                                        !game.onInstallDay &&
+                                            game.canWatchAd(AdKind.boost) &&
+                                            game.canAddBoostOf(b.kind)
+                                        ? () => _boostEndAd(b.kind)
+                                        : null,
                                   ),
                                 ),
                               ),
-                          // 카드 밖을 누르면 닫는다. 누름은 그대로 아래로 지나간다 (translucent · 자식 없음)
-                          if (_boostEnd != null)
-                            Positioned.fill(
-                              child: Listener(
-                                behavior: HitTestBehavior.translucent,
-                                onPointerDown: (_) => _closeBoostEnd(),
-                              ),
-                            ),
-                          // 부스트 끝 카드 (D-246): 아래 버튼 바로 위, 10초. 옆으로 밀면 닫힘
-                          if (_boostEnd case final b?)
-                            Positioned(
-                              left: 12,
-                              right: 12,
-                              bottom: _controlsH + gap + 8,
-                              child: Dismissible(
-                                key: ValueKey('bend${b.id}'),
-                                onDismissed: (_) =>
-                                    setState(() => _boostEnd = null),
-                                child: _BoostEndCard(
-                                  kind: b.kind,
-                                  line: _boostGainLine(b.kind, b.gain),
-                                  adLabel: tr('boost.endMore', {
-                                    'n': Boosts.perAd[b.kind]!.inMinutes,
-                                  }),
-                                  adFree: adFree,
-                                  onAd:
-                                      game.canWatchAd(AdKind.boost) &&
-                                          game.canAddBoostOf(b.kind)
-                                      ? () => _boostEndAd(b.kind)
-                                      : null,
+                            ?_tutorial,
+                            ?_handOverlay,
+                            ?_guideLayer,
+                            if (_say case final say?)
+                              Positioned(
+                                left: 12,
+                                right: 12,
+                                top: (_rectOf(_kGarden)?.bottom ?? 300) + 16,
+                                child: CoachSay(
+                                  key: ValueKey('say${say.id}'),
+                                  text: say.text,
+                                  pose: say.pose,
                                 ),
                               ),
-                            ),
-                          ?_tutorial,
-                          ?_handOverlay,
-                          ?(_upgradeGuide ?? _featureTip),
-                          if (_say case final say?)
-                            Positioned(
-                              left: 12,
-                              right: 12,
-                              top: (_rectOf(_kGarden)?.bottom ?? 300) + 16,
-                              child: CoachSay(
-                                key: ValueKey('say${say.id}'),
-                                text: say.text,
-                                pose: say.pose,
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  );
-                },
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -4299,7 +4322,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
         onOrderTap: _onOrderTap,
         orderTopInset: 50,
-        coachOrder: _tut == 3,
+        coachOrder:
+            _tut == 3 || (_hand?.on == _kOrders && _hand?.sig == _boardSig),
         spots: _spots,
         // 다녀온 친구 선물 (D-309)
         onTripClaim: (slot) {
@@ -4918,10 +4942,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     for (final it in game.board) it == null ? 0 : it.id * 100 + it.level,
   ]);
 
-  void _showHand(int? from, int? to) {
+  /// [say] 가 있으면 민트가 옆에서 말해 주고, 만질 때까지 오래 떠 있다 (D-389).
+  void _showHand(int? from, int? to, {GlobalKey? on, String? say}) {
     final n = ++_handSeq;
-    setState(() => _hand = (from: from, to: to, sig: _boardSig));
-    Future.delayed(const Duration(milliseconds: 3600), () {
+    setState(
+      () => _hand = (from: from, to: to, on: on, say: say, sig: _boardSig),
+    );
+    Future.delayed(Duration(milliseconds: say == null ? 3600 : 10000), () {
       if (mounted && n == _handSeq) setState(() => _hand = null);
     });
   }
@@ -4930,13 +4957,140 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final h = _hand;
     if (h == null || h.sig != _boardSig) return null;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return null;
-    final a = h.from == null
-        ? _rectOf(_kSpawner)?.center
+    // 부탁 말풍선은 정원 창이 스스로 짚는다 (coachOrder)
+    if (h.on == _kOrders) return _handSay(h.say);
+    final a = h.on == _kDecor
+        ? _rectOf(_kDecor)?.topCenter.translate(0, 14)
+        : h.from == null
+        ? _rectOf(h.on ?? _kSpawner)?.center
         : _cellCenter(h.from!);
     if (a == null) return null;
-    return Positioned.fill(
-      child: CoachHand(from: a, to: h.to == null ? null : _cellCenter(h.to!)),
+    final hand = CoachHand(
+      from: a,
+      to: h.to == null ? null : _cellCenter(h.to!),
     );
+    return Positioned.fill(
+      child: h.say == null
+          ? hand
+          : Stack(children: [?_handSay(h.say, garden: true), hand]),
+    );
+  }
+
+  /// 손 옆의 한마디: 판이나 버튼을 짚으면 정원 위에, 정원(부탁)을 짚으면 판 위에.
+  Widget? _handSay(String? say, {bool garden = false}) {
+    final g = _rectOf(_kGarden);
+    if (say == null || g == null) return null;
+    return Positioned(
+      left: 12,
+      right: 12,
+      // 정원 아래쪽에 붙여 부탁 말풍선을 가리지 않는다
+      top: garden ? g.bottom - 96 : g.bottom + 16,
+      child: CoachSay(text: tr(say)),
+    );
+  }
+
+  // ------------------------------------------------ 초보가 멈춰 있을 때 (D-389)
+  /// 첫 정원을 다 꾸미기 전, 아무것도 만지지 않으면 지금 할 일 하나를 손으로 짚는다.
+  /// 만지면 바로 사라지고 처음부터 다시 센다. '합칠 짝 표시'를 끄면 나오지 않는다.
+  Timer? _idleT;
+
+  /// 강화 · 새 기능 안내가 떠 있는지 (그동안은 짚지 않는다).
+  bool _guideUp = false;
+  Widget? get _guideLayer {
+    final g = _upgradeGuide ?? _featureTip;
+    _guideUp = g != null;
+    return g;
+  }
+
+  int _idleSec = 0;
+  static const int _idleTick = 3;
+
+  /// 판이 꽉 차면 3초, 처음 두 레벨과 설치한 날은 6초, 그 뒤로는 12초.
+  int get _idleNeed => game.boardFull
+      ? 3
+      : game.level <= 2 || game.onInstallDay
+      ? 6
+      : 12;
+
+  void _armIdle() {
+    _idleT?.cancel();
+    _idleSec = 0;
+    _idleT = Timer.periodic(const Duration(seconds: _idleTick), (_) {
+      if (!mounted) return;
+      if (_tut == _tutDone && !game.inFirstYard) {
+        _idleT?.cancel();
+        return;
+      }
+      if (_idleBusy) {
+        _idleSec = 0;
+        return;
+      }
+      _idleSec += _idleTick;
+      if (_idleSec < _idleNeed) return;
+      _idleSec = -_idleTick; // 손이 떠 있는 동안은 세지 않는다
+      _idleHint();
+    });
+  }
+
+  bool get _idleBusy =>
+      _tut != _tutDone ||
+      CoachOverlay.promo ||
+      !AudioService.instance.mergeHintOn ||
+      _placing ||
+      _areaFlow ||
+      _thanking ||
+      _levelDialogOpen ||
+      _levelUps.isNotEmpty ||
+      _say != null ||
+      _hand != null ||
+      _guideUp ||
+      ModalRoute.of(context)?.isCurrent == false;
+
+  /// 지금 할 수 있는 일 하나:
+  /// 전달 → 장식 → 강화 (새로 살 수 있을 때) → 합치기 (부탁 재료 먼저) → 팔 것 고르기 → 바구니.
+  void _idleHint() {
+    void show(String say, {int? from, int? to, GlobalKey? on}) {
+      unawaited(Analytics.instance.funnel('idle_hint'));
+      _showHand(from, to, on: on, say: say);
+    }
+
+    if (game.orders.any(game.canDeliverOrder)) {
+      return show('idle.deliver', on: _kOrders);
+    }
+    if (_canDecorNow) return show('idle.decor', on: _kDecor);
+    // 강화: 꽃을 누르고 → 강화 버튼. 첫 강화는 따라 하기(_upgradeGuide)가 맡는다
+    if (!game.boardFull &&
+        game.level >= 2 &&
+        game.lv(UpgradeType.flowerPower) > 0 &&
+        game.upgradeDot &&
+        game.canBuyUpgrade(UpgradeType.flowerPower)) {
+      final sel = _selected == null ? null : game.board[_selected!];
+      if (sel?.chain == Chain.flower && _kItemUp.currentContext != null) {
+        return show('guide.upButton', on: _kItemUp);
+      }
+      final c = _guideCell;
+      if (c != null) return show('idle.upItem', from: c);
+    }
+    for (final o in [...game.orders, null]) {
+      final p = _mergeCells(o);
+      if (p != null) return show('idle.merge', from: p.$1, to: p.$2);
+    }
+    if (game.boardFull) {
+      // 고르기를 누른 뒤에는 그 아이템의 판매 버튼
+      for (final k in [_kStuckPick, _kItemSell]) {
+        if (k.currentContext != null) return show('idle.sell', on: k);
+      }
+      return;
+    }
+    if (game.energy >= GameConfig.energyPerTap &&
+        game.basketReady(game.basket)) {
+      show('idle.basket');
+    }
+  }
+
+  void _onTouch(PointerEvent _) {
+    if (_idleT?.isActive ?? false) _armIdle();
+    if (_hand?.say != null) setState(() => _hand = null);
   }
 
   /// 판 위에 뜨는 정보: 선택한 아이템(팔기 · 보관), 판매 되돌리기, 판이 막혔을 때 안내. 없으면 null.
@@ -4985,7 +5139,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             onPressed: () {
               final r = game.move(idx, pair);
               if (r == MoveResult.merged) {
-                haptic(sel.level + 1 >= 8 ? Haptic.big : Haptic.tap);
+                hapticMerge(sel.level + 1, Chains.maxLevel(sel.chain));
               }
               setState(() => _selected = null);
             },
@@ -5012,6 +5166,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           ),
         ],
         FilledButton(
+          key: _kItemSell,
           style: plainButton(
             FilledButton.styleFrom(
               backgroundColor: pair != null
@@ -5154,6 +5309,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
             const SizedBox(height: 6),
             FilledButton(
+              key: _kStuckPick,
               style: plainButton(
                 FilledButton.styleFrom(
                   backgroundColor: Palette.primary,

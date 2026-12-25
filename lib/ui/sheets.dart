@@ -41,6 +41,7 @@ import '../services/prompt_service.dart';
 import '../services/update_service.dart';
 import 'widgets/settings_kit.dart';
 import 'photo_studio.dart' show PhotoStudioBanner;
+import 'tutorial.dart' show IdleHand;
 
 /// 게임 공통 아래 시트 (패널 프레임, 언어 · 상태가 바뀌면 다시 그림).
 Future<void> showGameSheet(
@@ -207,8 +208,9 @@ Future<void> _upgradesSheet(
   VoidCallback? onRenew,
   UpgradeType? focus,
   GlobalKey focusKey,
-  GlobalKey? buyKey,
+  GlobalKey? guideKey,
 ) => showGameSheet(context, game, () {
+  final buyKey = guideKey ?? _idleBuyKey;
   // 이 화면의 모든 비용은 같은 단위로 (가장 큰 값 기준)
   final unit = UnitFmt.of([
     for (final u in Upgrades.all)
@@ -219,111 +221,131 @@ Future<void> _upgradesSheet(
           game.friendLevel(f.id) < Friends.maxAffection)
         game.friendLevelCost(f.id),
   ]);
-  return SheetFrame(
-    title: tr('upgrade.title'),
-    wallet: ['[[coin]]${fmt(game.coins)}'],
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (onRenew != null && RenewCard.visible(game))
-          RenewCard(game: game, onOpen: onRenew),
-        // 강화 카드 (D-182): 바구니 등급 · 사슬 카드 · 안 연 사슬 · 편의 타일
-        _BasketTierCard(
-          key: focus == UpgradeType.basketTier ? focusKey : null,
-          game: game,
-          unit: unit,
-          focused: focus == UpgradeType.basketTier,
-        ),
-        for (final c in Chain.values)
-          if (_chainShown(game, c))
-            if (game.lv(Upgrades.powerOf(c)) == 0 &&
-                Upgrades.of(Upgrades.powerOf(c)).unlockCost > 0)
-              _ClosedChainRow(
-                key: focus == Upgrades.powerOf(c) ? focusKey : null,
-                game: game,
-                chain: c,
-                unit: unit,
-                focused: focus == Upgrades.powerOf(c),
-              )
-            else
-              _ChainCard(
-                key:
-                    focus == Upgrades.powerOf(c) || focus == Upgrades.sparkOf(c)
-                    ? focusKey
-                    : null,
-                game: game,
-                chain: c,
-                unit: unit,
-                focus: focus,
-                buyKey: focus == Upgrades.powerOf(c) ? buyKey : null,
-              ),
-        const SizedBox(height: 8),
-        IconText(
-          tr('upgrade.utility'),
-          style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
-        ),
-        const SizedBox(height: 2),
-        _UtilityCard(game: game, unit: unit, focus: focus, focusKey: focusKey),
-        // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
-        if (landmarkAreas(game).isNotEmpty &&
-            (game.currentArea > 0 ||
-                game.areaFull ||
-                game.landmarks.isNotEmpty)) ...[
-          const SizedBox(height: 12),
-          // 물음표는 줄마다가 아니라 제목에 하나 (이름이 긴 언어에서 줄이 꺾인다)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: HintLabel(
-              hint: tr('hint.reward'),
-              child: IconText(
-                tr('landmark.section'),
-                style: const TextStyle(fontSize: 18),
+  // 첫 정원에서 멈춰 있으면 꽃 강화 버튼을 짚는다 (따라 하기 중에는 그쪽 안내가 있다)
+  return IdleHand(
+    target: () =>
+        guideKey == null &&
+            focus == UpgradeType.flowerPower &&
+            game.inFirstYard &&
+            game.canBuyUpgrade(UpgradeType.flowerPower)
+        ? (buyKey, 4, 'guide.upBuy')
+        : null,
+    child: SheetFrame(
+      title: tr('upgrade.title'),
+      wallet: ['[[coin]]${fmt(game.coins)}'],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onRenew != null && RenewCard.visible(game))
+            RenewCard(game: game, onOpen: onRenew),
+          // 강화 카드 (D-182): 바구니 등급 · 사슬 카드 · 안 연 사슬 · 편의 타일
+          _BasketTierCard(
+            key: focus == UpgradeType.basketTier ? focusKey : null,
+            game: game,
+            unit: unit,
+            focused: focus == UpgradeType.basketTier,
+          ),
+          for (final c in Chain.values)
+            if (_chainShown(game, c))
+              if (game.lv(Upgrades.powerOf(c)) == 0 &&
+                  Upgrades.of(Upgrades.powerOf(c)).unlockCost > 0)
+                _ClosedChainRow(
+                  key: focus == Upgrades.powerOf(c) ? focusKey : null,
+                  game: game,
+                  chain: c,
+                  unit: unit,
+                  focused: focus == Upgrades.powerOf(c),
+                )
+              else
+                _ChainCard(
+                  key:
+                      focus == Upgrades.powerOf(c) ||
+                          focus == Upgrades.sparkOf(c)
+                      ? focusKey
+                      : null,
+                  game: game,
+                  chain: c,
+                  unit: unit,
+                  focus: focus,
+                  buyKey: focus == Upgrades.powerOf(c) ? buyKey : null,
+                ),
+          const SizedBox(height: 8),
+          IconText(
+            tr('upgrade.utility'),
+            style: const TextStyle(fontSize: 17, color: Color(0xFF6B5638)),
+          ),
+          const SizedBox(height: 2),
+          _UtilityCard(
+            game: game,
+            unit: unit,
+            focus: focus,
+            focusKey: focusKey,
+          ),
+          // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
+          if (landmarkAreas(game).isNotEmpty &&
+              (game.currentArea > 0 ||
+                  game.areaFull ||
+                  game.landmarks.isNotEmpty)) ...[
+            const SizedBox(height: 12),
+            // 물음표는 줄마다가 아니라 제목에 하나 (이름이 긴 언어에서 줄이 꺾인다)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: HintLabel(
+                hint: tr('hint.reward'),
+                child: IconText(
+                  tr('landmark.section'),
+                  style: const TextStyle(fontSize: 18),
+                ),
               ),
             ),
-          ),
-          IconText(
-            tr('landmark.sectionNote'),
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          ),
-          const SizedBox(height: 4),
-          for (final a in landmarkAreas(game)) LandmarkRow(game: game, area: a),
-        ],
-        if (game.friends.isNotEmpty &&
-            (game.level >= 4 ||
-                game.friends.any((f) => game.friendLevel(f) > 0))) ...[
-          const SizedBox(height: 12),
-          // 이야기 · 편지가 언제 오는지는 물음표 하나로 (D-352)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: HintLabel(
-              hint: tr('hint.friendStory', {
-                'a': GameState.episodeLevels.join(' · '),
-                'c': GameState.episodeLevels2.join(' · '),
-                'b': [for (final l in GameState.letters.values) l.$1]
-                    .join(' · '),
+            IconText(
+              tr('landmark.sectionNote'),
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+            const SizedBox(height: 4),
+            for (final a in landmarkAreas(game))
+              LandmarkRow(game: game, area: a),
+          ],
+          if (game.friends.isNotEmpty &&
+              (game.level >= 4 ||
+                  game.friends.any((f) => game.friendLevel(f) > 0))) ...[
+            const SizedBox(height: 12),
+            // 이야기 · 편지가 언제 오는지는 물음표 하나로 (D-352)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: HintLabel(
+                hint: tr('hint.friendStory', {
+                  'a': GameState.episodeLevels.join(' · '),
+                  'c': GameState.episodeLevels2.join(' · '),
+                  'b': [for (final l in GameState.letters.values) l.$1]
+                      .join(' · '),
+                }),
+                child: IconText(
+                  tr('upgrade.friends'),
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+            ),
+            IconText(
+              tr('upgrade.friendsNote', {
+                'd': Friends.deliveriesPerAffection,
+                'm': Friends.starMilestone,
               }),
-              child: IconText(
-                tr('upgrade.friends'),
-                style: const TextStyle(fontSize: 18),
-              ),
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
             ),
-          ),
-          IconText(
-            tr('upgrade.friendsNote', {
-              'd': Friends.deliveriesPerAffection,
-              'm': Friends.starMilestone,
-            }),
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
-          ),
-          const SizedBox(height: 4),
-          for (final f in Friends.all)
-            if (game.friends.contains(f.id))
-              _FriendLevelRow(game: game, def: f, unit: unit),
+            const SizedBox(height: 4),
+            for (final f in Friends.all)
+              if (game.friends.contains(f.id))
+                _FriendLevelRow(game: game, def: f, unit: unit),
+          ],
         ],
-      ],
+      ),
     ),
   );
 });
+
+/// 강화 창에서 멈춘 초보에게 짚어 줄 버튼 (D-389).
+final _idleBuyKey = GlobalKey();
 
 /// 랜드마크를 세울 수 있고 그림이 있는 구역들.
 List<int> landmarkAreas(GameState game) => [
@@ -2264,6 +2286,7 @@ Future<void> showDecorSheet(
     // 졸업 정원은 맨 끝 갈래 (D-271): 장식을 사는 곳이 아니라 놓는 곳이라 바로가기만
     if (game.fieldOpen) FieldGarden.view,
   ];
+  final handKey = GlobalKey();
   return showGameSheet(context, Listenable.merge([game, sel]), () {
     final list = order();
     if (!list.contains(sel.value)) sel.value = game.currentArea;
@@ -2327,8 +2350,16 @@ Future<void> showDecorSheet(
         if (game.isPlaced(at, i)) i,
     ].length;
 
+    // 첫 정원에서 멈춰 있으면 놓을 수 있는 첫 장식을 손으로 짚는다 (D-389)
+    final hand = at == game.currentArea && game.inFirstYard
+        ? [
+            for (var i = 0; i < area.decor.length; i++)
+              if (game.canPlaceAt(at, i)) i,
+          ].firstOrNull
+        : null;
+
     // 바꾸기 줄이 있으면 이름은 그 줄에 (제목과 겹치지 않게)
-    return SheetFrame(
+    final frame = SheetFrame(
       title: list.length > 1
           ? '[[decorate]] ${tr('menu.decorate')}'
           : tr('decor.title', {'name': areaName(area)}),
@@ -2374,9 +2405,19 @@ Future<void> showDecorSheet(
           const SizedBox(height: 8),
           if (at == game.currentArea) _DecorBulkButton(game: game),
           for (var i = 0; i < area.decor.length; i++)
-            _DecorRow(game: game, area: area, at: at, slot: i),
+            _DecorRow(
+              game: game,
+              area: area,
+              at: at,
+              slot: i,
+              buyKey: i == hand ? handKey : null,
+            ),
         ],
       ),
+    );
+    return IdleHand(
+      target: () => hand == null ? null : (handKey, 4, 'idle.place'),
+      child: frame,
     );
   }).whenComplete(sel.dispose);
 }
@@ -2508,9 +2549,11 @@ class _DecorRow extends StatelessWidget {
     required this.area,
     required this.at,
     required this.slot,
+    this.buyKey,
   });
   final GameState game;
   final AreaDef area;
+  final GlobalKey? buyKey;
 
   /// 구역 번호 (지난 구역 · 이벤트 정원 1001~ 도).
   final int at;
@@ -2590,6 +2633,7 @@ class _DecorRow extends StatelessWidget {
                         ),
                       ))
               : CostButton(
+                  key: buyKey,
                   label: game.lockedAt(at)
                       ? tr('common.lockedLevel', {'n': game.areaRequiredLevel})
                       : '[[star]] ${UnitFmt.of([for (var i = 0; i < area.decor.length; i++) game.slotCost(at, i).toDouble()])(game.slotCost(at, slot))}',

@@ -1320,7 +1320,8 @@ class GameState extends ChangeNotifier {
       (BoostKind.values.any(
             (k) => (boostTokens[k] ?? 0) > (boostTokensSeen[k] ?? 0),
           ) ||
-          (canWatchAd(AdKind.boost) &&
+          (!onInstallDay &&
+              canWatchAd(AdKind.boost) &&
               BoostKind.values.any((k) => !boosted(k))));
   void markBoostSeen() {
     boostTokensSeen
@@ -2314,7 +2315,9 @@ class GameState extends ChangeNotifier {
 
   /// 코인 주머니를 지금 열 수 있다: 쉬는 시간이 끝났고 오늘 광고 횟수가 남았다
   /// (D-262: 하루치를 다 써도 칸에 계속 돌며 눌러야 '오늘 다 봤어요'가 떴다).
-  bool get coinBagAvailable => coinBagReady && canWatchAd(AdKind.coinBag);
+  /// 설치한 날에는 나오지 않는다 (D-389: 시작하자마자 광고 권유가 많다는 의견).
+  bool get coinBagAvailable =>
+      coinBagReady && !onInstallDay && canWatchAd(AdKind.coinBag);
   Duration get coinBagCooldownLeft =>
       coinBagReady ? Duration.zero : coinBagReadyAt!.difference(now);
 
@@ -3305,7 +3308,9 @@ class GameState extends ChangeNotifier {
     }
     _checkDiscovery(b.chain, b.level, cell: to);
     _gainXp(Leveling.xpForMerge(b.level));
-    if (relLevel(b.chain, b.level) >= GameConfig.bubbleMinLevel &&
+    // 비눗방울은 광고로 꺼내는 것이라 설치한 날에는 나오지 않는다 (D-389)
+    if (!onInstallDay &&
+        relLevel(b.chain, b.level) >= GameConfig.bubbleMinLevel &&
         !board.any((it) => it != null && it.isBubble) &&
         board.indexed.where((e) => e.$2 == null && isCellOpen(e.$1)).length >=
             GameConfig.bubbleMinFree &&

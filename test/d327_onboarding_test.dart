@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/art/art.dart';
@@ -9,8 +11,10 @@ import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
+import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:mint_and_friends/ui/tutorial.dart';
+import 'package:mint_and_friends/ui/widgets/prose_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// D-327: 레벨별 온보딩. 첫 장식 고르기 값 · 출석은 이튿날부터.
@@ -200,5 +204,171 @@ void main() {
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox.shrink());
     await t.pump(const Duration(seconds: 60));
+  });
+
+  // D-389: 첫 정원에서 멈춰 있으면 지금 할 일을 손으로 짚는다
+  Future<void> rest(WidgetTester t, int sec) async {
+    for (var i = 0; i < sec * 2; i++) {
+      await t.pump(const Duration(milliseconds: 500));
+    }
+  }
+
+  CoachHand hand(WidgetTester t) => t.widget<CoachHand>(find.byType(CoachHand));
+
+  testWidgets('멈춰 있으면 바구니 → 짝 순서로 짚고, 만지면 사라진다', (t) async {
+    final g = lv1()..tipsSeen.addAll(['upGuide', 'snack', 'coinBag']);
+    g.board.fillRange(0, g.board.length, null);
+    g.orders = [];
+    await boot(t, g);
+    await rest(t, 4);
+    expect(find.byType(CoachHand), findsNothing);
+    await rest(t, 4);
+    expect(hand(t).to, isNull, reason: '짝이 없으면 바구니');
+    await t.tapAt(const Offset(180, 330));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byType(CoachHand), findsNothing);
+    final open = [
+      for (var i = 0; i < g.board.length; i++)
+        if (g.isCellOpen(i) && !GameConfig.isVault(i)) i,
+    ];
+    g.board[open[0]] = Item(9001, Chain.flower, 1);
+    g.board[open[2]] = Item(9002, Chain.flower, 1);
+    g.tick(0.1);
+    await rest(t, 8);
+    expect(hand(t).to, isNotNull, reason: '짝이 있으면 끌어 합치기');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('첫 정원을 다 꾸민 뒤에는 멈춰도 짚지 않는다', (t) async {
+    final g = lv1()
+      ..level = 6
+      ..tipsSeen.add('upGuide');
+    g
+      ..areaBest = 1
+      ..currentArea = 1;
+    await boot(t, g);
+    await rest(t, 30);
+    expect(find.byType(CoachHand), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('꾸미기 창에서도 멈춰 있으면 놓을 장식을 짚고, 만지면 사라진다', (t) async {
+    final g = lv1()..stars = 9;
+    g.orders = [];
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showDecorSheet(c, g),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('go'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(CoachHand), findsNothing);
+    await rest(t, 6);
+    expect(find.byType(CoachHand), findsOneWidget);
+    await t.tap(find.byType(LinearProgressIndicator));
+    await t.pump();
+    expect(find.byType(CoachHand), findsNothing);
+    // 별이 없으면 짚을 곳도 없다
+    g.stars = 0;
+    g.tick(0.1);
+    await rest(t, 8);
+    expect(find.byType(CoachHand), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('설치한 날에는 광고 주머니가 나오지 않고 이튿날 나온다 (D-389)', () {
+    var now = DateTime(2026, 12, 25, 12);
+    final g = GameState(clock: () => now)..level = 5;
+    g.tick(0.1);
+    expect(g.onInstallDay, isTrue);
+    expect(g.coinBagAvailable, isFalse);
+    now = now.add(const Duration(days: 1));
+    g.tick(0.1);
+    expect(g.coinBagAvailable, isTrue);
+  });
+
+  testWidgets('첫 정원에서 강화를 살 수 있으면 꽃 → 강화 버튼을 민트가 짚어 준다', (t) async {
+    final g = lv1()
+      ..level = 3
+      ..coins = 9000
+      ..tipsSeen.addAll(['upGuide', 'snack', 'coinBag']);
+    g.boostTrialOffered = true;
+    g.upgrades[UpgradeType.flowerPower] = 1;
+    g.orders = [];
+    g.board.fillRange(0, g.board.length, null);
+    final cell = [
+      for (var i = 0; i < g.board.length; i++)
+        if (g.isCellOpen(i) && !GameConfig.isVault(i)) i,
+    ].first;
+    g.board[cell] = Item(9001, Chain.flower, 1);
+    await boot(t, g);
+    await rest(t, 10);
+    expect(find.byType(CoachHand), findsOneWidget);
+    expect(find.byType(CoachSay), findsOneWidget);
+    expect(hand(t).to, isNull);
+    await t.tapAt(hand(t).from);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(CoachHand), findsNothing);
+    await rest(t, 10);
+    expect(hand(t).from.dy, greaterThan(330), reason: '이제 강화 버튼');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  testWidgets('민트의 한마디는 8개 언어 모두 두 줄 (폭 360)', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.runAsync(() async {
+      for (final (family, file) in [
+        ('Jua', 'assets/fonts/Jua.ttf'),
+        ('MochiyPop', 'assets/fonts/MochiyPopOne-ja.ttf'),
+        ('NunitoVi', 'assets/fonts/Nunito-Vietnamese.ttf'),
+      ]) {
+        await (FontLoader(family)..addFont(rootBundle.load(file))).load();
+      }
+    });
+    final long = <String>[];
+    for (final l in L10n.supported.keys) {
+      await t.runAsync(() async {
+        await L10n.instance.init();
+        await L10n.instance.setLanguage(l);
+        await Art.init();
+      });
+      for (final k in [
+        for (final e
+            in 'deliver decor merge sell basket upItem place back'.split(' '))
+          'idle.$e',
+      ]) {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(),
+            home: Material(
+              child: Center(
+                child: SizedBox(
+                  width: 336,
+                  child: CoachSay(key: ValueKey('$l$k'), text: tr(k)),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pump(const Duration(milliseconds: 400));
+        final h = t.getSize(find.byType(ProseText)).height;
+        if (h > 60) long.add('$l $k $h');
+      }
+    }
+    await t.runAsync(() => L10n.instance.setLanguage('ko'));
+    expect(long, isEmpty);
   });
 }

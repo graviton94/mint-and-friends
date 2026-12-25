@@ -90,7 +90,7 @@ void sim() {
         }
         if (bags < 2 &&
             g.isUnlocked(Feature.coinBag) &&
-            g.coinBagReady &&
+            g.coinBagAvailable &&
             watch(AdKind.coinBag)) {
           g.grantCoinBag();
           bags++;

@@ -119,6 +119,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mint/haptic")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "play") {
+                    val ok = try {
+                        buzz(
+                            call.argument<String>("kind") ?: "tap",
+                            (call.argument<Double>("strength") ?: 1.0).toFloat().coerceIn(0.1f, 1f),
+                        )
+                    } catch (e: Exception) { false }
+                    result.success(ok)
+                } else {
+                    result.notImplemented()
+                }
+            }
         // 친구 사진관 사진을 갤러리에 남긴다 (1.3.0). 못 남기면 false → 앱이 공유창을 연다
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mint/gallery")
             .setMethodCallHandler { call, result ->
@@ -298,6 +312,69 @@ class MainActivity : FlutterActivity() {
             // 사용자가 업데이트 창을 닫았으면 알려 준다 (RESULT_OK 가 아니면 취소)
             updateSink?.success(mapOf("status" to if (resultCode == RESULT_OK) -1 else -2, "bytes" to 0L, "total" to 0L))
         }
+    }
+
+    /**
+     * 게임 진동 (D-389). 폰이 섬세한 진동을 알면 그것으로, 아니면 길이 · 세기로 비슷하게.
+     * 게임 진동(USAGE_GAME · USAGE_MEDIA)으로 울려 '터치 진동' 설정과 상관없이 난다 (앱 설정에서 끈다).
+     */
+    @Suppress("DEPRECATION")
+    private fun buzz(kind: String, s: Float): Boolean {
+        val v = getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+        if (v == null || !v.hasVibrator()) return false
+        val sdk = android.os.Build.VERSION.SDK_INT
+        // (쉬는 ms, 세기) 를 차례로
+        val beats: List<Pair<Int, Float>> = when (kind) {
+            "tick" -> listOf(0 to 0.35f)
+            "merge" -> listOf(0 to s, 55 to s * 0.45f)
+            "big" -> listOf(0 to 1f, 70 to 0.7f)
+            "double" -> listOf(0 to 1f, 110 to 1f, 70 to 0.5f)
+            else -> listOf(0 to 0.6f)
+        }
+        if (sdk < 26) {
+            v.vibrate(if (kind == "tick") 8L else if (kind == "big" || kind == "double") 35L else 18L)
+            return true
+        }
+        val click = android.os.VibrationEffect.Composition.PRIMITIVE_CLICK
+        val effect = if (sdk >= 30 && v.areAllPrimitivesSupported(click)) {
+            val c = android.os.VibrationEffect.startComposition()
+            for ((gap, amp) in beats) c.addPrimitive(click, amp.coerceIn(0.05f, 1f), gap)
+            c.compose()
+        } else if (v.hasAmplitudeControl()) {
+            val t = ArrayList<Long>()
+            val a = ArrayList<Int>()
+            for ((gap, amp) in beats) {
+                t.add(gap.toLong()); a.add(0)
+                t.add(if (kind == "tick") 8L else (12 + 12 * amp).toLong()); a.add((60 + 195 * amp).toInt().coerceIn(1, 255))
+            }
+            android.os.VibrationEffect.createWaveform(t.toLongArray(), a.toIntArray(), -1)
+        } else if (sdk >= 29) {
+            android.os.VibrationEffect.createPredefined(
+                when (kind) {
+                    "tick" -> android.os.VibrationEffect.EFFECT_TICK
+                    "big" -> android.os.VibrationEffect.EFFECT_HEAVY_CLICK
+                    "double" -> android.os.VibrationEffect.EFFECT_DOUBLE_CLICK
+                    else -> android.os.VibrationEffect.EFFECT_CLICK
+                },
+            )
+        } else {
+            android.os.VibrationEffect.createOneShot(
+                if (kind == "tick") 8L else if (kind == "big" || kind == "double") 35L else 18L,
+                android.os.VibrationEffect.DEFAULT_AMPLITUDE,
+            )
+        }
+        if (sdk >= 33) {
+            v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA))
+        } else {
+            v.vibrate(
+                effect,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_GAME)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+        }
+        return true
     }
 
     override fun onResume() {
