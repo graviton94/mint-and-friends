@@ -34,7 +34,6 @@ void main() {
   test('한글 · 가나 · 한자 · 라틴 글자가 언어 글꼴에 모두 있다', () {
     final jua = _chars('Jua.ttf');
     final ja = _chars('MochiyPopOne-ja.ttf');
-    final vi = _chars('Nunito-Vietnamese.ttf');
     expect(jua.length, greaterThan(2000));
     final letter = RegExp(r'\p{L}', unicode: true);
     for (final (l, font) in [
@@ -42,7 +41,7 @@ void main() {
       ('en', jua),
       ('ja', ja),
       ('es', jua),
-      ('vi', vi),
+      ('vi', jua),
       ('id', jua),
       ('de', jua),
       ('tr', jua),
@@ -61,6 +60,16 @@ void main() {
       if (l == 'ja') miss.removeWhere((c) => jua.contains(c.runes.first));
       expect(miss, isEmpty, reason: l);
     }
+  });
+
+  test('베트남어 글자 134자가 모두 Jua 에 있다 (이름에 쓸 수 있게, D-400)', () {
+    final jua = _chars('Jua.ttf');
+    const all =
+        'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ';
+    expect({
+      for (final c in '$all${all.toUpperCase()}'.runes)
+        if (!jua.contains(c)) String.fromCharCode(c),
+    }, isEmpty);
   });
 
   test('기호도 앱에 든 글꼴 어딘가에 있다 (폰마다 다른 모양 · 네모로 보이지 않게)', () {

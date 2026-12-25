@@ -20,14 +20,12 @@ class Palette {
 
 String languageFont(String language) => switch (language) {
   'ja' => 'MochiyPop',
-  // Jua 에는 베트남어 성조가 없다 (독일어 · 터키어 글자는 D-376 에서 넣었다: tool/font_de_tr.py)
-  'vi' => 'NunitoVi',
+  // 독일어 · 터키어(D-376, tool/font_de_tr.py) · 베트남어(D-400, tool/font_vi.py) 글자는 Jua 에 넣었다
   _ => 'Jua',
 };
 
 List<String> languageFontFallback(String language) => switch (language) {
   'ja' => const ['Jua', 'NunitoVi'],
-  'vi' => const ['Jua', 'MochiyPop'],
   _ => const ['MochiyPop', 'NunitoVi'], // ₩ ∞ 는 NunitoVi 에만 있다
 };
 

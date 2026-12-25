@@ -23,7 +23,7 @@ void main() {
       expect(l10n.lang, 'vi');
       expect(L10n.supported['vi'], 'Tiếng Việt');
       expect(l10n.t('start.tap'), 'Chạm để bắt đầu');
-      expect(buildTheme().textTheme.bodyMedium?.fontFamily, 'NunitoVi');
+      expect(buildTheme().textTheme.bodyMedium?.fontFamily, 'Jua');
       expect(fmtDateTime(DateTime(2026, 12, 8, 5, 7)), '8/12 05:07');
       expect(storePriceLabel(null, '₩1,900'), '—');
       expect(storePriceLabel('19.000 ₫', '₩1,900'), '19.000 ₫');
