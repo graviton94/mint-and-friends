@@ -100,14 +100,44 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | 日本語 (ja-JP) | 成長記念セット | ダイヤ250・エネルギー200・コイン8時間分・コイン2倍2時間。レベル達成・新エリアから24時間。 |
 | Español (es-419 · es-ES · es-US) | Pack de logro | 250 diamantes, 200 de energía, 8 horas de monedas y 2 horas de monedas ×2. 24 horas tras un logro. |
 
-### `event_pass_5900` · ₩5,900
+### `event_pass_5900` · ₩4,900
 
 | 언어 | 이름 | 설명 |
 |---|---|---|
-| English (en-US, 기본) | Monthly Event Pass | Unlocks this month's pass rewards: an exclusive friend outfit, 110 diamonds, energy and boosts. |
-| 한국어 (ko-KR) | 이달의 이벤트 패스 | 이달 이벤트의 패스 보상: 친구 한정 의상 · 다이아 110 · 에너지 · 부스트. |
-| 日本語 (ja-JP) | 今月のイベントパス | 今月のパス報酬：友だちの限定衣装・ダイヤ110・エネルギー・ブースト。 |
-| Español (es-419 · es-ES · es-US) | Pase del evento del mes | Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y impulsos. |
+| English (en-US, 기본) | Event Pass | Unlocks this month's pass rewards: an exclusive friend outfit, 110 diamonds, energy and boosts. |
+| 한국어 (ko-KR) | 이벤트 패스 | 이달 이벤트의 패스 보상: 친구 한정 의상 · 다이아 110 · 에너지 · 부스트. |
+| 日本語 (ja-JP) | イベントパス | 今月のパス報酬：友だちの限定衣装・ダイヤ110・エネルギー・ブースト。 |
+| Español (es-419 · es-ES · es-US) | Pase del evento | Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y potenciadores. |
+| Bahasa Indonesia (id) | Pas Acara | Membuka hadiah pas bulan ini: pakaian eksklusif teman, 110 berlian, energi, dan bonus. |
+| Tiếng Việt (vi) | Thẻ sự kiện | Mở phần thưởng thẻ của tháng này: trang phục riêng của một bạn thú, 110 kim cương, năng lượng và tăng tốc. |
+| Deutsch (de-DE) | Event-Pass | Schaltet die Passbelohnungen frei: ein exklusives Outfit, 110 Diamanten, Energie und Boosts. |
+| Türkçe (tr-TR) | Etkinlik Bileti | Bu ayın bilet ödüllerini açar: özel arkadaş kıyafeti, 110 elmas, enerji ve güçlendirmeler. |
+
+### `event_pass_2900` · ₩2,900
+
+| 언어 | 이름 | 설명 |
+|---|---|---|
+| English (en-US, 기본) | Event Pass (Garden Pass price) | Unlocks this month's pass rewards: an exclusive friend outfit, 110 diamonds, energy and boosts. |
+| 한국어 (ko-KR) | 이벤트 패스 (정원 패스 할인) | 이달 이벤트의 패스 보상: 친구 한정 의상 · 다이아 110 · 에너지 · 부스트. |
+| 日本語 (ja-JP) | イベントパス（ガーデンパス割引） | 今月のパス報酬：友だちの限定衣装・ダイヤ110・エネルギー・ブースト。 |
+| Español (es-419 · es-ES · es-US) | Pase del evento (oferta Pase del Jardín) | Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y potenciadores. |
+| Bahasa Indonesia (id) | Pas Acara (diskon Pas Kebun) | Membuka hadiah pas bulan ini: pakaian eksklusif teman, 110 berlian, energi, dan bonus. |
+| Tiếng Việt (vi) | Thẻ sự kiện (ưu đãi Thẻ Vườn) | Mở phần thưởng thẻ của tháng này: trang phục riêng của một bạn thú, 110 kim cương, năng lượng và tăng tốc. |
+| Deutsch (de-DE) | Event-Pass (Gartenpass-Rabatt) | Schaltet die Passbelohnungen frei: ein exklusives Outfit, 110 Diamanten, Energie und Boosts. |
+| Türkçe (tr-TR) | Etkinlik Bileti (Bahçe Bileti indirimi) | Bu ayın bilet ödüllerini açar: özel arkadaş kıyafeti, 110 elmas, enerji ve güçlendirmeler. |
+
+### `garden_pass_30d_3900` · ₩3,900
+
+| 언어 | 이름 | 설명 |
+|---|---|---|
+| English (en-US, 기본) | Garden Pass, 30 days | 30 days of the Garden Pass: ad rewards without ads, 10 diamonds a day, more requests. Does not renew. |
+| 한국어 (ko-KR) | 정원 패스 30일 | 정원 패스 30일: 광고 없이 보상 · 매일 다이아 10 · 별 부탁 추가. 자동 결제 없이 30일 뒤 끝나요. |
+| 日本語 (ja-JP) | ガーデンパス 30日 | ガーデンパス30日分：広告なしで報酬・毎日ダイヤ10・お願い追加。自動更新はありません。 |
+| Español (es-419 · es-ES · es-US) | Pase del Jardín, 30 días | 30 días del Pase del Jardín: premios sin anuncios, 10 diamantes al día y más pedidos. No se renueva. |
+| Bahasa Indonesia (id) | Pas Kebun 30 hari | Pas Kebun 30 hari: hadiah tanpa iklan, 10 berlian per hari, lebih banyak permintaan. Tidak diperpanjang. |
+| Tiếng Việt (vi) | Thẻ Vườn 30 ngày | Thẻ Vườn 30 ngày: nhận quà không cần quảng cáo, 10 kim cương mỗi ngày, thêm yêu cầu. Không tự gia hạn. |
+| Deutsch (de-DE) | Gartenpass, 30 Tage | 30 Tage Gartenpass: Werbebelohnungen ohne Werbung, täglich 10 Diamanten, mehr Wünsche. Kein Abo. |
+| Türkçe (tr-TR) | Bahçe Bileti, 30 gün | 30 günlük Bahçe Bileti: reklamsız ödüller, günde 10 elmas, daha çok istek. Otomatik yenilenmez. |
 
 ## 정기 결제
 ### `garden_pass_1m` · ₩5,900 / 월

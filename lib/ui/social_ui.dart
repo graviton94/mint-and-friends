@@ -13,6 +13,7 @@ import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import '../services/social_service.dart';
 import 'garden/garden_scene.dart';
+import 'photo_studio.dart' show PhotoShotView;
 import 'share_card.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
@@ -640,14 +641,16 @@ class _Tab extends StatelessWidget {
           ),
         if (dot)
           Positioned(
-            top: on ? 4 : 14,
-            right: 4,
+            // 탭 오른쪽 위 모서리에 걸친다
+            top: -3,
+            right: 3,
             child: Container(
-              width: 10,
-              height: 10,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE5533B),
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5533B),
                 shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 1.5),
               ),
             ),
           ),
@@ -852,6 +855,55 @@ class _MyCard extends StatelessWidget {
   }
 }
 
+String _gardenName(int v) =>
+    v == FieldGarden.view ? tr('field.title') : areaName(Garden.areaAt(v));
+
+/// 친구의 대표 정원 한 장: 놓은 장식 · 랜드마크 그대로, 앞에 대표 친구 (움직이지 않는 그림이라 목록이 길어도 가볍다).
+class _FriendGarden extends StatelessWidget {
+  const _FriendGarden({required this.profile});
+  final SocialProfile profile;
+
+  static final _games = Expando<GameState>();
+  static GameState _game(SocialProfile p) => _games[p] ??= p.toVisitGame();
+
+  /// 고른 대표 정원, 없으면 구경 창이 맨 먼저 보여 주는 정원.
+  static int viewOf(SocialProfile p) => _game(p).showcaseArea ?? p.showcaseArea;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = _game(profile);
+    final v = viewOf(profile);
+    final shot = PhotoShot(
+      v == FieldGarden.view ? g.fieldBgNow : Garden.areaAt(v).id,
+      area: v,
+      friends: [
+        PhotoFriend(
+          safeAvatar(profile.avatar),
+          pose: 'wave',
+          x: 0.84,
+          y: 0.9,
+          size: 0.46,
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (_, c) {
+        final size = Size(c.maxWidth, c.maxWidth / GardenScene.aspect);
+        return ClipRect(
+          child: OverflowBox(
+            alignment: const Alignment(0, 0.75),
+            minHeight: size.height,
+            maxHeight: size.height,
+            child: RepaintBoundary(
+              child: PhotoShotView(shot: shot, game: g, size: size),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _FriendRow extends StatelessWidget {
   const _FriendRow({
     required this.friend,
@@ -873,8 +925,6 @@ class _FriendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = friend.profile;
-    final area = Garden.areaAt(p.area);
-    final bg = Art.areaBackground(area);
     return GestureDetector(
       onLongPress: onRemove,
       child: Padding(
@@ -887,73 +937,66 @@ class _FriendRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 친구가 꾸미는 정원 앞에 선 얼굴 · 이름표
-              Stack(
-                children: [
-                  Positioned.fill(
-                    child: bg.available
-                        ? Image.asset(
-                            bg.path,
-                            fit: BoxFit.cover,
-                            alignment: const Alignment(0, -.2),
-                            cacheWidth: 900,
-                          )
-                        : ColoredBox(color: Color(area.ground)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-                    child: Row(
-                      children: [
-                        _VisitFace(avatar: safeAvatar(p.avatar), size: 50),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xF2FFFBF0),
-                              borderRadius: BorderRadius.circular(14),
+              // 친구의 대표 정원(놓은 장식 그대로)에 그 친구가 서 있고, 왼쪽 아래에 이름표 (D-402)
+              SizedBox(
+                height: 122,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: _FriendGarden(profile: p)),
+                    Positioned(
+                      left: 8,
+                      right: 104,
+                      bottom: 8,
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xF2FFFBF0),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFE2D3B5),
+                              width: 1.5,
                             ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                FitLine.oneLine(
-                                  p.name,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    color: Color(0xFF4E3B29),
-                                  ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FitLine.oneLine(
+                                p.name,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  color: Color(0xFF4E3B29),
                                 ),
+                              ),
+                              FitLine.oneLine(
+                                tr('social.levelArea', {
+                                  'n': p.level,
+                                  'area': _gardenName(_FriendGarden.viewOf(p)),
+                                }),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF7A6242),
+                                ),
+                              ),
+                              if (p.score > 0)
                                 FitLine.oneLine(
-                                  tr('social.levelArea', {
-                                    'n': p.level,
-                                    'area': areaName(area),
+                                  tr('social.scoreLine', {
+                                    'score': (p.score / 10).toStringAsFixed(1),
                                   }),
                                   style: const TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFF7A6242),
+                                    color: Color(0xFF9A7A3A),
                                   ),
                                 ),
-                                if (p.score > 0)
-                                  FitLine.oneLine(
-                                    tr('social.scoreLine', {
-                                      'score': (p.score / 10).toStringAsFixed(
-                                        1,
-                                      ),
-                                    }),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF9A7A3A),
-                                    ),
-                                  ),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.all(8),
@@ -1579,8 +1622,7 @@ class _VisitWindowState extends State<_VisitWindow> {
     }
   }
 
-  String _name(int v) =>
-      v == FieldGarden.view ? tr('field.title') : areaName(Garden.areaAt(v));
+  String _name(int v) => _gardenName(v);
 
   String _bg(int v) => v == FieldGarden.view
       ? 'assets/art/areas/${visit.fieldBgNow}_bg.webp'

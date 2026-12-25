@@ -1298,7 +1298,7 @@
   "pass.inMail": "En tu buzón",
   "pass.quota": "Pedidos de estrellas al día +{n}",
   "pass.on": "Activo",
-  "pass.vault": "Baúl: {n} casillas para tus favoritos",
+  "pass.vault": "Baúl de diamantes: {n} casillas gratis",
   "pass.vaultUsed": "{n}/{max} usadas",
   "pass.total": "Ventajas hasta ahora",
   "pass.open": "Ver ventajas",
@@ -1549,7 +1549,7 @@
   "event.quest.basket": "Toca la cesta {n} veces",
   "event.quest.merge": "Combina {n} veces",
   "event.quest.ad": "Mira {n} anuncio",
-  "event.passTitle": "Pase del mes",
+  "event.passTitle": "Pase del evento",
   "event.passNote": "Traje exclusivo de {name} «{outfit}» + [[diamond]] {gems} + energía e impulsos. ¡Premios de pasos previos!",
   "event.claimAll": "Recoger los {n} premios",
   "event.freeTrack": "Gratis",
@@ -3855,5 +3855,14 @@
   "event.prog": "Paso {n} de {max}",
   "event.today": "Misiones de hoy",
   "event.next": "Premios del paso {n}",
-  "event.past": "Ver {n} pasos anteriores"
+  "event.past": "Ver {n} pasos anteriores",
+  "event.passOnce": "Pago único, sin renovación",
+  "event.passDuo": "{price} con el Pase del Jardín",
+  "deal.withGarden": "¡Combo Pase del Jardín!",
+  "deal.withEvent": "¡Combo Pase del evento!",
+  "deal.regular": "Precio normal",
+  "pass.perkEvent": "Pase del evento con {n}% de descuento",
+  "passMonth.title": "Pase del Jardín 30 días",
+  "passMonth.note": "Termina a los 30 días, sin renovación",
+  "passMonth.bought": "Tienes el Pase del Jardín por 30 días"
 }

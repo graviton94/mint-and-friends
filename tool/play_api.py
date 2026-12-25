@@ -290,6 +290,40 @@ def products(apply=False):
     print('done' if apply else 'dry run: nothing changed')
 
 
+def product_price(sku, apply=False):
+    """이미 있는 상품 하나의 값을 docs/store/store.json 과 맞춘다 (D-402). 나라마다의 값은 Play 의 환산을 쓴다.
+    글과 다른 상품은 그대로. --apply 없으면 확인만."""
+    store = json.load(open('docs/store/store.json'))
+    want = next(int(p['price'].replace('₩', '').replace(',', '')) for p in store['products'] if p['id'] == sku)
+    cur = ok(s.get(f'{API}/oneTimeProducts/{sku}'))
+    opts = cur['purchaseOptions']
+    kr = [c['price'] for o in opts for c in o.get('regionalPricingAndAvailabilityConfigs', []) if c['regionCode'] == 'KR']
+    print(sku, 'options', [(o['purchaseOptionId'], o.get('state')) for o in opts], 'KR now', kr, 'want', want)
+    if len(opts) != 1:
+        print('more than one purchase option: not changing'); sys.exit(1)
+    if kr and int(kr[0].get('units', 0)) == want:
+        print('same'); return
+    if not apply:
+        print('dry run: nothing changed'); return
+    conv = ok(s.post(f'{API}/pricing:convertRegionPrices',
+                     json={'price': {'currencyCode': 'KRW', 'units': str(want)}}))
+    new = conv['convertedRegionPrices']
+    o = opts[0]
+    for c in o['regionalPricingAndAvailabilityConfigs']:
+        if c['regionCode'] in new:
+            c['price'] = new[c['regionCode']]['price']
+    other = conv.get('convertedOtherRegionsPrice', {})
+    if o.get('newRegionsConfig') and other.get('usdPrice'):
+        o['newRegionsConfig'].update(usdPrice=other['usdPrice'], eurPrice=other['eurPrice'])
+    o.pop('state', None)
+    ok(s.patch(f'{API}/onetimeproducts/{sku}', params={
+        'regionsVersion.version': conv['regionVersion']['version'], 'updateMask': 'purchaseOptions',
+    }, json={'packageName': PKG, 'productId': sku, 'purchaseOptions': [o]}))
+    back = ok(s.get(f'{API}/oneTimeProducts/{sku}'))['purchaseOptions'][0]
+    print('now', back.get('state'), [(c['regionCode'], c['price']) for c in back['regionalPricingAndAvailabilityConfigs']
+                                     if c['regionCode'] in ('KR', 'US', 'JP')])
+
+
 def product_texts(apply=False):
     """상품 · 구독의 이름 · 설명 · 혜택을 docs/store/store.json 과 맞춘다 (D-379). 가격과 다른 언어의 글은 그대로 둔다.
     --apply 없으면 무엇이 바뀌는지만 찍는다."""
@@ -498,6 +532,8 @@ if __name__ == '__main__':
         listing('--apply' in sys.argv)
     elif sys.argv[1] == 'product-texts':
         product_texts('--apply' in sys.argv)
+    elif sys.argv[1] == 'product-price':
+        product_price(sys.argv[2], '--apply' in sys.argv)
     elif sys.argv[1] == 'products':
         products('--apply' in sys.argv)
     elif sys.argv[1] == 'reviews':

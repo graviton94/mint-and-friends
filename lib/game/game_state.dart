@@ -5196,14 +5196,65 @@ class GameState extends ChangeNotifier {
   }
 
   /// 결제 완료 → 이달 패스. 이벤트가 이미 끝났으면 같은 값의 다이아로.
-  void grantEventPass() {
+  /// 정원 패스 30일 할인을 받을 수 있는 이벤트 (D-402): 정원 패스 없이 이벤트 패스를 제값에 산 달.
+  /// 한 번 쓰면 지운다: 할인은 이벤트 패스 하나에 한 번뿐이고, 정기 결제 값은 늘 그대로다.
+  String? passDealEvent;
+  bool get passMonthOffer =>
+      passDealEvent != null &&
+      !passActive &&
+      passDealEvent == currentEvent?.id &&
+      hasEventPass;
+
+  /// 이벤트가 끝날 때까지 (두 할인 모두 그때 끝난다).
+  Duration get passDealLeft => eventEnds.difference(now);
+
+  /// 할인 끝 알림: 정원 패스 할인을 안 쓴 채 사흘 안에 끝나면 한 번.
+  bool get passMonthEndingDue =>
+      passMonthOffer &&
+      passDealLeft <= const Duration(days: 3) &&
+      !eventStorySeen.contains('$passDealEvent:gpassLast');
+
+  /// 정원 패스를 쓰는 동안 이벤트 패스를 깎아 준다 (아직 안 샀을 때).
+  bool get eventPassDuoOffer =>
+      currentEvent != null && !hasEventPass && passActive;
+
+  /// 지금까지 산 정원 패스 30일 (환불 때 그만큼만 거두려고).
+  int passMonths = 0;
+
+  /// 결제 완료 → 정원 패스 30일. 그사이 할인이 끝났어도 준다 (돈은 이미 받았다).
+  void grantPassMonth() {
+    purchaseCount++;
+    passMonths++;
+    lastPurchaseGems = 0;
+    passDealEvent = null;
+    passNoticeSeen = 0;
+    final u = passUntil;
+    passUntil = (u != null && u.isAfter(now) ? u : now).add(
+      Offers.passMonthTime,
+    );
+    _trace('passMonth', '${Offers.krw[Offers.passMonth]}');
+    notifyListeners();
+  }
+
+  /// 할인한 패스를 줄 수 없을 때(이미 있거나 이벤트가 끝남) 대신 주는 다이아: 낸 값만큼.
+  static const int duoGemsInstead = 210;
+
+  /// 환불: 준 날수만큼만 줄인다.
+  void _takePass(Duration d) {
+    final u = passUntil?.subtract(d);
+    passUntil = u != null && u.isAfter(now) ? u : null;
+  }
+
+  void grantEventPass({bool duo = false}) {
     purchaseCount++;
     final def = currentEvent;
     if (def == null || eventPasses.contains(def.id)) {
-      gems += 430;
-      lastPurchaseGems = 430;
+      final n = duo ? duoGemsInstead : 430;
+      gems += n;
+      lastPurchaseGems = n;
     } else {
       eventPasses.add(def.id);
+      if (!duo && !passActive) passDealEvent = def.id;
       lastPurchaseGems = 0;
       addCard(PhotoCards.eventPass(def), 'card.src.pack');
     }
@@ -7228,13 +7279,15 @@ class GameState extends ChangeNotifier {
       }
     } else if (product == Offers.piggy) {
       if (grantPiggy() <= 0) grantGemsInstead(max(gems, Piggy.minBreak));
-    } else if (product == Offers.eventPass) {
+    } else if (product == Offers.passMonth) {
+      grantPassMonth();
+    } else if (Offers.isEventPass(product)) {
       if (event != null && event == currentEvent?.id) {
-        grantEventPass();
+        grantEventPass(duo: product == Offers.eventPassDuo);
         if (id.startsWith('GPA.')) notePassOrder(id);
       } else {
         purchaseCount++;
-        grantGemsInstead(430);
+        grantGemsInstead(product == Offers.eventPassDuo ? duoGemsInstead : 430);
       }
     } else if (product == Offers.energy) {
       grantEnergyBundle();
@@ -7268,7 +7321,12 @@ class GameState extends ChangeNotifier {
   bool revokePurchase(String orderId, String product, int gemsGiven) {
     if (!revokedOrders.add(orderId)) return false;
     if (product == Starter.productId) {
-      passUntil = null;
+      // 따로 산 30일은 남긴다 (예전 묶음은 날수가 달랐으니, 산 적이 없으면 통째로)
+      if (passMonths > 0) {
+        _takePass(Starter.pass);
+      } else {
+        passUntil = null;
+      }
       effects.remove(Starter.effect);
       if (effectOn == Starter.effect) effectOn = null;
       final o = '${Starter.outfitFriend}:${Starter.outfit}';
@@ -7287,7 +7345,10 @@ class GameState extends ChangeNotifier {
       }
       _clampBoostSeen();
       gems -= gemsGiven > 0 ? gemsGiven : Starter.gems;
-    } else if (product == Offers.eventPass && gemsGiven == 0) {
+    } else if (product == Offers.passMonth) {
+      _takePass(Offers.passMonthTime);
+      passMonths = max(0, passMonths - 1);
+    } else if (Offers.isEventPass(product) && gemsGiven == 0) {
       // 패스 회수 (D-140): 받은 프리미엄 다이아 · 부스트 · 의상도.
       // 그 결제가 산 달의 것만 (D-341: 지금 이벤트 것을 거둬 1월 환불에 2월 패스가 사라졌다).
       // 어느 달인지 모르는 예전 결제는 주인을 모르는 패스 가운데 가장 나중 것
@@ -8455,6 +8516,8 @@ class GameState extends ChangeNotifier {
       if (revokedOrders.isNotEmpty) 'revoked': revokedOrders.toList(),
       if (paidIds.isNotEmpty || purchaseCount > 0) 'paid': paidIds.toList(),
       if (passOrders.isNotEmpty) 'evPassOrd': passOrders,
+      if (passDealEvent != null) 'evPassDeal': passDealEvent,
+      if (passMonths > 0) 'passMonths': passMonths,
       if (passSteps.isNotEmpty) 'evPassSt': passSteps,
       'gemRefills': _gemRefillsToday,
       'econ': econVersion,
@@ -9096,6 +9159,8 @@ class GameState extends ChangeNotifier {
       ..addAll([for (final x in (j['msSeen'] as List? ?? const [])) '$x']);
     eventId = j['evId'] as String?;
     eventStep = (j['evStep'] as num?)?.toInt() ?? 0;
+    passDealEvent = j['evPassDeal'] as String?;
+    passMonths = (j['passMonths'] as num?)?.toInt() ?? 0;
     eventDay = j['evDay'] as String? ?? '';
     questDay = j['qDay'] as String? ?? '';
     lastVisitAt = ts('lastVisit');

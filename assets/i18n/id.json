@@ -1298,7 +1298,7 @@
   "pass.inMail": "Lihat surat",
   "pass.quota": "Bintang harian +{n}",
   "pass.on": "Aktif",
-  "pass.vault": "Gudang: {n} petak untuk item favorit",
+  "pass.vault": "Gudang berlian: {n} petak gratis",
   "pass.vaultUsed": "{n}/{max} terpakai",
   "pass.total": "Manfaat sejauh ini",
   "pass.open": "Lihat manfaat",
@@ -1549,7 +1549,7 @@
   "event.quest.basket": "Ketuk keranjang {n} kali",
   "event.quest.merge": "Gabungkan benda {n} kali",
   "event.quest.ad": "Tonton {n} iklan",
-  "event.passTitle": "Pas Bulanan",
+  "event.passTitle": "Pas Acara",
   "event.passNote": "Pakaian eksklusif {name}: “{outfit}” + [[diamond]] {gems} + energi dan bonus. Langkah yang terlewat juga dihitung!",
   "event.claimAll": "Ambil semua {n} hadiah",
   "event.freeTrack": "Gratis",
@@ -3855,5 +3855,14 @@
   "event.prog": "Langkah {n} dari {max}",
   "event.today": "Misi hari ini",
   "event.next": "Hadiah langkah {n}",
-  "event.past": "Lihat {n} langkah sebelumnya"
+  "event.past": "Lihat {n} langkah sebelumnya",
+  "event.passOnce": "Sekali bayar, tidak diperpanjang",
+  "event.passDuo": "{price} dengan Pas Kebun",
+  "deal.withGarden": "Diskon combo Pas Kebun!",
+  "deal.withEvent": "Diskon combo Pas Acara!",
+  "deal.regular": "Harga normal",
+  "pass.perkEvent": "Diskon Pas Acara {n}%",
+  "passMonth.title": "Pas Kebun 30 hari",
+  "passMonth.note": "Berakhir setelah 30 hari, tidak diperpanjang",
+  "passMonth.bought": "Pas Kebun aktif selama 30 hari"
 }

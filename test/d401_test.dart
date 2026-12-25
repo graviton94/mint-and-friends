@@ -126,13 +126,13 @@ void main() {
     await L10n.instance.setLanguage('ko');
   });
 
-  test('보관함은 화면에도 글에도 없다', () async {
+  test('옛 보관함 창은 없다: 보관함은 판의 다이아 보관함(D-402)만 가리킨다', () async {
     // 지난 패치 노트는 그때 쓰던 말 그대로 둔다
     final raw = (await rootBundle.loadString('assets/i18n/ko.json'))
         .split('\n')
         .where((l) => !l.contains('"patch.'))
         .join('\n');
-    expect(raw.contains('보관함'), isFalse);
+    expect(raw.replaceAll('다이아 보관함', '').contains('보관함'), isFalse);
     expect(raw.contains('회차'), isFalse);
   });
 }

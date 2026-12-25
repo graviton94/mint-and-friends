@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'art/art.dart';
+import 'ui/bundle_ui.dart';
 import 'ui/widgets/reward_popup.dart';
 import 'ui/widgets/design_width.dart';
 import 'ui/widgets/calm.dart';
@@ -305,7 +306,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     widget.billing.onGranted = (id, product) =>
         save.recordPaid(game, id, product);
     widget.billing.onRecord = (order, product) {
-      if (product == Offers.eventPass) game.notePassOrder(order);
+      if (Offers.isEventPass(product)) game.notePassOrder(order);
       final uid = auth.uid;
       if (uid != null) {
         unawaited(
@@ -341,8 +342,14 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         final n = game.grantPiggy();
         // 저금통이 비어 있었으면(다른 기기에서 이미 깸 등) 정해진 값의 다이아로 (D-140)
         r = Reward(gems: n > 0 ? n : game.grantGemsInstead(Piggy.minBreak));
-      } else if (id == Offers.eventPass) {
-        game.grantEventPass();
+      } else if (id == Offers.passMonth) {
+        game.grantPassMonth();
+        save.saveLocal(game);
+        save.upload(game);
+        _celebratePass(tr('passMonth.title'), tr('passMonth.bought'));
+        return;
+      } else if (Offers.isEventPass(id)) {
+        game.grantEventPass(duo: id == Offers.eventPassDuo);
         final def = game.currentEvent;
         // 패스가 열렸으면 한정 의상을 크게 보여 준다 (D-229: 다이아 0 이라 창이 아예 안 떴다)
         final ctx = _navKey.currentContext;
@@ -360,7 +367,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
               ),
             ],
             sub: tr('event.passBought'),
-          );
+          ).then((_) => _offerOtherPass());
           return;
         }
         r = Reward(gems: game.lastPurchaseGems);
@@ -380,23 +387,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       save.upload(game);
       _celebrateGoods(r);
     };
-    widget.billing.onAdFree = () {
-      final ctx = _navKey.currentContext;
-      if (ctx == null) return;
-      RewardPopup.showGoods(
-        ctx,
-        title: tr('reward.purchase'),
-        goods: [
-          Goods(
-            Art.frame('pass_join_hero').available
-                ? Art.frame('pass_join_hero')
-                : Art.icon('no_ads'),
-            tr('menu.removeAds'),
-          ),
-        ],
-        sub: tr('reward.adFree'),
-      );
-    };
+    widget.billing.onAdFree = () =>
+        _celebratePass(tr('menu.removeAds'), tr('reward.adFree'));
     auth.addListener(_onAuthChanged);
     save.onCloudLoaded = _onCloudLoaded;
     _start();
@@ -951,6 +943,32 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       sfx(Sfx.place);
       save.saveLocal(game);
     }
+  }
+
+  /// 정원 패스를 산 축하 (정기 결제 · 30일).
+  void _celebratePass(String name, String sub) {
+    final ctx = _navKey.currentContext;
+    if (ctx == null) return;
+    RewardPopup.showGoods(
+      ctx,
+      title: tr('reward.purchase'),
+      goods: [
+        Goods(
+          Art.frame('pass_join_hero').available
+              ? Art.frame('pass_join_hero')
+              : Art.icon('no_ads'),
+          name,
+        ),
+      ],
+      sub: sub,
+    ).then((_) => _offerOtherPass());
+  }
+
+  /// 두 패스 가운데 하나를 샀으면 다른 하나의 할인을 한 번 보여 준다 (D-402).
+  void _offerOtherPass() {
+    final ctx = _navKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    showPassDeal(ctx, widget.billing, game);
   }
 
   /// 결제로 받은 재화: 그림 줄 + 지금 가진 다이아 (D-231, 저절로 닫히지 않는다).

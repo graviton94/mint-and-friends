@@ -184,7 +184,7 @@ class SaveService extends ChangeNotifier {
       id: id,
       product: product,
       gems: game.lastPurchaseGems,
-      event: product == Offers.eventPass && game.lastPurchaseGems == 0
+      event: Offers.isEventPass(product) && game.lastPurchaseGems == 0
           ? game.eventId
           : null,
       at: game.now,

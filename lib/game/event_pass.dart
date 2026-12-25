@@ -49,8 +49,6 @@ class StepReward {
 }
 
 class EventPass {
-  static const String productId = 'event_pass_5900';
-  static const int krw = 5900;
   static const int steps = 20;
 
   /// 하루에 칸을 오르려면 퀘스트 몇 개.

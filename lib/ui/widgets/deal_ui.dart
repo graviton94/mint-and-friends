@@ -286,12 +286,15 @@ class _TimeBoardState extends State<TimeBoard> {
           ),
           const SizedBox(width: 8),
           if (d.inDays > 0) ...[
-            Text(
-              tr('unit.day', {'n': d.inDays}),
-              style: TextStyle(
-                fontSize: f * 0.95,
-                height: 1.1,
-                color: Colors.white,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 74),
+              child: FitLine.oneLine(
+                tr('unit.day', {'n': d.inDays}),
+                style: TextStyle(
+                  fontSize: f * 0.95,
+                  height: 1.1,
+                  color: Colors.white,
+                ),
               ),
             ),
             const SizedBox(width: 6),
@@ -514,7 +517,10 @@ class Receipt extends StatelessWidget {
 /// 구독 혜택 종이 (D-357): 영수증과 같은 종이에 혜택을 한 줄씩, 끝에 확인 표시.
 /// [value] 가 있으면 아래에 한 달 값어치와 도장 (정원 패스).
 class PerkPaper extends StatelessWidget {
-  const PerkPaper(this.perks, {super.key, this.value});
+  const PerkPaper(this.perks, {super.key, this.value, this.was});
+
+  /// 깎기 전의 우리 값과 할인율 (D-402): 줄 그은 값 + 할인 도장.
+  final (String, int)? was;
 
   /// (그림 이름, 혜택).
   final List<(String, String)> perks;
@@ -567,6 +573,36 @@ class PerkPaper extends StatelessWidget {
                         ],
                       ),
                     ),
+                  if (was case final w?) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6),
+                      child: _Dots(),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 78),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 46),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FitLine.oneLine(
+                              tr('deal.regular'),
+                              style: t.copyWith(
+                                fontSize: 14,
+                                color: const Color(0xFF8A6A4A),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: StrikePrice(w.$1, size: 20),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (v != null) ...[
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
@@ -574,8 +610,8 @@ class PerkPaper extends StatelessWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.only(right: 78),
-                      child: SizedBox(
-                        height: 46,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 46),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -607,6 +643,8 @@ class PerkPaper extends StatelessWidget {
               bottom: 0,
               child: SaleStamp.text(v.$3, v.$4, size: 72),
             ),
+          if (was case final w?)
+            Positioned(right: 8, bottom: 0, child: SaleStamp(w.$2, size: 72)),
         ],
       );
     },

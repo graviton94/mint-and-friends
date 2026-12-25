@@ -7,6 +7,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/config.dart';
+import '../game/format.dart';
 import '../game/deal.dart';
 import '../i18n/l10n.dart';
 import 'ad_ids.dart';
@@ -103,6 +104,20 @@ class BillingService extends ChangeNotifier {
   }
 
   void Function(String productId)? _onOffer;
+
+  /// 지금 팔 이벤트 패스 (D-402): 정원 패스를 쓰는 중이면 할인 상품. 스토어에 할인 상품이 없으면 제값 상품.
+  String eventPassSku({required bool withGarden}) =>
+      withGarden &&
+          (offerProducts.containsKey(Offers.eventPassDuo) ||
+              !offerProducts.containsKey(Offers.eventPass))
+      ? Offers.eventPassDuo
+      : Offers.eventPass;
+
+  /// 화면에 적을 값: 스토어 값, 아직 없으면 우리 값.
+  String offerPrice(String id) =>
+      storePriceLabel(offerProducts[id]?.price, '₩${fmtInt(Offers.krw[id]!)}');
+  double offerRaw(String id) =>
+      offerProducts[id]?.rawPrice ?? Offers.krw[id]!.toDouble();
 
   static bool _isOffer(String id) => Offers.ids.contains(id);
 

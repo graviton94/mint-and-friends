@@ -1298,7 +1298,7 @@
   "pass.inMail": "Im Posteingang",
   "pass.quota": "Sternwünsche/Tag +{n}",
   "pass.on": "Aktiv",
-  "pass.vault": "{n} Schließfächer für Lieblingsstücke",
+  "pass.vault": "{n} Diamant-Schließfächer gratis",
   "pass.vaultUsed": "{n}/{max} belegt",
   "pass.total": "Bisherige Vorteile",
   "pass.open": "Vorteile",
@@ -1549,7 +1549,7 @@
   "event.quest.basket": "{n}-mal auf den Korb tippen",
   "event.quest.merge": "{n}-mal zusammenfügen",
   "event.quest.ad": "{n}× Video sehen",
-  "event.passTitle": "Monatspass",
+  "event.passTitle": "Event-Pass",
   "event.passNote": "Exklusives Outfit für {name}: „{outfit}“ + [[diamond]] {gems} + Energie & Boosts. Auch für frühere Schritte!",
   "event.claimAll": "Alle {n} abholen",
   "event.freeTrack": "Gratis",
@@ -3855,5 +3855,14 @@
   "event.prog": "Schritt {n} von {max}",
   "event.today": "Aufgaben für heute",
   "event.next": "Belohnungen für Schritt {n}",
-  "event.past": "{n} frühere Schritte ansehen"
+  "event.past": "{n} frühere Schritte ansehen",
+  "event.passOnce": "Einmalzahlung, kein Abo",
+  "event.passDuo": "{price} mit Gartenpass",
+  "deal.withGarden": "Gartenpass-Kombi-Rabatt!",
+  "deal.withEvent": "Event-Pass-Kombi-Rabatt!",
+  "deal.regular": "Normalpreis",
+  "pass.perkEvent": "Event-Pass mit {n}% Rabatt",
+  "passMonth.title": "Gartenpass, 30 Tage",
+  "passMonth.note": "Endet nach 30 Tagen, kein Abo",
+  "passMonth.bought": "Dein Gartenpass gilt 30 Tage"
 }

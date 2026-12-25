@@ -122,7 +122,9 @@ class PhotoShot {
   List<(ArtRef, Rect)> decorIn(Size s, GameState g) {
     final n = area;
     if (n == null) return const [];
-    final a = Garden.areaAt(n), sc = sceneIn(s);
+    // 졸업 정원은 그 게임(친구 것일 수도 있다)이 놓은 조각으로
+    final a = n == FieldGarden.view ? g.fieldArea : Garden.areaAt(n);
+    final sc = sceneIn(s);
     final unit = min(sc.width, sc.height * 1.6) * GardenScene.decorK;
     Offset at(double x, double y) =>
         Offset(sc.left + GardenScene.gx(x, sc.width), sc.top + y * sc.height);

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/field_theme.dart';
@@ -50,6 +51,7 @@ void _themed(GameState g, int n, {int week = 0}) {
 /// 출시 전 화면 점검: 지원 언어 × 작은 폰 · 큰 폰에서 주요 화면을 그려
 /// 글자 넘침(RenderFlex overflow 등) 오류가 하나도 없어야 한다.
 void main() {
+  setUp(() => EventPass.debugEvent = null);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   GameState richGame(DateTime now) {
@@ -117,6 +119,25 @@ void main() {
         'style': (c, g, b) => showStyleSheet(c, g, 2, 0),
         'outfit': (c, g, b) => showOutfitSheet(c, g, Friends.byId('dubu')),
         'starter': (c, g, b) => showStarterOffer(c, b, g),
+        // 두 패스 할인 창 (D-402)
+        'dealDuo': (c, g, b) {
+          EventPass.debugEvent = EventPass.byId('onsen');
+          showBundle(
+            c,
+            b,
+            g,
+            (b, g) => eventDuoBundle(b, g, EventPass.byId('onsen')!),
+          );
+        },
+        'dealMonth': (c, g, b) {
+          EventPass.debugEvent = EventPass.byId('onsen');
+          g
+            ..currentArea = max(1, g.currentArea)
+            ..adFree = false
+            ..passUntil = null
+            ..grantEventPass();
+          showBundle(c, b, g, passMonthBundle);
+        },
         // 묶음 상품 (D-350): 값이 긴 나라 · 저금통 덜 찬 것과 규칙 줄 · 상점 카드
         'starterRp': (c, g, b) {
           fakeStore(b);

@@ -1298,7 +1298,7 @@
   "pass.inMail": "Gelen kutunda",
   "pass.quota": "Günlük yıldız istekleri +{n}",
   "pass.on": "Etkin",
-  "pass.vault": "Kasa: gözdelerin için {n} alan",
+  "pass.vault": "Kasa: {n} alan ücretsiz",
   "pass.vaultUsed": "{n}/{max} dolu",
   "pass.total": "Şimdiye dek aldıkların",
   "pass.open": "Avantajları gör",
@@ -1549,7 +1549,7 @@
   "event.quest.basket": "Sepete {n} kez dokun",
   "event.quest.merge": "{n} kez birleştir",
   "event.quest.ad": "{n} reklam izle",
-  "event.passTitle": "Aylık Bilet",
+  "event.passTitle": "Etkinlik Bileti",
   "event.passNote": "{name} için özel kıyafet “{outfit}” + [[diamond]] {gems} + enerji ve güçlendirme. Geçmiş adımların ödülleri de dâhil!",
   "event.claimAll": "{n} ödülün hepsini al",
   "event.freeTrack": "Ücretsiz",
@@ -3855,5 +3855,14 @@
   "event.prog": "Adım {n} / {max}",
   "event.today": "Bugünkü görevler",
   "event.next": "{n}. adımın ödülleri",
-  "event.past": "Önceki {n} adımı gör"
+  "event.past": "Önceki {n} adımı gör",
+  "event.passOnce": "Tek ödeme, otomatik yenilenmez",
+  "event.passDuo": "Bahçe Bileti ile {price}",
+  "deal.withGarden": "Bahçe Bileti kombo indirimi!",
+  "deal.withEvent": "Etkinlik Bileti kombo indirimi!",
+  "deal.regular": "Normal fiyat",
+  "pass.perkEvent": "Etkinlik Biletinde %{n} indirim",
+  "passMonth.title": "Bahçe Bileti, 30 gün",
+  "passMonth.note": "30 gün sonra biter, otomatik yenilenmez",
+  "passMonth.bought": "Bahçe Bileti 30 gün geçerli"
 }

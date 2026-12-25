@@ -389,8 +389,20 @@
   {
    "id": "event_pass_5900",
    "type": "관리형 (소모성)",
-   "price": "₩5,900",
-   "name": "이달의 이벤트 패스"
+   "price": "₩4,900",
+   "name": "이벤트 패스"
+  },
+  {
+   "id": "event_pass_2900",
+   "type": "관리형 (소모성)",
+   "price": "₩2,900",
+   "name": "이벤트 패스 (정원 패스 할인)"
+  },
+  {
+   "id": "garden_pass_30d_3900",
+   "type": "관리형 (소모성)",
+   "price": "₩3,900",
+   "name": "정원 패스 30일 (이벤트 패스 할인)"
   }
  ],
  "appContent": [
@@ -855,36 +867,104 @@
    },
    "event_pass_5900": {
     "en": [
-     "Monthly Event Pass",
+     "Event Pass",
      "Unlocks this month's pass rewards: an exclusive friend outfit, 110 diamonds, energy and boosts."
     ],
     "ko": [
-     "이달의 이벤트 패스",
+     "이벤트 패스",
      "이달 이벤트의 패스 보상: 친구 한정 의상 · 다이아 110 · 에너지 · 부스트."
     ],
     "ja": [
-     "今月のイベントパス",
+     "イベントパス",
      "今月のパス報酬：友だちの限定衣装・ダイヤ110・エネルギー・ブースト。"
     ],
     "es": [
-     "Pase del evento del mes",
-     "Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y impulsos."
+     "Pase del evento",
+     "Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y potenciadores."
     ],
     "de": [
-     "Monatspass zum Event",
+     "Event-Pass",
      "Schaltet die Passbelohnungen frei: ein exklusives Outfit, 110 Diamanten, Energie und Boosts."
     ],
     "tr": [
-     "Aylık Etkinlik Bileti",
+     "Etkinlik Bileti",
      "Bu ayın bilet ödüllerini açar: özel arkadaş kıyafeti, 110 elmas, enerji ve güçlendirmeler."
     ],
     "id": [
-     "Pas Bulanan",
+     "Pas Acara",
      "Membuka hadiah pas bulan ini: pakaian eksklusif teman, 110 berlian, energi, dan bonus."
     ],
     "vi": [
-     "Thẻ tháng",
+     "Thẻ sự kiện",
      "Mở phần thưởng thẻ của tháng này: trang phục riêng của một bạn thú, 110 kim cương, năng lượng và tăng tốc."
+    ]
+   },
+   "event_pass_2900": {
+    "en": [
+     "Event Pass (Garden Pass price)",
+     "Unlocks this month's pass rewards: an exclusive friend outfit, 110 diamonds, energy and boosts."
+    ],
+    "ko": [
+     "이벤트 패스 (정원 패스 할인)",
+     "이달 이벤트의 패스 보상: 친구 한정 의상 · 다이아 110 · 에너지 · 부스트."
+    ],
+    "ja": [
+     "イベントパス（ガーデンパス割引）",
+     "今月のパス報酬：友だちの限定衣装・ダイヤ110・エネルギー・ブースト。"
+    ],
+    "es": [
+     "Pase del evento (oferta Pase del Jardín)",
+     "Premios del pase de este mes: traje exclusivo, 110 diamantes, energía y potenciadores."
+    ],
+    "de": [
+     "Event-Pass (Gartenpass-Rabatt)",
+     "Schaltet die Passbelohnungen frei: ein exklusives Outfit, 110 Diamanten, Energie und Boosts."
+    ],
+    "tr": [
+     "Etkinlik Bileti (Bahçe Bileti indirimi)",
+     "Bu ayın bilet ödüllerini açar: özel arkadaş kıyafeti, 110 elmas, enerji ve güçlendirmeler."
+    ],
+    "id": [
+     "Pas Acara (diskon Pas Kebun)",
+     "Membuka hadiah pas bulan ini: pakaian eksklusif teman, 110 berlian, energi, dan bonus."
+    ],
+    "vi": [
+     "Thẻ sự kiện (ưu đãi Thẻ Vườn)",
+     "Mở phần thưởng thẻ của tháng này: trang phục riêng của một bạn thú, 110 kim cương, năng lượng và tăng tốc."
+    ]
+   },
+   "garden_pass_30d_3900": {
+    "en": [
+     "Garden Pass, 30 days",
+     "30 days of the Garden Pass: ad rewards without ads, 10 diamonds a day, more requests. Does not renew."
+    ],
+    "ko": [
+     "정원 패스 30일",
+     "정원 패스 30일: 광고 없이 보상 · 매일 다이아 10 · 별 부탁 추가. 자동 결제 없이 30일 뒤 끝나요."
+    ],
+    "ja": [
+     "ガーデンパス 30日",
+     "ガーデンパス30日分：広告なしで報酬・毎日ダイヤ10・お願い追加。自動更新はありません。"
+    ],
+    "es": [
+     "Pase del Jardín, 30 días",
+     "30 días del Pase del Jardín: premios sin anuncios, 10 diamantes al día y más pedidos. No se renueva."
+    ],
+    "de": [
+     "Gartenpass, 30 Tage",
+     "30 Tage Gartenpass: Werbebelohnungen ohne Werbung, täglich 10 Diamanten, mehr Wünsche. Kein Abo."
+    ],
+    "tr": [
+     "Bahçe Bileti, 30 gün",
+     "30 günlük Bahçe Bileti: reklamsız ödüller, günde 10 elmas, daha çok istek. Otomatik yenilenmez."
+    ],
+    "id": [
+     "Pas Kebun 30 hari",
+     "Pas Kebun 30 hari: hadiah tanpa iklan, 10 berlian per hari, lebih banyak permintaan. Tidak diperpanjang."
+    ],
+    "vi": [
+     "Thẻ Vườn 30 ngày",
+     "Thẻ Vườn 30 ngày: nhận quà không cần quảng cáo, 10 kim cương mỗi ngày, thêm yêu cầu. Không tự gia hạn."
     ]
    }
   },

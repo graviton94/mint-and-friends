@@ -1298,7 +1298,7 @@
   "pass.inMail": "手紙へ",
   "pass.quota": "1日の星のお願い +{n}",
   "pass.on": "適用中",
-  "pass.vault": "お気に入り用の保管マス {n}マス",
+  "pass.vault": "ダイヤ保管マス {n}マス無料",
   "pass.vaultUsed": "{n}/{max} 使用",
   "pass.total": "これまでの特典",
   "pass.open": "特典を見る",
@@ -1549,7 +1549,7 @@
   "event.quest.basket": "かごを{n}回タップ",
   "event.quest.merge": "{n}回合成",
   "event.quest.ad": "広告を{n}回見る",
-  "event.passTitle": "今月のパス",
+  "event.passTitle": "イベントパス",
   "event.passNote": "{name}の限定衣装「{outfit}」+ [[diamond]] {gems} + エネルギー・ブースト。過去のマスもすぐ！",
   "event.claimAll": "報酬{n}個をまとめて受け取る",
   "event.freeTrack": "無料",
@@ -3855,5 +3855,14 @@
   "event.prog": "{max}マス中 {n}マス",
   "event.today": "今日のクエスト",
   "event.next": "{n}マス目のごほうび",
-  "event.past": "前の{n}マスを見る"
+  "event.past": "前の{n}マスを見る",
+  "event.passOnce": "1回きり・自動更新なし",
+  "event.passDuo": "ガーデンパス利用中なら{price}",
+  "deal.withGarden": "ガーデンパス コンボ割引！",
+  "deal.withEvent": "イベントパス コンボ割引！",
+  "deal.regular": "通常価格",
+  "passMonth.title": "ガーデンパス 30日",
+  "passMonth.note": "30日で終わります・自動更新なし",
+  "passMonth.bought": "30日間ガーデンパスが使えます",
+  "pass.perkEvent": "イベントパス {n}%OFFのチャンス"
 }

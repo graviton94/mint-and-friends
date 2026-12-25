@@ -4865,8 +4865,23 @@ Future<void> _shopSheet(
             _PassSlimRow(game: game, subscribed: billing.adFree),
             if (!passSlim) const SizedBox(height: 10),
           ],
+          // 정원 패스를 쓰는 동안 이벤트 패스 할인 (D-402)
+          if (passSlim &&
+              game.eventPassDuoOffer &&
+              billing.offerProducts.containsKey(Offers.eventPassDuo)) ...[
+            const SizedBox(height: 12),
+            BundleCard(
+              eventDuoBundle(billing, game, game.currentEvent!),
+              billing: billing,
+            ),
+          ],
           if (!passSlim)
-            BundleCard(passBundle(billing, game), billing: billing),
+            BundleCard(
+              game.passMonthOffer
+                  ? passMonthBundle(billing, game)
+                  : passBundle(billing, game),
+              billing: billing,
+            ),
           if (!billing.adFree && !game.passActive) ...[
             const SizedBox(height: 10),
             const PassValueTable(hero: false),

@@ -1298,7 +1298,7 @@
   "pass.inMail": "In your Inbox",
   "pass.quota": "Daily star requests +{n}",
   "pass.on": "Active",
-  "pass.vault": "{n} Vault cells for your favorites",
+  "pass.vault": "{n} diamond vault cells free",
   "pass.vaultUsed": "{n}/{max} used",
   "pass.total": "Perks so far",
   "pass.open": "See perks",
@@ -1549,7 +1549,7 @@
   "event.quest.basket": "Tap the basket {n} times",
   "event.quest.merge": "Merge {n} times",
   "event.quest.ad": "Watch {n} ad",
-  "event.passTitle": "Monthly Pass",
+  "event.passTitle": "Event Pass",
   "event.passNote": "{name} exclusive outfit \"{outfit}\" + [[diamond]] {gems} + energy & boosts. Past steps included!",
   "event.claimAll": "Claim all {n} rewards",
   "event.freeTrack": "Free",
@@ -3855,5 +3855,14 @@
   "event.prog": "Step {n} of {max}",
   "event.today": "Quests for today",
   "event.next": "Rewards for step {n}",
-  "event.past": "See {n} earlier steps"
+  "event.past": "See {n} earlier steps",
+  "event.passOnce": "One-time payment, no auto-renewal",
+  "event.passDuo": "{price} with the Garden Pass",
+  "deal.withGarden": "Garden Pass combo deal!",
+  "deal.withEvent": "Event Pass combo deal!",
+  "deal.regular": "Regular price",
+  "passMonth.title": "Garden Pass, 30 days",
+  "passMonth.note": "Ends after 30 days, no auto-renewal",
+  "passMonth.bought": "Your Garden Pass runs for 30 days",
+  "pass.perkEvent": "Event Pass at {n}% off"
 }

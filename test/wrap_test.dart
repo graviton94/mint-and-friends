@@ -60,6 +60,7 @@ void _themed(GameState g, int n, {int week = 0}) {
 /// 줄바꿈 점검 (D-106): 4개 언어 × 작은 폰에서 주요 화면의 모든 글자를 실제 글꼴로 그려
 /// 낱말 중간 줄바꿈(영어 · 스페인어 · 한국어 낱말, 일본어 말 덩어리)과 한 글자만 넘어간 줄을 찾는다.
 void main() {
+  setUp(() => EventPass.debugEvent = null);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   GameState richGame(DateTime now) {
@@ -137,6 +138,25 @@ void main() {
         'style': (c, g, b) => showStyleSheet(c, g, 2, 0),
         'outfit': (c, g, b) => showOutfitSheet(c, g, Friends.byId('dubu')),
         'starter': (c, g, b) => showStarterOffer(c, b, g),
+        // 두 패스 할인 창 (D-402)
+        'dealDuo': (c, g, b) {
+          EventPass.debugEvent = EventPass.byId('onsen');
+          showBundle(
+            c,
+            b,
+            g,
+            (b, g) => eventDuoBundle(b, g, EventPass.byId('onsen')!),
+          );
+        },
+        'dealMonth': (c, g, b) {
+          EventPass.debugEvent = EventPass.byId('onsen');
+          g
+            ..currentArea = max(1, g.currentArea)
+            ..adFree = false
+            ..passUntil = null
+            ..grantEventPass();
+          showBundle(c, b, g, passMonthBundle);
+        },
         // 묶음 상품 (D-350): 값이 긴 나라 · 저금통 덜 찬 것과 규칙 줄 · 상점 카드
         'starterRp': (c, g, b) {
           fakeStore(b);

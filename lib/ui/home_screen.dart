@@ -3546,10 +3546,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
         },
       );
+    } else if (ev != null &&
+        game.passMonthEndingDue &&
+        widget.billing.offerProducts.containsKey(Offers.passMonth)) {
+      // 이벤트 패스로 받은 정원 패스 할인이 사흘 안에 끝난다 (D-402)
+      game.markBigNotice('${ev.id}:gpassLast');
+      showPassDeal(context, widget.billing, game, from: 'ending');
     } else if (ev != null && game.eventPassPromoDue) {
       game.markEventPassPromo();
+      // 정원 패스를 쓰는 중이면 할인 상품 창을 바로 연다 (D-402)
+      if (game.passActive &&
+          widget.billing.offerProducts.containsKey(Offers.eventPassDuo)) {
+        showPassDeal(context, widget.billing, game, from: 'promo');
+        return;
+      }
       showEventPassPromo(context, game, ev, onGo: openEvent);
-    } else if (game.gardenPassPromoDue && gardenPassBannerReady) {
+    } else if (game.gardenPassPromoDue &&
+        gardenPassBannerReady &&
+        !game.passMonthOffer) {
       game.markGardenPassPromo();
       showGardenPassPromo(context, widget.billing, game);
     }

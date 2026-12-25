@@ -2410,14 +2410,33 @@ class Offers {
   static const String milestone = 'milestone_4900';
 
   /// 이달의 이벤트 패스 (D-112, 그달 이벤트에만).
+  /// 상품 번호의 5900 은 처음 정한 값의 흔적이다. 지금 값은 4,900 (D-402).
   static const String eventPass = 'event_pass_5900';
 
-  static const List<String> ids = [piggy, energy, milestone, eventPass];
+  /// 정원 패스를 쓰는 동안의 이벤트 패스 값 (D-402). 주는 것은 [eventPass] 와 똑같다.
+  static const String eventPassDuo = 'event_pass_2900';
+
+  /// 이벤트 패스를 제값에 산 사람에게 한 번: 정원 패스 30일 (자동 결제 없음, D-402).
+  static const String passMonth = 'garden_pass_30d_3900';
+  static const Duration passMonthTime = Duration(days: 30);
+
+  static bool isEventPass(String id) => id == eventPass || id == eventPassDuo;
+
+  static const List<String> ids = [
+    piggy,
+    energy,
+    milestone,
+    eventPass,
+    eventPassDuo,
+    passMonth,
+  ];
   static const Map<String, int> krw = {
     piggy: 5900,
     energy: 3900,
     milestone: 4900,
-    eventPass: 5900,
+    eventPass: 4900,
+    eventPassDuo: 2900,
+    passMonth: 3900,
   };
 }
 

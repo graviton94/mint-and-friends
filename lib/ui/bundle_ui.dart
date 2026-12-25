@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/deal.dart';
+import '../game/event_pass.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
+import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../services/analytics_service.dart';
 import '../services/billing_service.dart';
@@ -30,6 +32,8 @@ class Bundle {
     required this.onBuy,
     required this.owned,
     this.banner,
+    this.star,
+    this.combo = false,
     this.scene,
     this.props = const [],
     this.left,
@@ -56,6 +60,12 @@ class Bundle {
   final Map<String, int> owned;
   final String? banner;
 
+  /// 배너 앞에 서는 친구 (한정 의상 차림).
+  final ArtRef? star;
+
+  /// 두 패스 콤보 할인 (D-402): [reason] 을 두근거리는 큰 딱지로.
+  final bool combo;
+
   /// 배너가 없는 상품: 정원 배경 이름과 창에만 놓는 소품.
   final String? scene;
   final List<BandProp> props;
@@ -74,9 +84,23 @@ class Bundle {
 
   /// 위 그림 띠. [card] = 상점 카드 (왼쪽에 이름이 얹히므로 그림은 오른쪽에).
   Widget band({bool card = false}) => banner != null
-      ? RichBand.image(
-          banner!,
-          fallback: RichBand.art(ArtImage(art, size: 130), colors),
+      ? Stack(
+          fit: StackFit.expand,
+          children: [
+            RichBand.image(
+              banner!,
+              fallback: RichBand.art(ArtImage(art, size: 130), colors),
+            ),
+            if (star?.available ?? false)
+              LayoutBuilder(
+                builder: (_, c) => Align(
+                  alignment: card
+                      ? const Alignment(0.42, 0.7)
+                      : const Alignment(0.02, 0.85),
+                  child: ArtImage(star!, size: c.maxHeight * 0.7),
+                ),
+              ),
+          ],
         )
       : RichBand.scene(
           bg: scene ?? 'yard',
@@ -268,7 +292,22 @@ Bundle passBundle(BillingService b, GameState g) => Bundle(
   colors: const [Color(0xFFE6F7D9), Color(0xFFFFF1B8)],
   border: const Color(0xFF5FA83A),
   perks: PerkPaper(
-    passPerks,
+    [
+      ...passPerks,
+      // 이벤트가 열려 있고 이벤트 패스가 없으면: 함께 쓰면 싸진다 (D-402)
+      if (g.currentEvent != null &&
+          !g.hasEventPass &&
+          b.offerProducts.containsKey(Offers.eventPassDuo))
+        (
+          'event_pass',
+          tr('pass.perkEvent', {
+            'n': Deal.pct(
+              b.offerRaw(Offers.eventPassDuo),
+              b.offerRaw(Offers.eventPass),
+            ),
+          }),
+        ),
+    ],
     value: (
       tr('pass.value.hero1'),
       tr('pass.value.month', {'month': fmtInt(PassValue.monthTotal)}),
@@ -285,6 +324,116 @@ Bundle passBundle(BillingService b, GameState g) => Bundle(
   onBuy: b.product == null || b.purchasing ? null : b.buyRemoveAds,
   done: b.adFree ? tr('shop.active') : null,
 );
+
+/// 정원 패스 30일 (D-402): 이벤트 패스를 제값에 산 사람에게 한 번. 자동 결제가 없다.
+Bundle passMonthBundle(BillingService b, GameState g) {
+  final now = b.offerRaw(Offers.passMonth);
+  return Bundle(
+    title: tr('passMonth.title'),
+    reason: tr('deal.withEvent'),
+    combo: true,
+    lines: const [],
+    banner: 'assets/art/events/garden_pass_banner.webp',
+    art: Art.icon('garden_pass'),
+    colors: const [Color(0xFFE6F7D9), Color(0xFFFFF1B8)],
+    border: const Color(0xFF5FA83A),
+    perks: PerkPaper(
+      passPerks,
+      was: (
+        storePriceLabel(b.product?.price, '₩${fmtInt(5900)}'),
+        Deal.pct(now, b.product?.rawPrice ?? 5900),
+      ),
+    ),
+    left: () => g.passDealLeft,
+    note: tr('passMonth.note'),
+    price: b.offerPrice(Offers.passMonth),
+    now: now,
+    money: b.money,
+    owned: g.cards,
+    onBuy: b.offerProducts[Offers.passMonth] == null || b.purchasing
+        ? null
+        : () => b.buyOffer(Offers.passMonth),
+    done: g.passMonthOffer ? null : tr('reward.purchase'),
+  );
+}
+
+/// 정원 패스를 쓰는 동안의 이벤트 패스 (D-402).
+Bundle eventDuoBundle(BillingService b, GameState g, EventDef def) {
+  int sum(Set<RewardKind> k) => EventPass.premium
+      .where((r) => k.contains(r.kind))
+      .fold(0, (a, r) => a + r.amount);
+  final card = PhotoCards.eventPass(def);
+  final now = b.offerRaw(Offers.eventPassDuo);
+  return Bundle(
+    title: tr('event.passTitle'),
+    reason: tr('deal.withGarden'),
+    combo: true,
+    lines: const [],
+    banner: def.banner,
+    star: Art.outfitArt(Friends.byId(def.friend), def.outfit),
+    art: Art.icon('outfit'),
+    colors: const [Color(0xFFFFF3C4), Color(0xFFFFE08A)],
+    border: const Color(0xFFD9A21E),
+    perks: PerkPaper(
+      [
+        ('outfit', tr('event.outfit.${def.id}')),
+        ('diamond', '${tr('party.gems')} ${sum({RewardKind.gems})}'),
+        ('energy', '${tr('party.energy')} ${sum({RewardKind.energy})}'),
+        (
+          'boost',
+          tr('starter.boostShort', {
+            'h':
+                sum({
+                  RewardKind.boostCoins,
+                  RewardKind.boostEnergy,
+                  RewardKind.boostLucky,
+                }) ~/
+                60,
+          }),
+        ),
+        (
+          'album',
+          tr('notice.passCard', {'g': tr('card.grade.${card.grade.name}')}),
+        ),
+      ],
+      was: (
+        b.offerPrice(Offers.eventPass),
+        Deal.pct(now, b.offerRaw(Offers.eventPass)),
+      ),
+    ),
+    left: () => g.passDealLeft,
+    note: tr('event.passOnce'),
+    price: b.offerPrice(Offers.eventPassDuo),
+    now: now,
+    money: b.money,
+    owned: g.cards,
+    onBuy: b.offerProducts[Offers.eventPassDuo] == null || b.purchasing
+        ? null
+        : () => b.buyOffer(Offers.eventPassDuo),
+    done: g.eventPassDuoOffer ? null : tr('reward.purchase'),
+  );
+}
+
+/// 두 패스 가운데 하나를 산 바로 뒤: 다른 하나를 2,000원쯤 싸게 (D-402). 권할 것이 없으면 아무 일도 없다.
+Future<void> showPassDeal(
+  BuildContext context,
+  BillingService b,
+  GameState g, {
+  String from = 'after_buy',
+}) {
+  final def = g.currentEvent;
+  if (g.passMonthOffer && b.offerProducts[Offers.passMonth] != null) {
+    Analytics.instance.offerView(Offers.passMonth, from);
+    return showBundle(context, b, g, passMonthBundle);
+  }
+  if (def != null &&
+      g.eventPassDuoOffer &&
+      b.offerProducts[Offers.eventPassDuo] != null) {
+    Analytics.instance.offerView(Offers.eventPassDuo, from);
+    return showBundle(context, b, g, (b, g) => eventDuoBundle(b, g, def));
+  }
+  return Future.value();
+}
 
 /// 묶음 창: 큰 그림 → 이름 → 시간판 → 영수증 → 버튼.
 /// [tag] = 그림 위 빨간 딱지 (비우면 [Bundle.reason]).
@@ -310,7 +459,8 @@ Future<void> showBundle(
       }
       return RichDialog(
         band: d.band(),
-        tag: tag ?? d.reason,
+        tag: d.combo ? null : tag ?? d.reason,
+        front: d.combo ? ComboTag(d.reason) : null,
         title: d.title,
         body: [const SizedBox(height: 10), ...d.body],
         cta: b.purchasing ? tr('shop.connecting') : d.cta,
@@ -374,6 +524,26 @@ Future<void> showPiggyOffer(
   );
 }
 
+/// 창 그림 위의 콤보 할인 딱지: 다른 딱지보다 크고 두근거린다 (D-402).
+class ComboTag extends StatelessWidget {
+  const ComboTag(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 54, 0),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: TagRibbon(text, size: 18),
+        ),
+      ),
+    ),
+  );
+}
+
 /// 상점 카드: 창과 같은 순서. 그림 띠 왼쪽에 이름을 얹어 키를 줄인다.
 class BundleCard extends StatelessWidget {
   const BundleCard(
@@ -429,7 +599,7 @@ class BundleCard extends StatelessWidget {
                 left: 14,
                 top: 0,
                 bottom: 0,
-                width: compact ? 164 : 140,
+                width: compact || d.combo ? 164 : 140,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -445,15 +615,22 @@ class BundleCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    FitLine(
-                      d.reason,
-                      maxLines: 2,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.2,
-                        color: Color(0xFFB02A1C),
+                    if (d.combo)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: TagRibbon(d.reason, size: 14),
+                      )
+                    else
+                      FitLine(
+                        d.reason,
+                        maxLines: 2,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.2,
+                          color: Color(0xFFB02A1C),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

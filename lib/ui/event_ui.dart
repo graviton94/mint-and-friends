@@ -15,11 +15,13 @@ import '../i18n/l10n.dart';
 import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import '../services/billing_service.dart';
+import 'bundle_ui.dart';
 import 'cards_ui.dart';
 import 'event_garden_ui.dart';
 import 'sheets.dart';
 import 'story_ui.dart';
 import 'theme.dart';
+import 'widgets/deal_ui.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
@@ -51,7 +53,10 @@ Future<void> showEventSheet(
     'pass': game.hasEventPass ? 1 : 0,
   });
   if (!game.hasEventPass) {
-    Analytics.instance.offerView(Offers.eventPass, 'event');
+    Analytics.instance.offerView(
+      billing.eventPassSku(withGarden: game.passActive),
+      'event',
+    );
   }
   final passKey = GlobalKey();
   final theme = EventTheme.of(def.id);
@@ -99,6 +104,9 @@ Future<void> showEventSheet(
               ],
               if (!game.hasEventPass) ...[
                 _PassBuy(key: passKey, billing: billing, game: game, def: def),
+                const SizedBox(height: 12),
+              ] else if (game.passMonthOffer) ...[
+                BundleCard(passMonthBundle(billing, game), billing: billing),
                 const SizedBox(height: 12),
               ],
               _Ladder(
@@ -539,7 +547,9 @@ class _PassBuy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = billing.offerProducts[Offers.eventPass];
+    final sku = billing.eventPassSku(withGarden: game.passActive);
+    final duo = sku == Offers.eventPassDuo;
+    final d = billing.offerProducts[sku];
     final gems = EventPass.premium
         .where((r) => r.kind == RewardKind.gems)
         .fold<int>(0, (a, r) => a + r.amount);
@@ -603,7 +613,15 @@ class _PassBuy extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TagRibbon(tr('event.passTag'), tone: TagTone.gold),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: TagRibbon(
+                              tr(duo ? 'deal.withGarden' : 'event.passTag'),
+                              tone: duo ? TagTone.red : TagTone.gold,
+                              size: duo ? 15 : 12,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           FitLine.oneLine(
                             tr('event.passTitle'),
@@ -647,6 +665,21 @@ class _PassBuy extends StatelessWidget {
                     owned: game.cards,
                   ),
                   const SizedBox(height: 10),
+                  if (duo)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            tr('deal.regular'),
+                            style: const TextStyle(fontSize: 14, color: _soft),
+                          ),
+                          const SizedBox(width: 8),
+                          StrikePrice(billing.offerPrice(Offers.eventPass)),
+                        ],
+                      ),
+                    ),
                   FilledButton(
                     style: framedButton(
                       FilledButton.styleFrom(minimumSize: const Size(0, 48)),
@@ -654,16 +687,43 @@ class _PassBuy extends StatelessWidget {
                     ),
                     onPressed: d == null || billing.purchasing
                         ? null
-                        : () => billing.buyOffer(Offers.eventPass),
+                        : () => billing.buyOffer(sku),
                     child: IconText(
                       billing.purchasing
                           ? tr('shop.connecting')
-                          : storePriceLabel(
-                              d?.price,
-                              '₩${fmtInt(EventPass.krw)}',
-                            ),
+                          : billing.offerPrice(sku),
                       style: const TextStyle(fontSize: 19),
                     ),
+                  ),
+                  // 정원 패스를 쓰면 얼마인지: 누르면 정원 패스 창
+                  if (!game.passActive &&
+                      billing.offerProducts.containsKey(Offers.eventPassDuo))
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        sfx(Sfx.tap);
+                        Analytics.instance.log('notice_view', {
+                          'id': 'gpass_event',
+                        });
+                        showBundle(context, billing, game, passBundle);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 9, 0, 3),
+                        child: FitLine.oneLine(
+                          '[[garden_pass]] ${tr('event.passDuo', {'price': billing.offerPrice(Offers.eventPassDuo)})} ›',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            color: Palette.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 5),
+                  FitLine.oneLine(
+                    tr('event.passOnce'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, color: _soft),
                   ),
                   const RefundLine(),
                 ],
