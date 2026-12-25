@@ -5,6 +5,7 @@ import '../theme.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
+import 'round_frame.dart';
 
 const _ink = Color(0xFF4E3B29);
 const _soft = Color(0xFF7A6650);
@@ -20,7 +21,11 @@ class RewardTile extends StatelessWidget {
     required this.value,
     this.label,
     this.size = 58,
+    this.small = false,
   });
+
+  /// 수량 대신 이름이 들어가는 작은 칸.
+  final bool small;
   final Widget art;
   final String value;
   final String? label;
@@ -49,7 +54,7 @@ class RewardTile extends StatelessWidget {
         FitLine.oneLine(
           value,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 21, height: 1.15, color: _ink),
+          style: TextStyle(fontSize: small ? 15 : 21, height: 1.2, color: _ink),
         ),
         if (label != null)
           FitLine.oneLine(
@@ -439,4 +444,218 @@ class OfferFacts extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// 목록 창 맨 위의 그림 띠 (D-401): 왼쪽에 지금 형편 두 줄, 오른쪽에 그림.
+class SheetHero extends StatelessWidget {
+  const SheetHero({
+    super.key,
+    required this.bg,
+    required this.big,
+    required this.note,
+    required this.art,
+    this.tag,
+  });
+
+  /// 배경 (`assets/art/areas/` 의 이름).
+  final String bg;
+  final String big, note;
+
+  /// 큰 줄 위의 작은 딱지.
+  final String? tag;
+  final Widget art;
+
+  @override
+  Widget build(BuildContext context) => RoundFrame(
+    radius: 18,
+    width: 2.5,
+    line: const Color(0xFF7A5230),
+    child: SizedBox(
+      height: 118,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/art/areas/${bg}_bg.webp',
+            fit: BoxFit.cover,
+            alignment: const Alignment(0, -0.1),
+            cacheWidth: 900,
+            errorBuilder: (_, _, _) =>
+                const ColoredBox(color: Color(0xFFCFE8B4)),
+          ),
+          // 글 쪽만 종이색으로 덮어 읽기 쉽게
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xF7FFFBF0),
+                  Color(0xEBFFFBF0),
+                  Color(0x00FFFBF0),
+                ],
+                stops: [0, 0.5, 0.86],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 8, 8, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 57,
+                  // 긴 말에서도 자르지 않는다: 넘치면 글 묶음을 통째로 줄인다
+                  child: LayoutBuilder(
+                    builder: (_, c) => Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: SizedBox(
+                          width: c.maxWidth,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (tag != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Palette.primary,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: FitLine.oneLine(
+                                    tag!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                              ],
+                              FitLine(
+                                big,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  height: 1.15,
+                                  color: _ink,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              IconText(
+                                note,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  height: 1.25,
+                                  color: _soft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 43,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: art),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 한 카드에 모은 줄들: 그림 · 이름(+ 작은 설명) · 오른쪽 값. 낱장 흰 줄을 여러 장 늘어놓지 않는다.
+class FactCard extends StatelessWidget {
+  const FactCard(this.rows, {super.key});
+  final List<Fact> rows;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+    ),
+    child: Column(
+      children: [
+        for (final (i, r) in rows.indexed) ...[
+          if (i > 0)
+            const Divider(height: 1, thickness: 1, color: Color(0xFFF0E6D0)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 46),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  ArtImage(r.art, size: 32),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FitLine(
+                          r.name,
+                          maxLines: 2,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.2,
+                            color: _ink,
+                          ),
+                        ),
+                        if (r.sub != null)
+                          FitLine(
+                            r.sub!,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.2,
+                              color: _soft,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FitLine.oneLine(
+                        r.done ? '[[check]] ${r.value}' : r.value,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: r.done ? Palette.primary : _gold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class Fact {
+  const Fact(this.art, this.name, this.value, {this.sub, this.done = false});
+  final ArtRef art;
+  final String name, value;
+  final String? sub;
+  final bool done;
 }

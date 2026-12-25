@@ -4764,145 +4764,6 @@ Future<void> showItemInfo(
   ),
 );
 
-// ---------------------------------------------------------------- 보관함
-
-/// 보관함: 칸을 누르면 판의 빈 칸으로 꺼낸다. 마지막 칸 뒤에 다음 칸 구매 버튼.
-Future<void> showStorageSheet(
-  BuildContext context,
-  GameState game, {
-  required void Function(String message) onMessage,
-}) => showGameSheet(
-  context,
-  game,
-  () => SheetFrame(
-    title: tr('storage.title', {
-      'used': game.storageUsed,
-      'max': game.storage.length,
-    }),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: ProseText(
-            tr('storage.body'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Colors.black54),
-          ),
-        ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var i = 0; i < game.storage.length; i++)
-              _StorageSlot(
-                item: game.storage[i],
-                onTap: () {
-                  if (game.storage[i] == null) return;
-                  if (game.retrieve(i) == null)
-                    onMessage(tr('storage.boardFull'));
-                },
-              ),
-            if (!game.storageMaxed) _StorageBuySlot(game: game),
-          ],
-        ),
-      ],
-    ),
-  ),
-);
-
-class _StorageSlot extends StatelessWidget {
-  const _StorageSlot({required this.item, required this.onTap});
-  final Item? item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final it = item;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 58,
-        height: 58,
-        alignment: Alignment.center,
-        decoration: FrameBox.decorationFor(
-          'slot',
-          BoxDecoration(
-            color: it == null ? const Color(0xFFEDE8DC) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          corner: 12,
-        ),
-        child: it == null
-            ? null
-            : Stack(
-                alignment: Alignment.center,
-                children: [
-                  ArtImage(Art.item(it.chain, it.level), size: 40),
-                  Positioned(
-                    right: 2,
-                    bottom: 0,
-                    child: Text(
-                      '${it.level}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Palette.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-class _StorageBuySlot extends StatelessWidget {
-  const _StorageBuySlot({required this.game});
-  final GameState game;
-
-  @override
-  Widget build(BuildContext context) {
-    final can = game.canBuyStorageSlot;
-    return GestureDetector(
-      onTap: can
-          ? game.buyStorageSlot
-          : () => WhyTap.say(
-              context,
-              whyCoins(game, game.nextStorageCost) ?? tr('why.max'),
-            ),
-      child: Opacity(
-        opacity: can ? 1 : 0.55,
-        child: Container(
-          width: 58,
-          height: 58,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE4DCC8),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ArtImage(Art.lock, size: 22),
-              FittedBox(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: IconText(
-                    '[[coin]]${fmt(game.nextStorageCost)}',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------- 상점
 
 /// 상점: 다이아 팩 · 다이아로 에너지 충전 · 광고 제거(월 구독).
@@ -6818,47 +6679,17 @@ Future<void> showPassSheet(
   GameState game, {
   bool subscribed = false,
 }) => showGameSheet(context, game, () {
-  String until() {
-    final u = game.passUntil;
-    if (subscribed || u == null) return tr('pass.sub');
-    return tr('pass.until', {
-      'date': fmtDateTime(u),
-      'd': (game.passLeft.inHours + 23) ~/ 24,
-    });
-  }
-
-  Widget row(
-    String icon,
-    String label,
-    String value, {
-    bool done = false,
-  }) => Container(
-    margin: const EdgeInsets.only(bottom: 6),
-    padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
-    ),
-    child: Row(
-      children: [
-        ArtImage(IconText.resolve(icon), size: 30),
-        const SizedBox(width: 10),
-        Expanded(child: FitLine(label, style: const TextStyle(fontSize: 15))),
-        const SizedBox(width: 6),
-        // 오른쪽 값도 칸에 맞게 (좁은 폰에서 왼쪽 이름이 밀려 나지 않게)
-        Flexible(
-          child: FitLine.oneLine(
-            done ? '[[check]] $value' : value,
-            style: TextStyle(
-              fontSize: 15,
-              color: done ? Palette.primary : const Color(0xFF6B5A44),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  // 첫 줄은 상태, 둘째 줄은 언제까지
+  final u = game.passUntil;
+  final state =
+      (subscribed || u == null
+              ? tr('pass.sub')
+              : tr('pass.until', {
+                  'date': fmtDateTime(u),
+                  'd': (game.passLeft.inHours + 23) ~/ 24,
+                }))
+          .replaceAll('[[garden_pass]] ', '')
+          .split('\n');
   String left(AdKind k) => tr('pass.left', {
     'n': game.adsLeft(k),
     'max': GameConfig.adDailyCap[k] ?? 0,
@@ -6893,62 +6724,78 @@ Future<void> showPassSheet(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: ArtImage(Art.icon('garden_pass'), size: 72)),
-        const SizedBox(height: 4),
-        IconText(
-          until(),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: Palette.primary),
+        SheetHero(
+          bg: 'greenhouse',
+          big: state.first,
+          note: state.length > 1 ? state[1] : tr('pass.card.hook'),
+          art: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ArtImage(Art.friend(Friends.byId('bori'), happy: true), size: 88),
+              ArtImage(Art.icon('garden_pass'), size: 60),
+            ],
+          ),
         ),
+        const SizedBox(height: 12),
+        IconText(tr('pass.total'), style: const TextStyle(fontSize: 17)),
+        const SizedBox(height: 6),
+        PassTotals(game: game),
         const SizedBox(height: 12),
         IconText(tr('pass.todayAds'), style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 6),
-        for (final (icon, label, k, open) in ads)
-          if (open) row(icon, label, left(k), done: game.adsLeft(k) == 0),
-        const SizedBox(height: 10),
+        FactCard([
+          for (final (icon, label, k, open) in ads)
+            if (open)
+              Fact(
+                IconText.resolve(icon),
+                label,
+                left(k),
+                done: game.adsLeft(k) == 0,
+              ),
+        ]),
+        const SizedBox(height: 12),
         IconText(tr('pass.daily'), style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 6),
-        row(
-          'diamond',
-          tr('pass.gems', {'n': OrderQuota.passDailyGems}),
-          tr(game.passGemsClaimedToday ? 'pass.got' : 'pass.inMail'),
-          done: game.passGemsClaimedToday,
-        ),
-        row(
-          'energy',
-          tr('pass.energy', {'n': OrderQuota.passEnergyCap}),
-          tr('pass.on'),
-          done: true,
-        ),
-        row(
-          'storage',
-          tr('pass.vault', {'n': GameConfig.passVault.length}),
-          tr('pass.vaultUsed', {
-            'n': game.passVaultUsed,
-            'max': GameConfig.passVault.length,
-          }),
-        ),
-        row(
-          'xp',
-          tr('pass.xp', {'p': OrderQuota.passXpPct}),
-          tr('pass.on'),
-          done: true,
-        ),
-        row(
-          'star',
-          tr('pass.quota', {'n': OrderQuota.passShown}),
-          tr('pass.on'),
-          done: true,
-        ),
-        const SizedBox(height: 10),
+        FactCard([
+          Fact(
+            Art.icon('diamond'),
+            tr('pass.gems', {'n': OrderQuota.passDailyGems}),
+            tr(game.passGemsClaimedToday ? 'pass.got' : 'pass.inMail'),
+            done: game.passGemsClaimedToday,
+          ),
+          Fact(
+            Art.icon('energy'),
+            tr('pass.energy', {'n': OrderQuota.passEnergyCap}),
+            tr('pass.on'),
+            done: true,
+          ),
+          Fact(
+            Art.icon('storage'),
+            tr('pass.vault', {'n': GameConfig.passVault.length}),
+            tr('pass.vaultUsed', {
+              'n': game.passVaultUsed,
+              'max': GameConfig.passVault.length,
+            }),
+            sub: tr('pass.vaultSub'),
+          ),
+          Fact(
+            IconText.resolve('xp'),
+            tr('pass.xp', {'p': OrderQuota.passXpPct}),
+            tr('pass.on'),
+            done: true,
+          ),
+          Fact(
+            IconText.resolve('star'),
+            tr('pass.quota', {'n': OrderQuota.passShown}),
+            tr('pass.on'),
+            done: true,
+          ),
+        ]),
+        const SizedBox(height: 12),
         IconText(tr('pass.value'), style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 6),
         const PassValueTable(),
-        const SizedBox(height: 10),
-        IconText(tr('pass.total'), style: const TextStyle(fontSize: 17)),
-        const SizedBox(height: 4),
-        const SizedBox(height: 2),
-        PassTotals(game: game),
       ],
     ),
   );

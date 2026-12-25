@@ -391,7 +391,6 @@ enum Feature {
   autoSpawn,
   spawnLevel,
   offlineCap,
-  storage,
 }
 
 class Leveling {
@@ -413,7 +412,6 @@ class Leveling {
     Feature.boost: 3,
     Feature.snack: 3,
     Feature.coinBag: 4,
-    Feature.storage: 5,
     Feature.autoMerge: 6,
     Feature.visitor: 7,
     Feature.offlineCap: 8,
@@ -514,14 +512,10 @@ class Leveling {
 double cellCost(int purchased) =>
     150 * pow(1.3, purchased).toDouble() * Tuning.coinScale;
 
-/// 보관함: 판 밖에 아이템을 맡겨 두는 칸 (수익·부탁 대상 아님).
-/// 장르 기준(Travel Town·Merge Mansion): 처음 2칸, 칸마다 비용이 가파르게 오른다.
+/// 없어진 보관함(D-017)의 칸 수: 옛 저장에 남은 아이템 · 산 칸을 읽어 돌려주는 데만 쓴다.
 class Storage {
   static const int startSlots = 2;
   static const int maxSlots = 10;
-
-  /// n번째(0부터) 추가 칸 비용: 50 × 1.2^n (Merge Mansion 보관함과 같은 +20%/칸).
-  static double slotCost(int purchased) => 50 * pow(1.2, purchased).toDouble();
 }
 
 // ------------------------------------------------------------------ 아이템

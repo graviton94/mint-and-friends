@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'offers_ui.dart' show RefundLine;
 
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +23,9 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/offer_parts.dart';
 import 'widgets/reward_popup.dart';
+import 'widgets/round_frame.dart';
 
 /// 월간 이벤트 화면 (D-112): 배너 · 오늘의 퀘스트 · 패스 · 20칸 사다리 (무료 | 칸 | 패스).
 Future<void> showEventSheet(
@@ -73,29 +77,29 @@ Future<void> showEventSheet(
             children: [
               _Banner(def: def, game: game),
               const SizedBox(height: 12),
-              if (game.eventGardenOpen case final g?) ...[
-                _GardenEntry(game: game, garden: g),
-                const SizedBox(height: 12),
-              ],
-              _Quests(game: game, watchAd: watchAd),
-              const SizedBox(height: 12),
-              if (!game.hasEventPass) ...[
-                _PassBuy(key: passKey, billing: billing, game: game, def: def),
-                const SizedBox(height: 12),
-              ],
               if (game.eventClaimable > 0) ...[
                 FilledButton(
                   style: framedButton(
-                    FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                    FilledButton.styleFrom(minimumSize: const Size(0, 50)),
                     'button_green',
                   ),
                   onPressed: () => claimAllEvent(context, game),
                   child: IconText(
                     tr('event.claimAll', {'n': game.eventClaimable}),
-                    style: const TextStyle(fontSize: 17),
+                    style: const TextStyle(fontSize: 19),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
+              ],
+              _Quests(game: game, def: def, watchAd: watchAd),
+              const SizedBox(height: 12),
+              if (game.eventGardenOpen case final g?) ...[
+                _GardenEntry(game: game, garden: g),
+                const SizedBox(height: 12),
+              ],
+              if (!game.hasEventPass) ...[
+                _PassBuy(key: passKey, billing: billing, game: game, def: def),
+                const SizedBox(height: 12),
               ],
               _Ladder(
                 game: game,
@@ -195,7 +199,8 @@ void claimAllEvent(BuildContext context, GameState game) {
   );
 }
 
-/// 배너 그림 + 왼쪽 1/3 에 이벤트 이름 · 남은 날.
+/// 배너 (D-401): 왼쪽에 남은 날 · 지금 몇 칸 · 막대, 이벤트 친구가 옷을 입고 서 있다.
+/// 이름은 창 제목에 있으니 되풀이하지 않는다.
 class _Banner extends StatelessWidget {
   const _Banner({required this.def, required this.game});
   final EventDef def;
@@ -204,10 +209,14 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = game.eventEnds.difference(game.now).inHours ~/ 24 + 1;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+    final n = min(game.eventStep, EventPass.steps);
+    final look = Art.outfitArt(Friends.byId(def.friend), def.outfit);
+    return RoundFrame(
+      radius: 18,
+      width: 2.5,
+      line: const Color(0xFF7A5230),
       child: AspectRatio(
-        aspectRatio: 2,
+        aspectRatio: 2.1,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -215,43 +224,43 @@ class _Banner extends StatelessWidget {
               Image.asset(def.banner, fit: BoxFit.cover)
             else
               const ColoredBox(color: Color(0xFFE6F2DC)),
+            if (look.available)
+              Positioned(
+                left: 78,
+                bottom: 42,
+                child: ArtImage(look, size: 104),
+              ),
             Positioned(
-              left: 12,
-              top: 12,
-              bottom: 12,
-              width: 150,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    tr('event.name.${def.id}'),
-                    style: const TextStyle(
-                      fontSize: 20,
-                      height: 1.15,
-                      color: Color(0xFF5A3A22),
-                      shadows: [Shadow(color: Colors.white, blurRadius: 6)],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: IconText(
-                      tr('event.daysLeft', {'n': days}),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFFC0442C),
+              left: 10,
+              top: 10,
+              child: TagRibbon(tr('event.daysLeft', {'n': days}), size: 13),
+            ),
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xF2FFFBF0),
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 130),
+                      child: FitLine.oneLine(
+                        tr('event.prog', {'n': n, 'max': EventPass.steps}),
+                        style: const TextStyle(fontSize: 16, color: _ink),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _Bar(value: n / EventPass.steps, height: 10),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -261,10 +270,30 @@ class _Banner extends StatelessWidget {
   }
 }
 
-/// 오늘의 퀘스트 4개 (3개를 끝내면 한 칸).
+const _ink = Color(0xFF4E3B29);
+const _soft = Color(0xFF7A6650);
+const _gold = Color(0xFFB0640A);
+const _line = Color(0xFFE2D3B5);
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.value, this.height = 7, this.done = false});
+  final double value, height;
+  final bool done;
+  @override
+  Widget build(BuildContext context) => LinearProgressIndicator(
+    value: value.clamp(0.0, 1.0),
+    minHeight: height,
+    color: done ? Palette.primary : const Color(0xFFF0B429),
+    backgroundColor: const Color(0xFFEDE3CC),
+    borderRadius: BorderRadius.circular(height / 2),
+  );
+}
+
+/// 오늘의 퀘스트 (D-401): 도장 세 개 · 퀘스트 네 줄 · 다 하면 받을 다음 보상.
 class _Quests extends StatelessWidget {
-  const _Quests({required this.game, this.watchAd});
+  const _Quests({required this.game, required this.def, this.watchAd});
   final GameState game;
+  final EventDef def;
 
   /// 광고 퀘스트 옆 '보기' 버튼 (D-116).
   final Future<bool> Function(AdKind kind)? watchAd;
@@ -276,90 +305,227 @@ class _Quests extends StatelessWidget {
     QuestKind.ad: 'ad',
   };
 
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        IconText(
-          tr('event.questsTitle', {
-            'done': game.questsDone,
-            'need': EventPass.questsNeeded,
-          }),
-          style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
-        ),
-        const SizedBox(height: 2),
-        IconText(
-          game.eventStep >= EventPass.steps
-              ? tr('event.allDone')
-              : game.eventSteppedToday
-              ? tr('event.todayDone')
-              : tr('event.todayHint'),
-          style: TextStyle(
-            fontSize: 12.5,
-            color: game.eventSteppedToday
-                ? Palette.primary
-                : const Color(0xFF8A7660),
-          ),
-        ),
-        const SizedBox(height: 8),
-        for (final k in QuestKind.values)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
+  Widget _row(QuestKind k) {
+    final max = EventPass.target[k]!;
+    final done = game.questDone(k);
+    final n = min(game.questCount(k), max);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          ArtImage(IconText.resolve(icons[k]!), size: 32),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ArtImage(IconText.resolve(icons[k]!), size: 24),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: IconText(
-                    tr('event.quest.${k.name}', {'n': EventPass.target[k]}),
-                    style: const TextStyle(fontSize: 14),
+                FitLine(
+                  tr('event.quest.${k.name}', {'n': max}),
+                  maxLines: 2,
+                  minScale: 0.9,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.15,
+                    color: done ? _soft : _ink,
                   ),
                 ),
-                game.questDone(k)
-                    ? ArtImage(Art.icon('check'), size: 22)
-                    : k == QuestKind.ad && watchAd != null
-                    ? SizedBox(
-                        height: 34,
-                        child: FilledButton(
-                          style: framedButton(
-                            FilledButton.styleFrom(
-                              backgroundColor: Palette.ad,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                            ),
-                            'button_purple',
-                          ),
-                          onPressed: () => watchAd!(AdKind.event),
-                          child: IconText(
-                            '[[ad]] ${tr('event.watch')}',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        ),
-                      )
-                    : Text(
-                        '${game.questCount(k)}/${EventPass.target[k]}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF8A7660),
-                        ),
-                      ),
+                const SizedBox(height: 4),
+                _Bar(value: n / max, done: done),
               ],
             ),
           ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 76,
+            height: 34,
+            child: done
+                ? Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: ArtImage(Art.icon('check'), size: 26),
+                  )
+                : k == QuestKind.ad && watchAd != null
+                ? FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(
+                        backgroundColor: Palette.ad,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      'button_purple',
+                    ),
+                    onPressed: () => watchAd!(AdKind.event),
+                    child: FitLine.oneLine(
+                      '[[ad]] ${tr('event.watch')}',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  )
+                : Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      '$n / $max',
+                      style: const TextStyle(fontSize: 15, color: _soft),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 다음 칸의 보상 둘: 무료 · 패스.
+  Widget _next() {
+    final i = game.eventStep;
+    Widget tile(bool premium) {
+      final r = (premium ? EventPass.premium : EventPass.free)[i];
+      final (art, label) = rewardShow(game, def, r, premium);
+      final locked = premium && !game.hasEventPass;
+      return Expanded(
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: _cellBox(premium),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ArtImage(art, size: 30),
+              const SizedBox(width: 5),
+              Flexible(
+                child: FitLine(
+                  label,
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.05,
+                    color: _ink,
+                  ),
+                ),
+              ),
+              if (locked) ...[
+                const SizedBox(width: 4),
+                ArtImage(Art.icon('event_gold_lock'), size: 18),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 6),
+        const Divider(height: 1, color: Color(0xFFEFE3C8)),
+        const SizedBox(height: 8),
+        FitLine.oneLine(
+          tr('event.next', {'n': i + 1}),
+          style: const TextStyle(fontSize: 14, color: _soft),
+        ),
+        const SizedBox(height: 5),
+        Row(children: [tile(false), const SizedBox(width: 8), tile(true)]),
       ],
-    ),
-  );
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final full = game.eventStep >= EventPass.steps;
+    final up = full || game.eventSteppedToday;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FitLine.oneLine(
+                      tr('event.today'),
+                      style: const TextStyle(fontSize: 18, color: _ink),
+                    ),
+                    const SizedBox(height: 1),
+                    FitLine(
+                      full
+                          ? tr('event.allDone')
+                          : up
+                          ? tr('event.todayDone')
+                          : tr('event.todayHint', {
+                              'need': EventPass.questsNeeded,
+                            }),
+                      maxLines: 2,
+                      minScale: 0.9,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.2,
+                        color: up ? Palette.primary : _soft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              for (var i = 0; i < EventPass.questsNeeded; i++)
+                Padding(
+                  padding: const EdgeInsets.only(left: 3),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFFFFF6E2),
+                      border: Border.all(color: const Color(0xFFE6BD62)),
+                    ),
+                    child: i < game.questsDone
+                        ? ArtImage(Art.icon('check'), size: 22)
+                        : Text(
+                            '${i + 1}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFFB59A6A),
+                            ),
+                          ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final k in QuestKind.values) _row(k),
+          if (!full) _next(),
+        ],
+      ),
+    );
+  }
 }
 
-/// 패스 사기 (D-115 단순하게): 최종 의상 그림 + '이달의 패스' + 받는 것 세 칸 + 가격.
+/// 보상 칸 바탕: 무료 = 흰색, 패스 = 금빛.
+BoxDecoration _cellBox(bool premium, {bool can = false}) => BoxDecoration(
+  gradient: premium
+      ? const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFBEA), Color(0xFFFFEDB8)],
+        )
+      : null,
+  color: premium ? null : Colors.white,
+  borderRadius: BorderRadius.circular(14),
+  border: Border.all(
+    color: can
+        ? Palette.primary
+        : premium
+        ? const Color(0xFFE6BD62)
+        : _line,
+    width: can ? 2.5 : 1.5,
+  ),
+);
+
+/// 패스 사기 (D-115 단순하게 → D-401): 옷 입은 친구가 선 무대 + 받는 것 세 칸 + 사진 카드 + 가격.
 class _PassBuy extends StatelessWidget {
   const _PassBuy({
     super.key,
@@ -378,137 +544,140 @@ class _PassBuy extends StatelessWidget {
         .where((r) => r.kind == RewardKind.gems)
         .fold<int>(0, (a, r) => a + r.amount);
     final outfit = Art.outfitArt(Friends.byId(def.friend), def.outfit);
-    Widget tile(ArtRef art, String text) => Expanded(
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 62),
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE8D2AE)),
-        ),
+    final rays = Art.frame('rays');
+    Widget tile(String icon, String value) => Expanded(
+      child: RewardTile(
+        art: ArtImage(Art.icon(icon), size: 38),
+        value: value,
+        size: 40,
+        small: true,
+      ),
+    );
+    return RoundFrame(
+      radius: 18,
+      width: 2.5,
+      line: const Color(0xFFD9A21E),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xFFFFFBEF)),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ArtImage(art, size: 30),
-            FitLine(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF5A3A22)),
+            // 무대: 금빛 바탕에 한정 의상을 입은 친구
+            Container(
+              height: 122,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFFE08A), Color(0xFFFFF6DC)],
+                ),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 128,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (rays.available)
+                          Positioned.fill(
+                            child: Opacity(
+                              opacity: 0.5,
+                              child: Transform.scale(
+                                scale: 1.35,
+                                child: Image.asset(rays.path),
+                              ),
+                            ),
+                          ),
+                        ArtImage(
+                          outfit.available ? outfit : Art.icon('outfit'),
+                          size: 108,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 8, 12, 8),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TagRibbon(tr('event.passTag'), tone: TagTone.gold),
+                          const SizedBox(height: 4),
+                          FitLine.oneLine(
+                            tr('event.passTitle'),
+                            style: const TextStyle(fontSize: 23, color: _ink),
+                          ),
+                          const SizedBox(height: 2),
+                          FitLine(
+                            tr('event.passHow'),
+                            maxLines: 2,
+                            minScale: 0.92,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.2,
+                              color: _gold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      tile('outfit', tr('event.passOutfit')),
+                      const SizedBox(width: 8),
+                      tile('diamond', '$gems'),
+                      const SizedBox(width: 8),
+                      tile('boost', tr('event.passMore')),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  PackCardLine(
+                    card: PhotoCards.eventPass(def),
+                    owned: game.cards,
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                      'button_green',
+                    ),
+                    onPressed: d == null || billing.purchasing
+                        ? null
+                        : () => billing.buyOffer(Offers.eventPass),
+                    child: IconText(
+                      billing.purchasing
+                          ? tr('shop.connecting')
+                          : storePriceLabel(
+                              d?.price,
+                              '₩${fmtInt(EventPass.krw)}',
+                            ),
+                      style: const TextStyle(fontSize: 19),
+                    ),
+                  ),
+                  const RefundLine(),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF3C4), Color(0xFFFFE08A)],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFD9A21E), width: 2.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ArtImage(
-                outfit.available ? outfit : Art.icon('outfit'),
-                size: 92,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 좁으면 딱지를 제목 위로 (제목이 너무 작아지지 않게, D-139)
-                    LayoutBuilder(
-                      builder: (context, c) {
-                        final title = FitLine.oneLine(
-                          tr('event.passTitle'),
-                          style: const TextStyle(
-                            fontSize: 19,
-                            color: Color(0xFF5A3A22),
-                          ),
-                        );
-                        final tag = TagRibbon(
-                          tr('event.passTag'),
-                          tone: TagTone.gold,
-                        );
-                        return c.maxWidth < 200
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  tag,
-                                  const SizedBox(height: 2),
-                                  title,
-                                ],
-                              )
-                            : Row(
-                                children: [
-                                  Expanded(child: title),
-                                  tag,
-                                ],
-                              );
-                      },
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        tile(Art.icon('outfit'), tr('event.passOutfit')),
-                        const SizedBox(width: 5),
-                        tile(Art.icon('diamond'), '$gems'),
-                        const SizedBox(width: 5),
-                        tile(Art.icon('boost'), tr('event.passMore')),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          PackCardLine(card: PhotoCards.eventPass(def), owned: game.cards),
-          const SizedBox(height: 6),
-          FitLine(
-            tr('event.passHow'),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: const TextStyle(
-              fontSize: 13.5,
-              height: 1.15,
-              color: Color(0xFF8A5A1E),
-            ),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-            style: framedButton(
-              FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              'button_green',
-            ),
-            onPressed: d == null || billing.purchasing
-                ? null
-                : () => billing.buyOffer(Offers.eventPass),
-            child: IconText(
-              billing.purchasing
-                  ? tr('shop.connecting')
-                  : storePriceLabel(d?.price, '₩${fmtInt(EventPass.krw)}'),
-              style: const TextStyle(fontSize: 17),
-            ),
-          ),
-          const RefundLine(),
-        ],
-      ),
-    );
   }
 }
 
-/// 사다리 (D-115): 세로로 이어지는 진행 막대 + 칸 메달, 왼쪽 = 무료 보상, 오른쪽 = 패스 보상.
-/// 열면 지금 칸이 보이게 스크롤한다.
+/// 사다리 (D-115 → D-401): 세로로 이어지는 진행 막대 + 칸 메달, 왼쪽 = 무료 보상, 오른쪽 = 패스 보상.
+/// 다음에 오를 칸은 밝은 띠로 짚고, 다 받은 지난 칸은 접어 둔다.
 class _Ladder extends StatefulWidget {
   const _Ladder({
     required this.game,
@@ -526,25 +695,26 @@ class _Ladder extends StatefulWidget {
 }
 
 class _LadderState extends State<_Ladder> {
-  final _now = GlobalKey();
+  bool _all = false;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _now.currentContext;
-      if (c != null && widget.game.eventStep > 2) {
-        Scrollable.ensureVisible(c, alignment: 0.4);
-      }
-    });
+  /// 앞에서부터 받을 것이 남지 않은 칸 수 (바로 앞 한 칸은 남긴다).
+  int get _past {
+    final g = widget.game;
+    var n = 0;
+    while (n < g.eventStep - 1 &&
+        g.eventClaimedFree.contains(n) &&
+        (!g.hasEventPass || g.eventClaimedPrem.contains(n))) {
+      n++;
+    }
+    return n >= 2 ? n : 0;
   }
 
   @override
   Widget build(BuildContext context) {
     final g = widget.game;
-    final cur = (g.eventStep - 1).clamp(0, EventPass.steps - 1);
+    final from = _all ? 0 : _past;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
       decoration: BoxDecoration(
         color: widget.theme.ladder,
         borderRadius: BorderRadius.circular(18),
@@ -567,11 +737,40 @@ class _LadderState extends State<_Ladder> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          for (var i = 0; i < EventPass.steps; i++)
-            SizedBox(
-              key: i == cur ? _now : null,
-              height: i == EventPass.steps - 1 ? 124 : 72,
+          const SizedBox(height: 6),
+          if (from > 0)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                sfx(Sfx.tap);
+                setState(() => _all = true);
+              },
+              child: Container(
+                height: 38,
+                alignment: Alignment.center,
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: FitLine.oneLine(
+                  '[[check]] ${tr('event.past', {'n': from})}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14, color: _soft),
+                ),
+              ),
+            ),
+          for (var i = from; i < EventPass.steps; i++)
+            Container(
+              height: i == EventPass.steps - 1 ? 128 : 74,
+              decoration: i == g.eventStep
+                  ? BoxDecoration(
+                      color: widget.theme.accent.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(16),
+                    )
+                  : null,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -583,7 +782,7 @@ class _LadderState extends State<_Ladder> {
                       premium: false,
                     ),
                   ),
-                  _TrackNode(i: i, step: g.eventStep),
+                  _TrackNode(i: i, step: g.eventStep, first: i == from),
                   Expanded(
                     child: _RewardCell(
                       game: g,
@@ -669,14 +868,17 @@ class _LadderState extends State<_Ladder> {
 
 /// 진행 막대 한 칸 (세로): 위아래로 이어지는 막대(지난 칸까지 초록) + 가운데 칸 메달.
 class _TrackNode extends StatelessWidget {
-  const _TrackNode({required this.i, required this.step});
+  const _TrackNode({required this.i, required this.step, required this.first});
+
+  /// 보이는 첫 칸.
+  final bool first;
   final int i;
   final int step;
 
   @override
   Widget build(BuildContext context) {
     final reached = i < step;
-    const line = BorderSide(color: Color(0xFF5A3A22), width: 2);
+    const line = BorderSide(color: Color(0xFFB99A6B), width: 1.5);
     Widget half(bool on, {required bool top}) => Expanded(
       child: Container(
         width: 14,
@@ -685,11 +887,11 @@ class _TrackNode extends StatelessWidget {
           border: Border(
             left: line,
             right: line,
-            top: top && i == 0 ? line : BorderSide.none,
+            top: top && first ? line : BorderSide.none,
             bottom: !top && i == EventPass.steps - 1 ? line : BorderSide.none,
           ),
           borderRadius: BorderRadius.vertical(
-            top: top && i == 0 ? const Radius.circular(7) : Radius.zero,
+            top: top && first ? const Radius.circular(7) : Radius.zero,
             bottom: !top && i == EventPass.steps - 1
                 ? const Radius.circular(7)
                 : Radius.zero,
@@ -697,7 +899,11 @@ class _TrackNode extends StatelessWidget {
         ),
       ),
     );
-    final medal = reached ? 'event_step_on' : 'event_step';
+    final medal = reached
+        ? 'event_step_on'
+        : i == step
+        ? 'event_step_gold'
+        : 'event_step';
     return SizedBox(
       width: 56,
       child: Stack(
@@ -803,106 +1009,56 @@ class _RewardCell extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         // 마지막 칸은 이름이 길어(Bata termal esponjosa) 안쪽 여백을 줄인다 (D-200)
         padding: EdgeInsets.symmetric(
-          horizontal: r.kind == RewardKind.finale ? 3 : 8,
+          horizontal: r.kind == RewardKind.finale ? 3 : 6,
         ),
-        decoration: BoxDecoration(
-          gradient: premium
-              ? const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFFF6D2), Color(0xFFFFE59A)],
-                )
-              : null,
-          color: premium ? null : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: can
-                ? const Color(0xFFE0903D)
-                : r.kind == RewardKind.finale
-                ? const Color(0xFFD9A21E)
-                : const Color(0xFF5A3A22),
-            width: can || r.kind == RewardKind.finale ? 3 : 1.5,
-          ),
-          boxShadow: can
-              ? const [BoxShadow(color: Color(0x88FFB938), blurRadius: 8)]
-              : null,
-        ),
+        decoration: _cellBox(premium, can: can),
         child: Stack(
-          alignment: AlignmentDirectional.centerStart,
+          alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
             Opacity(
-              opacity: claimed ? 0.5 : 1,
-              // 이름이 길면(장식 · 의상 · 배지) 그림 위 · 이름 아래로 칸 너비를 다 쓴다 (D-139)
+              opacity: claimed ? 0.45 : 1,
               child: r.kind == RewardKind.finale
-                  ? _Finale(art: art, label: label)
-                  : IconText.plain(label).runes.length > 7
-                  ? Column(
+                  ? _Finale(art: art, label: label, can: can)
+                  : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        ArtImage(art, size: 28),
-                        const SizedBox(height: 2),
-                        FitLine(
-                          label,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.05,
-                            color: Color(0xFF5A3A22),
-                          ),
-                        ),
-                      ],
-                    )
-                  // 패스 칸은 그림 + 양을 가운데로 (D-199)
-                  : Row(
-                      mainAxisAlignment: premium
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      children: [
-                        ArtImage(art, size: big ? 44 : 34),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          fit: premium ? FlexFit.loose : FlexFit.tight,
-                          child: FitLine(
-                            label,
-                            maxLines: 2,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              height: 1.1,
-                              color: Color(0xFF5A3A22),
+                        // 이름이 길면(배지) 두 줄로
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ArtImage(art, size: can ? 30 : 36),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: FitLine(
+                                label,
+                                maxLines: 2,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  height: 1.1,
+                                  color: _ink,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
+                        if (can) const _TakePill(),
                       ],
                     ),
             ),
-            // 자물쇠 · 체크는 오른쪽 위 모서리에 (가운데에 두면 좁은 폰에서 '+1.63K' 위로 겹쳤다)
-            // 받은 칸 = 출석 도장처럼 빨간 도장 (D-197)
+            // 받은 칸: 숫자를 가리지 않게 모서리에 체크
             if (claimed)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Align(
-                    alignment: const Alignment(0.75, 0),
-                    child: Transform.rotate(
-                      angle: -0.25,
-                      child: ArtImage(
-                        Art.icon('stamp').available
-                            ? Art.icon('stamp')
-                            : Art.icon('check'),
-                        size: 48,
-                      ),
-                    ),
-                  ),
-                ),
+              Positioned(
+                right: -2,
+                top: 4,
+                child: ArtImage(Art.icon('check'), size: 22),
               ),
             if (locked)
               Positioned(
-                right: -8,
-                top: -8,
-                child: ArtImage(Art.icon('event_gold_lock'), size: 20),
+                right: -9,
+                top: -7,
+                child: ArtImage(Art.icon('event_gold_lock'), size: 22),
               ),
-            if (can) const Positioned(right: -10, top: -6, child: RedDot()),
           ],
         ),
       ),
@@ -910,9 +1066,28 @@ class _RewardCell extends StatelessWidget {
   }
 }
 
+/// 받을 수 있는 칸의 '받기'.
+class _TakePill extends StatelessWidget {
+  const _TakePill();
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    decoration: BoxDecoration(
+      color: Palette.primary,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: FitLine.oneLine(
+      tr('ach.claim'),
+      style: const TextStyle(fontSize: 13, color: Colors.white),
+    ),
+  );
+}
+
 /// 마지막 칸 (기념품 · 한정 의상, D-198): 빛살 위에 크게, 이름은 아래.
 class _Finale extends StatelessWidget {
-  const _Finale({required this.art, required this.label});
+  const _Finale({required this.art, required this.label, this.can = false});
+  final bool can;
   final ArtRef art;
   final String label;
 
@@ -923,8 +1098,8 @@ class _Finale extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         SizedBox(
-          width: 60,
-          height: 60,
+          width: 62,
+          height: can ? 50 : 62,
           child: Stack(
             alignment: Alignment.center,
             clipBehavior: Clip.none,
@@ -934,22 +1109,19 @@ class _Finale extends StatelessWidget {
                   opacity: 0.45,
                   child: Image.asset(rays.path, width: 84, height: 84),
                 ),
-              ArtImage(art, size: 40),
+              ArtImage(art, size: can ? 48 : 58),
             ],
           ),
         ),
         const SizedBox(height: 2),
         FitLine(
           label,
-          maxLines: 3,
+          maxLines: can ? 2 : 3,
           minScale: 0.75,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 13.5,
-            height: 1.05,
-            color: Color(0xFF5A3A22),
-          ),
+          style: const TextStyle(fontSize: 13.5, height: 1.05, color: _ink),
         ),
+        if (can) const _TakePill(),
       ],
     );
   }

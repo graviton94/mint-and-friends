@@ -1101,6 +1101,7 @@ class GameState extends ChangeNotifier {
   Set<int> unlockedCells = {...GameConfig.startCells};
 
   /// 보관함 (길이 = 열린 칸 수, 빈 칸은 null).
+  /// 없어진 보관함(D-017)의 아이템: 옛 저장에서 읽어 판 빈칸으로 돌려주는 데만 쓴다.
   List<Item?> storage = List<Item?>.filled(Storage.startSlots, null);
   int _nextId = 1;
 
@@ -2853,7 +2854,7 @@ class GameState extends ChangeNotifier {
     _passDaily();
     currentEvent; // 달이 바뀌었으면 지난 이벤트 정산 (화면보다 먼저, 틱에서)
     // 예전 보관함에 남은 아이템은 판에 빈칸이 생기는 대로 꺼낸다 (D-140: 보관함 창이 없어 보이지 않았다)
-    if (storageUsed > 0 && _emptyCell != null) _drainStorage();
+    if (storage.any((it) => it != null) && _emptyCell != null) _drainStorage();
     // 날이 바뀌어 한도가 다시 차거나 친구가 새로 오면 부탁을 채운다
     _fillOrders();
     _maybeFriendGift();
@@ -3679,59 +3680,6 @@ class GameState extends ChangeNotifier {
       0,
       (stats[Stat.coinsEarned] ?? 0) - s.price.round(),
     );
-    notifyListeners();
-    return true;
-  }
-
-  // ---------------------------------------------------------------- 보관함
-
-  bool get storageOpen => isUnlocked(Feature.storage);
-  int get storageUsed => storage.where((it) => it != null).length;
-  bool get storageFull => storageUsed >= storage.length;
-  bool get storageMaxed => storage.length >= Storage.maxSlots;
-  double get nextStorageCost =>
-      Storage.slotCost(storage.length - Storage.startSlots);
-
-  bool canStore(int cell) {
-    if (!storageOpen || storageFull) return false;
-    if (cell < 0 || cell >= board.length) return false;
-    final it = board[cell];
-    return it != null && !it.isBubble;
-  }
-
-  /// 판의 아이템을 보관함 빈 칸으로 옮긴다.
-  bool store(int cell) {
-    if (!canStore(cell)) return false;
-    final slot = storage.indexOf(null);
-    storage[slot] = board[cell];
-    board[cell] = null;
-    _bump(Stat.stored);
-    notifyListeners();
-    return true;
-  }
-
-  /// 보관함 아이템을 판으로 꺼낸다 (cell 이 없으면 첫 빈 칸). 꺼낸 칸 번호, 실패면 null.
-  int? retrieve(int slot, {int? cell}) {
-    if (slot < 0 || slot >= storage.length || storage[slot] == null) {
-      return null;
-    }
-    final target = cell ?? _emptyCell;
-    if (target == null || !isCellOpen(target) || board[target] != null) {
-      return null;
-    }
-    board[target] = storage[slot];
-    storage[slot] = null;
-    notifyListeners();
-    return target;
-  }
-
-  bool get canBuyStorageSlot =>
-      storageOpen && !storageMaxed && coins >= nextStorageCost;
-
-  bool buyStorageSlot() {
-    if (!canBuyStorageSlot) return false;
-    coins -= nextStorageCost;
-    storage = [...storage, null];
     notifyListeners();
     return true;
   }

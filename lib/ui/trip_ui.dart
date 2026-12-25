@@ -49,6 +49,10 @@ Future<void> _tripSheet(BuildContext context, GameState game) =>
           if (game.tripPopular(a.id)) a,
       ];
       final left = Trips.untilNextWeek(game.now);
+      // 비어 있는 첫 여행 자리: 인기 여행지를 누르면 바로 그곳으로 보낸다
+      final free = [
+        for (var i = 0; i < game.tripSlots; i++) game.tripSlotsList[i],
+      ].indexWhere((t) => t == null);
       return SheetFrame(
         title: tr('trip.title'),
         help: Explain.trip,
@@ -76,11 +80,18 @@ Future<void> _tripSheet(BuildContext context, GameState game) =>
                 children: [
                   for (final (i, a) in popular.indexed) ...[
                     if (i > 0) const SizedBox(width: 7),
-                    Expanded(child: _PopularTile(area: a)),
-                  ],
-                  for (var i = popular.length; i < 3; i++) ...[
-                    const SizedBox(width: 7),
-                    const Expanded(child: SizedBox()),
+                    Expanded(
+                      child: _PopularTile(
+                        area: a,
+                        wide: popular.length == 1,
+                        onTap: free < 0
+                            ? null
+                            : () {
+                                sfx(Sfx.tap);
+                                showTripSend(context, game, free, to: a.id);
+                              },
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -181,7 +192,12 @@ class _Head extends StatelessWidget {
   );
 }
 
-Widget _areaBg(AreaDef a, {double radius = 12}) {
+Widget _areaBg(
+  AreaDef a, {
+  double radius = 12,
+  double y = 0.4,
+  bool big = false,
+}) {
   final bg = Art.areaBackground(a);
   return ClipRRect(
     borderRadius: BorderRadius.circular(radius),
@@ -189,8 +205,8 @@ Widget _areaBg(AreaDef a, {double radius = 12}) {
         ? Image.asset(
             bg.path,
             fit: BoxFit.cover,
-            alignment: const Alignment(0, 0.4),
-            cacheWidth: 320,
+            alignment: Alignment(0, y),
+            cacheWidth: big ? 900 : 320,
           )
         : const ColoredBox(color: Color(0xFFCFE8B0)),
   );
@@ -238,47 +254,110 @@ class _RecTag extends StatelessWidget {
   );
 }
 
+/// 인기 여행지. 한 곳뿐인 주에는 [wide]: 줄을 다 채우는 넓은 카드 (D-401: 작은 그림 하나 옆이 비어 보였다).
 class _PopularTile extends StatelessWidget {
-  const _PopularTile({required this.area});
+  const _PopularTile({required this.area, this.wide = false, this.onTap});
   final AreaDef area;
+  final bool wide;
+  final VoidCallback? onTap;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 70,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFF0A92A), width: 2),
+  Widget build(BuildContext context) {
+    const shadow = [
+      Shadow(color: Color(0xCC2E2414), blurRadius: 4),
+      Shadow(color: Color(0x992E2414), offset: Offset(0, 1.5)),
+    ];
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        height: wide ? 96 : 84,
+        child: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            RoundFrame(
+              radius: 16,
+              width: 2.5,
+              line: const Color(0xFFF0A92A),
+              child: _areaBg(area, radius: 0, y: wide ? -0.35 : 0.1, big: wide),
             ),
-            padding: const EdgeInsets.all(2),
-            child: _areaBg(area, radius: 10),
-          ),
+            if (wide)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _Tag(tr('trip.giftDouble'), const Color(0xFFFF6A4D)),
+                          const SizedBox(height: 4),
+                          FitLine.oneLine(
+                            areaName(area),
+                            style: const TextStyle(
+                              fontSize: 21,
+                              color: Colors.white,
+                              shadows: shadow,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (onTap != null) ...[
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        width: 124,
+                        height: 48,
+                        child: FilledButton(
+                          style: framedButton(
+                            FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                            'button_green',
+                          ),
+                          onPressed: onTap,
+                          child: FitLine.oneLine(
+                            tr('trip.send'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else ...[
+              Positioned(
+                left: 6,
+                right: 6,
+                bottom: 6,
+                child: FitLine.oneLine(
+                  areaName(area),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.white,
+                    shadows: shadow,
+                  ),
+                ),
+              ),
+              const Positioned(
+                top: -8,
+                right: -4,
+                child: _Tag('×2', Color(0xFFFF6A4D)),
+              ),
+            ],
+          ],
         ),
-        Positioned(
-          left: 4,
-          right: 4,
-          bottom: 4,
-          child: FitLine.oneLine(
-            areaName(area),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Colors.white,
-              shadows: [Shadow(color: Color(0xAA000000), blurRadius: 3)],
-            ),
-          ),
-        ),
-        const Positioned(
-          top: -8,
-          right: -6,
-          child: _Tag('×2', Color(0xFFFF6A4D)),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _Slot extends StatelessWidget {
@@ -543,9 +622,14 @@ class _PostcardSlot extends StatelessWidget {
 
 // ---------------------------------------------------------------- 보내기
 
-Future<void> showTripSend(BuildContext context, GameState game, int slot) {
+Future<void> showTripSend(
+  BuildContext context,
+  GameState game,
+  int slot, {
+  String? to,
+}) {
   String? friend;
-  String? dest;
+  String? dest = to;
   return showGameSheet(context, game, () {
     final fs = [
       for (final f in Friends.all)

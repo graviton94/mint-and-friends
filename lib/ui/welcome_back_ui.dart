@@ -12,6 +12,7 @@ import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import '../services/story_voice.dart';
 import 'garden/garden_scene.dart';
+import 'widgets/one_liner.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/prose_text.dart';
@@ -113,6 +114,7 @@ class _WelcomeBackState extends State<WelcomeBack>
           .toList();
 
   bool _spoke = false, _opened = false, _popped = false;
+  final _hello = OneLiner.back.say();
 
   bool get _hasCoins => widget.coins >= 1;
 
@@ -222,7 +224,7 @@ class _WelcomeBackState extends State<WelcomeBack>
               : Padding(
                   padding: const EdgeInsets.only(top: 3, bottom: 4),
                   child: ProseText(
-                    tr('back.note'),
+                    _hello,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 16,

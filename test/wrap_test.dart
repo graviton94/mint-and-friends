@@ -204,7 +204,6 @@ void main() {
           g.energy = 0;
           showShopSheet(c, b, g);
         },
-        'storage': (c, g, b) => showStorageSheet(c, g, onMessage: (_) {}),
         // 재단장 안내 · 기념품 · 졸업 정원 (D-265)
         'renewGuide': (c, g, b) {
           g.renewCount = 3;

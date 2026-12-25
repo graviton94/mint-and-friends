@@ -12,6 +12,7 @@ import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/analytics_service.dart';
+import 'cards_ui.dart';
 import '../services/billing_service.dart';
 import 'bundle_ui.dart' show passBundle, passPerks, showBundle;
 import 'widgets/deal_ui.dart' show PerkPaper;
@@ -30,8 +31,9 @@ Future<void> showBigNotice(
   required String tag,
   required String title,
   required String period,
-  required List<(ArtRef, String)> rewards,
+  required List<(Object, String)> rewards,
   required String cta,
+  ArtRef? star,
   VoidCallback? onGo,
   Widget? bannerFallback,
   bool urgent = false,
@@ -71,6 +73,13 @@ Future<void> showBigNotice(
                     ),
                     // 아래로 갈수록 종이색으로 번지게 (제목이 그림 위에 겹쳐도 읽히게)
                     const PaperFade(from: 0.6),
+                    // 이달의 친구가 옷을 입고 배너에 서 있다 (D-401)
+                    if (star != null && star.available)
+                      Positioned(
+                        left: 26,
+                        bottom: 2,
+                        child: ArtImage(star, size: 122),
+                      ),
                     Positioned(
                       left: 12,
                       top: 12,
@@ -172,19 +181,34 @@ Future<void> showBigNotice(
 
 class _RewardTile extends StatelessWidget {
   const _RewardTile({required this.art, required this.label});
-  final ArtRef art;
+
+  /// [ArtRef] 또는 사진 카드 같은 그림 위젯.
+  final Object art;
   final String label;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFF0D9A0)),
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFFBEA), Color(0xFFFFEDB8)],
+      ),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE6BD62), width: 2),
     ),
     child: Column(
       children: [
-        ArtImage(art, size: 54),
+        SizedBox(
+          height: 56,
+          child: Center(
+            child: switch (art) {
+              final ArtRef a => ArtImage(a, size: 54),
+              final Widget w => w,
+              _ => const SizedBox(),
+            },
+          ),
+        ),
         const SizedBox(height: 4),
         SizedBox(
           height: 34,
@@ -193,7 +217,11 @@ class _RewardTile extends StatelessWidget {
               label,
               maxLines: 2,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, height: 1.15),
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.15,
+                color: Color(0xFF4E3B29),
+              ),
             ),
           ),
         ),
@@ -214,6 +242,7 @@ Future<void> showEventNotice(
     context,
     track: 'event:${def.id}',
     banner: def.banner,
+    star: look,
     tag: tr('notice.eventTag'),
     title: tr('event.name.${def.id}'),
     period: tr('notice.period', {
@@ -255,6 +284,7 @@ Future<void> showEventLastDay(
     context,
     track: 'last:${def.id}',
     banner: def.banner,
+    star: look,
     tag: tr('notice.lastTag'),
     title: tr('event.name.${def.id}'),
     period: _endDay(def),
@@ -300,16 +330,17 @@ Future<void> showEventPassPromo(
     context,
     track: 'pass:${def.id}',
     banner: def.banner,
+    star: look,
     tag: tr('event.passTitle'),
     title: tr('notice.passTitle'),
     period: tr('notice.passWaiting', {
       'n': min(game.eventStep, EventPass.steps),
     }),
     rewards: [
-      (look.available ? look : Art.icon('outfit'), tr('event.passOutfit')),
-      (Art.icon('diamond'), '[[diamond]]$gems'),
+      (Art.icon('outfit'), tr('event.passOutfit')),
+      (Art.icon('diamond'), '$gems'),
       (
-        Art.icon('garden_album'),
+        PhotoCardView(card: card, width: 44),
         tr('notice.passCard', {'g': tr('card.grade.${card.grade.name}')}),
       ),
     ],

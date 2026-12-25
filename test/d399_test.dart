@@ -7,8 +7,8 @@ import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
+import 'package:mint_and_friends/ui/widgets/one_liner.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
-import 'package:mint_and_friends/ui/offline_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/theme.dart';
 import 'package:mint_and_friends/ui/widgets/offer_parts.dart';
@@ -61,13 +61,13 @@ void main() {
     final seen = <int>{};
     var last = -1;
     for (var i = 0; i < 400; i++) {
-      final n = nextHello(r);
-      expect(n, inInclusiveRange(0, offlineHellos - 1));
+      final n = OneLiner.offline.next(r);
+      expect(n, inInclusiveRange(0, OneLiner.offline.count - 1));
       expect(n, isNot(last));
       seen.add(n);
       last = n;
     }
-    expect(seen.length, offlineHellos);
+    expect(seen.length, OneLiner.offline.count);
   });
 
   testWidgets('여덟 언어: 인사는 모두 다르고 한 줄로 짧다', (t) async {
@@ -75,9 +75,9 @@ void main() {
     for (final lang in L10n.supported.keys) {
       await t.runAsync(() => L10n.instance.setLanguage(lang));
       final all = [
-        for (var i = 0; i < offlineHellos; i++) tr('offline.hello.$i'),
+        for (var i = 0; i < OneLiner.offline.count; i++) tr('offline.hello.$i'),
       ];
-      expect(all.toSet().length, offlineHellos, reason: lang);
+      expect(all.toSet().length, OneLiner.offline.count, reason: lang);
       for (final s in all) {
         expect(s.contains('\n'), isFalse, reason: '$lang $s');
         expect(s.startsWith('offline.'), isFalse, reason: '$lang $s');

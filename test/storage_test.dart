@@ -1,73 +1,41 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 
+/// 보관함은 없어졌다 (창 D-017, 남은 코드 D-401). 옛 저장에 맡겨 둔 것만 잃지 않으면 된다.
 void main() {
-  GameState fresh() {
-    final g = GameState();
-    g.level = Leveling.unlockLevel[Feature.storage]!;
-    return g;
-  }
+  Map<String, dynamic> old(GameState g, List<Item?> kept) =>
+      (jsonDecode(g.encode()) as Map<String, dynamic>)
+        ..['store'] = [for (final it in kept) it?.toJson()];
 
-  int firstItemCell(GameState g) {
-    if (g.board.every((it) => it == null)) g.tapSpawner();
-    return g.board.indexWhere((it) => it != null && !it.isBubble);
-  }
-
-  test('보관함은 해금 레벨 전에는 쓸 수 없다', () {
-    final g = GameState();
-    g.level = 1;
-    g.tapSpawner();
-    expect(g.canStore(firstItemCell(g)), isFalse);
-  });
-
-  test('보관하고 꺼내면 같은 아이템이 판으로 돌아온다', () {
-    final g = fresh();
-    final cell = firstItemCell(g);
-    final it = g.board[cell]!;
-    final income = g.incomePerSec;
-    expect(g.store(cell), isTrue);
-    expect(g.board[cell], isNull);
-    expect(g.storageUsed, 1);
-    expect(g.incomePerSec, lessThan(income)); // 보관 중엔 수익 없음
-    final back = g.retrieve(0);
-    expect(back, isNotNull);
-    expect(g.board[back!], same(it));
-    expect(g.storageUsed, 0);
-  });
-
-  test('가득 차면 보관 실패, 칸을 사면 늘어나고 비용이 오른다', () {
-    final g = fresh();
-    for (var i = 0; i < Storage.startSlots; i++) {
-      g.tapSpawner();
-      expect(g.store(firstItemCell(g)), isTrue);
-    }
-    g.tapSpawner();
-    final cell = firstItemCell(g);
-    expect(g.storageFull, isTrue);
-    expect(g.store(cell), isFalse);
-    final cost = g.nextStorageCost;
-    g.coins = cost * 10;
-    expect(g.buyStorageSlot(), isTrue);
-    expect(g.storage.length, Storage.startSlots + 1);
-    expect(g.nextStorageCost, greaterThan(cost));
-    expect(g.store(cell), isTrue);
-  });
-
-  test('예전 보관함은 불러올 때 판으로 꺼내고, 산 칸 수만큼 보관 칸을 무료로 연다 (D-017)', () {
-    final g = fresh();
-    g.coins = 1e9;
-    g.buyStorageSlot();
-    final cell = firstItemCell(g);
-    final it = g.board[cell]!;
-    g.store(cell);
-    final h = GameState()..load(g.encode());
-    expect(h.storageUsed, 0);
+  test('옛 저장의 보관함 아이템은 판으로 돌아오고, 산 칸 수만큼 보관 칸이 열린다', () {
+    final j = old(GameState(), [Item(901, Chain.flower, 5), null, null]);
+    final h = GameState()..load(jsonEncode(j));
+    expect(h.storage.every((it) => it == null), isTrue);
     expect(h.storage.length, Storage.startSlots);
     expect(h.vaultOwned.length, 1);
     expect(
-      h.board.any((x) => x != null && x.id == it.id && x.level == it.level),
+      h.board.any((x) => x?.chain == Chain.flower && x?.level == 5),
       isTrue,
     );
+  });
+
+  test('판이 가득하면 아이템을 들고 있다가 빈칸이 생기면 꺼낸다', () {
+    final g = GameState();
+    var id = 100;
+    for (var i = 0; i < g.board.length; i++) {
+      if (g.isCellOpen(i)) g.board[i] = Item(id++, Chain.snack, 1);
+    }
+    final h = GameState()
+      ..load(jsonEncode(old(g, [Item(902, Chain.flower, 6), null])));
+    bool out() => h.board.any((x) => x?.chain == Chain.flower && x?.level == 6);
+    expect(out(), isFalse);
+    expect(h.storage.where((it) => it != null).length, 1);
+    h.board[h.board.indexWhere((x) => x != null)] = null;
+    h.tick(1);
+    expect(out(), isTrue);
+    expect(h.storage.every((it) => it == null), isTrue);
   });
 }

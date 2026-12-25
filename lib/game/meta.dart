@@ -14,7 +14,6 @@ enum Stat {
   decor,
   areas,
   sells,
-  stored,
   cellsBought,
   upgradesBought,
   visitors,

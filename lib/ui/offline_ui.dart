@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
@@ -11,15 +9,7 @@ import '../i18n/names.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/offer_parts.dart';
-
-/// 돌아온 인사: 한 줄짜리 여럿 중 하나. 바로 앞에 한 말은 되풀이하지 않는다 (D-399).
-const offlineHellos = 10;
-int _lastHello = -1;
-int nextHello([Random? r]) {
-  var i = (r ?? Random()).nextInt(offlineHellos - (_lastHello < 0 ? 0 : 1));
-  if (_lastHello >= 0 && i >= _lastHello) i++;
-  return _lastHello = i;
-}
+import 'widgets/one_liner.dart';
 
 /// 쉬는 동안 모인 코인: 창은 하나만. 닫히면 코인이 위 코인 칸으로 날아간다.
 /// 광고로 두 배를 받았으면 true.
@@ -34,7 +24,7 @@ Future<bool?> showOfflineWelcome(
   void Function(BuildContext)? onOpen,
 }) {
   // 창이 다시 그려져도 인사가 바뀌지 않게 먼저 고른다
-  final hello = tr('offline.hello.${nextHello()}');
+  final hello = OneLiner.offline.say();
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,

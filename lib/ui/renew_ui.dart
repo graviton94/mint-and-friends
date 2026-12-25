@@ -17,6 +17,7 @@ import 'share_card.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
 import 'theme.dart';
+import 'widgets/offer_parts.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
@@ -288,27 +289,33 @@ Future<void> showSeedSheet(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        IconText(
-          tr('seeds.summary', {
+        SheetHero(
+          bg: 'renew_meadow',
+          tag: tr('seeds.summary', {'r': game.renewCount}),
+          big: tr('seeds.income', {
             'v': game.seedMultiplier.toStringAsFixed(1),
-            'r': game.renewCount,
           }),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, color: Color(0xFF6B5638)),
-        ),
-        IconText(
-          tr('seeds.note'),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12.5, color: Colors.black45),
-        ),
-        if (guide && SeedPerk.values.any(game.canBuyPerk)) ...[
-          const SizedBox(height: 6),
-          IconText(
-            tr('seeds.guide'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Color(0xFFB07A10)),
+          note: tr('seeds.note'),
+          art: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ArtImage(Art.friend(Friends.byId('bori'), happy: true), size: 88),
+              ArtImage(Art.icon('golden_seed'), size: 58),
+            ],
           ),
-        ],
+        ),
+        const SizedBox(height: 8),
+        FitLine(
+          tr(
+            guide && SeedPerk.values.any(game.canBuyPerk)
+                ? 'seeds.guide'
+                : 'seeds.keep',
+          ),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Color(0xFFB0640A)),
+        ),
         // 씨앗 나무 세 갈래 (D-181)
         for (final b in SeedBranch.values) ...[
           const SizedBox(height: 10),
@@ -332,6 +339,30 @@ class _PerkRow extends StatelessWidget {
   /// 재단장 직후 안내: 지금 살 수 있으면 금빛 테두리 (D-261)
   final bool glow;
 
+  /// 이 단계에서 받는 효과 (한 번 심으면 끝인 강화는 null).
+  String? _at(int lv) => switch (def.perk) {
+    SeedPerk.startBasket || SeedPerk.orderBook =>
+      '+${def.perk == SeedPerk.orderBook ? lv * OrderQuota.perBook : lv}',
+    SeedPerk.startCoins => '$lv%',
+    SeedPerk.energyJar => '+${10 * lv}',
+    SeedPerk.moonRest => '+${10 * lv}%',
+    SeedPerk.learning => '+${2 * lv}%',
+    SeedPerk.starWish => '${5 * lv}%',
+    SeedPerk.decorDiscount => '−${5 * lv}%',
+    SeedPerk.mastery =>
+      '−${((1 - pow(Renewal.masteryCostCut, min(lv, 10))) * 100).round()}%',
+    SeedPerk.gardenMemory => tr('seeds.areas', {'n': lv}),
+    SeedPerk.autoMemory => lvText(1 + Upgrades.autoMemoryStep * lv),
+    SeedPerk.basketPreopen || SeedPerk.appleMemory || SeedPerk.autoBuy => null,
+  };
+
+  String _effect(int lv, {required bool maxed}) {
+    final now = _at(lv);
+    if (now == null) return tr('seeds.once');
+    final v = maxed ? now : '$now → ${_at(lv + 1)}';
+    return def.perk == SeedPerk.starWish ? tr('seeds.chance', {'v': v}) : v;
+  }
+
   @override
   Widget build(BuildContext context) {
     final lv = game.perkLv(def.perk);
@@ -339,31 +370,44 @@ class _PerkRow extends StatelessWidget {
     final locked = game.perkLocked(def.perk);
     // 강화 도우미 (D-181): 산 뒤에는 켜고 끄는 버튼
     final toggle = def.perk == SeedPerk.autoBuy && lv > 0;
-    return Card(
-      color: Colors.white,
+    final gold = glow && game.canBuyPerk(def.perk);
+    return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: glow && game.canBuyPerk(def.perk)
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Color(0xFFF2B53A), width: 2.5),
-            )
-          : null,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: gold ? const Color(0xFFF2B53A) : const Color(0xFFE2D3B5),
+          width: gold ? 2.5 : 1.5,
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        // 이름 줄 위, 설명은 카드 너비 전체로 한 줄 (D-181: 줄이지 않고 한 줄에)
+        padding: const EdgeInsets.fromLTRB(11, 9, 10, 9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                ArtImage(Art.icon(def.icon), size: 36),
+                ArtImage(Art.icon(def.icon), size: 42),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: FitLine(
-                    def.maxLevel == 1
-                        ? tr('seeds.${def.perk.name}')
-                        : '${tr('seeds.${def.perk.name}')}  ${lvText(lv)}',
-                    style: const TextStyle(fontSize: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FitLine(
+                        tr('seeds.${def.perk.name}'),
+                        maxLines: 2,
+                        style: const TextStyle(fontSize: 16, height: 1.2),
+                      ),
+                      // 지금 → 심은 뒤 (D-401: 'Lv.4' 만으로는 무엇이 얼마나 좋은지 몰랐다)
+                      FitLine.oneLine(
+                        _effect(lv, maxed: maxed),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFFB0640A),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -375,7 +419,7 @@ class _PerkRow extends StatelessWidget {
                   label: toggle
                       ? tr(game.autoBuyOn ? 'seeds.on' : 'seeds.off')
                       : locked
-                      ? tr('seeds.needRun', {'n': def.needRun})
+                      ? tr('seeds.lockShort', {'n': def.needRun})
                       : maxed
                       ? tr('common.max')
                       : '[[golden_seed]] ${fmt(def.costAt(lv).toDouble())}',
@@ -404,10 +448,17 @@ class _PerkRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            FitLine.oneLine(
-              tr('seeds.${def.perk.name}.desc'),
-
-              style: const TextStyle(fontSize: 13, color: Color(0xFF5E6B5E)),
+            FitLine(
+              locked
+                  ? tr('seeds.lockLine', {'n': def.needRun})
+                  : tr('seeds.${def.perk.name}.desc'),
+              maxLines: 2,
+              minScale: 0.92,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.25,
+                color: Color(0xFF7A6650),
+              ),
             ),
           ],
         ),

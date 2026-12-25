@@ -781,7 +781,6 @@ Future<void> main() async {
           game.eventGardens['onsen'] = {0, 1, 2, 3, 4, 5, 6, 7};
           if (scenario == 'photo') { showPhotoStudio(ctx, game, area: int.tryParse(Uri.base.queryParameters['at'] ?? '')); } else { showWardrobePicker(ctx, game); }
         }
-        if (scenario == 'storage') showStorageSheet(ctx, game, onMessage: (_) {});
         // 친구 여행 (D-298): trip 여행 창 · tripsend 보내기 · triprepeat 이번 주 또 · tripback 돌아옴 · tripcard 엽서 4장 카드 · triprecall 지금 부르기 · tripnotice 1.2.0 알림 · tripnotice0 (아직 잠김)
         if (scenario.startsWith('trip')) {
           final open = scenario != 'tripnotice0';

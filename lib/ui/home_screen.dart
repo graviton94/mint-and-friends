@@ -56,6 +56,7 @@ import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/offer_parts.dart';
+import 'widgets/one_liner.dart';
 import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
 import 'widgets/why_tap.dart';
@@ -2440,83 +2441,40 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Future<void> _xpInfo() => showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
-      bg: 'yard',
+      bg: 'orchard',
+      stage: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          ArtImage(
+            Art.friend(
+              Friends.byId('bori'),
+              happy: true,
+              outfit: game.outfitOf('bori'),
+            ),
+            size: 96,
+          ),
+          _LevelBadge(
+            level: game.level,
+            progress: game.xp / game.xpToNext,
+            dim: 66,
+          ),
+        ],
+      ),
       title: IconText(tr('xp.title'), textAlign: TextAlign.center),
       onClose: () => Navigator.pop(ctx),
-      // D-218: 큰 레벨 배지 + 두꺼운 막대, 보상은 칸 세 개, 방법은 그림 줄 세 개
+      // 무대에 레벨 배지, 아래로 막대 → 받을 것 → 방법 (D-401)
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const SizedBox(width: 2),
-              SizedBox.square(
-                dimension: 72,
-                child: FittedBox(
-                  child: _LevelBadge(
-                    level: game.level,
-                    progress: game.xp / game.xpToNext,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FitLine(
-                      tr('xp.progress', {
-                        'lv': game.level,
-                        'xp': game.xp,
-                        'need': game.xpToNext,
-                      }),
-                      maxLines: 1,
-                      style: const TextStyle(fontSize: 19),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFE4CB),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: const Color(0xFF8A6A44),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6.5),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            heightFactor: 1,
-                            widthFactor: (game.xp / game.xpToNext).clamp(
-                              0.0,
-                              1.0,
-                            ),
-                            child: const DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Color(0xFFFFD36B),
-                                    Color(0xFFF2A93B),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          MeterCard(
+            art: IconText.resolve('xp'),
+            label: tr('xp.to', {'lv': game.level + 1}),
+            n: game.xp,
+            max: game.xpToNext,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           // 다음 레벨에 받는 것 · 열리는 것 (D-080)
           Container(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -2557,9 +2515,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   ],
                 ),
                 for (final f in Feature.values)
-                  // 보관함은 보관 칸으로 바뀌어 없어졌다 (D-017): 열린다고 알리지 않는다
-                  if (f != Feature.storage &&
-                      Leveling.unlockLevel[f] == game.level + 1)
+                  if (Leveling.unlockLevel[f] == game.level + 1)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: IconText(
@@ -2594,36 +2550,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             style: const TextStyle(fontSize: 16),
           ),
           const SizedBox(height: 6),
-          for (final (k, icon) in [
-            ('order', 'friends'),
-            ('decor', 'decorate'),
-            ('discover', 'book'),
-          ])
-            Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFEAD9B5), width: 1.5),
-              ),
-              child: Row(
-                children: [
-                  ArtImage(Art.icon(icon), size: 30),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FitLine(
-                      tr('xp.$k'),
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        color: Color(0xFF5E4B36),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          OfferFacts([
+            (Art.icon('friends'), tr('xp.order')),
+            (Art.icon('decorate'), tr('xp.decor')),
+            (Art.icon('book'), tr('xp.discover')),
+          ]),
         ],
       ),
     ),
@@ -3374,6 +3305,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   Future<void> _visitorFlow() async {
     final base = game.visitorCoins(withAd: false);
+    final hello = OneLiner.visitor.say();
     final withAd = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
@@ -3392,7 +3324,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            OfferNote(tr('visitor.body')),
+            OfferNote(hello),
             const SizedBox(height: 10),
             OfferPair(
               plain: OfferChoice(
@@ -6865,32 +6797,39 @@ Future<void> showNewAreaDialog(
     ),
   );
   if (baskets.isNotEmpty && context.mounted) {
-    await _showPages(context, tr('basket.newTitle'), [
-      for (final b in baskets) _basketPage(b),
-    ]);
+    await _showBaskets(context, baskets);
   }
 }
 
 /// 레벨이 올라 바구니만 새로 열렸을 때 (구역은 이미 열려 있던 경우).
 Future<void> showNewBasketDialog(BuildContext context, List<int> baskets) {
   sfx(Sfx.levelup);
-  return _showPages(context, tr('basket.newTitle'), [
-    for (final b in baskets) _basketPage(b),
-  ]);
+  return _showBaskets(context, baskets);
 }
 
-Future<void> _showPages(
-  BuildContext context,
-  String title,
-  List<Widget> pages,
-) => showDialog<void>(
-  context: context,
-  builder: (ctx) => _PagedDialog(title: title, pages: pages),
-);
+Future<void> _showBaskets(BuildContext context, List<int> baskets) =>
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => _PagedDialog(
+        title: tr('basket.newTitle'),
+        heroes: [
+          for (final b in baskets)
+            ArtImage(Art.icon(Chains.basketIcon[b]), size: 100),
+        ],
+        pages: [for (final b in baskets) _basketPage(b)],
+      ),
+    );
 
 class _PagedDialog extends StatefulWidget {
-  const _PagedDialog({required this.title, required this.pages});
+  const _PagedDialog({
+    required this.title,
+    required this.heroes,
+    required this.pages,
+  });
   final String title;
+
+  /// 무대에 서는 그림 (쪽마다 하나).
+  final List<Widget> heroes;
   final List<Widget> pages;
 
   @override
@@ -6904,8 +6843,9 @@ class _PagedDialogState extends State<_PagedDialog> {
   Widget build(BuildContext context) {
     final last = _i == widget.pages.length - 1;
     return GameDialog(
-      bg: 'renew_studio',
+      bg: 'orchard',
       banner: 'gold',
+      stage: widget.heroes[_i],
       title: IconText(widget.title, textAlign: TextAlign.center),
       onClose: () => Navigator.pop(context),
       content: Column(
@@ -6977,7 +6917,7 @@ class _PagedDialogState extends State<_PagedDialog> {
 const _ink = Color(0xFF5E4B36);
 
 Widget _pageTitle(String s) => Padding(
-  padding: const EdgeInsets.only(top: 10, bottom: 8),
+  padding: const EdgeInsets.only(bottom: 8),
   child: IconText(
     s,
     textAlign: TextAlign.center,
@@ -6994,10 +6934,6 @@ Widget _basketPage(int b) {
   return Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      GlowHalo(
-        size: 150,
-        child: ArtImage(Art.icon(Chains.basketIcon[b]), size: 100),
-      ),
       _pageTitle(
         tr(merged != null ? 'basket.mergedName' : 'basket.newName', {
           'name': tr('basket.$b'),

@@ -86,7 +86,6 @@ void main() {
   });
 
   test('업적은 모두 깰 수 있다: 여행을 다녀오면 센다', () {
-    expect(Achievements.all.any((d) => d.stat == Stat.stored), isFalse);
     var now = DateTime(2026, 12, 25, 12);
     final g = GameState(random: Random(1), clock: () => now)
       ..renewCount = 1
