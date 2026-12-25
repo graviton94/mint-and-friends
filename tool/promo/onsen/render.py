@@ -36,6 +36,7 @@ FACTS=dict(visit=3,stars=5) if lan not in ('de','tr') else dict(visit=2,stars=10
 if arg('--visit'):FACTS['visit']=int(arg('--visit')) # fix_visit.py 가 쓴다
 DOT=lan in ('de','tr')
 if DOT:I18N={k:v.replace('×','x') for k,v in I18N.items() if isinstance(v,str)} # '×' 는 게임 글꼴에 없다
+if lan=='vi' and FACTS['visit']==2:I18N['event.quest.visit']=I18N['event.quest.visit'].replace('mỗi lần cách','cách') # 길어서 확인 표시에 가렸다
 if DOT:I18N['event.quest.visit']=I18N['event.quest.visit'].split(' (')[0] # 괄호 속 간격까지 넣으면 글이 너무 작아진다
 W,H,FPS=720,1280,30
 D=[s['dur'] for s in SH]
