@@ -27,6 +27,7 @@ import 'bundle_ui.dart';
 import 'widgets/deal_ui.dart';
 import '../game/deal.dart';
 import 'outfit_shop_ui.dart';
+import 'explain_ui.dart';
 import 'renew_ui.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
@@ -992,6 +993,7 @@ Future<void> showWardrobePicker(BuildContext context, GameState game) =>
       game,
       () => SheetFrame(
         title: tr('menu.wardrobe'),
+        help: Explain.outfit,
         icon: 'outfit',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2972,9 +2974,12 @@ class _EffectCard extends StatelessWidget {
         ...children,
         if (footer != null) ...[
           const SizedBox(height: 4),
-          IconText(
-            footer!,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF8A7458)),
+          HintLabel(
+            hint: tr('hint.decorScore'),
+            child: IconText(
+              footer!,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF8A7458)),
+            ),
           ),
         ],
       ],
@@ -3339,6 +3344,7 @@ Future<void> _outfitSheet(
   game,
   () => SheetFrame(
     title: tr('outfit.title', {'name': friendName(def.id)}),
+    help: Explain.outfit,
     icon: 'outfit',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -6245,9 +6251,13 @@ class SheetFrame extends StatelessWidget {
     this.pinned,
     this.icon,
     this.lead,
+    this.help,
   });
   final String title;
   final Widget child;
+
+  /// 제목 옆 물음표: 누르면 그림 설명 창 (D-395).
+  final Explain? help;
 
   /// 제목 왼쪽에 두는 작은 버튼 (강화 창 구매 수량, D-310). 재화 캡슐이 있는 창에서만.
   final Widget? lead;
@@ -6288,7 +6298,25 @@ class SheetFrame extends StatelessWidget {
                 child: left.single,
               ),
             const SizedBox(width: 4),
-            Expanded(child: heading),
+            Expanded(
+              child: help == null
+                  ? heading
+                  : GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        sfx(Sfx.tap);
+                        showExplain(context, help!);
+                      },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(child: heading),
+                          const SizedBox(width: 6),
+                          const AskDot(size: 24),
+                        ],
+                      ),
+                    ),
+            ),
             const SizedBox(width: 4),
             close,
           ],

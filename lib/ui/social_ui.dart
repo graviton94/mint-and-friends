@@ -13,17 +13,19 @@ import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import '../services/social_service.dart';
 import 'garden/garden_scene.dart';
-import 'meta_ui.dart' show rewardText;
 import 'share_card.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
 import 'theme.dart';
+import 'tomorrow_ui.dart' show PairCard;
+import 'tutorial.dart' show CoachSay;
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/rich_dialog.dart';
 import 'widgets/round_frame.dart';
 import 'widgets/sprout_scrollbar.dart';
+import 'widgets/stage_band.dart';
 import 'widgets/top_toast.dart';
 
 /// 친구 화면: 내 코드 · 닉네임, 코드로 친구 추가, 친구 목록 (선물 · 구경).
@@ -182,19 +184,8 @@ class _FriendsBodyState extends State<_FriendsBody> {
     );
   });
 
-  // 바로 '보냄'으로 보여 주고 서버 응답은 뒤에서 기다린다 (실패하면 되돌리고 오류, D-215)
-  Future<void> _gift(SocialFriend f) => _guard(() async {
-    final sending = social.sendGift(f, game);
-    if (social.giftSentToday(f)) {
-      sfx(Sfx.coin);
-      _celebrate(
-        f.profile.avatar,
-        tr('social.giftSent', {'name': f.profile.name}),
-        '[[gift]] [[energy]]${SocialConfig.giftEnergy}',
-      );
-    }
-    await sending;
-  });
+  Future<void> _gift(SocialFriend f) =>
+      _guard(() => _sendGift(context, social, game, f));
 
   Future<void> _addRec(SocialProfile p) => _guard(() async {
     final f = await social.addRecommended(p);
@@ -337,40 +328,13 @@ class _FriendsBodyState extends State<_FriendsBody> {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 오늘 선물 · 모두 선물
-                    Row(
-                      children: [
-                        ArtImage(Art.icon('gift'), size: 30),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: IconText(
-                            social.friends.isEmpty
-                                ? tr('social.giftHint')
-                                : left > 0
-                                ? tr('social.giftLeft', {
-                                    'n': left,
-                                    'max': SocialConfig.giftsPerDay,
-                                    'e': SocialConfig.giftEnergy,
-                                  })
-                                : tr('social.giftAllSent', {
-                                    'max': SocialConfig.giftsPerDay,
-                                  }),
-                            style: _sub,
-                          ),
-                        ),
-                        if (social.loading)
-                          const Padding(
-                            padding: EdgeInsets.only(right: 6),
-                            child: SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                      ],
+                    _GiftPanel(
+                      left: left,
+                      empty: social.friends.isEmpty,
+                      loading: social.loading,
                     ),
                     note,
-                    const _VineDivider(),
+                    const SizedBox(height: 10),
                     if (social.friends.isEmpty)
                       social.friendsLoaded
                           ? Column(
@@ -893,84 +857,356 @@ class _FriendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = friend.profile;
+    final area = Garden.areaAt(p.area);
+    final bg = Art.areaBackground(area);
     return GestureDetector(
       onLongPress: onRemove,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-        decoration: _card(sent ? const Color(0xFFFAF6EC) : Colors.white),
-        child: Row(
-          children: [
-            // 레벨은 얼굴 아래에 겹쳐 (이름 · 구역 줄은 좁은 폰에서도 넉넉하게, D-138)
-            SizedBox(
-              width: 46,
-              height: 60,
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: RoundFrame(
+          radius: 16,
+          width: 2,
+          line: const Color(0xFFE2D3B5),
+          color: Colors.white,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 친구가 꾸미는 정원 앞에 선 얼굴 · 이름표
+              Stack(
                 children: [
-                  _Avatar(id: safeAvatar(p.avatar), size: 46),
-                  Positioned(bottom: 0, child: _LevelChip(level: p.level)),
+                  Positioned.fill(
+                    child: bg.available
+                        ? Image.asset(
+                            bg.path,
+                            fit: BoxFit.cover,
+                            alignment: const Alignment(0, -.2),
+                            cacheWidth: 900,
+                          )
+                        : ColoredBox(color: Color(area.ground)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+                    child: Row(
+                      children: [
+                        _VisitFace(avatar: safeAvatar(p.avatar), size: 50),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xF2FFFBF0),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                FitLine.oneLine(
+                                  p.name,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    color: Color(0xFF4E3B29),
+                                  ),
+                                ),
+                                FitLine.oneLine(
+                                  tr('social.levelArea', {
+                                    'n': p.level,
+                                    'area': areaName(area),
+                                  }),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF7A6242),
+                                  ),
+                                ),
+                                if (p.score > 0)
+                                  FitLine.oneLine(
+                                    tr('social.scoreLine', {
+                                      'score': (p.score / 10).toStringAsFixed(
+                                        1,
+                                      ),
+                                    }),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF9A7A3A),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 이름은 한 줄을 다 쓰고(좁은 폰에서도 보이게) 칸에 맞게 줄인다,
-                  // 레벨은 구역 이름 줄로 (D-138: 320폭에서 레벨 칩이 이름 자리를 다 차지했다)
-                  // 버튼 폭을 줄여 글자 자리를 넓혔다: 좁은 폰에서도 80%까지 줄여 한 줄 (D-208)
-                  FitLine(p.name, style: const TextStyle(fontSize: 16)),
-                  const SizedBox(height: 2),
-                  FitLine(areaName(Garden.areaAt(p.area)), style: _sub),
-                  if (p.score > 0)
-                    IconText(
-                      tr('social.scoreLine', {
-                        'score': (p.score / 10).toStringAsFixed(1),
-                      }),
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF9A7A3A),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _RowButton(
+                        text: '[[visit]] ${tr('social.visitShort')}',
+                        frame: 'button_white',
+                        onTap: onVisit,
                       ),
                     ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: sent || outOfGifts
+                          ? _GiftDone(
+                              text: sent
+                                  ? '[[check]] ${tr('social.sentShort')}'
+                                  : '[[gift]] ${tr('social.tomorrow')}',
+                            )
+                          : _RowButton(
+                              text: tr('social.giftBtn', _giftArgs),
+                              frame: 'button_green',
+                              onTap: sending ? null : onGift,
+                            ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            _RoundButton(
-              icon: Art.icon('visit'),
-              label: tr('social.visitShort'),
-              color: const Color(0xFFFFF1C9),
-              onTap: onVisit,
-            ),
-            const SizedBox(width: 4),
-            sent
-                ? _RoundButton(
-                    icon: Art.icon('check'),
-                    label: tr('social.sentShort'),
-                    color: const Color(0xFFEDE6D6),
-                  )
-                : outOfGifts
-                ? _RoundButton(
-                    icon: Art.icon('gift'),
-                    label: tr('social.tomorrow'),
-                    color: const Color(0xFFEDE6D6),
-                  )
-                : _RoundButton(
-                    icon: Art.icon('gift'),
-                    label: tr('social.giftShort'),
-                    color: const Color(0xFFD8F0C4),
-                    busy: sending,
-                    onTap: onGift,
-                  ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+const _giftArgs = {
+  'e': SocialConfig.giftEnergy,
+  'm': SocialConfig.giftBackEnergy,
+};
+
+/// 친구에게 선물 보내기. 바로 '보냄' 창을 보여 주고 서버 응답은 뒤에서 기다린다.
+/// 서버가 거절하면 창을 닫고 오류를 던진다 (D-215).
+Future<void> _sendGift(
+  BuildContext context,
+  SocialService social,
+  GameState game,
+  SocialFriend f,
+) async {
+  final sending = social.sendGift(f, game);
+  final nav = Navigator.of(context, rootNavigator: true);
+  DialogRoute<void>? done;
+  if (social.giftSentToday(f)) {
+    sfx(Sfx.coin);
+    done = DialogRoute<void>(
+      context: context,
+      barrierColor: const Color(0xAA1E1A14),
+      builder: (_) => _GiftSentWindow(me: social.me, to: f.profile),
+    );
+    unawaited(nav.push(done));
+  }
+  try {
+    await sending;
+  } catch (_) {
+    // 맨 위 창이 아니라 바로 그 창만 닫는다
+    if (done != null && done.isActive && nav.mounted) nav.removeRoute(done);
+    rethrow;
+  }
+}
+
+/// 선물을 보낸 뒤: 두 친구 사이에 선물, 아래에 서로 받는 에너지 (D-398).
+class _GiftSentWindow extends StatelessWidget {
+  const _GiftSentWindow({required this.me, required this.to});
+  final SocialProfile? me;
+  final SocialProfile to;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = safeAvatar(me?.avatar ?? Friends.starter);
+    final theirs = safeAvatar(to.avatar);
+    void close() => Navigator.pop(context);
+    return RichDialog(
+      party: true,
+      band: StageBand(
+        bg: Garden.areaAt(to.area).id,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ArtImage(_happyArt(mine), size: 116),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ArtImage(Art.icon('gift'), size: 58),
+            ),
+            ArtImage(_happyArt(theirs), size: 116),
+          ],
+        ),
+      ),
+      title: tr('social.giftSent', {'name': to.name}),
+      titleLines: 2,
+      body: [
+        const SizedBox(height: 10),
+        SizedBox(
+          height: PairCard.height(context),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: PairCard(
+                  label: to.name,
+                  art: avatarArt(theirs),
+                  text: '[[energy]]${SocialConfig.giftEnergy}',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PairCard(
+                  label: tr('social.me'),
+                  art: avatarArt(mine),
+                  text: '[[energy]]${SocialConfig.giftBackEnergy}',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      cta: tr('ex.ok'),
+      onCta: close,
+      onClose: close,
+    );
+  }
+}
+
+ArtRef _happyArt(String avatar) => Art.friend(
+  Friends.byId(avatarFriend(avatar)),
+  outfit: avatarOutfit(avatar),
+  happy: true,
+);
+
+/// 목록 맨 위: 오늘 보낼 선물 상자들과 서로 받는 에너지.
+class _GiftPanel extends StatelessWidget {
+  const _GiftPanel({
+    required this.left,
+    required this.empty,
+    required this.loading,
+  });
+  final int left;
+  final bool empty, loading;
+
+  @override
+  Widget build(BuildContext context) {
+    const max = SocialConfig.giftsPerDay;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3CF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE9B23C), width: 2),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < max; i++)
+                Container(
+                  width: 46,
+                  height: 46,
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    color: i < left ? Colors.white : const Color(0xFFF3E6C4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFE2C98F),
+                      width: 1.5,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: ArtImage(
+                    Art.icon(i < left ? 'gift' : 'check'),
+                    size: i < left ? 36 : 26,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          IconText(
+            empty
+                ? tr('social.giftHint')
+                : left > 0
+                ? tr('social.giftLeft', {'n': left, 'max': max})
+                : tr('social.giftAllSent', {'max': max}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF7A6242)),
+          ),
+          if (empty || left > 0) ...[
+            const SizedBox(height: 2),
+            IconText(
+              tr('social.giftMine', _giftArgs),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Color(0xFF4E3B29)),
+            ),
+          ],
+          if (loading)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RowButton extends StatelessWidget {
+  const _RowButton({
+    required this.text,
+    required this.frame,
+    required this.onTap,
+    this.height = 44,
+    this.size = 16,
+  });
+  final String text, frame;
+  final VoidCallback? onTap;
+  final double height, size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: FilledButton(
+      style: framedButton(
+        FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+        frame,
+      ),
+      onPressed: onTap,
+      child: FitLine.oneLine(
+        text,
+        style: TextStyle(
+          fontSize: size,
+          color: frame == 'button_white'
+              ? const Color(0xFF4E3B29)
+              : Colors.white,
+        ),
+      ),
+    ),
+  );
+}
+
+/// 오늘 이미 보냈거나 다 쓴 자리: 버튼이 아니라 글로.
+class _GiftDone extends StatelessWidget {
+  const _GiftDone({required this.text});
+  final String text;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 44,
+    child: Center(
+      child: FitLine.oneLine(
+        text,
+        style: const TextStyle(fontSize: 15, color: Color(0xFF8A7458)),
+      ),
+    ),
+  );
 }
 
 /// 추천 친구 한 줄: 얼굴 · Lv · 이름 · 구역 · 추가.
@@ -1249,71 +1485,10 @@ class _LevelChip extends StatelessWidget {
 }
 
 /// 동그란 아이콘 버튼 + 아래 작은 글자 (구경 · 선물 · 보냄).
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    this.onTap,
-    this.busy = false,
-  });
-  final ArtRef icon;
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: busy ? null : onTap,
-    child: SizedBox(
-      width: 44,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF7A5230), width: 2),
-              boxShadow: onTap == null
-                  ? null
-                  : const [
-                      BoxShadow(color: Color(0x33000000), offset: Offset(0, 2)),
-                    ],
-            ),
-            alignment: Alignment.center,
-            child: busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Opacity(
-                    opacity: onTap == null ? 0.6 : 1,
-                    child: ArtImage(icon, size: 28),
-                  ),
-          ),
-          const SizedBox(height: 2),
-          FitLine(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: onTap == null ? Colors.black38 : const Color(0xFF5C402C),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 // ---------------------------------------------------------------- 친구 정원 구경
 
-/// 친구의 공개 프로필로 만든 읽기 전용 정원 (누를 수 없음) + 하루 한 번 답례.
+/// 친구의 공개 프로필로 만든 읽기 전용 정원 (누를 수 없음) + 선물 보내기.
+/// 하루 한 번 답례(에너지 3)는 선물이 나에게도 에너지를 주면서 없앴다 (D-397).
 /// 친구가 고른 대표 정원부터 보이고, 다른 정원은 아래 작은 그림으로 바꿔 본다 (D-387).
 Future<void> showVisitSheet(
   BuildContext context,
@@ -1357,6 +1532,15 @@ class _VisitWindowState extends State<_VisitWindow> {
   }.toList();
   late int at = views.first;
 
+  Future<void> _gift() async {
+    try {
+      await _sendGift(context, widget.social, widget.game, widget.friend);
+    } on SocialException catch (e) {
+      sfx(Sfx.error);
+      if (mounted) TopToast.show(context, socialErrorText(e.code));
+    }
+  }
+
   String _name(int v) =>
       v == FieldGarden.view ? tr('field.title') : areaName(Garden.areaAt(v));
 
@@ -1368,7 +1552,9 @@ class _VisitWindowState extends State<_VisitWindow> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.social,
     builder: (context, _) {
-      final ready = widget.social.visitThanksReady;
+      final canGift =
+          widget.social.canGift(widget.friend) &&
+          !widget.social.isSending(widget.friend);
       return RichDialog(
         bandRatio: GardenScene.aspect,
         fadeFrom: 0.93,
@@ -1396,6 +1582,8 @@ class _VisitWindowState extends State<_VisitWindow> {
           },
         ),
         body: [
+          const SizedBox(height: 8),
+          CoachSay(text: tr('social.visitSay')),
           if (views.length > 1) ...[
             const SizedBox(height: 10),
             Row(
@@ -1422,28 +1610,19 @@ class _VisitWindowState extends State<_VisitWindow> {
           const SizedBox(height: 4),
         ],
         actions: [
-          if (ready)
-            SizedBox(
-              height: 56,
-              child: FilledButton(
-                style: framedButton(FilledButton.styleFrom(), 'button_green'),
-                onPressed: () {
-                  final r = widget.social.claimVisitThanks(widget.game, p.name);
-                  if (r != null) sfx(Sfx.coin);
-                },
-                child: FitLine.oneLine(
-                  tr('social.visitThanks', {
-                    'r': rewardText(SocialConfig.visitThanks),
-                  }),
-                  style: const TextStyle(fontSize: 19, color: Colors.white),
-                ),
-              ),
+          if (canGift)
+            _RowButton(
+              height: 54,
+              size: 19,
+              frame: 'button_green',
+              text: tr('social.giftBtn', _giftArgs),
+              onTap: _gift,
             )
           else
-            IconText(
-              tr('social.visitThanked'),
-              textAlign: TextAlign.center,
-              style: _sub,
+            _GiftDone(
+              text: widget.social.giftSentToday(widget.friend)
+                  ? '[[check]] ${tr('social.sentShort')}'
+                  : '[[gift]] ${tr('social.tomorrow')}',
             ),
           // 신고: 정원 이름이 불쾌하거나 괴롭힘 · 사칭이면 (Play 사용자 제작 콘텐츠 정책)
           Center(

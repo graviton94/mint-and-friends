@@ -45,6 +45,7 @@ import 'area_reveal_ui.dart';
 import 'share_flow.dart';
 import 'sheets.dart';
 import 'theme.dart';
+import 'tomorrow_ui.dart';
 import 'tutorial.dart';
 import '../game/tuning.dart';
 import '../services/analytics_service.dart';
@@ -2043,6 +2044,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           await _freeRefillDialog();
           return;
         }
+        // 첫날 선물까지 다 쓰고 또 바닥났으면 상품보다 내일 선물 인사가 먼저 (D-396)
+        if (game.takeGoodbye()) {
+          if (await _goodbye('energy') || !mounted) return;
+        }
         // 패키지를 한 번 본 뒤 타이머 안에 에너지가 떨어지면 한 번 더 (그 뒤로는 상점에만)
         // 설치한 날에는 한 번만, 두 번째는 다음 날로 (D-392)
         if (!game.onInstallDay &&
@@ -2071,6 +2076,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         haptic(Haptic.tick);
         unawaited(Analytics.instance.funnel('first_spawn'));
     }
+  }
+
+  /// 헤어지는 인사 (D-396). '내일 봐!'를 누르면 게임을 닫는다.
+  Future<bool> _goodbye(String from) async {
+    final bye = await showTomorrow(context, game, from);
+    if (bye) unawaited(SystemNavigator.pop());
+    return bye;
   }
 
   /// 첫날 에너지 선물 (D-314): 민트가 에너지를 나눠 준다. 마지막 선물이면 내일 선물 안내.
@@ -3917,6 +3929,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           setState(() => _selected = null);
           return;
         }
+        // 1 · 2일째에는 하루 한 번, 내일 받을 선물을 보여 주며 인사한다 (D-396)
+        if (game.takeGoodbye()) {
+          _goodbye('back');
+          return;
+        }
         final now = DateTime.now();
         final last = _backAt;
         if (last != null && now.difference(last) < const Duration(seconds: 2)) {
@@ -5378,6 +5395,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   int get _giftCount =>
       game.unreadMail +
+      (game.tomorrowMailNew ? 1 : 0) +
       game.claimableAchievements +
       (game.checkInReady ? 1 : 0);
 
@@ -5394,7 +5412,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           'letter',
           tr('menu.mail'),
           () => showMailSheet(context, game),
-          badge: game.unreadMail,
+          badge: game.unreadMail + (game.tomorrowMailNew ? 1 : 0),
         ),
         MenuEntry(
           'calendar',

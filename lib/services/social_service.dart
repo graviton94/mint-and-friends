@@ -123,11 +123,10 @@ class SocialConfig {
   static const int nameMax = 16;
   static const Duration timeout = Duration(seconds: 10);
 
-  /// 하루 한 번 친구 정원 구경 답례.
-  static const Reward visitThanks = Reward(energy: 3);
-
   /// 친구 선물 하나의 에너지 (함수 sendGift 와 같은 값).
-  static const int giftEnergy = 5;
+  /// 5 → 20, 보낸 사람도 10 (D-397). 받는 쪽 상한 [inboxToMail] 도 20 이라 예전 앱도 그대로 받는다.
+  static const int giftEnergy = 20;
+  static const int giftBackEnergy = 10;
 
   /// 하루 제한: 선물 보내기 · 친구 추가(코드 · 추천) 각 3번 (초대 수락은 제외).
   static const int giftsPerDay = 3;
@@ -1459,7 +1458,7 @@ class SocialService extends ChangeNotifier {
     notifyListeners();
     try {
       await _net(backend.sendGift(f.uid, day));
-      game.recordGiftSent();
+      game.recordGiftSent(energyBack: SocialConfig.giftBackEnergy);
     } on SocialException catch (e) {
       if (e.code != 'already') {
         f.lastGiftSentDay = prevDay;
@@ -1479,30 +1478,5 @@ class SocialService extends ChangeNotifier {
       _sending.remove(f.uid);
       notifyListeners();
     }
-  }
-
-  // ---------------------------------------------------------------- 구경 답례
-
-  bool get visitThanksReady => prefs.getString(_k('visitDay')) != today;
-
-  /// 친구 정원 구경 답례 (하루 한 번, 쪽지로 남기고 바로 받는다).
-  Reward? claimVisitThanks(GameState game, String friendName) {
-    if (_check() == null || !visitThanksReady) return null;
-    final d = today;
-    prefs.setString(_k('visitDay'), d);
-    final id = 'visit-$d';
-    game.addMail(
-      Mail(
-        id: id,
-        kind: MailKind.social,
-        from: cleanName(friendName).isEmpty ? '?' : cleanName(friendName),
-        titleKey: 'social.mail.visit',
-        reward: SocialConfig.visitThanks,
-        at: _clock(),
-      ),
-    );
-    final r = game.claimMail(id);
-    notifyListeners();
-    return r;
   }
 }

@@ -28,6 +28,9 @@ import 'package:mint_and_friends/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/ui/trip_ui.dart';
+import 'package:mint_and_friends/ui/trip_book_ui.dart';
+import 'package:mint_and_friends/ui/explain_ui.dart';
+import 'package:mint_and_friends/ui/tomorrow_ui.dart';
 
 import 'store_prices.dart';
 import 'mail_samples.dart';
@@ -337,6 +340,23 @@ void main() {
           final r = g.claimTrip(0);
           if (r != null) showTripResult(c, g, r);
         },
+        // 설명 · 여행 수첩 · 내일 인사 (D-395 · D-396)
+        for (final e in Explain.values)
+          'explain_${e.name}': (c, g, b) => showExplain(c, e),
+        'tripBook': (c, g, b) {
+          _tripSetup(g);
+          final d = g.tripDests.first.id;
+          g.tripBook.addAll([for (final f in g.friends) '$f||$d']);
+          showTripBook(c, g);
+        },
+        'tomorrow': (c, g, b) {
+          _newbie(g);
+          showTomorrow(c, g, 'back');
+        },
+        'tomorrowMail': (c, g, b) {
+          _newbie(g);
+          showMailSheet(c, g);
+        },
         'tripNotice': (c, g, b) {
           _tripSetup(g);
           showTripNotice(c, g);
@@ -428,7 +448,14 @@ int _pumps(String key) =>
     key.startsWith('newArea') || key.startsWith('welcomeBack') ? 18 : 4;
 
 /// 여행 열린 상태 (재단장 3번, 앞마당 · 연못 · 텃밭, 한 자리 여행 중).
+void _newbie(GameState g) {
+  g.stats[Stat.daysPlayed] = 1;
+  g.stats[Stat.spawns] = 40;
+  g.friends.remove('kwak');
+}
+
 void _tripSetup(GameState g) {
+  g.tipsSeen.add(Explain.trip.tip);
   g.renewCount = 4;
   g.areaBest = 2;
   g.coins = 1e15;

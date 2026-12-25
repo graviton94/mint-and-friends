@@ -414,10 +414,20 @@ class _StampCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IconText(
-            tr('stamp.title', {'n': n, 'max': CheckIn.days}),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: Color(0xFF6B5638)),
+          Center(
+            child: HintLabel(
+              hint: tr('hint.stamp', {
+                'o': CheckIn.stampOrders,
+                'a': CheckIn.stampBonusAt,
+                'n': CheckIn.stampBonusSpecials,
+                'gems': CheckIn.stampBonusGems,
+                'b': CheckIn.stampAlbumAt,
+              }),
+              child: IconText(
+                tr('stamp.title', {'n': n, 'max': CheckIn.days}),
+                style: const TextStyle(fontSize: 16, color: Color(0xFF6B5638)),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -465,17 +475,6 @@ class _StampCard extends StatelessWidget {
                 : tr('stamp.got'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14),
-          ),
-          const SizedBox(height: 2),
-          IconText(
-            tr('stamp.rule', {
-              'a': CheckIn.stampBonusAt,
-              'n': CheckIn.stampBonusSpecials,
-              'gems': CheckIn.stampBonusGems,
-              'b': CheckIn.stampAlbumAt,
-            }),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
           ),
         ],
       ),

@@ -15,6 +15,7 @@ import '../services/story_voice.dart';
 import 'garden/garden_scene.dart';
 import 'meta_ui.dart' show rewardText;
 import 'sheets.dart';
+import 'tomorrow_ui.dart';
 import 'story_talk.dart' show friendTagColor;
 import 'theme.dart';
 import 'widgets/fit_line.dart';
@@ -152,8 +153,10 @@ ArtRef _iconOf(Mail m) => Art.icon(
 
 // ---------------------------------------------------------------- 쪽지함
 
-Future<void> showMailSheet(BuildContext context, GameState game) =>
-    showGameSheet(context, game, () => MailBox(game: game));
+Future<void> showMailSheet(BuildContext context, GameState game) {
+  game.seenTomorrowMail();
+  return showGameSheet(context, game, () => MailBox(game: game));
+}
 
 /// 쪽지함: 우체통 앞에 쪽지를 보낸 친구들이 와 있고, 새 쪽지와 지난 쪽지를 나눠 보여 준다.
 /// 누르면 쪽지 창 · 모두 받기 · 골라 지우기 · 읽은 쪽지는 14일 뒤 자동으로 지워진다.
@@ -286,6 +289,7 @@ class _MailBoxState extends State<MailBox> with SingleTickerProviderStateMixin {
             ],
             const SizedBox(height: 10),
           ],
+          if (!_select && game.tomorrowGift != null) _TomorrowRow(game: game),
           for (final m in fresh) _row(m, fresh: true),
           if (past.isNotEmpty) _pastTitle(),
           for (final m in past) _row(m, fresh: false),
@@ -662,6 +666,61 @@ class _MailFace extends StatelessWidget {
 }
 
 /// 쪽지 한 줄: 얼굴 · 한마디 · 보낸 이와 때. 오른쪽은 들어 있는 선물, 받았으면 도장.
+/// 내일 열리는 편지 (D-396): 1 · 2일째에 쪽지함 맨 위. 누르면 무엇이 오는지 보여 준다.
+class _TomorrowRow extends StatelessWidget {
+  const _TomorrowRow({required this.game});
+  final GameState game;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        sfx(Sfx.open);
+        showTomorrow(context, game, 'mail');
+      },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF6DC),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE9B23C), width: 2),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 52,
+              height: 52,
+              child: Center(child: ArtImage(Art.icon('letter'), size: 46)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine(
+                    tr('tomorrow.mail'),
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 17, color: _ink),
+                  ),
+                  const SizedBox(height: 3),
+                  FitLine(
+                    tr('tomorrow.mailSub'),
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 14, color: _brown),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            ArtImage(Art.ui('lock', ''), size: 30),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _MailRow extends StatelessWidget {
   const _MailRow({
     super.key,

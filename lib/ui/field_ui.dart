@@ -10,7 +10,9 @@ import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'garden/garden_scene.dart';
+import 'explain_ui.dart';
 import 'theme.dart';
+import 'widgets/why_tap.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
@@ -211,9 +213,27 @@ class _FieldEditorState extends State<FieldEditor> {
         ArtImage(Art.icon('party'), size: 28),
         const SizedBox(width: 6),
         Expanded(
-          child: FitLine.oneLine(
-            tr('field.title'),
-            style: const TextStyle(fontSize: 21, color: Color(0xFF5A3E12)),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              sfx(Sfx.tap);
+              showExplain(context, Explain.field);
+            },
+            child: Row(
+              children: [
+                Flexible(
+                  child: FitLine.oneLine(
+                    tr('field.title'),
+                    style: const TextStyle(
+                      fontSize: 21,
+                      color: Color(0xFF5A3E12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const AskDot(size: 24),
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -767,12 +787,18 @@ class _ThemeBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FitLine.oneLine(
-                    tr('fieldTheme.tag'),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      height: 1.15,
-                      color: Color(0xFF8A6A3A),
+                  HintLabel(
+                    hint: tr('hint.theme', {
+                      'n': FieldThemes.need,
+                      'e': FieldThemes.reward.energy,
+                    }),
+                    child: FitLine.oneLine(
+                      tr('fieldTheme.tag'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.15,
+                        color: Color(0xFF8A6A3A),
+                      ),
                     ),
                   ),
                   FitLine.oneLine(

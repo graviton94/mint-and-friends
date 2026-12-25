@@ -13,7 +13,7 @@ import 'sheets.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
-import 'widgets/why_tap.dart';
+import 'explain_ui.dart';
 
 /// 등급마다 테두리 색 (일반 · 반짝 · 황금 · 무지개).
 const List<List<Color>> cardFrames = [
@@ -565,6 +565,7 @@ Future<void> showCardAlbum(BuildContext context, GameState game) {
     game,
     () => SheetFrame(
       title: tr('card.album'),
+      help: Explain.cards,
       icon: 'garden_album',
       child: _CardAlbumBody(
         owned: game.cards,
@@ -613,12 +614,9 @@ class _CardAlbumBodyState extends State<_CardAlbumBody> {
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: HintLabel(
-            hint: tr('hint.cards'),
-            child: IconText(
-              tr('card.totals'),
-              style: const TextStyle(fontSize: 16),
-            ),
+          child: IconText(
+            tr('card.totals'),
+            style: const TextStyle(fontSize: 16),
           ),
         ),
         const SizedBox(height: 4),

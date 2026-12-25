@@ -5625,7 +5625,9 @@ class GameState extends ChangeNotifier {
   ].join(' ');
 
   /// 소셜 친구에게 선물을 보냈다 (업적 '선물 보내기'용).
-  void recordGiftSent() {
+  /// 친구에게 선물을 보냈다. 보낸 사람도 에너지를 받는다 (D-397).
+  void recordGiftSent({int energyBack = 0}) {
+    energy += energyBack;
     _bump(Stat.giftsSent);
     notifyListeners();
   }
@@ -5926,6 +5928,38 @@ class GameState extends ChangeNotifier {
 
   /// 여행 수첩: 다녀온 (친구|옷|여행지).
   final Set<String> tripBook = {};
+
+  /// 받은 수첩 보상: '여행지|친구 수' (D-395).
+  final Set<String> tripBookTaken = {};
+
+  /// [dest] 에 다녀온 친구들 (옷과 상관없이).
+  Set<String> tripBeen(String dest) => {
+    for (final k in tripBook)
+      if (k.split('|').last == dest) k.split('|').first,
+  };
+
+  /// [dest] 의 다음 수첩 보상 (친구 수, 다이아). 다 받았으면 null.
+  (int, int)? tripBookNext(String dest) => Trips.bookMarks
+      .where((m) => !tripBookTaken.contains('$dest|${m.$1}'))
+      .firstOrNull;
+  bool tripBookReady(String dest) {
+    final m = tripBookNext(dest);
+    return m != null && tripBeen(dest).length >= m.$1;
+  }
+
+  bool get tripBookDot =>
+      tripsOpen && tripDests.any((a) => tripBookReady(a.id));
+
+  /// 수첩 보상 받기. 받은 다이아 (없으면 0).
+  int claimTripBook(String dest) {
+    final m = tripBookNext(dest);
+    if (m == null || !tripBookReady(dest)) return 0;
+    tripBookTaken.add('$dest|${m.$1}');
+    gems += m.$2;
+    _events.add(TrackEvent('trip_book', {'dest': dest, 'n': m.$1}));
+    notifyListeners();
+    return m.$2;
+  }
 
   /// 여행지마다 모인 엽서.
   final Map<String, List<Postcard>> postcards = {};
@@ -6239,7 +6273,7 @@ class GameState extends ChangeNotifier {
 
   int get tripsReady =>
       tripSlotsList.where((t) => t != null && t.done(now)).length;
-  bool get tripDot => tripsOpen && tripsReady > 0;
+  bool get tripDot => tripsOpen && (tripsReady > 0 || tripBookDot);
 
   /// 다녀온 여행 받기 (끝나지 않았으면 null).
   TripResult? claimTrip(int slot) {
@@ -6390,6 +6424,7 @@ class GameState extends ChangeNotifier {
     if (tripWeekCount.isNotEmpty) 'tripWeek': tripWeek,
     if (tripWeekCount.isNotEmpty) 'tripWeekCount': tripWeekCount,
     if (tripBook.isNotEmpty) 'tripBook': tripBook.toList(),
+    if (tripBookTaken.isNotEmpty) 'tripBookGot': tripBookTaken.toList(),
     if (postcards.values.any((l) => l.isNotEmpty))
       'postcards': {
         for (final e in postcards.entries)
@@ -6431,6 +6466,12 @@ class GameState extends ChangeNotifier {
       ..clear()
       ..addAll([
         for (final x in (j['tripBook'] as List? ?? const []))
+          if (x is String) x,
+      ]);
+    tripBookTaken
+      ..clear()
+      ..addAll([
+        for (final x in (j['tripBookGot'] as List? ?? const []))
           if (x is String) x,
       ]);
     postcards.clear();
@@ -7659,6 +7700,42 @@ class GameState extends ChangeNotifier {
   bool get beginnerGiftTomorrow {
     final d = stats[Stat.daysPlayed] ?? 0;
     return (d == 1 || d == 2) && (stats[Stat.spawns] ?? 0) >= 5;
+  }
+
+  /// 내일 오면 받는 선물 (D-396). 1 · 2일째에만, 첫 장식을 놓은 뒤부터 보여 준다.
+  Reward? get tomorrowGift =>
+      !beginnerGiftTomorrow || (placed.isEmpty && currentArea == 0)
+      ? null
+      : stats[Stat.daysPlayed] == 1
+      ? Beginner.day2
+      : Beginner.day3;
+
+  /// 다음에 만날 친구: 지금 정원부터 다음 정원까지, 아직 안 놓은 장식이 데려오는 친구.
+  FriendDef? get nextFriendDue {
+    for (final a in [currentArea, currentArea + 1]) {
+      for (final d in Garden.areaAt(a).decor) {
+        final id = d.bringsFriend;
+        if (id != null && !friends.contains(id)) return Friends.byId(id);
+      }
+    }
+    return null;
+  }
+
+  /// 쪽지함의 '내일 열리는 편지'를 아직 안 봤다 (날마다 한 번).
+  String get _tomorrowTip => 'tmr${stats[Stat.daysPlayed] ?? 0}';
+  bool get tomorrowMailNew =>
+      tomorrowGift != null && !tipsSeen.contains(_tomorrowTip);
+  void seenTomorrowMail() {
+    if (tomorrowGift != null) markTip(_tomorrowTip);
+  }
+
+  /// 오늘 헤어질 때 민트의 인사를 아직 안 했으면 true (하루 한 번).
+  bool takeGoodbye() {
+    if (tomorrowGift == null) return false;
+    final k = 'bye${stats[Stat.daysPlayed] ?? 0}';
+    if (tipsSeen.contains(k)) return false;
+    markTip(k);
+    return true;
   }
 
   /// 첫날 에너지 선물을 받은 횟수 (D-314).

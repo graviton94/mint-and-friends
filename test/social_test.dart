@@ -130,7 +130,7 @@ class FakeBackend implements SocialBackend {
         kind: 'gift',
         fromUid: from,
         fromName: profiles[from]?['name'] as String? ?? '',
-        reward: const Reward(energy: 5),
+        reward: const Reward(energy: SocialConfig.giftEnergy),
         at: DateTime(2026, 1, 1),
       ),
     );
@@ -539,12 +539,14 @@ void main() {
       final f = await a.addFriendByCode(bMe.code);
       expect(a.badge, isTrue);
 
+      final e0 = aGame.energy;
       await a.sendGift(f, aGame);
       expect(a.giftSentToday(f), isTrue);
       expect(a.badge, isFalse);
       expect(aGame.stat(Stat.giftsSent), 1);
       await a.sendGift(f, aGame); // 이미 보냄: 아무 일 없음
       expect(aGame.stat(Stat.giftsSent), 1);
+      expect(aGame.energy, e0 + 10); // 보낸 사람도 한 번만 받는다 (D-397)
       expect(server.inboxes['u2']!.length, 1);
 
       // 받는 쪽
@@ -555,7 +557,7 @@ void main() {
       final m = bGame.mail.first;
       expect(m.kind, MailKind.social);
       expect(m.from, '민트');
-      expect(m.reward.energy, 5);
+      expect(m.reward.energy, 20); // D-397
       expect(server.inboxes['u2'], isEmpty);
       // 지우지 못한 같은 선물이 다시 와도 한 번만
       server.inboxes['u2'] = [
@@ -564,7 +566,7 @@ void main() {
           kind: 'gift',
           fromUid: 'u1',
           fromName: '민트',
-          reward: const Reward(energy: 5),
+          reward: const Reward(energy: SocialConfig.giftEnergy),
           at: now,
         ),
       ];
@@ -631,18 +633,6 @@ void main() {
       expect(g.mail.first.id, 'notice-n1');
       g.mail.removeAt(0); // 쪽지함 정리로 지워져도
       expect(await s.pullNotices(g, force: true), 0);
-    });
-
-    test('구경 답례는 하루 한 번', () async {
-      final s = make('u1');
-      final g = game();
-      final e0 = g.energy;
-      expect(s.claimVisitThanks(g, '보리')!.energy, 3);
-      expect(g.energy, e0 + 3);
-      expect(s.claimVisitThanks(g, '보리'), isNull);
-      now = now.add(const Duration(days: 1));
-      expect(s.visitThanksReady, isTrue);
-      expect(s.claimVisitThanks(g, '보리'), isNotNull);
     });
 
     test('오프라인: 예외로 알려 주고, refresh 는 조용히', () async {
@@ -769,11 +759,18 @@ void main() {
       );
       await tester.tap(find.textContaining('social.tabFriends'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.textContaining('social.giftShort'));
+      await tester.ensureVisible(find.textContaining('social.giftBtn'));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('social.giftShort'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('social.giftBtn'));
+      // 보냈다는 창은 빛살이 계속 돌아 settle 하지 않는다 (D-398)
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(g.stat(Stat.giftsSent), 1);
+      expect(find.textContaining('social.giftSent'), findsOneWidget);
+      await tester.tap(find.textContaining('ex.ok'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('social.giftSent'), findsNothing);
       expect(find.textContaining('social.sentShort'), findsOneWidget);
       await tester.ensureVisible(find.textContaining('social.visitShort'));
       await tester.pumpAndSettle();
@@ -784,14 +781,9 @@ void main() {
         ); // 정원은 계속 움직여서 settle 하지 않는다
       }
       expect(find.textContaining('social.visitTitle'), findsOneWidget);
-      await tester.ensureVisible(find.textContaining('social.visitThanks'));
-      await tester.pump();
-      await tester.tap(find.textContaining('social.visitThanks'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(
-        find.textContaining('social.visitThanked'),
-        findsOneWidget,
-      ); // 선물 축하 카드가 내려갈 때까지 (남은 타이머 없이 끝나게)
+      // 답례는 없앴다. 이미 선물한 친구면 '보냄' 만 (D-397)
+      expect(find.textContaining('social.visitThanks'), findsNothing);
+      expect(find.textContaining('social.sentShort'), findsNWidgets(2));
       await tester.pump(const Duration(seconds: 6));
     });
   });

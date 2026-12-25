@@ -11,16 +11,18 @@ import '../game/trips.dart';
 import '../game/tuning.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
+import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import 'cards_ui.dart';
-import 'notice_ui.dart';
+import 'explain_ui.dart';
 import 'reveal_ui.dart';
 import 'sheets.dart';
+import 'trip_book_ui.dart';
+import 'widgets/why_tap.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/prose_text.dart';
-import 'widgets/why_tap.dart';
 import 'widgets/round_frame.dart';
 
 /// 친구 여행 (D-298): 자리 · 인기 여행지 · 엽서. 시안 B4fe…/m4.
@@ -28,7 +30,18 @@ const _ink = Color(0xFF5A3D1C);
 const _soft = Color(0xFF8A5A1E);
 const _line = Color(0xFFECD6AE);
 
-Future<void> showTripSheet(BuildContext context, GameState game) =>
+/// 처음 한 번은 여행 설명이 저절로 뜬다 (D-395). 새 기능 소개로 이미 봤으면 뜨지 않는다.
+Future<void> showTripSheet(BuildContext context, GameState game) {
+  if (!game.tipsSeen.contains(Explain.trip.tip)) {
+    game.markTip(Explain.trip.tip);
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (context.mounted) showExplain(context, Explain.trip);
+    });
+  }
+  return _tripSheet(context, game);
+}
+
+Future<void> _tripSheet(BuildContext context, GameState game) =>
     showGameSheet(context, game, () {
       final dests = game.tripDests;
       final popular = [
@@ -38,6 +51,7 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
       final left = Trips.untilNextWeek(game.now);
       return SheetFrame(
         title: tr('trip.title'),
+        help: Explain.trip,
         icon: tripIcon,
         wallet: ['[[coin]]${fmt(game.coins)}'],
         child: Column(
@@ -45,6 +59,7 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
           children: [
             _Head(
               tr('trip.popular'),
+              hint: tr('hint.popular'),
               right: tr('trip.weekLeft', {'d': max(1, left.inDays + 1)}),
             ),
             if (popular.isEmpty)
@@ -80,8 +95,10 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
                 ],
               ],
             ),
+            TripBookButton(game: game),
             _Head(
               tr('trip.postcards', {'n': Trips.postcardsPerCard}),
+              hint: tr('hint.postcards', {'n': Trips.postcardsPerCard}),
               icon: postcardIcon,
             ),
             // 여행 사진 카드는 한 주 [Tuning.tripCardsPerWeek]장까지 (D-306). 제목 옆에 두면 긴 언어에서 두 줄이 돼 따로 한 줄
@@ -99,40 +116,19 @@ Future<void> showTripSheet(BuildContext context, GameState game) =>
                 ),
               ),
             for (final a in dests) _PostcardRow(game: game, area: a),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: IconText(
-                    tr('trip.book', {
-                      'n': game.tripBook.length,
-                      'm': tripBookTotal(game),
-                    }).replaceAll('[[stamp]]', '[[$tripBookIcon]]'),
-                    style: const TextStyle(fontSize: 13, color: _soft),
-                  ),
-                ),
-                IconText(
-                  tr('trip.gemsToday', {
-                    'n': Trips.gemGiftsPerDay - game.tripGemsLeftToday,
-                    'm': Trips.gemGiftsPerDay,
-                  }),
-                  style: const TextStyle(fontSize: 13, color: _soft),
-                ),
-              ],
+            const SizedBox(height: 8),
+            IconText(
+              tr('trip.gemsToday', {
+                'n': Trips.gemGiftsPerDay - game.tripGemsLeftToday,
+                'm': Trips.gemGiftsPerDay,
+              }),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: _soft),
             ),
           ],
         ),
       );
     });
-
-/// 수첩 칸 수: 만난 친구 × (기본 옷 + 가진 옷) × 여행지.
-int tripBookTotal(GameState g) {
-  var looks = 0;
-  for (final f in g.friends) {
-    looks += 1 + g.ownedOutfits.where((k) => k.startsWith('$f:')).length;
-  }
-  return looks * g.tripDests.length;
-}
 
 /// 여행 아이콘 (발주 중: 들어오기 전엔 출석 도장 · 앨범).
 String get tripIcon => Art.icon('trip').available ? 'trip' : 'stamp';
@@ -150,9 +146,15 @@ ArtRef tripFriendArt(String friend, String look, {String pose = 'happy'}) {
   return Art.friend(def, happy: true, outfit: look.isEmpty ? null : look);
 }
 
+Widget _maybeHint(String? hint, Widget child) =>
+    hint == null ? child : HintLabel(hint: hint, child: child);
+
 class _Head extends StatelessWidget {
-  const _Head(this.text, {this.right, this.icon});
+  const _Head(this.text, {this.right, this.icon, this.hint});
   final String text;
+
+  /// 물음표를 누르면 뜨는 설명.
+  final String? hint;
   final String? right;
   final String? icon;
   @override
@@ -161,9 +163,15 @@ class _Head extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: IconText(
-            icon == null ? text : '[[$icon]] $text',
-            style: const TextStyle(fontSize: 16, color: _soft),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _maybeHint(
+              hint,
+              IconText(
+                icon == null ? text : '[[$icon]] $text',
+                style: const TextStyle(fontSize: 16, color: _soft),
+              ),
+            ),
           ),
         ),
         if (right != null)
@@ -297,7 +305,7 @@ class _Slot extends StatelessWidget {
             ArtImage(Art.ui('lock', ''), size: 32),
             const SizedBox(height: 4),
             FitLine(
-              tr('trip.slotLocked', {'n': slot + Trips.openRenewCount}),
+              tr('trip.slotLocked', {'n': slot + Trips.openRenewCount - 1}),
               textAlign: TextAlign.center,
               maxLines: 2,
               style: const TextStyle(fontSize: 13, color: Color(0xFF9A8A70)),
@@ -570,7 +578,7 @@ Future<void> showTripSend(BuildContext context, GameState game, int slot) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Head(tr('trip.who')),
+              _Head(tr('trip.who'), hint: tr('hint.tripWho')),
               SizedBox(
                 height: 78,
                 child: ListView(
@@ -708,6 +716,9 @@ Future<void> confirmTripSend(
               _InfoRow(
                 label: tr('trip.postcard'),
                 value: _postcardPlanText(game.tripPostcardPlan(friend, dest)),
+                hint: game.tripPostcardPlan(friend, dest).gain > 0
+                    ? tr('hint.memory')
+                    : null,
               ),
             _InfoRow(
               label: tr('trip.costLabel'),
@@ -1177,7 +1188,8 @@ class _GiftRow extends StatelessWidget {
 
 /// 선물 칸 안 글 한 줄 (비용 · 돌아오는 때).
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({required this.label, required this.value, this.hint});
+  final String? hint;
   final String label;
   final String value;
   @override
@@ -1197,9 +1209,15 @@ class _InfoRow extends StatelessWidget {
       ),
       const SizedBox(width: 6),
       Expanded(
-        child: FitLine.oneLine(
-          value,
-          style: const TextStyle(fontSize: 14, color: _ink),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: _maybeHint(
+            hint,
+            FitLine.oneLine(
+              value,
+              style: const TextStyle(fontSize: 14, color: _ink),
+            ),
+          ),
         ),
       ),
     ],
@@ -1548,45 +1566,14 @@ Future<void> showTripNotice(
   GameState game, {
   VoidCallback? onGo,
 }) {
-  final dests = game.tripDests;
-  final area = dests.isEmpty ? Garden.areas.first : dests.last;
-  final fs = [
-    for (final f in Friends.all)
-      if (game.friends.contains(f.id)) f.id,
-  ];
-  return showBigNotice(
+  Analytics.instance.log('notice_view', {'id': 'new:trip'});
+  // 소개와 설명이 같은 창이라 여행 창을 열 때 또 뜨지 않는다 (D-395)
+  game.markTip(Explain.trip.tip);
+  return showExplain(
     context,
-    track: 'new:trip',
-    banner: tripBanner,
-    bannerFallback: Stack(
-      fit: StackFit.expand,
-      children: [
-        _areaBg(area, radius: 0),
-        Align(
-          alignment: const Alignment(0, 1.2),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final f in fs.take(3))
-                  ArtImage(tripFriendArt(f, '', pose: 'wave'), size: 104),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
+    Explain.trip,
     tag: tr('trip.noticeTag'),
-    title: tr('trip.noticeTitle'),
-    period: tr('trip.noticeOpen'),
-    rewards: [
-      (Art.icon(tripIcon), tr('trip.noticeR1')),
-      (Art.icon(postcardIcon), tr('trip.noticeR2')),
-      (Art.icon('garden_album'), tr('trip.noticeR3')),
-    ],
     cta: tr('trip.noticeGo'),
-    onGo: onGo,
+    go: onGo,
   );
 }

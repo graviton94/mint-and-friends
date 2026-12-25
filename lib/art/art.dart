@@ -272,6 +272,7 @@ class Art {
     'menu': '',
     'friends': '',
     'visit': '',
+    'thumb': '',
     'notice': '',
     'diamond': '',
     'dia_1': '',

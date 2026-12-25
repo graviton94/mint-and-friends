@@ -5,7 +5,7 @@
 - deleteAccount(): 로그인한 사용자의 게임 저장(users/{uid}) · 친구 데이터 · 보낸 문의 글과 Firebase 계정을 지운다
     (Play 정책: 앱 안 계정 삭제).
 - verifyPurchase(product, token): 소모형 결제가 진짜인지 Play 에 물어본다 (D-324). ok · invalid · unknown.
-- sendGift(to, day): 친구에게 하루 한 번 선물 (에너지 5). 친구 관계 · 쌍마다 하루 한 번 · 보내는 사람 하루 3개 ·
+- sendGift(to, day): 친구에게 하루 한 번 선물 (에너지 20). 친구 관계 · 쌍마다 하루 한 번 · 보내는 사람 하루 3개 ·
     받는 사람 하루 10개를 트랜잭션으로 확인하고 받는 사람의 inbox/{to}/items 에 넣는다.
     받는 사람이 신고한 사람(reports/{to}_{from})의 선물은 넣지 않는다.
     '하루'는 서버 시계로 센 한국 날짜다 (자정 기준). day(보내는 기기의 날짜 'YYYY-MM-DD')는 형식 · 서버 날짜 ±1일만 확인하고 친구 목록 표시(lastGiftSentDay)에만 쓴다.
@@ -152,7 +152,7 @@ def _delete_social(db, uid: str) -> None:
 
 # ---------------------------------------------------------------- 친구 선물
 
-GIFT_REWARD = {'e': 5}
+GIFT_REWARD = {'e': 20}  # 앱 SocialConfig.giftEnergy 와 같게 (받는 앱의 상한도 20)
 GIFT_DAILY_MAX = 3  # 한 사람이 하루에 보낼 수 있는 선물 수 (앱 SocialConfig.giftsPerDay 와 같게)
 GIFT_RECV_DAILY_MAX = 10  # 한 사람이 하루에 받을 수 있는 선물 수 (부계정으로 몰아 주기 방지)
 _DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
