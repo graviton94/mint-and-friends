@@ -1,8 +1,8 @@
-# 6편: 나는 어떤 친구일까? (6개 언어, 확정 12-23)
+# 6편: 나는 어떤 친구일까? (8개 언어, 확정 12-23)
 
 맑은 아침, 바닐라가 연못에 비친 자기를 보며 "나, 나는… 어떤 친구일까?" 하고 묻는다. 민트와 라벤더가 좋은 점을 말해 주고, 마지막엔 물 위에 다섯 친구의 웃는 얼굴이 가득하다. 컷 없음. 끝 화면은 4 · 5편과 같다.
 
-영상: `KR06-Vanilla-<언어>.mp4` (ko 32초, en ja es id vi 33초, 1080×1920). 미리보기 그림: `KR06-Vanilla-<언어>-sheet.jpg`.
+영상: `KR06-Vanilla-<언어>.mp4` (ko 32초, en ja es id vi de tr 33초, 1080×1920). 미리보기 그림: `KR06-Vanilla-<언어>-sheet.jpg`.
 
 ## 한국어 (`ko`)
 
@@ -142,7 +142,54 @@ https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriend
 Bạn là người bạn như thế nào?
 ```
 
+## Deutsch (`de`)
+
+**제목** (1번 추천)
+1. Wie sehen mich meine Freunde?
+2. Der Morgen, an dem Vanilla in den Teich schaute
+
+**설명**
+```
+„I-ich frag mich… wie sehen mich meine Freunde?“ Das hörten die Freunde und kamen leise näher.
+Sag heute jemandem, was du an ihm magst.
+
+Mint & Friends: ein gemütliches Idle-Spiel, in dem du deine Farm gestaltest (Android)
+Kostenlos installieren (enthält Werbung und In-App-Käufe)
+https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr06_vanilla_de
+
+#MintAndFriends #GemütlicheSpiele #IdleSpiel #FarmSpiel #Freundschaft
+```
+
+**첫 댓글**
+```
+Was mögen deine Freunde an dir?
+```
+
+## Türkçe (`tr`)
+
+**제목** (1번 추천)
+1. Ben nasıl bir arkadaşım?
+2. Vanilla’nın gölete baktığı sabah
+
+**설명**
+```
+“A-acaba ben… nasıl bir arkadaşım?” Bunu duyan arkadaşları usulca yanına geldi.
+Bugün bir arkadaşına onda sevdiğin bir şeyi söyle.
+
+Mint & Friends: çiftliğini süslediğin dinlendirici idle oyun (Android)
+Ücretsiz yükle (reklam ve uygulama içi satın alma içerir)
+https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr06_vanilla_tr
+
+#MintAndFriends #RahatlatıcıOyun #IdleOyun #ÇiftlikOyunu #Arkadaşlık
+```
+
+**첫 댓글**
+```
+Sen nasıl bir arkadaşsın?
+```
+
 ## 참고
+- 독일어 · 터키어는 친구 이름이 모두 영어 이름과 같다. 나레이션의 게임 이름은 "Mint and Friends" 로 읽는다 (화면 글자는 "Mint & Friends").
 - 게임 안의 그림(친구, 장식, 배경)으로 만든 이야기 영상이다. 게임 화면 녹화는 아니다.
 - 나레이션 (구글 TTS, AI 목소리 Aoede)은 이야기 문장만 읽는다. 대사는 토토톡 소리, 끝 화면 소개 줄은 읽지 않는다.
 - 이름은 게임 그대로: 바닐라 = Vanilla / バニラ / Vainilla, 라벤더 = Lavender / ラベンダー / Lavanda, 세이지 = Sage / セージ / Salvia, 페퍼 = Pepper / ペッパー / Pimienta. "펭귄" 이라고 쓰지 않는다.

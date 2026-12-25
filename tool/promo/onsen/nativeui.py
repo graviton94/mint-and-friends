@@ -68,7 +68,7 @@ def scenes(I,FACTS,font,text,put,art,trim):
    if k>0:put(im,divider,(360,y-42),(365,10))
    put(im,qart[k],(172,y),(53,53))
    d=ImageDraw.Draw(im)
-   left(label[k],219,y,d,34,300,'#4d413c')
+   left(label[k],219,y,d,34,286 if FACTS.get('wrap') else 300,'#4d413c')
    if k<count:
     show=(t-[0,.84,1.68][k])/.36
     size=40+10*pulse(show)

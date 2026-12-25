@@ -230,6 +230,7 @@ Future<void> main() async {
   }
   if (scenario == 'p_new' || scenario == 'p_yard') { game.level = 1; game.xp = 0; game.board.fillRange(0, game.board.length, null); game.totalMerges = 0; game.currentArea = 0; game.placed = {}; game.friends.clear(); game.tutorial = scenario == 'p_new' && Uri.base.queryParameters['wait'] != '1' ? 0 : 99; game.coins = 0; game.stars = 0; game.gems = 0; game.orders = [Order(1, 'dubu', Chain.flower, 2, 1)]; }
   if (scenario == 'p_chain') {
+    game.markTripNotice(); // 여행 소개 같은 큰 알림이 장면을 가리지 않게
     game.tutorial = 99; game.board.fillRange(0, game.board.length, null);
     game.board[14] = Item(8001, Chain.flower, 1); game.board[15] = Item(8002, Chain.flower, 1);
     for (final (c, ch, l) in [(7, Chain.snack, 2), (9, Chain.flower, 3), (20, Chain.snack, 1), (22, Chain.flower, 2), (27, Chain.snack, 4)]) { game.board[c] = Item(8100 + c, ch, l); }
