@@ -250,5 +250,89 @@
    "smile": "Mặt nước ngập tràn những nụ cười.",
    "end": "Mint & Friends. Hẹn gặp bạn trên Google Play."
   }
+ },
+ "de": {
+  "look": [
+   "An einem klaren Morgen",
+   "schaute Vanilla in den Teich"
+  ],
+  "ask": [
+   "I-ich frag mich…",
+   "wie sehen mich meine Freunde?"
+  ],
+  "come": [
+   "Das hörten die Freunde",
+   "und kamen leise näher"
+  ],
+  "mint": [
+   "Du bist wie Kakao:",
+   "Bei dir wird uns warm ums Herz!"
+  ],
+  "lav": [
+   "Du denkst immer zuerst an uns.",
+   "Das mag ich an dir, miau."
+  ],
+  "thanks": [
+   "D-danke…",
+   "Ich hab euch auch so lieb!"
+  ],
+  "smile": [
+   "Im Wasser spiegelten sich",
+   "lauter lachende Gesichter"
+  ],
+  "who": [
+   "Vanilla",
+   "Mint",
+   "Lavender"
+  ],
+  "tag": "Gemütliches Idle-Spiel: Gestalte deine Farm",
+  "say": {
+   "look": "An einem klaren Morgen schaute Vanilla in den Teich.",
+   "come": "Das hörten die Freunde und kamen leise näher.",
+   "smile": "Im Wasser spiegelten sich lauter lachende Gesichter.",
+   "end": "Mint and Friends. Wir sehen uns bei Google Play."
+  }
+ },
+ "tr": {
+  "look": [
+   "Pırıl pırıl bir sabah,",
+   "Vanilla gölete baktı"
+  ],
+  "ask": [
+   "A-acaba ben…",
+   "nasıl bir arkadaşım?"
+  ],
+  "come": [
+   "Bunu duyan arkadaşları",
+   "usulca yanına geldi"
+  ],
+  "mint": [
+   "Sen tıpkı kakao gibisin,",
+   "içimizi ısıtıyorsun!"
+  ],
+  "lav": [
+   "Hep önce bizi düşünürsün.",
+   "Sen iyi bir arkadaşsın, miyav."
+  ],
+  "thanks": [
+   "Te-teşekkürler…",
+   "Ben de sizi çok seviyorum!"
+  ],
+  "smile": [
+   "Suyun üstü",
+   "gülen yüzlerle doldu"
+  ],
+  "who": [
+   "Vanilla",
+   "Mint",
+   "Lavender"
+  ],
+  "tag": "Çiftliğini süslediğin dinlendirici idle oyun",
+  "say": {
+   "look": "Pırıl pırıl bir sabah, Vanilla gölete baktı.",
+   "come": "Bunu duyan arkadaşları usulca yanına geldi.",
+   "smile": "Suyun üstü gülen yüzlerle doldu.",
+   "end": "Mint and Friends. Google Play’de görüşürüz."
+  }
  }
 }

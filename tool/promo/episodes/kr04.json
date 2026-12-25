@@ -11,7 +11,9 @@
     "ja": "雪のふる夜、バジルにはまだ冬服がありません。",
     "es": "Una noche de nieve, Albahaca aún no tiene abrigo.",
     "id": "Di malam bersalju, Basil belum punya baju hangat.",
-    "vi": "Một tối tuyết rơi, Basil vẫn chưa có áo ấm."
+    "vi": "Một tối tuyết rơi, Basil vẫn chưa có áo ấm.",
+    "de": "Ein verschneiter Abend, und Basil hatte nichts Warmes an.",
+    "tr": "Karlı bir akşamdı, Basil’in kışlık giysisi yoktu."
    }
   },
   {
@@ -23,7 +25,9 @@
     "ja": "そのとき、ミントがやってきました。",
     "es": "Entonces llegó Mint.",
     "id": "Lalu, Mint datang.",
-    "vi": "Đúng lúc đó, Mint ghé qua."
+    "vi": "Đúng lúc đó, Mint ghé qua.",
+    "de": "Da kam Mint vorbei.",
+    "tr": "Derken Mint çıkageldi."
    }
   },
   {
@@ -35,7 +39,9 @@
     "ja": "ともだちもひとり、またひとり、たき火の前に集まりました。",
     "es": "Uno a uno, los amigos llegaron junto a la fogata.",
     "id": "Satu per satu, teman-teman berkumpul di depan api unggun.",
-    "vi": "Từng người bạn lần lượt đến, quây quần bên lửa trại."
+    "vi": "Từng người bạn lần lượt đến, quây quần bên lửa trại.",
+    "de": "Nach und nach kamen die Freunde ans Lagerfeuer.",
+    "tr": "Arkadaşlar birer ikişer kamp ateşinin başında toplandı."
    }
   },
   {
@@ -47,7 +53,9 @@
     "ja": "ミント＆フレンズ、Google Playで会いましょう。",
     "es": "Mint & Friends. Nos vemos en Google Play.",
     "id": "Mint & Friends. Sampai jumpa di Google Play.",
-    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play."
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play.",
+    "de": "Mint and Friends. Wir sehen uns bei Google Play.",
+    "tr": "Mint and Friends. Google Play’de görüşürüz."
    }
   }
  ]

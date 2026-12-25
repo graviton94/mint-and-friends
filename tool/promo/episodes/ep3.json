@@ -8,7 +8,9 @@
   "ja": "Google Playで会いましょう",
   "es": "Encuéntranos en Google Play",
   "id": "Temukan di Google Play",
-  "vi": "Tìm chúng tôi trên Google Play"
+  "vi": "Tìm chúng tôi trên Google Play",
+  "de": "Finde uns bei Google Play",
+  "tr": "Google Play’de bizi bul"
  },
  "record": [
   {
@@ -146,7 +148,13 @@
     "es": "Este rincón vacío... se convierte en esto.",
     "id": "Tempat kosong ini, berubah jadi seperti ini.",
     "vi": "Khoảng đất trống này, sẽ trở thành thế này.",
-    "at": 0.25
+    "at": 0.25,
+    "de": "Aus diesem leeren Fleck... wird das hier.",
+    "sub": {
+     "de": "Aus diesem leeren Fleck...\nwird das hier.",
+     "tr": "Bu boş köşe...\nböyle bir yere dönüşüyor."
+    },
+    "tr": "Bu boş köşe... böyle bir yere dönüşüyor."
    }
   },
   {
@@ -167,8 +175,12 @@
     "vi": "Giúp đỡ bạn bè, gom sao, rồi đặt món trang trí đầu tiên.",
     "at": 0.3,
     "sub": {
-     "ja": "友だちのお願いをかなえて\n集めた星で、\nはじめての飾りを置きます。"
-    }
+     "ja": "友だちのお願いをかなえて\n集めた星で、\nはじめての飾りを置きます。",
+     "de": "Hilf Freunden, sammle Sterne\nund stell deine erste Deko auf.",
+     "tr": "Arkadaşlarına yardım et,\nyıldız topla, ilk süsünü koy."
+    },
+    "de": "Hilf Freunden, sammle Sterne und stell deine erste Deko auf.",
+    "tr": "Arkadaşlarına yardım et, yıldız topla, ilk süsünü koy."
    },
    "layers": [
     {
@@ -179,6 +191,8 @@
       "es": "Tu primera decoración con estrellas",
       "id": "Hiasan pertama dari bintang",
       "vi": "Món trang trí đầu tiên bằng sao",
+      "de": "Deine erste Deko\nmit Sternen",
+      "tr": "Yıldızlarla ilk süsün",
       "size": 76,
       "stroke": 10
      },
@@ -221,7 +235,12 @@
     "es": "Pieza a pieza, se convierte en tu propio jardín.",
     "id": "Satu per satu, jadilah taman milikmu sendiri.",
     "vi": "Đặt từng món một, khu vườn sẽ là của riêng bạn.",
-    "at": 0.5
+    "at": 0.5,
+    "de": "Stück für Stück wird es dein eigener Garten.",
+    "sub": {
+     "de": "Stück für Stück wird es\ndein eigener Garten."
+    },
+    "tr": "Birer birer yerleştirdikçe kendi bahçen oluyor."
    },
    "layers": [
     {
@@ -232,6 +251,8 @@
       "es": "Poco a poco, jardín completo",
       "id": "Sedikit demi sedikit, taman jadi",
       "vi": "Từng chút một, vườn hoàn thành",
+      "de": "Nach und nach\nein ganzer Garten",
+      "tr": "Adım adım\ntamamlanan bahçe",
       "size": 76,
       "stroke": 10
      },
@@ -306,7 +327,13 @@
     "es": "Primavera, verano, otoño, invierno. Tu jardín se viste para cada estación.",
     "id": "Musim semi, panas, gugur, dingin. Tamanmu berganti baju setiap musim.",
     "vi": "Xuân, hạ, thu, đông. Mỗi mùa khu vườn lại khoác áo mới.",
-    "at": 0.4
+    "at": 0.4,
+    "de": "Jede Jahreszeit bringt deinem Garten ein neues Kleid.",
+    "sub": {
+     "de": "Jede Jahreszeit bringt\ndeinem Garten ein neues Kleid.",
+     "tr": "İlkbahar, yaz, sonbahar, kış.\nBahçen her mevsim yenileniyor."
+    },
+    "tr": "İlkbahar, yaz, sonbahar, kış. Bahçen her mevsim yenileniyor."
    },
    "layers": [
     {
@@ -317,6 +344,8 @@
       "es": "Día de primavera",
       "id": "Siang musim semi",
       "vi": "Ngày xuân",
+      "de": "Frühlingstag",
+      "tr": "Bahar günü",
       "size": 76,
       "stroke": 10
      },
@@ -337,6 +366,8 @@
       "es": "Noche de verano",
       "id": "Malam musim panas",
       "vi": "Đêm hè",
+      "de": "Sommernacht",
+      "tr": "Yaz gecesi",
       "size": 76,
       "stroke": 10
      },
@@ -357,6 +388,8 @@
       "es": "Tarde de otoño",
       "id": "Senja musim gugur",
       "vi": "Chiều thu",
+      "de": "Herbstabend",
+      "tr": "Sonbahar akşamı",
       "size": 76,
       "stroke": 10
      },
@@ -377,6 +410,8 @@
       "es": "Nieve de invierno",
       "id": "Salju musim dingin",
       "vi": "Tuyết đông",
+      "de": "Winterschnee",
+      "tr": "Karlı kış",
       "size": 76,
       "stroke": 10
      },
@@ -422,6 +457,8 @@
       "es": "Tu jardín,\n¿de qué estación será?",
       "id": "Tamanmu,\nmau musim apa?",
       "vi": "Khu vườn của bạn,\nsẽ là mùa nào?",
+      "de": "Dein Garten:\nWelche Jahreszeit?",
+      "tr": "Senin bahçen\nhangi mevsim olsun?",
       "size": 76,
       "stroke": 10
      },
@@ -440,7 +477,9 @@
     "es": "Tu jardín... ¿de qué estación será?",
     "id": "Tamanmu, mau dihias dengan musim apa?",
     "vi": "Khu vườn của bạn, sẽ trang trí theo mùa nào?",
-    "at": 0.6
+    "at": 0.6,
+    "de": "Dein Garten... welche Jahreszeit darf es sein?",
+    "tr": "Senin bahçen... hangi mevsim olsun?"
    },
    "nosub": true
   },
@@ -463,7 +502,9 @@
     "es": "Mint & Friends. Nos vemos en Google Play.",
     "id": "Mint & Friends. Sampai jumpa di Google Play.",
     "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play.",
-    "at": 0.3
+    "at": 0.3,
+    "de": "Mint and Friends. Wir sehen uns bei Google Play.",
+    "tr": "Mint and Friends. Google Play’de görüşürüz."
    },
    "sfx": [
     [

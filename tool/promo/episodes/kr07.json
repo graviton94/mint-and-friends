@@ -11,7 +11,9 @@
     "ja": "ある秋の日、ナツメグがどんぐりを隠しました。",
     "es": "Un día de otoño, Nuez escondió una bellota.",
     "id": "Suatu hari di musim gugur, Nutmeg menyembunyikan biji ek.",
-    "vi": "Một ngày thu, Nutmeg giấu một hạt sồi."
+    "vi": "Một ngày thu, Nutmeg giấu một hạt sồi.",
+    "de": "An einem Herbsttag versteckte Nutmeg eine Eichel.",
+    "tr": "Bir sonbahar günü Nutmeg bir palamut sakladı."
    }
   },
   {
@@ -23,7 +25,9 @@
     "ja": "白い雪がふって、冬がやってきました。",
     "es": "Cayó la nieve blanca y llegó el invierno.",
     "id": "Salju putih turun, musim dingin pun tiba.",
-    "vi": "Tuyết trắng rơi, mùa đông đã đến."
+    "vi": "Tuyết trắng rơi, mùa đông đã đến.",
+    "de": "Weißer Schnee fiel, und der Winter kam.",
+    "tr": "Bembeyaz kar yağdı ve kış geldi."
    }
   },
   {
@@ -35,7 +39,9 @@
     "ja": "あたたかい春、その場所に芽が出ていました。",
     "es": "En la cálida primavera, ahí mismo salió un brote.",
     "id": "Di musim semi yang hangat, tunas tumbuh di sana.",
-    "vi": "Mùa xuân ấm áp, mầm non mọc ngay chỗ ấy."
+    "vi": "Mùa xuân ấm áp, mầm non mọc ngay chỗ ấy.",
+    "de": "Im warmen Frühling wuchs genau dort ein Keimling.",
+    "tr": "Ilık bir bahar günü tam orada bir filiz çıktı."
    }
   },
   {
@@ -47,7 +53,9 @@
     "ja": "わすれていた場所にも、春はやってきます。",
     "es": "A los lugares olvidados también llega la primavera.",
     "id": "Di tempat yang terlupakan pun, musim semi tetap datang.",
-    "vi": "Cả ở nơi bị lãng quên, mùa xuân vẫn tìm đến."
+    "vi": "Cả ở nơi bị lãng quên, mùa xuân vẫn tìm đến.",
+    "de": "Der Frühling findet auch vergessene Orte.",
+    "tr": "Unutulan yerlere de bahar gelir."
    }
   },
   {
@@ -59,7 +67,9 @@
     "ja": "ミント＆フレンズ、Google Playで会いましょう。",
     "es": "Mint & Friends. Nos vemos en Google Play.",
     "id": "Mint & Friends. Sampai jumpa di Google Play.",
-    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play."
+    "vi": "Mint & Friends. Hẹn gặp bạn trên Google Play.",
+    "de": "Mint and Friends. Wir sehen uns bei Google Play.",
+    "tr": "Mint and Friends. Google Play’de görüşürüz."
    }
   }
  ]
