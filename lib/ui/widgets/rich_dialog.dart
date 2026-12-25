@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../art/art.dart';
 import '../theme.dart';
 import 'fit_line.dart';
+import 'confetti.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
 import 'why_tap.dart';
@@ -36,6 +37,7 @@ class RichDialog extends StatelessWidget {
     this.fadeFrom = 0.65,
     this.crest,
     this.crestRise = 0,
+    this.party = false,
   });
 
   /// 위 그림 띠 ([RichBand.image] · [RichBand.art]).
@@ -81,20 +83,33 @@ class RichDialog extends StatelessWidget {
   final Widget? crest;
   final double crestRise;
 
-  Widget _crested(Widget card) => crest == null
-      ? card
-      : Stack(
-          clipBehavior: Clip.none,
-          children: [
-            card,
-            Positioned(
-              top: -crestRise,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(child: Center(child: crest)),
-            ),
-          ],
-        );
+  /// 창 위쪽에서 꽃가루가 터져 창 둘레로 흩날린다 (창 뒤라 글자 · 버튼을 가리지 않는다, D-202).
+  final bool party;
+
+  // 꽃가루는 창에 붙여 둔다: 화면 맨 위에 두면 터지는 순간이 화면 밖이다 (D-388)
+  Widget _crested(Widget card) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Positioned(
+        top: -130,
+        left: 0,
+        right: 0,
+        child: IgnorePointer(
+          child: Center(
+            child: party ? const ConfettiBurst(width: 230) : const SizedBox(),
+          ),
+        ),
+      ),
+      card,
+      if (crest != null)
+        Positioned(
+          top: -crestRise,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(child: Center(child: crest)),
+        ),
+    ],
+  );
 
   /// 내용은 길면 구르고, [actions] 는 늘 아래에 보인다.
   Widget _pinned(Widget content) => actions == null

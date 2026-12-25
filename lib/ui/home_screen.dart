@@ -1449,6 +1449,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       context: context,
       builder: (ctx) => GameDialog(
         banner: 'gold',
+        bg: StageBand.here,
+        front: LevelUpStage(game: game, level: e.level),
         emblem: 'levelup_burst',
         emblemText: '${e.level}',
         title: IconText(
@@ -1458,8 +1460,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            LevelUpStage(game: game, level: e.level),
-            const SizedBox(height: 12),
             Row(
               children: [
                 for (final (i, (art, v)) in [

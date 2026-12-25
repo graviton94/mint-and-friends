@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
 import '../theme.dart';
-import 'confetti.dart';
 import 'icon_text.dart';
 import 'rich_dialog.dart';
 import 'stage_band.dart';
@@ -62,7 +61,7 @@ class FrameBox extends StatelessWidget {
   }
 }
 
-/// 게임 공통 대화상자: 패널 프레임 + 리본 제목. AlertDialog 와 같은 인자를 받는다.
+/// 게임 공통 대화상자 (D-387): 정원 그림 띠 + 제목 + 내용 + 버튼. AlertDialog 와 같은 인자를 받는다.
 class GameDialog extends StatelessWidget {
   const GameDialog({
     super.key,
@@ -76,12 +75,16 @@ class GameDialog extends StatelessWidget {
     this.onClose,
     this.stackActions = false,
     this.stage,
+    this.front,
     this.bg = 'yard',
   });
 
   /// 위에 세우는 주인공 그림 (D-387). 있으면 흰 종이 대신 정원 무대가 있는 창이 된다.
   /// 내용이 [PopupHero] 면 그 그림이 저절로 무대에 오른다.
   final Widget? stage;
+
+  /// 띠 앞에 통째로 서는 장면 (레벨 업: 뛰는 친구들).
+  final Widget? front;
 
   /// 무대 배경 ([StageBand.bg]): 창의 내용에 어울리는 곳. [StageBand.here] = 지금 정원.
   final String bg;
@@ -95,10 +98,10 @@ class GameDialog extends StatelessWidget {
   /// 엠블럼 가운데 글자 (예: 레벨 숫자).
   final String? emblemText;
 
-  /// 제목 띠 색: 'green' (보통) · 'gold' (레벨업 · 보상).
+  /// 'gold' 면 꽃가루가 터진다 (레벨업 · 보상).
   final String banner;
 
-  /// 제목 띠 위에 얹는 그림 (예: 레벨업 별). 그림이 없으면 생략.
+  /// 창 위 가운데로 솟은 그림 (예: 레벨업 별). 그림이 없으면 생략.
   final String? emblem;
 
   final Widget? title;
@@ -120,20 +123,27 @@ class GameDialog extends StatelessWidget {
         : '';
     final a = actions ?? const <Widget>[];
     final low = MediaQuery.sizeOf(context).height < 700;
-    final ratio = art == null ? (low ? 5.6 : 4.4) : (low ? 2.1 : 1.72);
-    final window = RichDialog(
+    final full = art != null || front != null;
+    final star = emblem == null ? null : Art.frame(emblem!);
+    final rise = star == null || !star.available ? 0.0 : (low ? 62.0 : 78.0);
+    final ratio = !full ? (low ? 5.6 : 4.4) : (low ? 2.1 : 1.72);
+    return RichDialog(
       closable: onClose != null,
       onClose: onClose,
       bandRatio: ratio,
-      fadeFrom: art == null ? 0.45 : 0.8,
+      fadeFrom: !full ? 0.45 : 0.8,
       band: StageBand(bg: bg, child: art),
+      front: front,
+      crest: rise == 0 ? null : _star(star!),
+      crestRise: rise,
+      party: banner == 'gold',
       title: text,
       titleSize: 24,
       titleLines: 2,
       body: [
         // 글자가 아닌 제목은 그대로 얹는다
         if (text.isEmpty) ?t,
-        SizedBox(height: art == null ? 8 : 4),
+        SizedBox(height: !full ? 8 : 4),
         if (c is PopupHero) c.words() else ?c,
         const SizedBox(height: 6),
       ],
@@ -148,18 +158,35 @@ class GameDialog extends StatelessWidget {
             b is TextButton ? Center(child: b) : SizedBox(height: 56, child: b),
       ],
     );
-    if (banner != 'gold') return window;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        const Positioned(
-          top: 0,
-          child: IgnorePointer(child: ConfettiBurst(width: 230)),
-        ),
-        window,
-      ],
-    );
   }
+
+  /// 창 위로 솟은 별과 그 안의 숫자 (레벨 업, D-296).
+  Widget _star(ArtRef star) => _Pop(
+    // 폭도 고정 (그림 비율 384×290): 그림이 늦게 떠도 숫자가 가운데
+    child: SizedBox(
+      height: 114,
+      width: 114 * 384 / 290,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Image.asset(
+            star.path,
+            height: 114,
+            filterQuality: FilterQuality.medium,
+          ),
+          if (emblemText != null)
+            // 별 몸통 무게중심 (그림 높이의 62%, D-296 실측)
+            Positioned(
+              top: 114 * 0.62 - 30,
+              left: 0,
+              right: 0,
+              height: 60,
+              child: Center(child: _OutlinedNumber(emblemText!)),
+            ),
+        ],
+      ),
+    ),
+  );
 
   /// Y/N: 왼쪽 본 버튼, 오른쪽 흰 캡슐 취소 (D-168).
   static Widget _pairRow(List<Widget> a) => SizedBox(
@@ -183,147 +210,7 @@ class GameDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = content;
     final art = stage ?? (c is PopupHero ? c.art : null);
-    // 레벨 업만 별이 얹힌 띠 모양 그대로 (D-296)
-    if (emblem == null) return _staged(context, art);
-    final scheme = Theme.of(context).colorScheme;
-    // 좁은 폰(320)에서는 바깥 · 안쪽 여백을 줄여 글 칸을 넓힌다
-    // (D-200: 창 안 글 칸이 110px 남짓이라 이름이 한 낱말씩 쌓이고 잘렸다)
-    final narrow = MediaQuery.sizeOf(context).width < 360;
-    final side = narrow ? 16.0 : 24.0;
-    // 리본은 패널 위 테두리에 걸쳐 놓는다 (게임 팝업의 일반적인 모양). 패널 안은 리본 아래부터.
-    final hasRibbon = title != null;
-    final panel = FrameBox(
-      frame: 'panel',
-      fallback: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      corner: 30,
-      // X 버튼 자리만큼 위를 띄운다 (첫 줄과 겹치지 않게)
-      padding: EdgeInsets.fromLTRB(
-        side,
-        (hasRibbon ? 40 : 22) + (onClose != null ? 26 : 0),
-        side,
-        20,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title != null && !hasRibbon)
-            DefaultTextStyle.merge(
-              style: const TextStyle(fontSize: 22),
-              textAlign: TextAlign.center,
-              child: title!,
-            ),
-          if (content != null) ...[
-            const SizedBox(height: 12),
-            Flexible(child: SingleChildScrollView(child: content!)),
-          ],
-          if (actions != null && actions!.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            // Y/N 창(본 버튼 하나 + 취소 · 나중에 같은 글자 버튼 하나): 한 줄에 나란히, 같은 높이 —
-            // 왼쪽 본 버튼(구매 · 확인), 오른쪽 흰 캡슐 취소 (D-168). 3단 선택지 등은 아래처럼 세로.
-            if (!stackActions && _pair(actions!))
-              _pairRow(actions!)
-            else
-              // 버튼은 한 줄에 하나씩, 같은 폭 · 같은 높이 (글자 버튼은 맨 아래 작게)
-              for (final (i, a) in [
-                ...actions!.where((a) => a is! TextButton),
-                ...actions!.whereType<TextButton>(),
-              ].indexed) ...[
-                if (i > 0) const SizedBox(height: 10),
-                if (a is TextButton)
-                  Center(child: a)
-                else
-                  SizedBox(height: 56, child: a),
-              ],
-          ],
-        ],
-      ),
-    );
-    final closable = onClose == null
-        ? panel
-        : Stack(
-            clipBehavior: Clip.none,
-            children: [
-              panel,
-              Positioned(
-                // 테두리 안쪽 오른쪽 위 (밖으로 튀어나가지 않게)
-                right: 6,
-                top: hasRibbon ? 26 : 6,
-                child: CloseX(onTap: onClose!),
-              ),
-            ],
-          );
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: EdgeInsets.fromLTRB(
-        narrow ? 14 : 28,
-        emblem != null ? 160 : 52,
-        narrow ? 14 : 28,
-        24,
-      ),
-      clipBehavior: Clip.none,
-      child: !hasRibbon
-          ? closable
-          : Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.topCenter,
-              children: [
-                // 축하 꽃가루: 창 뒤에 (D-202: 글자 · 버튼 위로 떨어져 가렸다). 창 둘레로 흩어져 보인다
-                if (banner == 'gold')
-                  Positioned(
-                    top: -150,
-                    // 코드로 그린 꽃가루: 폭죽처럼 터져 화면 넓게 흩어진 뒤 하늘하늘 내려온다 (D-133)
-                    child: const IgnorePointer(
-                      child: ConfettiBurst(width: 230),
-                    ),
-                  ),
-                closable,
-                if (emblem != null && Art.frame(emblem!).available)
-                  Positioned(
-                    // 리본이 별 다리를 가리지 않게 리본 위로 (D-296)
-                    top: -146,
-                    child: IgnorePointer(
-                      child: _Pop(
-                        // 폭도 고정 (그림 비율 384×290): 그림이 늦게 떠도 숫자가 가운데
-                        child: SizedBox(
-                          height: 114,
-                          width: 114 * 384 / 290,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Image.asset(
-                                Art.frame(emblem!).path,
-                                height: 114,
-                                filterQuality: FilterQuality.medium,
-                              ),
-                              if (emblemText != null)
-                                // 별 몸통 무게중심 (그림 높이의 62%, D-296 실측)
-                                Positioned(
-                                  top: 114 * 0.62 - 30,
-                                  left: 0,
-                                  right: 0,
-                                  height: 60,
-                                  child: Center(
-                                    child: _OutlinedNumber(emblemText!),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  top: -30,
-                  child: GameRibbon(gold: banner == 'gold', child: title!),
-                ),
-              ],
-            ),
-    );
+    return _staged(context, art);
   }
 }
 

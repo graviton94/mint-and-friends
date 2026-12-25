@@ -161,6 +161,7 @@ void main() {
           w is Text &&
           (w.data ?? w.textSpan?.toPlainText() ?? '')
               .replaceAll('\u2060', '')
+              .replaceAll('\n', ' ')
               .contains(x),
     );
     await t.pump(const Duration(milliseconds: 300));

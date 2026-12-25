@@ -6,16 +6,13 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/game_state.dart';
 import 'widgets/confetti.dart';
-import 'widgets/round_frame.dart';
 
-/// 레벨업 축하 무대 (D-296): 지금 정원 배경 위에서 내가 가진 옷을 입은 친구 셋이
+/// 레벨업 축하 무대 (D-296): 지금 정원(창의 그림 띠) 앞에서 내가 가진 옷을 입은 친구 셋이
 /// 폴짝 뛰며 축하하고, 양쪽 폭죽이 터진다.
 class LevelUpStage extends StatefulWidget {
   const LevelUpStage({super.key, required this.game, required this.level});
   final GameState game;
   final int level;
-
-  static const double height = 150;
 
   /// 축하할 친구 셋 (친구 id, 그림). 가진 옷을 입은 친구를 먼저, 모자라면 지금 옷.
   static List<ArtRef> pick(GameState game, int seed) {
@@ -82,36 +79,19 @@ class _LevelUpStageState extends State<LevelUpStage>
 
   @override
   Widget build(BuildContext context) {
-    final bg = Art.areaBackground(Garden.areaAt(widget.game.currentArea));
-    return SizedBox(
-      height: LevelUpStage.height,
-      child: Stack(
+    return LayoutBuilder(
+      builder: (_, b) => Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned.fill(
-            child: RoundFrame(
-              radius: 16,
-              line: const Color(0xFFEAD9B5),
-              width: 2,
-              color: const Color(0xFFCFE8B0),
-              child: bg.available
-                  ? Image.asset(
-                      bg.path,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0, 0.3),
-                    )
-                  : const SizedBox.expand(),
-            ),
-          ),
           // 친구들: 하나씩 폴짝 뛰어 들어와 가운데가 조금 크다
           Positioned(
             left: 0,
             right: 0,
-            bottom: 6,
+            bottom: b.maxHeight * 0.06,
             child: LayoutBuilder(
               builder: (ctx, box) {
                 final w = box.maxWidth;
-                final size = min(96.0, w / 3.2);
+                final size = min(b.maxHeight * 0.52, w / 3.3);
                 return AnimatedBuilder(
                   animation: _c,
                   builder: (ctx, _) => Row(
@@ -129,9 +109,9 @@ class _LevelUpStageState extends State<LevelUpStage>
           // 양쪽 폭죽: 펑 하고 튀어나온다
           for (final left in [true, false])
             Positioned(
-              left: left ? -10 : null,
-              right: left ? null : -10,
-              bottom: -10,
+              left: left ? 2 : null,
+              right: left ? null : 2,
+              bottom: 0,
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (ctx, child) {
@@ -140,7 +120,7 @@ class _LevelUpStageState extends State<LevelUpStage>
                   );
                   return Transform.scale(scale: t, child: child);
                 },
-                child: ArtImage(Art.icon('party'), size: 52, flipX: !left),
+                child: ArtImage(Art.icon('party'), size: 46, flipX: !left),
               ),
             ),
           const Positioned(

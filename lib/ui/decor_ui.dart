@@ -177,6 +177,7 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
       bandRatio: small ? 1.5 : 1.12,
       fadeFrom: 0.8,
       crestRise: rise,
+      party: _burst,
       crest: AreaMedal(
         def: def,
         size: medal,

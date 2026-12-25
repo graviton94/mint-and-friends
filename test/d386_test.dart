@@ -17,6 +17,8 @@ import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/social_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
+import 'package:mint_and_friends/ui/widgets/confetti.dart';
+import 'package:mint_and_friends/ui/widgets/frame_box.dart';
 import 'package:mint_and_friends/ui/widgets/settings_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -460,5 +462,39 @@ void main() {
     expect(find.byKey(const ValueKey('visit-2')), findsOneWidget);
     expect(says(tr('field.title')), findsWidgets);
     await end(t);
+  });
+
+  // D-388: 화면 맨 위에 놓여 터지는 순간이 화면 밖이었다
+  testWidgets('축하 창의 꽃가루는 창 위쪽에서 터진다', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: const GameDialog(
+          banner: 'gold',
+          title: Text('축하해요'),
+          content: Text('선물'),
+        ),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 300));
+    final box = t.getRect(find.byType(ConfettiBurst));
+    final title = t.getRect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            (w.data ?? w.textSpan?.toPlainText() ?? '').replaceAll(
+                  '\u2060',
+                  '',
+                ) ==
+                '축하해요',
+      ),
+    );
+    expect(box.center.dx, closeTo(180, 1));
+    expect(box.bottom, lessThan(title.top));
+    expect(title.top - box.bottom, lessThan(140));
+    await t.pumpWidget(const SizedBox());
   });
 }
