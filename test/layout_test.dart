@@ -344,9 +344,14 @@ void main() {
       };
 
   for (final lang in L10n.supported.keys) {
-    for (final size in [const Size(720, 1280), const Size(1080, 2400)]) {
+    for (final (size, big) in [
+      (const Size(720, 1280), false),
+      (const Size(1080, 2400), false),
+      // 폰 글자를 크게 해 둔 사람 (게임은 1.15배까지만 따라간다, D-392)
+      (const Size(1080, 2400), true),
+    ]) {
       testWidgets(
-        '글자 넘침 없음: $lang ${size.width.toInt()}x${size.height.toInt()}',
+        '글자 넘침 없음: $lang ${size.width.toInt()}x${size.height.toInt()}${big ? ' 큰 글씨' : ''}',
         (tester) async {
           SharedPreferences.setMockInitialValues({
             'tutorial_v1': 99,
@@ -369,6 +374,9 @@ void main() {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = size.width / 360;
           addTearDown(tester.view.reset);
+          if (big) tester.platformDispatcher.textScaleFactorTestValue =
+                lang == 'ja' ? 1.06 : 1.15; // 일본어는 게임이 8% 줄인다
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           final now = DateTime(2026, 1, 1, 12);
           final g = richGame(now);
           final billing = BillingService();

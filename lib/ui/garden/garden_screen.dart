@@ -52,18 +52,18 @@ class _GardenScreenState extends State<GardenScreen> {
 
   // 첫 정원에서 멈춰 있으면 (D-389): 놓을 수 있는 첫 장식, 없으면 돌아가기를 짚는다
   final _handCard = GlobalKey(), _handBack = GlobalKey();
-  int? get _handSlot => _area != game.currentArea || !game.inFirstYard
+  int? get _handSlot => _area != game.currentArea || !game.hintsOn
       ? null
       : [
           for (var i = 0; i < Garden.slotsPerArea; i++)
             if (game.canPlace(i)) i,
         ].firstOrNull;
-  (GlobalKey, int, String?)? _handAt() =>
-      _area != game.currentArea || !game.inFirstYard
-      ? null
-      : _handSlot != null
-      ? (_handCard, 4, 'idle.place')
-      : (_handBack, 9, 'idle.back');
+  (GlobalKey, int, String?)? _handAt() => _handSlot != null
+      ? (_handCard, game.inFirstYard ? 4 : 10, 'idle.place')
+      // 돌아가기는 첫 정원에서만 (그 뒤로는 정원을 구경하는 사람이 많다)
+      : _area == game.currentArea && game.inFirstYard
+      ? (_handBack, 9, 'idle.back')
+      : null;
 
   @override
   void dispose() {

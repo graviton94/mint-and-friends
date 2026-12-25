@@ -2048,7 +2048,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           return;
         }
         // 패키지를 한 번 본 뒤 타이머 안에 에너지가 떨어지면 한 번 더 (그 뒤로는 상점에만)
-        if (game.starterShows == 1 && game.showStarterOffer()) {
+        // 설치한 날에는 한 번만, 두 번째는 다음 날로 (D-392)
+        if (!game.onInstallDay &&
+            game.starterShows == 1 &&
+            game.showStarterOffer()) {
           await showStarterOffer(context, widget.billing, game);
         } else {
           await _energyDialog();
@@ -4990,7 +4993,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   // ------------------------------------------------ 초보가 멈춰 있을 때 (D-389)
-  /// 첫 정원을 다 꾸미기 전, 아무것도 만지지 않으면 지금 할 일 하나를 손으로 짚는다.
+  /// 아무것도 만지지 않으면 지금 할 일 하나를 손으로 짚는다. 첫 정원 뒤에는 더 오래 기다리고,
+  /// 힌트를 따라 누르는 사람에게만 이어 간다 (GameState.hintsOn, D-392).
   /// 만지면 바로 사라지고 처음부터 다시 센다. '합칠 짝 표시'를 끄면 나오지 않는다.
   Timer? _idleT;
 
@@ -5003,10 +5007,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   int _idleSec = 0;
+  bool _idleOnce = false;
   static const int _idleTick = 3;
 
-  /// 판이 꽉 차면 3초, 처음 두 레벨과 설치한 날은 6초, 그 뒤로는 12초.
-  int get _idleNeed => game.boardFull
+  /// 판이 꽉 차면 3초, 처음 두 레벨과 설치한 날은 6초, 그 뒤로는 12초. 첫 정원 뒤에는 21초(꽉 차면 9초).
+  int get _idleNeed => !game.inFirstYard
+      ? (game.boardFull ? 9 : 21)
+      : game.boardFull
       ? 3
       : game.level <= 2 || game.onInstallDay
       ? 6
@@ -5015,19 +5022,23 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   void _armIdle() {
     _idleT?.cancel();
     _idleSec = 0;
+    _idleOnce = false;
     _idleT = Timer.periodic(const Duration(seconds: _idleTick), (_) {
       if (!mounted) return;
-      if (_tut == _tutDone && !game.inFirstYard) {
+      if (_tut == _tutDone && !game.hintsOn) {
         _idleT?.cancel();
         return;
       }
+      if (_idleOnce) return;
       if (_idleBusy) {
         _idleSec = 0;
         return;
       }
       _idleSec += _idleTick;
       if (_idleSec < _idleNeed) return;
-      _idleSec = -_idleTick; // 손이 떠 있는 동안은 세지 않는다
+      // 손이 떠 있는 동안은 세지 않는다. 첫 정원 뒤에는 만질 때까지 한 번만 (폰을 놓아둔 것일 수 있다)
+      _idleSec = -_idleTick;
+      _idleOnce = !game.inFirstYard;
       _idleHint();
     });
   }
@@ -5071,7 +5082,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       final c = _guideCell;
       if (c != null) return show('idle.upItem', from: c);
     }
-    for (final o in [...game.orders, null]) {
+    // 저절로 합치고 저절로 누르는 중이면 그 둘은 짚지 않는다
+    for (final o in [
+      if (game.autoMergeInterval == null) ...[...game.orders, null],
+    ]) {
       final p = _mergeCells(o);
       if (p != null) return show('idle.merge', from: p.$1, to: p.$2);
     }
@@ -5083,14 +5097,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       return;
     }
     if (game.energy >= GameConfig.energyPerTap &&
-        game.basketReady(game.basket)) {
+        game.basketReady(game.basket) &&
+        (game.autoSpawnInterval == null || !game.autoSpawnOn)) {
       show('idle.basket');
     }
   }
 
-  void _onTouch(PointerEvent _) {
+  void _onTouch(PointerEvent e) {
     if (_idleT?.isActive ?? false) _armIdle();
-    if (_hand?.say != null) setState(() => _hand = null);
+    final h = _hand;
+    if (h == null || h.say == null) return;
+    // 짚은 곳을 눌렀는지 (합치기는 두 칸 가운데 하나)
+    final cells = [?h.from, ?h.to];
+    final near = cells.isEmpty
+        ? _rectOf(h.on ?? _kSpawner)?.inflate(12).contains(e.position) ?? false
+        : cells.any(
+            (c) =>
+                ((_cellCenter(c) ?? Offset.infinite) - e.position).distance <
+                40,
+          );
+    if (h.sig == _boardSig) game.noteHint(near);
+    setState(() => _hand = null);
   }
 
   /// 판 위에 뜨는 정보: 선택한 아이템(팔기 · 보관), 판매 되돌리기, 판이 막혔을 때 안내. 없으면 null.

@@ -226,9 +226,9 @@ Future<void> _upgradesSheet(
     target: () =>
         guideKey == null &&
             focus == UpgradeType.flowerPower &&
-            game.inFirstYard &&
+            game.hintsOn &&
             game.canBuyUpgrade(UpgradeType.flowerPower)
-        ? (buyKey, 4, 'guide.upBuy')
+        ? (buyKey, game.inFirstYard ? 4 : 10, 'guide.upBuy')
         : null,
     child: SheetFrame(
       title: tr('upgrade.title'),
@@ -2351,7 +2351,7 @@ Future<void> showDecorSheet(
     ].length;
 
     // 첫 정원에서 멈춰 있으면 놓을 수 있는 첫 장식을 손으로 짚는다 (D-389)
-    final hand = at == game.currentArea && game.inFirstYard
+    final hand = at == game.currentArea && game.hintsOn
         ? [
             for (var i = 0; i < area.decor.length; i++)
               if (game.canPlaceAt(at, i)) i,
@@ -2416,7 +2416,9 @@ Future<void> showDecorSheet(
       ),
     );
     return IdleHand(
-      target: () => hand == null ? null : (handKey, 4, 'idle.place'),
+      target: () => hand == null
+          ? null
+          : (handKey, game.inFirstYard ? 4 : 10, 'idle.place'),
       child: frame,
     );
   }).whenComplete(sel.dispose);
@@ -5104,7 +5106,8 @@ class _ShopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 178,
+      // 폰 글자를 크게 해 두면 그만큼 높게 (글자 세 줄 높이쯤, D-392)
+      height: 178 + MediaQuery.textScalerOf(context).scale(50) - 50,
       padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
       decoration: BoxDecoration(
         color: Colors.white,

@@ -1282,32 +1282,38 @@ class _TalkBox extends StatelessWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                    const Spacer(),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onSkip,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              tr('story.skip'),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: Color(0xFFA0825C),
-                              ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onSkip,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
                             ),
-                            const SizedBox(width: 2),
-                            const Icon(
-                              Icons.fast_forward_rounded,
-                              size: 17,
-                              color: Color(0xFFA0825C),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: FitLine.oneLine(
+                                    tr('story.skip'),
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: Color(0xFFA0825C),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.fast_forward_rounded,
+                                  size: 17,
+                                  color: Color(0xFFA0825C),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

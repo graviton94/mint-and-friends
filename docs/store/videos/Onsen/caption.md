@@ -48,7 +48,14 @@ Kar yağarken en çok ne içmeyi seversin?
 
 ## 참고
 - 나레이션은 구글 TTS (AI 목소리 Aoede). 원어민 확인은 아직 받지 않았다.
-- 실제 게임과 맞춘 숫자: 퀘스트 장면의 방문은 2번 (D-352). 먼저 만든 여섯 언어 영상에는 옛 숫자인 3번으로 나온다. 보상 장면의 별 · 코인은 예시다: 별은 다음 장식 값의 10% (최소 5), 코인은 1시간치 수입이라 사람마다 다르다. 여섯 언어의 별 5, de · tr 의 별 10 모두 실제로 나오는 값이다.
+- 실제 게임과 맞춘 숫자: 퀘스트 장면의 방문은 2번 (D-352). 먼저 만든 여섯 언어 영상에는 옛 숫자인 3번으로 나온다. 한국어 · 영어는 `Snowy-Onsen-{ko,en}-v2.mp4` 가 2번으로 고친 판이다 (그 줄만 다르고 소리 · 길이 · 다른 화면은 같다). 일본어 · 스페인어 · 베트남어 · 인도네시아어는 완성본이 저장소에 없어 아직 못 고쳤다. 보상 장면의 별 · 코인은 예시다: 별은 다음 장식 값의 10% (최소 5), 코인은 1시간치 수입이라 사람마다 다르다. 여섯 언어의 별 5, de · tr 의 별 10 모두 실제로 나오는 값이다.
 
 ## 다시 만들기
 `python3 tool/promo/onsen/render.py <언어>`. 글은 `tool/promo/episodes/onsen.json`, 제목 그림은 `tool/promo/onsen/title.py`. 한국어를 다시 만들어 대조한 결과는 948 프레임 가운데 943 이 같고, 나머지 5 (20.5초 겹침)는 눈에 보이지 않는 차이다. 소리는 똑같지 않다: 한국어 나레이션 원본이 없어 최종 영상에서 뽑아 맞췄다.
+
+## 방문 숫자만 고치기 (3번 → 2번)
+완성본 mp4 만 있으면 된다. 원본과 옛 글자가 맞지 않으면 만들지 않고 멈춘다.
+```
+mkdir -p /tmp/onsen_old && git archive 7acda52 assets/i18n assets/fonts assets/art | tar -x -C /tmp/onsen_old
+ONSEN_ASSETS=/tmp/onsen_old ONSEN_NOTO=<NotoSansCJK-Bold.ttc> python3 tool/promo/onsen/fix_visit.py ja <완성본.mp4> docs/store/videos/Onsen/Snowy-Onsen-ja-v2.mp4
+```

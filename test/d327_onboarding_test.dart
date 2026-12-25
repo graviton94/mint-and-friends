@@ -241,10 +241,60 @@ void main() {
     await t.pump(const Duration(seconds: 60));
   });
 
-  testWidgets('첫 정원을 다 꾸민 뒤에는 멈춰도 짚지 않는다', (t) async {
+  testWidgets('첫 정원 뒤: 21초에 한 번만 짚고, 다섯 번 다른 곳을 누르면 그만한다 (D-392)', (t) async {
     final g = lv1()
       ..level = 6
-      ..tipsSeen.add('upGuide');
+      ..tipsSeen.add('upGuide')
+      ..boostTrialOffered = true
+      ..eventStorySeen.add('meet:2');
+    g
+      ..areaBest = 1
+      ..currentArea = 1;
+    await boot(t, g);
+    await rest(t, 15);
+    expect(find.byType(CoachHand), findsNothing);
+    await rest(t, 12);
+    expect(find.byType(CoachHand), findsOneWidget);
+    // 폰을 놓아둔 사람에게는 되풀이하지 않는다
+    await rest(t, 60);
+    expect(find.byType(CoachHand), findsNothing);
+    expect(g.hintMiss, 0);
+    for (var i = 1; i <= GameState.hintMissMax; i++) {
+      await t.tapAt(const Offset(3, 395));
+      await rest(t, 25);
+      expect(find.byType(CoachHand), findsOneWidget, reason: '$i');
+      await t.tapAt(const Offset(3, 395));
+      await t.pump();
+      expect(g.hintMiss, i);
+    }
+    expect(g.hintsOn, isFalse);
+    await rest(t, 60);
+    expect(find.byType(CoachHand), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  test('힌트를 따라 누르면 이어지고, 저장에도 남는다 (D-392)', () {
+    final g = lv1()
+      ..level = 6
+      ..areaBest = 1
+      ..currentArea = 1;
+    g
+      ..noteHint(false)
+      ..noteHint(false)
+      ..noteHint(true);
+    expect(g.hintMiss, 1);
+    expect(g.toJson()['hintMiss'], 1);
+    g.level = 20;
+    expect(g.hintsOn, isFalse);
+  });
+
+  testWidgets('20레벨부터는 멈춰도 짚지 않는다', (t) async {
+    final g = lv1()
+      ..level = 20
+      ..tipsSeen.add('upGuide')
+      ..boostTrialOffered = true
+      ..eventStorySeen.add('meet:2');
     g
       ..areaBest = 1
       ..currentArea = 1;

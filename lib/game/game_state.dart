@@ -2582,6 +2582,20 @@ class GameState extends ChangeNotifier {
   /// 처음 하는 앞마당을 꾸미는 중 (재단장 뒤에는 아님).
   bool get inFirstYard => areaBest == 0 && currentArea == 0 && !areaFull;
 
+  /// 손 힌트를 보고도 다른 곳을 누른 횟수 (따라 누르면 하나 준다, D-392).
+  int hintMiss = 0;
+  static const int hintMissMax = 5;
+
+  /// 오래 멈추면 손으로 짚어 주는지: 첫 정원에서는 늘, 그 뒤로는 힌트를 따라 누르는 사람에게만.
+  /// 설정 없이 저절로 맞춘다: 다른 곳을 다섯 번 누르면 그만한다. 20레벨 · 첫 재단장까지.
+  bool get hintsOn =>
+      inFirstYard || (renewCount <= 1 && level < 20 && hintMiss < hintMissMax);
+
+  void noteHint(bool followed) {
+    if (inFirstYard) return;
+    hintMiss = (hintMiss + (followed ? -1 : 1)).clamp(0, hintMissMax);
+  }
+
   /// 두 번째 · 세 번째 부탁 (D-315): 간식 3단계 → 꽃 3단계. 하나 전달하면 장식 하나를 살 수 있다.
   bool get _earlyOrder =>
       inFirstYard &&
@@ -8482,6 +8496,7 @@ class GameState extends ChangeNotifier {
         },
       'starterUntil': starterOfferUntil?.millisecondsSinceEpoch,
       'starterShows': starterShows,
+      if (hintMiss > 0) 'hintMiss': hintMiss,
       'passNoticeSeen': passNoticeSeen,
       if (bigNoticeDay.isNotEmpty) 'bigNoticeDay': bigNoticeDay,
       if (gardenPassPromos > 0) 'gpPromos': gardenPassPromos,
@@ -9138,6 +9153,7 @@ class GameState extends ChangeNotifier {
       });
     starterOfferUntil = ts('starterUntil');
     starterShows = (j['starterShows'] as num?)?.toInt() ?? 0;
+    hintMiss = (j['hintMiss'] as num?)?.toInt() ?? 0;
     // 예전 저장: 이미 끝난 패스는 '끝났어요' 창을 새로 띄우지 않는다
     bigNoticeDay = j['bigNoticeDay'] as String? ?? '';
     gardenPassPromos = (j['gpPromos'] as num?)?.toInt() ?? 0;

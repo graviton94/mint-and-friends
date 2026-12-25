@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/reward_popup.dart';
@@ -123,35 +125,43 @@ class _AchRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 // 단계는 막대 끝에 (D-200: 설명 줄에 붙이면 좁은 폰 일본어에서 세 줄로 쌓였다)
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: done ? 1 : (value / target).clamp(0.0, 1.0),
-                          minHeight: 6,
-                          backgroundColor: const Color(0xFFEDE3CC),
-                          color: claimable
-                              ? const Color(0xFFF2B33D)
-                              : Palette.primary,
+                LayoutBuilder(
+                  builder: (context, c) => Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: done ? 1 : (value / target).clamp(0.0, 1.0),
+                            minHeight: 6,
+                            backgroundColor: const Color(0xFFEDE3CC),
+                            color: claimable
+                                ? const Color(0xFFF2B33D)
+                                : Palette.primary,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      def.endless
-                          ? tr('ach.lv', {'n': claimed})
-                          : tr('ach.tier', {
-                              'a': claimed,
-                              'b': def.tiers.length,
-                            }),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6B5A44),
+                      const SizedBox(width: 6),
+                      // 긴 말 · 큰 글씨에서는 막대에 24 를 남기고 줄인다
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: max(0, c.maxWidth - 30),
+                        ),
+                        child: FitLine.oneLine(
+                          def.endless
+                              ? tr('ach.lv', {'n': claimed})
+                              : tr('ach.tier', {
+                                  'a': claimed,
+                                  'b': def.tiers.length,
+                                }),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B5A44),
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

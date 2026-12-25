@@ -63,6 +63,7 @@ class SaleStamp extends StatelessWidget {
                   if (small != null)
                     Text(
                       small!,
+                      textScaler: TextScaler.noScaling, // 도장 그림 크기가 정해져 있다
                       style: TextStyle(
                         fontSize: max(10, size * 0.175),
                         height: 1.1,
@@ -75,6 +76,7 @@ class SaleStamp extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         big ?? '$pct%',
+                        textScaler: TextScaler.noScaling,
                         style: TextStyle(
                           fontSize: size * 0.32,
                           height: 1.05,
@@ -86,6 +88,7 @@ class SaleStamp extends StatelessWidget {
                   if (big == null)
                     Text(
                       tr('starter.off'),
+                      textScaler: TextScaler.noScaling,
                       style: TextStyle(
                         fontSize: max(10, size * 0.175),
                         height: 1.1,
@@ -440,7 +443,18 @@ class Receipt extends StatelessWidget {
                                 ),
                               )
                             else if (m != null)
-                              Text(m.label(m.of(l)), style: t)
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: max(
+                                    40,
+                                    c.maxWidth - 40 - icon - (small ? 16 : 22),
+                                  ),
+                                ),
+                                child: FitLine.oneLine(
+                                  m.label(m.of(l)),
+                                  style: t,
+                                ),
+                              )
                             else
                               ArtImage(Art.icon('check'), size: 18),
                           ],

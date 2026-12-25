@@ -33,6 +33,7 @@ L=dict(kicker=EP['kicker'][lan],heads=[s['head'][lan] for s in SH],sub=[s['sub']
 I18N=json.loads((BASE/'assets/i18n'/f'{lan}.json').read_text())
 # 화면 속 숫자. 원본(여섯 언어)의 들르기 3번은 옛 값, 지금 게임은 2번 (lib/game/event_pass.dart). 별은 다음 장식 값의 10%, 최소 5라 5 · 10 모두 예시로 맞다
 FACTS=dict(visit=3,stars=5) if lan not in ('de','tr') else dict(visit=2,stars=10,wrap=True)
+if arg('--visit'):FACTS['visit']=int(arg('--visit')) # fix_visit.py 가 쓴다
 DOT=lan in ('de','tr')
 if DOT:I18N={k:v.replace('×','x') for k,v in I18N.items() if isinstance(v,str)} # '×' 는 게임 글꼴에 없다
 if DOT:I18N['event.quest.visit']=I18N['event.quest.visit'].split(' (')[0] # 괄호 속 간격까지 넣으면 글이 너무 작아진다
@@ -115,8 +116,8 @@ def event_background(j):
  return im
 scene_maps={k:event_background(k) for k in (0,3,5)}
 gen=next((p for p in (SRC/'illustrated-title'/f'{lan}.png',ONSEN/'title'/f'{lan}.png') if p.is_file()),SRC/'none')
-if not gen.is_file():sys.exit(f'제목 그림이 없다: {lan} (title.py 로 만들거나 최종본의 그림을 title/{lan}.png 로)')
-event_logo=trim(Image.open(gen).convert('RGBA'))
+if not gen.is_file() and '--quest-only' not in sys.argv:sys.exit(f'제목 그림이 없다: {lan} (title.py 로 만들거나 최종본의 그림을 title/{lan}.png 로)')
+event_logo=trim(Image.open(gen).convert('RGBA')) if gen.is_file() else Image.new('RGBA',(8,8)) # 퀘스트 장면만 쓸 때
 def anchored_shadow(im,x,y,w=122):
  f=Image.new('RGBA',(w+42,50));d=ImageDraw.Draw(f)
  d.ellipse((21,16,w+21,37),fill=(110,70,97,84))

@@ -50,7 +50,7 @@ class OutfitShopRow extends StatelessWidget {
       children: [
         SizedBox(
           // 언어마다 글자 높이가 달라 조금 여유를 둔다 (일본어가 1px 넘쳤다)
-          height: 200,
+          height: 200 + (MediaQuery.textScalerOf(context).scale(60) - 60),
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
