@@ -1,7 +1,7 @@
 # 홍보 3편 · 빈 땅이 정원이 되기까지 (햇살 텃밭)
 
 - 9:16 · 1080×1920 · 30fps · 40.0초
-- Garden-Story-<언어>.mp4: ko · en · ja · es · id · vi 완성본 (각 40.0~40.5초, 나레이션 길이에 맞춰 조금 늘어난 언어가 있음)
+- Garden-Story-<언어>.mp4: ko · en · ja · es · id · vi · de · tr 완성본 (각 40.0~41.4초, 나레이션 길이에 맞춰 조금 늘어난 언어가 있음)
 - Garden-Story-clean.mp4: 자막 · 로고 · 나레이션 없음 (게임 효과음 + BGM)
 - 원본: tool/promo/episodes/ep3.json (장면 `s=pond3&a=2`)
 - 큰 자막은 모두 같은 자리 (위), 나레이션 자막도 모두 같은 자리 (아래)
@@ -19,7 +19,7 @@
 
 배경 효과: 눈 대신 반딧불 (기본 계절 효과를 여름으로).
 
-언어별 문장: tool/promo/episodes/ep3.json (vo · 큰 자막 · 끝 카드 문구, 6개 언어). 베트남어 글꼴은 Nunito-Vietnamese.
+언어별 문장: tool/promo/episodes/ep3.json (vo · 큰 자막 · 끝 카드 문구, 8개 언어). 베트남어 글꼴은 Nunito-Vietnamese.
 
 다시 만들기:
 1. `tool/promo/sync_preview.sh <작업폴더>`

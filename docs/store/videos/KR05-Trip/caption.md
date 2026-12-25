@@ -1,8 +1,8 @@
-# 5편: 시나몬의 별 여행 (6개 언어, 확정 12-23)
+# 5편: 시나몬의 별 여행 (8개 언어, 확정 12-23)
 
 별을 보러 떠난 시나몬이 언덕에서 별똥별을 만난다. "다음엔 다 같이 보자!" 카메라가 밤하늘을 지나 집 정원으로 내려오면 친구들이 기다리고 있다. 마지막엔 다 같이 별똥별을 본다. 컷 없음. 끝 화면은 4편과 같다.
 
-영상: `KR05-Trip-<언어>.mp4` (ko 30.5초, en ja es id vi 32초, 1080×1920). 미리보기 그림: `KR05-Trip-<언어>-sheet.jpg`.
+영상: `KR05-Trip-<언어>.mp4` (ko 30.5초, en ja es id vi de tr 32초, 1080×1920). 미리보기 그림: `KR05-Trip-<언어>-sheet.jpg`.
 
 ## 한국어 (`ko`)
 
@@ -136,7 +136,52 @@ https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriend
 Nếu thấy sao băng, bạn sẽ ước điều gì?
 ```
 
+## Deutsch (`de`)
+
+**제목** (1번 추천)
+1. Cinnamons Reise zu den Sternen
+2. Cinnamon geht Sterne gucken
+
+**설명**
+```
+Cinnamon ging auf Reisen, um die Sterne zu sehen, und über den Hügel zog eine Sternschnuppe. Zu Hause warteten schon die Freunde.
+
+Mint & Friends: ein gemütliches Idle-Spiel, in dem du deine Farm gestaltest (Android)
+Kostenlos installieren (enthält Werbung und In-App-Käufe)
+https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr05_trip_de
+
+#MintAndFriends #GemütlicheSpiele #IdleSpiel #FarmSpiel #Sternschnuppe
+```
+
+**첫 댓글**
+```
+Was würdest du dir bei einer Sternschnuppe wünschen?
+```
+
+## Türkçe (`tr`)
+
+**제목** (1번 추천)
+1. Cinnamon’ın yıldız yolculuğu
+2. Cinnamon yıldızları görmeye gitti
+
+**설명**
+```
+Cinnamon yıldızları görmek için yola çıktı, tepenin üzerinden bir yıldız kaydı. Eve döndüğünde arkadaşları onu bekliyordu.
+
+Mint & Friends: çiftliğini süslediğin dinlendirici idle oyun (Android)
+Ücretsiz yükle (reklam ve uygulama içi satın alma içerir)
+https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr05_trip_tr
+
+#MintAndFriends #RahatlatıcıOyun #IdleOyun #ÇiftlikOyunu #KayanYıldız
+```
+
+**첫 댓글**
+```
+Yıldız kayarken ne dilerdin?
+```
+
 ## 참고
+- 독일어 · 터키어는 친구 이름이 모두 영어 이름과 같다. 나레이션의 게임 이름은 "Mint and Friends" 로 읽는다 (화면 글자는 "Mint & Friends").
 - 게임 안의 그림(친구, 장식, 배경)으로 만든 이야기 영상이다. 게임 화면 녹화는 아니다.
 - 나레이션 (구글 TTS, AI 목소리 Aoede)은 이야기 문장만 읽는다. 대사는 토토톡 소리, 끝 화면 소개 줄은 읽지 않는다.
 - "살금살금… 왁!" 은 게임 안 시나몬의 말버릇이고, 언어별로 게임 번역과 같은 말을 썼다. 이름도 게임 그대로 (Cinnamon / シナモン / Canela). "여우" 라고 쓰지 않는다.

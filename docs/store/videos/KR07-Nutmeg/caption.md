@@ -1,4 +1,4 @@
-# 7편: 까먹은 도토리 (6개 언어, 확정 12-24)
+# 7편: 까먹은 도토리 (8개 언어, 확정 12-24)
 
 가을에 넛멕이 도토리를 낙엽 속에 숨기고 "쉿! 비밀이야!" 한다. 겨울이 오자 어디에 숨겼는지 까먹는다. 민트가 "봄이 오면 같이 찾아보자!" 하고, 봄이 되니 그 자리에서 새싹이 돋는다. 같은 자리에서 가을 → 겨울 → 봄이 컷 없이 지나가고, 옷도 함께 바뀐다. 끝 화면은 4 ~ 6편과 같다.
 
@@ -142,7 +142,54 @@ https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriend
 Bạn đã bao giờ tìm lại được một thứ mình quên mất và thấy vui chưa?
 ```
 
+## Deutsch (`de`)
+
+**제목** (1번 추천)
+1. Die vergessene Eichel
+2. Wo Nutmeg eine Eichel versteckte
+
+**설명**
+```
+„Huch? Wo hab ich sie versteckt?“ Aus der Eichel, die Nutmeg vergessen hatte, wurde im Frühling ein Keimling.
+Der Frühling findet auch vergessene Orte.
+
+Mint & Friends: ein gemütliches Idle-Spiel, in dem du deine Farm gestaltest (Android)
+Kostenlos installieren (enthält Werbung und In-App-Käufe)
+https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr07_nutmeg_de
+
+#MintAndFriends #GemütlicheSpiele #IdleSpiel #FarmSpiel #Frühling
+```
+
+**첫 댓글**
+```
+Hast du schon mal etwas Vergessenes wiedergefunden und dich gefreut?
+```
+
+## Türkçe (`tr`)
+
+**제목** (1번 추천)
+1. Unutulan palamut
+2. Nutmeg’in palamut sakladığı yer
+
+**설명**
+```
+“Aa? Nereye saklamıştım?” Nutmeg’in unuttuğu palamut baharda filiz oldu.
+Unutulan yerlere de bahar gelir.
+
+Mint & Friends: çiftliğini süslediğin dinlendirici idle oyun (Android)
+Ücretsiz yükle (reklam ve uygulama içi satın alma içerir)
+https://play.google.com/store/apps/details?id=io.github.graviton94.mintandfriends&referrer=utm_source%3Dyoutube%26utm_medium%3Dorganic_video%26utm_campaign%3Dkr07_nutmeg_tr
+
+#MintAndFriends #RahatlatıcıOyun #IdleOyun #ÇiftlikOyunu #Bahar
+```
+
+**첫 댓글**
+```
+Unuttuğun bir şeyi yeniden bulup sevindiğin oldu mu?
+```
+
 ## 참고
+- 독일어 · 터키어는 친구 이름이 모두 영어 이름과 같다. 나레이션의 게임 이름은 "Mint and Friends" 로 읽는다 (화면 글자는 "Mint & Friends").
 - 게임 안의 그림(친구, 계절 옷, 계절 장식, 배경)으로 만든 이야기 영상이다. 게임 화면 녹화는 아니다.
 - 나레이션 (구글 TTS, AI 목소리 Aoede)은 이야기 문장만 읽는다. 대사는 토토톡 소리, 끝 화면 소개 줄은 읽지 않는다.
 - 이름은 게임 그대로: 넛멕 = Nutmeg / ナツメグ / Nuez, 바닐라 = Vanilla / バニラ / Vainilla, 라벤더 = Lavender / ラベンダー / Lavanda. "다람쥐" 라고 쓰지 않는다.

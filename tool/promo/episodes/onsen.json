@@ -1,0 +1,196 @@
+{
+ "//": "눈꽃 온천 영상 (tool/promo/onsen/render.py). head = 위 글, sub = 아래 자막, vo = 나레이션. ko·en·de·tr 은 최종 문구. ja·es·id·vi 는 옛 초안(source/copy.json)이라 최종본의 자막과 다를 수 있다: 다시 만들기 전에 최종 MP4 와 맞춘다.",
+ "final": ["ko", "en", "de", "tr"],
+ "kicker": {
+  "ko": "1월 한정 이벤트",
+  "en": "JANUARY EVENT",
+  "ja": "1月限定イベント",
+  "es": "EVENTO DE ENERO",
+  "id": "EVENT JANUARI",
+  "vi": "SỰ KIỆN THÁNG 1",
+  "de": "JANUAR-EVENT",
+  "tr": "OCAK ETKİNLİĞİ"
+ },
+ "shots": [
+  {
+   "id": "title",
+   "dur": 4.55,
+   "head": {
+    "ko": ["눈 오는 날,", "따뜻한 차 한 잔?"],
+    "en": ["A snowy garden", "with a cozy surprise"],
+    "ja": ["雪の日は", "温泉でほっとひと息"],
+    "es": ["Una tarde de té", "entre la nieve"],
+    "id": ["Hari bersalju,", "yuk, ngeteh bareng!"],
+    "vi": ["Trời tuyết rơi,", "cùng nhâm nhi trà nhé!"],
+    "de": ["Draußen schneit es.", "Eine Tasse Tee?"],
+    "tr": ["Karlı bir günde", "bir fincan sıcak çay?"]
+   },
+   "sub": {
+    "ko": ["민트와 함께 눈꽃 온천", "다과회로 놀러 오세요."],
+    "en": ["Mint’s invited you to a snowy", "hot spring tea party."],
+    "ja": ["ミントと一緒に、雪の温泉お茶会へ。"],
+    "es": ["Mint te invita a tomar el té", "en unas termas nevadas."],
+    "id": ["Mint mengajakmu ke pesta teh di onsen bersalju."],
+    "vi": ["Mint mời bạn dự tiệc trà", "ở suối nước nóng mùa tuyết."],
+    "de": ["Mint lädt dich zum", "Winter-Teefest im Onsen ein."],
+    "tr": ["Mint seni Karlı Kaplıca", "Çay Partisi'ne davet ediyor."]
+   },
+   "vo": {
+    "ko": "민트와 함께 눈꽃 온천 다과회로 놀러 오세요.",
+    "en": "Mint’s invited you to a snowy hot spring tea party.",
+    "de": "Mint lädt dich zum Winter-Teefest im Onsen ein.",
+    "tr": "Mint seni Karlı Kaplıca Çay Partisi'ne davet ediyor."
+   }
+  },
+  {
+   "id": "quest",
+   "dur": 5.62,
+   "head": {
+    "ko": ["오늘의 퀘스트", "4개 중 3개"],
+    "en": ["Daily quests", "Complete 3 of 4"],
+    "ja": ["毎日のクエスト", "4つのうち3つ"],
+    "es": ["Misiones diarias", "Completa 3 de 4"],
+    "id": ["Misi harian", "Selesaikan 3 dari 4"],
+    "vi": ["Nhiệm vụ hằng ngày", "Hoàn thành 3/4 nhiệm vụ"],
+    "de": ["Aufgaben für heute", "3 von 4 reichen"],
+    "tr": ["Bugünün görevleri", "4 görevden 3'ü yeter"]
+   },
+   "sub": {
+    "ko": ["하루 퀘스트 네 개 중 세 개를", "완료하면 한 칸 올라가요."],
+    "en": ["Finish three of four daily quests", "to move up one step."],
+    "ja": ["毎日のクエストを4つのうち", "3つクリアすると1段進みます。"],
+    "es": ["Completa tres de las cuatro misiones", "diarias para avanzar un paso."],
+    "id": ["Tuntaskan 3 dari 4 misi harian", "untuk maju satu langkah."],
+    "vi": ["Xong 3 trong 4 nhiệm vụ hằng ngày,", "bạn tiến một bậc."],
+    "de": ["Schaff drei von vier Tagesaufgaben", "und rück einen Schritt vor."],
+    "tr": ["Günün dört görevinden üçünü", "tamamla, bir adım ilerle."]
+   },
+   "vo": {
+    "ko": "하루 퀘스트 네 개 중 세 개를 완료하면 한 칸 올라가요.",
+    "en": "Finish three of four daily quests to move up one step.",
+    "de": "Schaff drei von vier Tagesaufgaben und rück einen Schritt vor.",
+    "tr": "Günün dört görevinden üçünü tamamla, bir adım ilerle."
+   }
+  },
+  {
+   "id": "steps",
+   "dur": 5.07,
+   "head": {
+    "ko": ["하루에 한 칸", "스무 번째 칸까지"],
+    "en": ["One step a day", "All the way to 20"],
+    "ja": ["1日1段ずつ", "20段目へ"],
+    "es": ["Un paso al día", "Hasta llegar al 20"],
+    "id": ["Satu langkah sehari", "Sampai langkah 20"],
+    "vi": ["Mỗi ngày một bậc", "Tiến đến bậc 20"],
+    "de": ["Jeden Tag ein Schritt", "bis zum zwanzigsten"],
+    "tr": ["Her gün bir adım", "20. adıma kadar"]
+   },
+   "sub": {
+    "ko": ["하루에 한 칸씩, 스무 번째 칸까지 가요."],
+    "en": ["Go one step a day, all the way to twenty."],
+    "ja": ["1日1段ずつ、20段目を目指そう。"],
+    "es": ["Avanza un paso al día", "hasta llegar al veinte."],
+    "id": ["Maju satu langkah sehari", "sampai langkah 20."],
+    "vi": ["Tiến mỗi ngày một bậc,", "đến bậc 20 nhé."],
+    "de": ["Jeden Tag ein Schritt,", "bis zum zwanzigsten."],
+    "tr": ["Her gün bir adım,", "yirminci adıma kadar."]
+   },
+   "vo": {
+    "ko": "하루에 한 칸씩, 스무 번째 칸까지 가요.",
+    "en": "Go one step a day, all the way to twenty.",
+    "de": "Jeden Tag ein Schritt, bis zum zwanzigsten.",
+    "tr": "Her gün bir adım, yirminci adıma kadar."
+   }
+  },
+  {
+   "id": "gift",
+   "dur": 5.27,
+   "head": {
+    "ko": ["20칸을 채우면", "미니 유자 족욕통"],
+    "en": ["AT STEP 20", "Mini Yuzu Footbath"],
+    "ja": ["20段目のごほうび", "ミニゆず足湯"],
+    "es": ["RECOMPENSA DEL PASO 20", "Mini baño de pies de yuzu"],
+    "id": ["Hadiah langkah 20", "Bak Rendam Kaki Yuzu Mini"],
+    "vi": ["Quà ở bậc 20", "Chậu ngâm chân yuzu mini"],
+    "de": ["BEI SCHRITT 20", "Mini-Yuzu-Fußbad"],
+    "tr": ["20. ADIMDA", "Mini Yuzulu Ayak Banyosu"]
+   },
+   "sub": {
+    "ko": ["스무 번째 칸에선 미니", "유자 족욕통을 받아요."],
+    "en": ["Reach step twenty for", "the Mini Yuzu Footbath."],
+    "ja": ["20段目まで進むと、", "ミニゆず足湯がもらえます。"],
+    "es": ["Al llegar al paso veinte consigues", "el mini baño de pies de yuzu."],
+    "id": ["Di langkah 20, kamu dapat", "Bak Rendam Kaki Yuzu Mini."],
+    "vi": ["Đến bậc 20, bạn nhận", "Chậu ngâm chân yuzu mini."],
+    "de": ["Beim zwanzigsten Schritt", "bekommst du das Mini-Yuzu-Fußbad."],
+    "tr": ["Yirminci adımda", "Mini Yuzulu Ayak Banyosu senin."]
+   },
+   "vo": {
+    "ko": "스무 번째 칸에선 미니 유자 족욕통을 받아요.",
+    "en": "Reach step twenty for the Mini Yuzu Footbath.",
+    "de": "Beim zwanzigsten Schritt bekommst du das Mini-Yuzu-Fußbad.",
+    "tr": "Yirminci adımda Mini Yuzulu Ayak Banyosu senin."
+   }
+  },
+  {
+   "id": "robe",
+   "dur": 5.32,
+   "head": {
+    "ko": ["온천에 놀러 온 민트", "폭신 온천 가운"],
+    "en": ["Mint’s winter look", "Fluffy Spa Robe"],
+    "ja": ["温泉のミント", "ふわふわ温泉ガウン"],
+    "es": ["Mint en las termas", "Bata termal esponjosa"],
+    "id": ["Mint di onsen", "Jubah Spa Lembut"],
+    "vi": ["Mint đi tắm suối nóng", "Áo choàng bông mềm"],
+    "de": ["Mints Winterlook", "Onsen-Robe"],
+    "tr": ["Mint'in kış kıyafeti", "Kaplıca Bornozu"]
+   },
+   "sub": {
+    "ko": ["민트의 폭신한 온천 가운도 구경해 보세요."],
+    "en": ["Say hello to Mint in a fluffy spa robe."],
+    "ja": ["ミントも温泉に合わせて", "ふわふわのガウンにお着替え。"],
+    "es": ["Mint se ha puesto su bata", "esponjosa para ir a las termas."],
+    "id": ["Intip jubah spa lembut yang dipakai Mint."],
+    "vi": ["Cùng ngắm chiếc áo choàng", "bông mềm mới của Mint nhé."],
+    "de": ["Und schau mal: Mint in", "der flauschigen Onsen-Robe."],
+    "tr": ["Mint'in yumuşacık", "Kaplıca Bornozu'na da bir bak."]
+   },
+   "vo": {
+    "ko": "민트의 폭신한 온천 가운도 구경해 보세요.",
+    "en": "Say hello to Mint in a fluffy spa robe.",
+    "de": "Und schau mal: Mint in der flauschigen Onsen-Robe.",
+    "tr": "Mint'in yumuşacık Kaplıca Bornozu'na da bir bak."
+   }
+  },
+  {
+   "id": "end",
+   "dur": 5.77,
+   "head": {
+    "ko": ["1월 1일 시작", "Google Play에서 만나요"],
+    "en": ["Starts January 1", "Find us on Google Play"],
+    "ja": ["1月1日スタート", "Google Playで会おう"],
+    "es": ["Desde el 1 de enero", "En Google Play"],
+    "id": ["Mulai 1 Januari", "Temukan di Google Play"],
+    "vi": ["Bắt đầu ngày 1/1", "Tìm trên Google Play"],
+    "de": ["Ab dem 1. Januar", "bei Google Play"],
+    "tr": ["1 Ocak'ta başlıyor", "Google Play'de buluşalım"]
+   },
+   "sub": {
+    "ko": ["민트앤프렌즈, 구글 플레이에서 만나요."],
+    "en": ["Mint & Friends. See you on Google Play."],
+    "ja": ["1月1日、ミント＆フレンズで会おう。"],
+    "es": ["Nos vemos en Mint & Friends el 1 de enero."],
+    "id": ["Mint & Friends. Sampai jumpa di Google Play."],
+    "vi": ["Mint & Friends. Hẹn gặp bạn trên Google Play."],
+    "de": ["Mint & Friends.", "Wir sehen uns bei Google Play."],
+    "tr": ["Mint & Friends.", "Google Play’de görüşürüz."]
+   },
+   "vo": {
+    "ko": "민트앤프렌즈, 구글 플레이에서 만나요.",
+    "en": "Mint & Friends. See you on Google Play.",
+    "de": "Mint and Friends. Wir sehen uns bei Google Play.",
+    "tr": "Mint and Friends. Google Play’de görüşürüz."
+   }
+  }
+ ]
+}

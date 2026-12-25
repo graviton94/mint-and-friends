@@ -1,0 +1,39 @@
+{
+ "//": "공식 트레일러의 글 (tool/promo/trailer/render.py). chip = 위 알약, head = 큰 글, small = 계절 아래 작은 글, cap = 아래 자막. 원본과 같은 여섯 언어 중 ko·en 만 저장소에 있다 (ja·es·id·vi 는 최종본의 글을 옮겨 적으면 만들 수 있다).",
+ "ko": {"scenes": [
+  {"chip": "힐링 정원", "head": ["씨앗 두 알로", "나만의 정원을."], "cap": "작은 씨앗에서 시작해 나만의 정원을 만들어요."},
+  {"chip": "머지 퍼즐", "head": ["꽃을 합쳐", "한 단계 더 키워요."], "cap": "같은 기물 두 개를 합치면 다음 단계로 자라요."},
+  {"chip": "정원 꾸미기", "head": ["빈 정원에", "첫 장식을 놓아요."], "cap": "마음에 드는 장식을 골라 정원을 꾸며요."},
+  {"chip": "사계절", "head": ["봄"], "small": "꽃이 피는 정원", "cap": "계절이 바뀌면 정원의 풍경과 장식도 달라져요."},
+  {"chip": "사계절", "head": ["여름"], "small": "햇살 가득한 해변", "cap": "계절이 바뀌면 정원의 풍경과 장식도 달라져요."},
+  {"chip": "사계절", "head": ["가을"], "small": "단풍이 물드는 밤", "cap": "계절이 바뀌면 정원의 풍경과 장식도 달라져요."},
+  {"chip": "사계절", "head": ["겨울"], "small": "눈이 소복한 마을", "cap": "계절이 바뀌면 정원의 풍경과 장식도 달라져요."},
+  {"tag": "정원 꾸미기 머지 퍼즐", "cap": "꽃을 합치고 사계절 정원을 꾸며요."}]},
+ "en": {"scenes": [
+  {"chip": "COZY GARDEN", "head": ["Two little seeds.", "One garden to grow."], "cap": "Start with a seed and grow a garden of your own."},
+  {"chip": "MERGE PUZZLE", "head": ["Merge flowers,", "then watch them grow."], "cap": "Merge two matching items to make something new."},
+  {"chip": "DECORATING", "head": ["Make the garden", "feel like yours."], "cap": "Choose a decoration and see your garden change."},
+  {"chip": "FOUR SEASONS", "head": ["Spring"], "small": "A garden in bloom", "cap": "The scenery and decorations change with each season."},
+  {"chip": "FOUR SEASONS", "head": ["Summer"], "small": "A sunny day by the sea", "cap": "The scenery and decorations change with each season."},
+  {"chip": "FOUR SEASONS", "head": ["Autumn"], "small": "Leaves turn golden", "cap": "The scenery and decorations change with each season."},
+  {"chip": "FOUR SEASONS", "head": ["Winter"], "small": "Snow blankets the garden", "cap": "The scenery and decorations change with each season."},
+  {"tag": "Merge Garden", "cap": "Merge flowers and decorate your garden through all four seasons."}]},
+ "de": {"scenes": [
+  {"chip": "ZEIT FÜR DEN GARTEN", "head": ["Aus zwei Samen", "wird dein Garten."], "cap": "Alles beginnt mit einem Samen und wird zu deinem eigenen Garten."},
+  {"chip": "MERGE-PUZZLE", "head": ["Füg Blumen zusammen", "und sieh sie wachsen."], "cap": "Füg zwei gleiche Teile zusammen und es entsteht etwas Neues."},
+  {"chip": "DEKORIEREN", "head": ["Stell deine erste Deko", "in den leeren Garten."], "cap": "Such dir eine Deko aus und mach den Garten zu deinem."},
+  {"chip": "VIER JAHRESZEITEN", "head": ["Frühling"], "small": "Ein Garten in voller Blüte", "cap": "Mit jeder Jahreszeit ändern sich Landschaft und Deko."},
+  {"chip": "VIER JAHRESZEITEN", "head": ["Sommer"], "small": "Ein sonniger Tag am Meer", "cap": "Mit jeder Jahreszeit ändern sich Landschaft und Deko."},
+  {"chip": "VIER JAHRESZEITEN", "head": ["Herbst"], "small": "Bunte Blätter bei Nacht", "cap": "Mit jeder Jahreszeit ändern sich Landschaft und Deko."},
+  {"chip": "VIER JAHRESZEITEN", "head": ["Winter"], "small": "Ein Dorf im Schnee", "cap": "Mit jeder Jahreszeit ändern sich Landschaft und Deko."},
+  {"tag": "Merge-Puzzle im Garten", "cap": "Füg Blumen zusammen und schmück deinen Garten durch alle vier Jahreszeiten."}]},
+ "tr": {"scenes": [
+  {"chip": "HUZURLU BAHÇE", "head": ["İki minik tohumdan", "kendi bahçene."], "cap": "Minik bir tohumla başla, kendi bahçeni büyüt."},
+  {"chip": "BİRLEŞTİRME BULMACASI", "head": ["Çiçekleri birleştir,", "büyümelerini izle."], "cap": "İki aynı öğeyi birleştir, bir üst seviyeye geçsin."},
+  {"chip": "BAHÇE SÜSLEME", "head": ["Boş bahçeye", "ilk süsünü koy."], "cap": "Beğendiğin süsü seç, bahçeni güzelleştir."},
+  {"chip": "DÖRT MEVSİM", "head": ["İlkbahar"], "small": "Çiçek açan bir bahçe", "cap": "Mevsim değiştikçe bahçenin manzarası ve süsleri de değişir."},
+  {"chip": "DÖRT MEVSİM", "head": ["Yaz"], "small": "Güneşli bir sahil günü", "cap": "Mevsim değiştikçe bahçenin manzarası ve süsleri de değişir."},
+  {"chip": "DÖRT MEVSİM", "head": ["Sonbahar"], "small": "Renk renk yapraklı bir gece", "cap": "Mevsim değiştikçe bahçenin manzarası ve süsleri de değişir."},
+  {"chip": "DÖRT MEVSİM", "head": ["Kış"], "small": "Karla kaplı bir köy", "cap": "Mevsim değiştikçe bahçenin manzarası ve süsleri de değişir."},
+  {"tag": "Bahçe temalı birleştirme oyunu", "cap": "Çiçekleri birleştir, bahçeni dört mevsim süsle."}]}
+}

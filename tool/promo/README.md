@@ -47,5 +47,9 @@ PROMO_PAR=2 node tool/promo/record.js <episode.json> en <출력 폴더>
 - ffmpeg, H.264 high, 30fps, `format=yuv420p` (xfade 뒤에도 꼭 붙인다).
 - 세로 1080×1920.
 
+## 눈꽃 온천 · 공식 트레일러 (언어만 바꾸기)
+- `python3 tool/promo/onsen/render.py <언어>`, `python3 tool/promo/trailer/render.py <언어>`. `--out` 으로 다른 곳에 만들어 원본과 먼저 대조한다. 있던 완성본은 덮어쓰지 않는다.
+- 트레일러는 편집 원본이 없어 한국어 완성본에서 글 · 로고만 지우고 다시 쓴다. 필요한 것은 python3 의 Pillow · numpy · scipy 와 ffmpeg.
+
 ## 스토어 스크린샷
 - 2~8번 스토어 스샷 도구는 `tool/promo/store/` (README 참고). 매달 8번(이달의 이벤트)만 다시 만들면 된다.
