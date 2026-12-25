@@ -685,6 +685,7 @@ Future<void> showCardDetail(
 ) => showDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
+    bg: 'renew_studio',
     banner: card.grade.index >= 2 ? 'gold' : 'green',
     onClose: () => Navigator.pop(ctx),
     title: Text(tr('card.grade.${card.grade.name}')),

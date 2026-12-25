@@ -7,6 +7,8 @@ import '../../art/art.dart';
 import '../theme.dart';
 import 'confetti.dart';
 import 'icon_text.dart';
+import 'rich_dialog.dart';
+import 'stage_band.dart';
 import 'why_tap.dart';
 
 /// 프레임 그림(9-slice)이 있으면 그 그림을 배경으로, 없으면 [fallback] 장식으로 그린다.
@@ -73,7 +75,16 @@ class GameDialog extends StatelessWidget {
     this.emblemText,
     this.onClose,
     this.stackActions = false,
+    this.stage,
+    this.bg = 'yard',
   });
+
+  /// 위에 세우는 주인공 그림 (D-387). 있으면 흰 종이 대신 정원 무대가 있는 창이 된다.
+  /// 내용이 [PopupHero] 면 그 그림이 저절로 무대에 오른다.
+  final Widget? stage;
+
+  /// 무대 배경 ([StageBand.bg]): 창의 내용에 어울리는 곳. [StageBand.here] = 지금 정원.
+  final String bg;
 
   /// 버튼을 나란히 두지 않고 한 줄에 하나씩 (둘째 버튼 글이 긴 창: 자랑하기의 '글과 링크로 보내기').
   final bool stackActions;
@@ -98,8 +109,82 @@ class GameDialog extends StatelessWidget {
   static bool _pair(List<Widget> a) =>
       a.length == 2 && a.whereType<TextButton>().length == 1;
 
+  /// 정원 그림 띠 → 제목 → 내용 → 버튼. 주인공 [art] 가 없으면 띠를 얇게 깐다.
+  Widget _staged(BuildContext context, Widget? art) {
+    final c = content;
+    final t = title;
+    final text = t is IconText
+        ? t.text
+        : t is Text
+        ? t.data ?? ''
+        : '';
+    final a = actions ?? const <Widget>[];
+    final low = MediaQuery.sizeOf(context).height < 700;
+    final ratio = art == null ? (low ? 5.6 : 4.4) : (low ? 2.1 : 1.72);
+    final window = RichDialog(
+      closable: onClose != null,
+      onClose: onClose,
+      bandRatio: ratio,
+      fadeFrom: art == null ? 0.45 : 0.8,
+      band: StageBand(bg: bg, child: art),
+      title: text,
+      titleSize: 24,
+      titleLines: 2,
+      body: [
+        // 글자가 아닌 제목은 그대로 얹는다
+        if (text.isEmpty) ?t,
+        SizedBox(height: art == null ? 8 : 4),
+        if (c is PopupHero) c.words() else ?c,
+        const SizedBox(height: 6),
+      ],
+      actions: [
+        if (!stackActions && _pair(a))
+          _pairRow(a)
+        else
+          for (final b in [
+            ...a.where((b) => b is! TextButton),
+            ...a.whereType<TextButton>(),
+          ])
+            b is TextButton ? Center(child: b) : SizedBox(height: 56, child: b),
+      ],
+    );
+    if (banner != 'gold') return window;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        const Positioned(
+          top: 0,
+          child: IgnorePointer(child: ConfettiBurst(width: 230)),
+        ),
+        window,
+      ],
+    );
+  }
+
+  /// Y/N: 왼쪽 본 버튼, 오른쪽 흰 캡슐 취소 (D-168).
+  static Widget _pairRow(List<Widget> a) => SizedBox(
+    height: 54,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: a.firstWhere((a) => a is! TextButton)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextButtonTheme(
+            data: TextButtonThemeData(style: cancelButton()),
+            child: a.whereType<TextButton>().first,
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final c = content;
+    final art = stage ?? (c is PopupHero ? c.art : null);
+    // 레벨 업만 별이 얹힌 띠 모양 그대로 (D-296)
+    if (emblem == null) return _staged(context, art);
     final scheme = Theme.of(context).colorScheme;
     // 좁은 폰(320)에서는 바깥 · 안쪽 여백을 줄여 글 칸을 넓힌다
     // (D-200: 창 안 글 칸이 110px 남짓이라 이름이 한 낱말씩 쌓이고 잘렸다)
@@ -140,24 +225,7 @@ class GameDialog extends StatelessWidget {
             // Y/N 창(본 버튼 하나 + 취소 · 나중에 같은 글자 버튼 하나): 한 줄에 나란히, 같은 높이 —
             // 왼쪽 본 버튼(구매 · 확인), 오른쪽 흰 캡슐 취소 (D-168). 3단 선택지 등은 아래처럼 세로.
             if (!stackActions && _pair(actions!))
-              SizedBox(
-                height: 54,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: actions!.firstWhere((a) => a is! TextButton),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextButtonTheme(
-                        data: TextButtonThemeData(style: cancelButton()),
-                        child: actions!.whereType<TextButton>().first,
-                      ),
-                    ),
-                  ],
-                ),
-              )
+              _pairRow(actions!)
             else
               // 버튼은 한 줄에 하나씩, 같은 폭 · 같은 높이 (글자 버튼은 맨 아래 작게)
               for (final (i, a) in [
@@ -755,13 +823,17 @@ class PopupHero extends StatelessWidget {
   final String? note;
   final Widget? extra;
 
+  /// 그림 없이 글만 (그림은 [GameDialog] 의 무대에 선다).
+  Widget words() => _column(false);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _column(true);
+
+  Widget _column(bool withArt) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        art,
-        const SizedBox(height: 6),
+        if (withArt) ...[art, const SizedBox(height: 6)],
         IconText(
           big,
           textAlign: TextAlign.center,

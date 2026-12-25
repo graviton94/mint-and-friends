@@ -21,6 +21,8 @@ import 'theme.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/rich_dialog.dart';
+import 'widgets/round_frame.dart';
 import 'widgets/sprout_scrollbar.dart';
 import 'widgets/top_toast.dart';
 
@@ -234,6 +236,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'yard',
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1142,6 +1145,7 @@ class _AvatarPickerState extends State<AvatarPicker> {
     // 칸이 반쯤 잘려 보이지 않게, 보이는 높이는 늘 줄 단위 (넘치면 스크롤 막대가 늘 보인다)
     final rows = max(2, ((h * 0.45 + _gap) / _row).floor());
     return GameDialog(
+      bg: 'renew_meadow',
       title: IconText(tr('social.avatarTitle'), textAlign: TextAlign.center),
       onClose: () => Navigator.pop(context),
       content: Column(
@@ -1310,6 +1314,7 @@ class _RoundButton extends StatelessWidget {
 // ---------------------------------------------------------------- 친구 정원 구경
 
 /// 친구의 공개 프로필로 만든 읽기 전용 정원 (누를 수 없음) + 하루 한 번 답례.
+/// 친구가 고른 대표 정원부터 보이고, 다른 정원은 아래 작은 그림으로 바꿔 본다 (D-387).
 Future<void> showVisitSheet(
   BuildContext context,
   SocialService social,
@@ -1317,94 +1322,120 @@ Future<void> showVisitSheet(
   SocialFriend friend,
 ) {
   sfx(Sfx.open);
-  final p = friend.profile;
-  final visit = p.toVisitGame(); // 시트가 열려 있는 동안만 쓰는 일회용
-  final area = p.showcaseArea;
-  // 졸업 정원을 꾸민 친구는 그 정원부터 (D-386). 지금 꾸미는 정원은 옆 갈래로
-  final graduated = visit.field.isNotEmpty || visit.fieldLandmark != null;
-  final at = ValueNotifier<int>(graduated ? FieldGarden.view : area);
-  return showGameSheet(
-    context,
-    Listenable.merge([social, at]),
-    () => SheetFrame(
-      title: tr('social.visitTitle', {'name': p.name}),
-      icon: 'visit',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ArtImage(avatarArt(p.avatar), size: 36),
-              const SizedBox(width: 8),
-              Flexible(
-                child: IconText(
-                  tr(
-                    p.score > 0 ? 'social.levelAreaScore' : 'social.levelArea',
-                    {
-                      'n': p.level,
-                      'area': areaName(Garden.areaAt(area)),
-                      'score': (p.score / 10).toStringAsFixed(1),
-                    },
-                  ),
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-            ],
+  return showDialog<void>(
+    context: context,
+    barrierColor: const Color(0x991E1A14),
+    builder: (_) => _VisitWindow(social: social, game: game, friend: friend),
+  );
+}
+
+class _VisitWindow extends StatefulWidget {
+  const _VisitWindow({
+    required this.social,
+    required this.game,
+    required this.friend,
+  });
+  final SocialService social;
+  final GameState game;
+  final SocialFriend friend;
+
+  @override
+  State<_VisitWindow> createState() => _VisitWindowState();
+}
+
+class _VisitWindowState extends State<_VisitWindow> {
+  SocialProfile get p => widget.friend.profile;
+
+  /// 창이 열려 있는 동안만 쓰는 일회용 정원.
+  late final GameState visit = p.toVisitGame();
+
+  /// 대표 정원 → 지금 꾸미는 정원 → 졸업 정원.
+  late final List<int> views = {
+    ?visit.showcaseArea,
+    p.showcaseArea,
+    if (visit.field.isNotEmpty || visit.fieldLandmark != null) FieldGarden.view,
+  }.toList();
+  late int at = views.first;
+
+  String _name(int v) =>
+      v == FieldGarden.view ? tr('field.title') : areaName(Garden.areaAt(v));
+
+  String _bg(int v) => v == FieldGarden.view
+      ? 'assets/art/areas/${visit.fieldBgNow}_bg.webp'
+      : Art.areaBackground(Garden.areaAt(v)).path;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.social,
+    builder: (context, _) {
+      final ready = widget.social.visitThanksReady;
+      return RichDialog(
+        bandRatio: GardenScene.aspect,
+        fadeFrom: 0.93,
+        crestRise: 34,
+        crest: _VisitFace(avatar: p.avatar, size: 74),
+        band: IgnorePointer(
+          child: GardenScene(
+            key: ValueKey('visit-$at'),
+            game: visit,
+            area: at,
+            radius: 0,
+            showEmptySlots: false,
+            onSlotTap: (_) {},
+            onVisitorTap: () {},
           ),
-          const SizedBox(height: 8),
-          if (graduated) ...[
+        ),
+        title: tr('social.visitTitle', {'name': p.name}),
+        titleSize: 24,
+        subtitle: tr(
+          p.score > 0 ? 'social.levelAreaScore' : 'social.levelArea',
+          {
+            'n': p.level,
+            'area': _name(at),
+            'score': (p.score / 10).toStringAsFixed(1),
+          },
+        ),
+        body: [
+          if (views.length > 1) ...[
+            const SizedBox(height: 10),
             Row(
               children: [
-                for (final v in [FieldGarden.view, area]) ...[
-                  if (v == area) const SizedBox(width: 6),
+                for (final (i, v) in views.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
                   Expanded(
-                    child: _VisitTab(
-                      label: v == area
-                          ? areaName(Garden.areaAt(area))
-                          : tr('field.title'),
-                      on: at.value == v,
+                    child: _VisitCard(
+                      label: _name(v),
+                      bg: _bg(v),
+                      home: v == visit.showcaseArea,
+                      on: at == v,
                       onTap: () {
+                        if (at == v) return;
                         sfx(Sfx.tap);
-                        at.value = v;
+                        setState(() => at = v);
                       },
                     ),
                   ),
                 ],
               ],
             ),
-            const SizedBox(height: 8),
           ],
-          AspectRatio(
-            aspectRatio: GardenScene.aspect,
-            child: IgnorePointer(
-              child: GardenScene(
-                key: ValueKey('visit-${at.value}'),
-                game: visit,
-                area: at.value,
-                radius: 16,
-                showEmptySlots: false,
-                onSlotTap: (_) {},
-                onVisitorTap: () {},
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (social.visitThanksReady)
-            Center(
+          const SizedBox(height: 4),
+        ],
+        actions: [
+          if (ready)
+            SizedBox(
+              height: 56,
               child: FilledButton(
-                style: framedButton(
-                  FilledButton.styleFrom(minimumSize: const Size(160, 46)),
-                  'button_green',
-                ),
+                style: framedButton(FilledButton.styleFrom(), 'button_green'),
                 onPressed: () {
-                  final r = social.claimVisitThanks(game, p.name);
+                  final r = widget.social.claimVisitThanks(widget.game, p.name);
                   if (r != null) sfx(Sfx.coin);
                 },
-                child: IconText(
+                child: FitLine.oneLine(
                   tr('social.visitThanks', {
                     'r': rewardText(SocialConfig.visitThanks),
                   }),
+                  style: const TextStyle(fontSize: 19, color: Colors.white),
                 ),
               ),
             )
@@ -1414,12 +1445,15 @@ Future<void> showVisitSheet(
               textAlign: TextAlign.center,
               style: _sub,
             ),
-          const SizedBox(height: 4),
           // 신고: 정원 이름이 불쾌하거나 괴롭힘 · 사칭이면 (Play 사용자 제작 콘텐츠 정책)
           Center(
             child: TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.black45),
-              onPressed: () => _report(context, social, friend),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.black45,
+                minimumSize: const Size(64, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              onPressed: () => _report(context, widget.social, widget.friend),
               child: IconText(
                 tr('social.report'),
                 style: const TextStyle(fontSize: 13),
@@ -1427,37 +1461,99 @@ Future<void> showVisitSheet(
             ),
           ),
         ],
-      ),
-    ),
-  ).whenComplete(at.dispose);
+      );
+    },
+  );
 }
 
-/// 친구 정원 갈래: 졸업 정원 | 지금 꾸미는 정원 (졸업 정원 꾸미기의 갈래와 같은 모양).
-class _VisitTab extends StatelessWidget {
-  const _VisitTab({required this.label, required this.on, required this.onTap});
-  final String label;
-  final bool on;
+/// 창 위에 걸친 친구 얼굴 (정원 메달과 같은 틀).
+class _VisitFace extends StatelessWidget {
+  const _VisitFace({required this.avatar, required this.size});
+  final String avatar;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: const RadialGradient(
+        center: Alignment(0, -0.3),
+        colors: [Color(0xFFFFFDF5), Color(0xFFFFE7B3)],
+      ),
+      border: Border.all(color: Colors.white, width: 4),
+      boxShadow: const [
+        BoxShadow(color: Color(0xFFE9B949), spreadRadius: 3),
+        BoxShadow(
+          color: Color(0xFF7A5530),
+          spreadRadius: 3,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Center(child: ArtImage(avatarArt(avatar), size: size * 0.74)),
+  );
+}
+
+/// 정원 고르기: 그 정원의 작은 그림 + 이름. 대표 정원에는 하트.
+class _VisitCard extends StatelessWidget {
+  const _VisitCard({
+    required this.label,
+    required this.bg,
+    required this.home,
+    required this.on,
+    required this.onTap,
+  });
+  final String label, bg;
+  final bool home, on;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: 40,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: on ? const Color(0xFFFFE9AE) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: on ? const Color(0xFFE0A21E) : const Color(0xFFE2D3B5),
-          width: on ? 2.5 : 1.5,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    child: GestureDetector(
+      onTap: onTap,
+      child: RoundFrame(
+        radius: 14,
+        width: on ? 3 : 2,
+        line: on ? const Color(0xFFE9A92B) : const Color(0xFFEADDBE),
+        color: on ? const Color(0xFFFFF0C2) : Colors.white,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 46,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    bg,
+                    fit: BoxFit.cover,
+                    cacheWidth: 480,
+                    errorBuilder: (_, _, _) =>
+                        const ColoredBox(color: Color(0xFFDDEBC2)),
+                  ),
+                  if (home)
+                    Positioned(
+                      left: 5,
+                      top: 5,
+                      child: ArtImage(Art.icon('heart'), size: 20),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 3, 6, 5),
+              child: FitLine.oneLine(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF5A3E12)),
+              ),
+            ),
+          ],
         ),
-      ),
-      child: FitLine.oneLine(
-        label,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 15, color: Color(0xFF5A3E12)),
       ),
     ),
   );
@@ -1578,6 +1674,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     return GameDialog(
+      bg: 'renew_meadow',
       title: IconText(tr('social.rename'), textAlign: TextAlign.center),
       content: TextField(
         controller: _c,

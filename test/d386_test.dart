@@ -5,17 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/i18n/names.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/services/social_service.dart';
+import 'package:mint_and_friends/ui/decor_ui.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/social_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
-import 'package:mint_and_friends/ui/widgets/reward_popup.dart';
 import 'package:mint_and_friends/ui/widgets/settings_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -90,6 +91,7 @@ void main() {
     };
     return t != null && t.replaceAll('\u2060', '').contains(s);
   });
+  final thanks = find.byType(DecorStage);
   final talk = find.byWidgetPredicate((w) => '${w.runtimeType}' == '_TalkView');
 
   Future<void> init(WidgetTester t) async {
@@ -152,17 +154,16 @@ void main() {
     expect(g.placeDecor(2), isTrue);
     await live(t, 2400);
     expect(ads.shown, 1);
-    expect(RewardPopup.showing, isFalse, reason: '광고를 보는 동안');
+    expect(thanks, findsNothing, reason: '광고를 보는 동안');
     ads.open!.complete();
     await live(t, 1000);
-    expect(RewardPopup.showing, isTrue);
+    expect(thanks, findsOneWidget);
     final d = Garden.areaAt(0).decor[2];
-    expect(says(tr('decor.bought')), findsWidgets);
     expect(says(decorName(d)), findsWidgets);
     expect(says('3/8'), findsWidgets);
     await t.tap(says(tr('common.ok')).hitTestable().first);
     await live(t, 400);
-    expect(RewardPopup.showing, isFalse);
+    expect(thanks, findsNothing);
     await end(t);
   });
 
@@ -183,15 +184,14 @@ void main() {
     ads.open!.complete();
     await live(t, 2000);
     expect(talk, findsOneWidget);
-    expect(RewardPopup.showing, isFalse, reason: '장면이 먼저');
+    expect(thanks, findsNothing, reason: '장면이 먼저');
     await t.tap(says(tr('story.skip')).hitTestable().first);
     await live(t, 1600);
     await t.tap(says('어서 와').hitTestable().last); // 장면 끝의 버튼
     await live(t, 1200);
     expect(talk, findsNothing);
     await live(t, 1000);
-    expect(RewardPopup.showing, isTrue);
-    expect(says(tr('decor.bought')), findsWidgets);
+    expect(thanks, findsOneWidget);
     await end(t);
   });
 
@@ -207,7 +207,7 @@ void main() {
     g.placeAllDecor();
     await live(t, 2400);
     expect(ads.shown, 1);
-    expect(RewardPopup.showing, isFalse);
+    expect(thanks, findsNothing);
     ads.open!.complete();
     await live(t, 1000);
     expect(says(tr('decorBulk.title', {'n': n})), findsWidgets);
@@ -359,6 +359,44 @@ void main() {
     expect(GameState().fieldShare, '');
   });
 
+  test('대표 정원: 고른 정원을 친구에게 그대로, 이상한 값은 버린다', () {
+    GameState read(String text, {int area = 3}) => GameState()
+      ..currentArea = area
+      ..loadFieldShare(text);
+    final g = graduated(area: 3)..fieldAdd(graduated(area: 3).fieldCatalog[0]);
+    expect(g.fieldShare, isNot(startsWith('h,')));
+    g.setShowcase(FieldGarden.view);
+    expect(read(g.fieldShare).showcaseArea, FieldGarden.view);
+    expect(read(g.fieldShare).field, hasLength(1));
+    // 지난 구역: 장식 디자인 · 랜드마크까지
+    g.decorStyle['1:4'] = 2;
+    g.landmarks[1] = 3;
+    g.setShowcase(1);
+    final past = read(g.fieldShare);
+    expect(past.showcaseArea, 1);
+    expect(past.styleOf(1, 4), 2);
+    expect(past.landmarkLevel(1), greaterThanOrEqualTo(3));
+    expect(past.field, hasLength(1));
+    // 이벤트 정원
+    final ev = EventGardens.all.first;
+    g.eventGardens[ev.event] = {0, 5};
+    g.setShowcase(ev.view);
+    final e = read(g.fieldShare);
+    expect(e.showcaseArea, ev.view);
+    expect(e.eventPlaced(ev.event), {0, 5});
+    expect(RegExp(r'^[A-Za-z0-9_:;,-]{0,700}$').hasMatch(g.fieldShare), isTrue);
+    for (final bad in [
+      'h,9,00000000,0;',
+      'h,x,0,0;',
+      'h,1,--------,0;',
+      'h,1;',
+      'h,2000,,0;',
+      'h,-1,0,0;',
+    ]) {
+      expect(read(bad).showcaseArea, isNull, reason: bad);
+    }
+  });
+
   Future<SocialService> social(FakeBackend b) async {
     SocialConfig.writeGap = Duration.zero;
     SharedPreferences.setMockInitialValues({});
@@ -385,12 +423,13 @@ void main() {
     expect(old.profiles['me']!.containsKey('field'), isFalse);
   });
 
-  testWidgets('친구 정원 구경: 졸업 정원부터, 옆 갈래로 지금 정원', (t) async {
+  testWidgets('친구 정원 구경: 대표 정원부터, 작은 그림으로 다른 정원', (t) async {
     await init(t);
     final g = graduated(area: 3);
     for (final o in g.fieldCatalog.take(4)) {
       g.fieldAdd(o);
     }
+    g.setShowcase(FieldGarden.view);
     final s = await social(FakeBackend());
     final p = SocialProfile.ofGame(
       'you',

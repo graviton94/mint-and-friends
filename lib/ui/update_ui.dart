@@ -15,27 +15,18 @@ Future<void> showUpdatePrompt(BuildContext context, {bool store = false}) =>
     showDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'cloud_garden',
         banner: 'gold',
         title: IconText(tr('update.title'), textAlign: TextAlign.center),
         onClose: () {
           UpdateService.instance.snooze();
           Navigator.pop(ctx);
         },
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ArtImage(
-              Art.friendPose(Friends.byId('bori'), 'camera') ??
-                  Art.friend(Friends.byId('bori'), happy: true),
-              size: 120,
-            ),
-            const SizedBox(height: 8),
-            IconText(
-              tr(store ? 'update.bodyStore' : 'update.body'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Color(0xFF6B5A44)),
-            ),
-          ],
+        stage: _mint('camera'),
+        content: IconText(
+          tr(store ? 'update.bodyStore' : 'update.body'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, color: Color(0xFF6B5A44)),
         ),
         actions: [
           FilledButton(
@@ -65,6 +56,13 @@ Future<void> showUpdatePrompt(BuildContext context, {bool store = false}) =>
       ),
     ).whenComplete(UpdateService.instance.snooze);
 
+/// 새 소식을 들고 온 민트.
+Widget _mint(String pose) => ArtImage(
+  Art.friendPose(Friends.byId('bori'), pose) ??
+      Art.friend(Friends.byId('bori'), happy: true),
+  size: 120,
+);
+
 bool _updateReadyOpen = false;
 
 /// 업데이트 완료 창이 떠 있는지 (테스트 확인용).
@@ -86,7 +84,9 @@ Future<void> showUpdateReady(BuildContext context) async {
 Future<void> _showUpdateReady(BuildContext context) => showDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
+    bg: 'cloud_garden',
     banner: 'gold',
+    stage: _mint('happy'),
     title: IconText(tr('update.readyTitle'), textAlign: TextAlign.center),
     onClose: () => Navigator.pop(ctx),
     content: IconText(

@@ -641,7 +641,9 @@ Future<void> showLandmarkGrowth(BuildContext context, int area, int level) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: Garden.areaAt(area).id,
       banner: 'gold',
+      stage: ArtImage(Art.landmark(area, level), size: 128),
       title: IconText(
         tr('landmark.lvTitle', {'name': name, 'n': level}),
         textAlign: TextAlign.center,
@@ -651,13 +653,6 @@ Future<void> showLandmarkGrowth(BuildContext context, int area, int level) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: GlowHalo(
-              size: 180,
-              child: ArtImage(Art.landmark(area, level), size: 128),
-            ),
-          ),
-          const SizedBox(height: 6),
           FitLine(
             tr(level == 1 ? 'landmark.built' : 'landmark.grew', {'name': name}),
             textAlign: TextAlign.center,
@@ -1361,16 +1356,14 @@ Future<void> showUpgradeHelp(
   return showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: 'candy_village',
+      stage: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 90),
       title: IconText(upgradeTitle(t), textAlign: TextAlign.center),
       onClose: () => Navigator.pop(ctx),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: ArtImage(IconText.resolve(Upgrades.of(t).icon), size: 72),
-          ),
-          const SizedBox(height: 10),
           ProseText(
             upgradeHelp(t),
             textAlign: TextAlign.center,
@@ -1487,6 +1480,7 @@ Future<void> showUpgradeAmount(
           }
 
           return GameDialog(
+            bg: 'candy_village',
             title: IconText(upgradeTitle(t), textAlign: TextAlign.center),
             onClose: () => Navigator.pop(ctx),
             content: Column(
@@ -2385,64 +2379,6 @@ Future<void> showDecorSheet(
       ),
     );
   }).whenComplete(sel.dispose);
-}
-
-/// 졸업 정원에서 꾸미기를 눌렀는데 다른 정원에 살 수 있는 새 장식이 있을 때 (D-386).
-/// true = 그 정원으로, false = 졸업 정원 꾸미기, null = 닫기.
-Future<bool?> askDecorReady(
-  BuildContext context,
-  GameState game,
-  ({int area, int slot}) ready,
-) {
-  final area = Garden.areaAt(ready.area), d = area.decor[ready.slot];
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => GameDialog(
-      stackActions: true,
-      onClose: () => Navigator.pop(ctx),
-      title: IconText(tr('decor.readyTitle'), textAlign: TextAlign.center),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ArtImage(Art.decor(d), size: 96),
-          const SizedBox(height: 6),
-          IconText(
-            tr('decor.readyNow', {'name': decorName(d)}),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 19, color: Color(0xFF3A2E22)),
-          ),
-          const SizedBox(height: 4),
-          IconText(
-            tr('decor.readyGo', {'area': areaName(area)}),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: Color(0xFF6B5A44)),
-          ),
-        ],
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        FilledButton(
-          style: framedButton(
-            FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
-            'button_green',
-          ),
-          onPressed: () {
-            sfx(Sfx.tap);
-            Navigator.pop(ctx, true);
-          },
-          child: FitLine(
-            '${tr('decor.readyYes')}  [[star]] '
-            '${fmt(game.slotCost(ready.area, ready.slot).toDouble())}',
-            style: const TextStyle(fontSize: 18),
-          ),
-        ),
-        DialogPlainButton(
-          label: tr('decor.readyNo'),
-          onTap: () => Navigator.pop(ctx, false),
-        ),
-      ],
-    ),
-  );
 }
 
 /// 꾸미기 한 번에 (D-287): 싼 것부터 별이 되는 만큼. 놓을 수 있는 장식이 2개 이상일 때만.
@@ -4196,6 +4132,7 @@ Future<void> showSeasonInfo(
   builder: (ctx) {
     final def = Garden.areaAt(area);
     return GameDialog(
+      bg: def.id,
       title: IconText(
         tr('book.seasonTitle', {
           'area': areaName(def),
@@ -4245,6 +4182,15 @@ Future<void> showSeasonInfo(
   },
 );
 
+/// 아이템 갈래마다 어울리는 곳.
+String _chainBg(Chain c) => switch (c) {
+  Chain.flower => 'greenhouse',
+  Chain.snack => 'candy_village',
+  Chain.tea => 'renew_meadow',
+  Chain.stardust => 'starry_hill',
+  Chain.fruit => 'yard',
+};
+
 /// 도감 아이템 한 칸을 누르면: 그림 · 이름 · 단계 · 시간당 수입 · 어디서 나오는지 (D-080).
 Future<void> showItemInfo(
   BuildContext context,
@@ -4255,6 +4201,13 @@ Future<void> showItemInfo(
 }) => showDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
+    bg: _chainBg(chain),
+    stage: found
+        ? ArtImage(Art.item(chain, level), size: 100)
+        : Opacity(
+            opacity: 0.45,
+            child: ArtImage(Art.icon('unknown'), size: 90),
+          ),
     title: IconText(
       found ? itemName(Chains.item(chain, level)) : tr('book.unknown'),
       textAlign: TextAlign.center,
@@ -4263,15 +4216,6 @@ Future<void> showItemInfo(
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        GlowHalo(
-          size: 150,
-          child: found
-              ? ArtImage(Art.item(chain, level), size: 100)
-              : Opacity(
-                  opacity: 0.3,
-                  child: ArtImage(Art.icon('unknown'), size: 70),
-                ),
-        ),
         IconText(
           '${chainName(chain)} · ${lvText(level)}',
           style: const TextStyle(fontSize: 17),
@@ -5016,6 +4960,7 @@ Future<bool> confirmPurchase(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: 'candy_village',
       title: IconText(
         heading ?? tr('buy.confirmTitle'),
         textAlign: TextAlign.center,
@@ -6278,6 +6223,7 @@ Future<void> showReportDialog(
   final text = await showDialog<String>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: 'renew_meadow',
       title: IconText(tr('report.title'), textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,

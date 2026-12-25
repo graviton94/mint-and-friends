@@ -682,6 +682,7 @@ Future<void> confirmTripSend(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: 'seaside',
       title: IconText(tr('trip.startTitle'), textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1308,6 +1309,7 @@ Future<void> showTripRecall(BuildContext context, GameState game, int slot) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: t.dest,
       title: IconText(tr('trip.recallTitle'), textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,

@@ -89,6 +89,7 @@ Future<void> showDiaryPage(
     () => showDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: GameState.diaryAreas[page],
         banner: 'gold',
         title: IconText(
           found ? tr('diary.found') : tr('diary.title'),

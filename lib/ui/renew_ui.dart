@@ -627,7 +627,9 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
     context: context,
     barrierDismissible: false,
     builder: (ctx) => GameDialog(
+      bg: 'renew_meadow',
       banner: 'gold',
+      stage: ArtImage(art, size: 140),
       title: IconText(
         tr('renew.startTitle', {'n': game.renewCount}),
         textAlign: TextAlign.center,
@@ -637,8 +639,6 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: ArtImage(art, size: 140)),
-          const SizedBox(height: 6),
           IconText(
             tr('renew.startStory2', {'n': game.renewNeedArea + 1}),
             textAlign: TextAlign.center,
@@ -707,7 +707,19 @@ Future<void> showKeepsakeScene(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => GameDialog(
+      bg: 'renew_studio',
       banner: 'gold',
+      stage: k.kind == KeepsakeKind.background
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                keepsakeArt(k).path,
+                width: 210,
+                height: 140,
+                fit: BoxFit.cover,
+              ),
+            )
+          : ArtImage(keepsakeArt(k), size: 160),
       title: IconText(
         tr('keep.gotTitle', {'n': k.done}),
         textAlign: TextAlign.center,
@@ -717,23 +729,6 @@ Future<void> showKeepsakeScene(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: GlowHalo(
-              size: 190,
-              child: k.kind == KeepsakeKind.background
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.asset(
-                        keepsakeArt(k).path,
-                        width: 210,
-                        height: 140,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : ArtImage(keepsakeArt(k), size: 160),
-            ),
-          ),
-          const SizedBox(height: 6),
           IconText(
             tr(k.nameKey),
             textAlign: TextAlign.center,

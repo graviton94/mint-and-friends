@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
+import '../game/config.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
@@ -24,13 +25,19 @@ Future<bool?> showOfflineWelcome(
   builder: (ctx) {
     onOpen?.call(ctx);
     return GameDialog(
+      bg: 'starry_hill',
       banner: 'gold',
       title: IconText(
         tr('offline.hello.${Random().nextInt(3)}'),
         textAlign: TextAlign.center,
       ),
       content: PopupHero(
-        art: GlowHalo(child: ArtImage(Art.icon('moon'), size: 84)),
+        // 달밤에 새근새근 자는 민트
+        art: ArtImage(
+          Art.friendPose(Friends.byId(Friends.starter), 'sleep') ??
+              Art.friend(Friends.byId(Friends.starter)),
+          size: 116,
+        ),
         big: '[[coin]]${fmt(reward.coins)}',
         note: reward.full
             ? tr('offline.full', {'time': fmtDuration(reward.cap)})

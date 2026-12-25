@@ -6662,7 +6662,22 @@ class GameState extends ChangeNotifier {
   bool _fieldGuest = false;
 
   /// 친구 구경용 한 줄 (D-386): '배경;랜드마크,레벨,x,y,크기;조각,디자인,x,y,크기;…'. 비었으면 ''.
+  /// 대표 정원을 골랐으면 맨 앞에 'h,정원 번호,칸마다 디자인(빈칸 -),랜드마크 레벨;' (D-387).
   String get fieldShare {
+    final home = showcaseArea, first = StringBuffer();
+    if (home != null && showcaseAllowed(home)) {
+      final n = home == FieldGarden.view ? 0 : Garden.areaAt(home).decor.length;
+      first.write('h,$home,');
+      for (var i = 0; i < n; i++) {
+        first.write(isPlaced(home, i) ? styleOf(home, i) : '-');
+      }
+      final lv = home < EventGardens.viewBase ? landmarkLevel(home) : 0;
+      first.write(',${lv > 0 ? landmarkLook(home) : 0};');
+    }
+    return '$first$_fieldPieces';
+  }
+
+  String get _fieldPieces {
     if (!fieldOpen || (field.isEmpty && fieldLandmark == null)) return '';
     String n(double x, double y, double s) =>
         '${(x * 1000).round()},${(y * 1000).round()},${(s * 100).round()}';
@@ -6682,8 +6697,14 @@ class GameState extends ChangeNotifier {
     _fieldGuest = true;
     field.clear();
     fieldLandmark = null;
+    showcaseArea = null;
+    if (text.length > 700) return false;
     final rows = text.split(';');
-    if (text.length > 700 || rows.length < 2) return false;
+    if (rows.first.startsWith('h,')) _loadHome(rows.removeAt(0).split(','));
+    if (rows.length < 2) {
+      if (showcaseArea == FieldGarden.view) showcaseArea = null;
+      return showcaseArea != null;
+    }
     final known =
         Renewal.keepsakes.any((k) => k.id == rows[0]) ||
         EventGardens.all.any((g) => g.id == rows[0]) ||
@@ -6716,7 +6737,34 @@ class GameState extends ChangeNotifier {
         fieldMove(field.length - 1, x, y);
       }
     }
-    return field.isNotEmpty || fieldLandmark != null;
+    final shown = field.isNotEmpty || fieldLandmark != null;
+    if (!shown && showcaseArea == FieldGarden.view) showcaseArea = null;
+    return shown || showcaseArea != null;
+  }
+
+  /// 친구가 고른 대표 정원: 놓은 칸과 디자인.
+  void _loadHome(List<String> c) {
+    final view = c.length == 4 ? int.tryParse(c[1]) : null;
+    if (view == null) return;
+    if (view == FieldGarden.view) {
+      showcaseArea = view;
+      return;
+    }
+    final ev = EventGardens.isView(view) ? EventGardens.byView(view) : null;
+    if (ev == null && (view < 0 || view > currentArea)) return;
+    final n = Garden.areaAt(view).decor.length;
+    final on = <int>{};
+    for (var i = 0; i < n && i < c[2].length; i++) {
+      final style = int.tryParse(c[2][i]);
+      if (style == null) continue;
+      on.add(i);
+      if (style > 0 && style < Garden.styles) decorStyle['$view:$i'] = style;
+    }
+    if (on.isEmpty) return;
+    if (ev != null) eventGardens[ev.event] = on;
+    final lv = int.tryParse(c[3]) ?? 0;
+    if (ev == null && lv > 0) landmarks[view] = lv.clamp(1, 99);
+    showcaseArea = view;
   }
 
   void fieldRemove(int i) {

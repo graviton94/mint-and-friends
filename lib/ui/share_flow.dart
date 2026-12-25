@@ -68,6 +68,7 @@ Future<void> showShareDialog(
   await showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: 'renew_studio',
       stackActions: true,
       title: IconText(
         tr(photo ? 'studio.done' : 'share.dialogTitle'),

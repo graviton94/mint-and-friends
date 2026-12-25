@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -11,10 +12,12 @@ import 'confetti.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
+import 'round_frame.dart';
 import 'sprout_scrollbar.dart';
+import 'stage_band.dart';
 
 /// 보상 받기 축하 창 (출석 · 쪽지 · 업적 · 선물 등 공용).
-/// 화면을 살짝 어둡게 하고 가운데에 금색 리본 + 보상 아이콘(빛) + 수량이 통통 튀어 나온다.
+/// 화면을 살짝 어둡게 하고, 내 정원 앞 무대에 받은 것이 통통 튀어 나온다 (D-387).
 /// 아무 데나 누르거나 2.8초 지나면 닫힌다. 창 · 시트 위에도 보인다.
 /// 산 물건 하나: 그림 + 이름 (구매 결과 창에 차례로 튀어 나온다, D-229).
 class Goods {
@@ -53,19 +56,10 @@ class RewardPopup {
     String? title,
     ArtRef? art,
     String? sub,
-    bool inlineTitle = false,
     Duration stay = const Duration(milliseconds: 2800),
   }) {
     if (r.isEmpty && art == null) return;
-    _open(
-      context,
-      r,
-      title: title,
-      art: art,
-      sub: sub,
-      inlineTitle: inlineTitle,
-      stay: stay,
-    );
+    _open(context, r, title: title, art: art, sub: sub, stay: stay);
   }
 
   /// 구매 결과 창 (D-229): 산 것을 그림으로 하나씩 보여 주고 꽃가루를 터뜨린다. 저절로 닫히지 않는다.
@@ -126,7 +120,6 @@ class RewardPopup {
     String? title,
     ArtRef? art,
     String? sub,
-    bool inlineTitle = false,
     Duration? stay,
     List<Goods> goods = const [],
     String? action,
@@ -171,7 +164,6 @@ class RewardPopup {
         title: title ?? tr('reward.got'),
         art: art,
         sub: sub,
-        inlineTitle: inlineTitle,
         items: items,
         goods: goods,
         action: action,
@@ -208,7 +200,6 @@ class _RewardView extends StatelessWidget {
     required this.onClose,
     this.art,
     this.sub,
-    required this.inlineTitle,
     this.goods = const [],
     this.action,
     this.onAction,
@@ -224,28 +215,61 @@ class _RewardView extends StatelessWidget {
   final String title;
   final ArtRef? art;
   final String? sub;
-  final bool inlineTitle;
   final List<(ArtRef, String)> items;
   final List<Goods> goods;
   final String? action;
   final VoidCallback onClose;
   final VoidCallback? onAction;
 
+  /// 무대에 서는 그림: 산 물건(셋까지) · 주인공 그림 · 받은 재화와 수량.
+  Widget _hero() {
+    if (goods.length == 1) return ArtImage(goods.first.art, size: 130);
+    if (goods.isNotEmpty) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final (i, g) in goods.take(3).indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _Pop(delay: 120 + i * 110, child: ArtImage(g.art, size: 104)),
+          ],
+        ],
+      );
+    }
+    if (art != null) return ArtImage(art!, size: 130);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final (i, e) in items.indexed) ...[
+          if (i > 0) const SizedBox(width: 14),
+          _Pop(
+            delay: 120 + i * 110,
+            child: _StageItem(icon: e.$1, value: e.$2),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final big = items.length <= 2;
+    final size = MediaQuery.sizeOf(context);
+    // 무대에 물건이나 주인공이 서 있으면 재화는 글 아래 칸으로
+    final chips = items.isNotEmpty && (goods.isNotEmpty || art != null);
+    final listMax = (size.height * 0.36).clamp(190.0, 300.0);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onClose,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 520),
+        duration: const Duration(milliseconds: 460),
         curve: Curves.easeOutBack,
         builder: (_, v, child) => ColoredBox(
-          color: Color.fromRGBO(30, 22, 12, 0.45 * v.clamp(0.0, 1.0)),
+          color: Color.fromRGBO(30, 26, 20, 0.6 * v.clamp(0.0, 1.0)),
           child: Center(
             child: Transform.scale(
-              scale: 0.6 + 0.4 * v,
+              scale: 0.7 + 0.3 * v,
               child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
             ),
           ),
@@ -262,207 +286,99 @@ class _RewardView extends StatelessWidget {
               ),
             Material(
               type: MaterialType.transparency,
-              child: Container(
-                key: inlineTitle ? const ValueKey('inline-reward-panel') : null,
-                width: 300,
-                padding: EdgeInsets.fromLTRB(18, inlineTitle ? 18 : 34, 18, 18),
-                margin: const EdgeInsets.only(top: 30),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF8EA),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: const Color(0xFF7A5230), width: 3),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x44000000),
-                      blurRadius: 18,
-                      offset: Offset(0, 8),
-                    ),
+              child: SizedBox(
+                // 다른 창(RichDialog)과 같은 폭
+                width: min(460, size.width - (size.width < 360 ? 24 : 40)),
+                child: RoundFrame(
+                  radius: 24,
+                  line: const Color(0xFFF0D9A0),
+                  shadow: const [
+                    BoxShadow(color: Color(0x55000000), blurRadius: 24),
                   ],
-                ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (inlineTitle) ...[
-                          IconText(
-                            title,
-                            key: const ValueKey('inline-reward-title'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 21,
-                              color: Color(0xFF5A3A08),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: size.height < 700 ? 2.1 : 1.72,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            StageBand(
+                              // 산 것 · 큰 축하는 꽃 아치, 보통 보상은 무지개 구름
+                              bg: goods.isNotEmpty || party
+                                  ? 'renew_studio'
+                                  : 'cloud_garden',
+                              pop: goods.length == 1 || art != null,
+                              child: _hero(),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                        ],
-                        if (art != null)
-                          GlowHalo(size: 150, child: ArtImage(art!, size: 110)),
-                        if (goods.length == 1) ...[
-                          _Pop(
-                            delay: 80,
-                            child: GlowHalo(
-                              size: 170,
-                              child: ArtImage(goods.first.art, size: 130),
-                            ),
-                          ),
-                          FitLine(
-                            goods.first.label,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              color: Color(0xFF8A4E08),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                        ] else if (goods.length > 1) ...[
-                          // 여럿이면 하나씩 통통 튀어 나오는 칸. 많으면 창 안에서 넘겨 본다
-                          ConstrainedBox(
-                            // 세 줄(9칸)까지는 넘기지 않고 다 보이게. 낮은 화면에서는 화면 높이에 맞춘다
-                            constraints: BoxConstraints(
-                              maxHeight:
-                                  (MediaQuery.sizeOf(context).height * 0.45)
-                                      .clamp(220.0, 344.0),
-                            ),
-                            // 넘겨 보기는 다른 창과 같은 새싹 손잡이 (넘칠 때만 보인다)
-                            child: SproutScrollbar(
-                              builder: (sc) => SingleChildScrollView(
-                                controller: sc,
-                                padding: EdgeInsets.only(
-                                  right:
-                                      goods.length > 3 &&
-                                          goods.length * 54 - 6 >
-                                              (MediaQuery.sizeOf(context)
-                                                          .height *
-                                                      0.45)
-                                                  .clamp(220.0, 344.0)
-                                      ? 18
-                                      : 0,
-                                ),
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  // 셋까지는 큰 그림 칸 한 줄, 넷부터는 작은 아이콘 + 이름 한 줄 탭을 위아래로 (D-229, 많으면 넘겨 본다)
-                                  child: LayoutBuilder(
-                                    builder: (_, c) => Wrap(
-                                      alignment: WrapAlignment.center,
-                                      spacing: 8,
-                                      runSpacing: goods.length > 3 ? 6 : 8,
-                                      children: [
-                                        for (var i = 0; i < goods.length; i++)
-                                          _Pop(
-                                            delay: 140 + i * 90,
-                                            child: goods.length > 3
-                                                ? _GoodsRow(
-                                                    goods[i],
-                                                    width: c.maxWidth,
-                                                  )
-                                                : _GoodsTile(goods[i]),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        if (sub != null) ...[
-                          IconText(
-                            sub!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              color: Color(0xFF4A3A22),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 10,
-                            runSpacing: 8,
-                            children: [
-                              for (var i = 0; i < items.length; i++)
-                                _Pop(
-                                  delay: 120 + i * 110,
-                                  child: _Chip(
-                                    icon: items[i].$1,
-                                    value: items[i].$2,
-                                    big: big && art == null,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        // D-202: 작은 '눌러서 닫기' 글씨 대신 다른 창과 같은 초록 버튼
-                        if (action == null)
-                          SizedBox(
-                            width: ok == null ? 180 : 220,
-                            height: 52,
-                            child: FilledButton(
-                              style: framedButton(
-                                FilledButton.styleFrom(),
-                                gold ? 'button_gold' : 'button_green',
-                              ),
-                              onPressed: onClose,
-                              child: FitLine(
-                                ok ?? tr('common.ok'),
-                                style: const TextStyle(fontSize: 18),
-                              ),
-                            ),
-                          )
-                        else
-                          // 고르기: 다른 확인 창(confirmPurchase)과 같은 모양 (글자 버튼 | 초록 버튼)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              TextButton(
-                                onPressed: onClose,
-                                child: IconText(tr('shop.later')),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: FilledButton(
-                                  style: framedButton(
-                                    FilledButton.styleFrom(
-                                      minimumSize: const Size(120, 48),
-                                    ),
-                                    'button_green',
-                                  ),
-                                  onPressed: onAction,
-                                  child: FitLine(
-                                    action!,
-                                    style: const TextStyle(fontSize: 18),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                    // 제목 리본: 다른 창과 같은 늘어나는 리본 (D-228: 고정 폭 띠라 긴 제목이 밖으로 넘쳤다)
-                    if (!inlineTitle)
-                      Positioned(
-                        left: -30,
-                        right: -30,
-                        top: -66,
-                        child: Center(
-                          // 제목이 길면(베트남어 '이야기 완성') 리본째 줄인다
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: GameRibbon(
-                              gold: true,
-                              child: IconText(title),
-                            ),
-                          ),
+                            const PaperFade(from: 0.8),
+                          ],
                         ),
                       ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            FitLine(
+                              title,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                height: 1.2,
+                                color: Color(0xFF5A3B1E),
+                              ),
+                            ),
+                            if (goods.length == 1) ...[
+                              const SizedBox(height: 4),
+                              FitLine(
+                                goods.first.label,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  color: Color(0xFFB0640A),
+                                ),
+                              ),
+                            ],
+                            if (sub != null) ...[
+                              const SizedBox(height: 4),
+                              IconText(
+                                sub!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Color(0xFF8A6A3A),
+                                ),
+                              ),
+                            ],
+                            if (goods.length > 1) ...[
+                              const SizedBox(height: 10),
+                              _goodsList(listMax),
+                            ],
+                            if (chips) ...[
+                              const SizedBox(height: 10),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final (i, e) in items.indexed)
+                                    _Pop(
+                                      delay: 160 + i * 110,
+                                      child: _Chip(icon: e.$1, value: e.$2),
+                                    ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            _buttons(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -471,44 +387,132 @@ class _RewardView extends StatelessWidget {
       ),
     );
   }
-}
 
-/// 보상 하나: 빛 + 큰 아이콘 + 수량.
-class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.value, required this.big});
-  final ArtRef icon;
-  final String value;
-  final bool big;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = big ? 76.0 : 52.0;
-    return Container(
-      width: big ? 118 : 120,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEAD9B5), width: 2),
-      ),
-      child: Column(
-        children: [
-          GlowHalo(
-            size: s * 1.5,
-            child: ArtImage(icon, size: s),
+  /// 여럿이면 하나씩 통통 튀어 나오는 줄. 많으면 창 안에서 넘겨 본다 (D-229).
+  Widget _goodsList(double max) {
+    final long = goods.length * 54 - 6 > max;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: max),
+      child: SproutScrollbar(
+        builder: (sc) => SingleChildScrollView(
+          controller: sc,
+          padding: EdgeInsets.only(right: long ? 18 : 0),
+          child: LayoutBuilder(
+            builder: (_, c) => Column(
+              children: [
+                for (final (i, g) in goods.indexed) ...[
+                  if (i > 0) const SizedBox(height: 6),
+                  _Pop(
+                    delay: 140 + i * 90,
+                    child: _GoodsRow(g, width: c.maxWidth),
+                  ),
+                ],
+              ],
+            ),
           ),
-          Text(
-            '+$value',
-            style: TextStyle(
-              fontSize: big ? 24 : 20,
-              color: const Color(0xFFB0640A),
-              height: 1,
+        ),
+      ),
+    );
+  }
+
+  Widget _button(String label, String frame, VoidCallback? onTap) => SizedBox(
+    height: 54,
+    child: FilledButton(
+      style: framedButton(FilledButton.styleFrom(), frame),
+      onPressed: onTap,
+      child: FitLine.oneLine(label, style: const TextStyle(fontSize: 19)),
+    ),
+  );
+
+  Widget _buttons() {
+    if (action == null) {
+      return _button(
+        ok ?? tr('common.ok'),
+        gold ? 'button_gold' : 'button_green',
+        onClose,
+      );
+    }
+    // 고르기: 다른 Y/N 창과 같은 모양 (왼쪽 본 버튼, 오른쪽 흰 캡슐)
+    return SizedBox(
+      height: 54,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _button(action!, 'button_green', onAction)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextButton(
+              style: cancelButton(),
+              onPressed: onClose,
+              child: IconText(tr('shop.later')),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// 무대에 선 재화 하나: 큰 그림 + 아래 수량 딱지.
+class _StageItem extends StatelessWidget {
+  const _StageItem({required this.icon, required this.value});
+  final ArtRef icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ArtImage(icon, size: 92),
+      Transform.translate(
+        offset: const Offset(0, -6),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 1, 14, 2),
+          decoration: BoxDecoration(
+            color: const Color(0xFF5E9E45),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: Color(0x40000000), offset: Offset(0, 2)),
+            ],
+          ),
+          child: Text(
+            '+$value',
+            maxLines: 1,
+            style: const TextStyle(fontSize: 25, color: Colors.white),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// 물건과 함께 받은 재화: 작은 그림 + 수량 한 줄.
+class _Chip extends StatelessWidget {
+  const _Chip({required this.icon, required this.value});
+  final ArtRef icon;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(8, 4, 14, 4),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF3D6),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFF0D9A0), width: 1.5),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ArtImage(icon, size: 30),
+        const SizedBox(width: 6),
+        Text(
+          '+$value',
+          style: const TextStyle(fontSize: 19, color: Color(0xFFB0640A)),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 차례로 통통 튀어 나오기.
@@ -545,48 +549,6 @@ class _PopState extends State<_Pop> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => ScaleTransition(
     scale: CurvedAnimation(parent: _c, curve: Curves.elasticOut),
     child: widget.child,
-  );
-}
-
-/// 산 물건 칸: 은은한 빛 위에 그림 + 이름 두 줄까지.
-class _GoodsTile extends StatelessWidget {
-  const _GoodsTile(this.g);
-  final Goods g;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 76,
-    padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-    decoration: BoxDecoration(
-      gradient: const RadialGradient(
-        colors: [Color(0xFFFFF3C4), Colors.white],
-        radius: 0.8,
-      ),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFEAD9B5), width: 2),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ArtImage(g.art, size: 60),
-        const SizedBox(height: 2),
-        SizedBox(
-          height: 32,
-          child: Center(
-            child: FitLine(
-              g.label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.15,
-                color: Color(0xFF6B5638),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
   );
 }
 

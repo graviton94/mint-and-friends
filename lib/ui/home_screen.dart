@@ -33,6 +33,7 @@ import 'cards_ui.dart';
 import 'reveal_ui.dart';
 import 'notice_ui.dart';
 import 'trip_ui.dart';
+import 'decor_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
@@ -57,6 +58,7 @@ import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
 import 'widgets/why_tap.dart';
 import 'widgets/reward_popup.dart';
+import 'widgets/stage_band.dart';
 
 /// 메인 화면. 배치(위→아래): HUD / 정원 창(남는 높이 전부) / 정원 도구줄 / 부탁 / 머지 보드 / 정보 줄 / 광고·바구니.
 /// 배너 광고는 두지 않는다 (보상형 · 전면만).
@@ -262,10 +264,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 광고 없이 보상: 구독 또는 기간제 정원 패스 (새싹 정원 패키지).
   bool get adFree => widget.billing.adFree || game.passActive;
 
+  /// 작은 창들의 무대 배경: 지금 꾸미는 정원 (D-387). 앞줄 장식은 주인공 자리라 뺀다.
+  Widget _yard(double w, double h) {
+    final a = game.currentArea;
+    return GardenShot(
+      game: game,
+      area: a,
+      width: w,
+      height: h,
+      zoom: 1,
+      hide: {
+        for (final (i, d) in Garden.areaAt(a).decor.indexed)
+          if (d.y > 0.6) i,
+      },
+    );
+  }
+
   @override
   void initState() {
     unawaited(Analytics.instance.funnel('home_view'));
     super.initState();
+    StageBand.yard = _yard;
     // 대표 정원이 있으면 그 구역부터 (D-224)
     _viewArea = game.homeArea;
     // 졸업 정원 모양은 이 게임 상태에서 (정원 창 이름표 · 크게 보기가 Garden.areaAt 으로 찾는다)
@@ -295,6 +314,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   @override
   void dispose() {
+    if (StageBand.yard == _yard) StageBand.yard = null;
     game.removeListener(_checkNewTips);
     _resume.dispose();
     game.removeListener(_syncTutorial);
@@ -1092,36 +1112,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 구매 축하 창: 산 장식 그림 · 이름, 정원이 얼마나 찼는지 · 코인 보너스.
-  Future<void> _showBought(List<(int, int)> got, List<String> back) async {
-    final one = got.length == 1;
-    final area = got.last.$1, def = Garden.areaAt(area);
-    final placed = [
-      for (var i = 0; i < def.decor.length; i++)
-        if (game.isPlaced(area, i)) i,
-    ].length;
-    final paid = got.where((e) => !EventGardens.isView(e.$1)).length;
-    await RewardPopup.showGoods(
+  /// 구매 축하 창 (D-387). 그 사이 두 정원에서 샀으면 마지막 정원을 보여 준다.
+  Future<void> _showBought(List<(int, int)> got, List<String> back) {
+    final area = got.last.$1;
+    return showDecorThanks(
       context,
-      goods: [
+      game,
+      area: area,
+      slots: [
         for (final (a, i) in got)
-          Goods(
-            Art.decor(Garden.areaAt(a).decor[i], style: game.styleOf(a, i)),
-            decorName(Garden.areaAt(a).decor[i]),
-          ),
+          if (a == area) i,
       ],
-      title: one
-          ? tr('decor.bought')
-          : tr('decorBulk.title', {'n': got.length}),
-      sub: [
-        '${areaName(def)} $placed/${def.decor.length}',
-        if (paid > 0)
-          tr('decorBulk.bonus', {
-            'n': (GameConfig.decorIncomeBonus * 100 * paid).round(),
-          }),
-        if (back.isNotEmpty)
-          tr('decorBulk.back', {'names': back.map(friendName).join(' · ')}),
-      ].join('\n'),
+      paid: got.where((e) => !EventGardens.isView(e.$1)).length,
+      back: back,
     );
   }
 
@@ -2071,6 +2074,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       context: context,
       builder: (ctx) => TapGuard(
         child: GameDialog(
+          bg: 'renew_meadow',
           title: IconText(
             tr('beginner.refillTitle'),
             textAlign: TextAlign.center,
@@ -2334,68 +2338,76 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final pick = await showDialog<String>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'candy_village',
         banner: 'gold',
+        stage: ArtImage(Art.item(it.chain, it.level), size: 96),
         title: IconText(tr('gift.title'), textAlign: TextAlign.center),
         onClose: () => Navigator.pop(ctx),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArtImage(Art.item(it.chain, it.level), size: 64),
-            const SizedBox(height: 4),
-            IconText(
+            FitLine.oneLine(
               tr('gift.note', {'coins': fmt(game.giftCoins(it))}),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, color: Color(0xFF6B5A44)),
             ),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final id in list)
-                  GestureDetector(
-                    onTap: () => Navigator.pop(ctx, id),
-                    child: Container(
-                      width: 74,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFFE2D3B5),
-                          width: 1.5,
+            // 넷이면 두 줄로 고르게 (셋 + 외톨이 하나가 되지 않게)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: list.length == 4 ? 180 : double.infinity,
+              ),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final id in list)
+                    GestureDetector(
+                      onTap: () => Navigator.pop(ctx, id),
+                      child: Container(
+                        width: 82,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFFE2D3B5),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            ArtImage(
+                              Art.friend(
+                                Friends.byId(id),
+                                outfit: game.outfitOf(id),
+                              ),
+                              size: 44,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: FitLine.oneLine(
+                                friendName(id),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            IconText(
+                              '[[heart]]${game.affection(id)}/${Friends.maxAffection}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Column(
-                        children: [
-                          ArtImage(
-                            Art.friend(
-                              Friends.byId(id),
-                              outfit: game.outfitOf(id),
-                            ),
-                            size: 44,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: FitLine.oneLine(
-                              friendName(id),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          IconText(
-                            '[[heart]]${game.affection(id)}/${Friends.maxAffection}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -2409,6 +2421,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Future<void> _xpInfo() => showDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
+      bg: 'yard',
       title: IconText(tr('xp.title'), textAlign: TextAlign.center),
       onClose: () => Navigator.pop(ctx),
       // D-218: 큰 레벨 배지 + 두꺼운 막대, 보상은 칸 세 개, 방법은 그림 줄 세 개
@@ -2716,6 +2729,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     return showDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'greenhouse',
         title: IconText(tr('income.title'), textAlign: TextAlign.center),
         onClose: () => Navigator.pop(ctx),
         content: Column(
@@ -2806,6 +2820,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final watch = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'greenhouse',
         banner: 'gold',
         title: IconText(
           allDone ? tr('quota.allTitle') : tr('quota.title'),
@@ -2882,6 +2897,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final watch = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'renew_meadow',
         banner: 'gold',
         title: IconText(
           tr(left > 0 ? 'quota.todayTitle' : 'quota.totalTitle'),
@@ -2952,6 +2968,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'seaside',
         title: IconText(tr('vault.title'), textAlign: TextAlign.center),
         content: PopupHero(
           art: ArtImage(
@@ -3074,6 +3091,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'yard',
         title: IconText(tr('cell.title'), textAlign: TextAlign.center),
         content: PopupHero(
           art: ArtImage(
@@ -3118,6 +3136,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final pick = await showDialog<String>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'cloud_garden',
         title: IconText(tr('bubble.title'), textAlign: TextAlign.center),
         content: PopupHero(
           // 비눗방울 안의 아이템이 보이게: 아이템 위에 반투명 방울 (D-132)
@@ -3277,6 +3296,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final withAd = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: 'snow_village',
         banner: 'gold',
         title: IconText(tr('visitor.title'), textAlign: TextAlign.center),
         onClose: () => Navigator.pop(ctx),
@@ -4601,14 +4621,29 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final change = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
+        bg: StageBand.here,
         title: IconText(
           tr('order.wants', {'name': friendName(o.friendId)}),
           textAlign: TextAlign.center,
         ),
+        // 부탁한 친구가 무대에. 처음 만드는 것이면 만드는 순서는 아래에 (D-387)
+        stage: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ArtImage(
+              Art.friend(
+                Friends.byId(o.friendId),
+                outfit: game.outfitOf(o.friendId),
+              ),
+              size: 100,
+            ),
+            const SizedBox(width: 8),
+            ArtImage(Art.item(o.chain, o.level), size: 76),
+          ],
+        ),
         content: PopupHero(
-          art: learn
-              ? _recipe(o)
-              : ArtImage(Art.item(o.chain, o.level), size: 76),
+          art: const SizedBox(),
           big: '${itemName(Chains.item(o.chain, o.level))} Lv${o.level}',
           // 안내 문구 대신 그 아이템의 도감 한 줄 (도감 팝업과 같은 모양, 한 줄로, D-087)
           extra: Column(
@@ -4627,6 +4662,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     ),
                   ),
                 ),
+              if (learn) _recipe(o),
               const SizedBox(height: 10),
               IconText(
                 tr('order.reward', {
@@ -6603,6 +6639,7 @@ class _PagedDialogState extends State<_PagedDialog> {
   Widget build(BuildContext context) {
     final last = _i == widget.pages.length - 1;
     return GameDialog(
+      bg: 'renew_studio',
       banner: 'gold',
       title: IconText(widget.title, textAlign: TextAlign.center),
       onClose: () => Navigator.pop(context),
