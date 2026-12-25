@@ -175,7 +175,7 @@ void main() {
     g.eventStorySeen.remove('meet:1');
     g.friends.remove('dubu');
     g.renewCount = 1;
-    g.areaBest = 0;
+    g.areaBest = 1; // 첫 정원을 꾸미는 동안에는 전면 광고가 없다 (D-390)
     g.placed = {0};
     final ads = await home(t, g);
     expect(g.placeDecor(1), isTrue); // 세이지를 만난다

@@ -82,7 +82,8 @@ void main() {
   testWidgets('전면 광고: 새 친구 · 이야기가 이어지면 장면보다 먼저, 평범한 장식에도 한 번 (D-386)', (
     t,
   ) async {
-    final g = make(days: 2, decor: 1);
+    // 첫 정원을 꾸미는 동안에는 전면 광고가 없어 한 번 끝낸 저장으로 (D-390)
+    final g = make(days: 2, decor: 1)..areaBest = 1;
     final ads = await boot(t, g);
     expect(g.placeDecor(1), isTrue); // 두 번째 장식: 세이지를 만난다
     expect(g.friends, contains('dubu'));
@@ -93,7 +94,9 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));
 
-    final g2 = make(days: 2, decor: 3)..eventStorySeen.add('scrap');
+    final g2 = make(days: 2, decor: 3)
+      ..areaBest = 1
+      ..eventStorySeen.add('scrap');
     final ads2 = await boot(t, g2);
     expect(g2.placeDecor(3), isTrue);
     await live(t, 4000);
@@ -102,8 +105,20 @@ void main() {
     await t.pump(const Duration(seconds: 30));
   });
 
+  testWidgets('전면 광고: 이튿날이라도 첫 정원을 꾸미는 동안에는 없다 (D-390)', (t) async {
+    final g = make(days: 2, decor: 3)..eventStorySeen.add('scrap');
+    final ads = await boot(t, g);
+    expect(g.placeDecor(3), isTrue);
+    await live(t, 4000);
+    expect(ads.shown, 0);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
+
   testWidgets('전면 광고: 설치한 날에는 없다', (t) async {
-    final g = make(days: 1, decor: 3)..eventStorySeen.add('scrap');
+    final g = make(days: 1, decor: 3)
+      ..areaBest = 1
+      ..eventStorySeen.add('scrap');
     final ads = await boot(t, g);
     expect(g.placeDecor(3), isTrue);
     await live(t, 4000);
