@@ -1,0 +1,380 @@
+{
+  "ko": {
+    "voice": "ko-KR-SunHiNeural",
+    "kicker": "1월 한정 이벤트",
+    "title": [
+      "눈꽃 온천",
+      "다과회"
+    ],
+    "heads": [
+      [
+        "눈 오는 날,",
+        "따뜻한 차 한 잔?"
+      ],
+      [
+        "오늘의 퀘스트",
+        "4개 중 3개"
+      ],
+      [
+        "하루에 한 칸",
+        "스무 번째 칸까지"
+      ],
+      [
+        "20칸을 채우면",
+        "미니 유자 족욕통"
+      ],
+      [
+        "온천에 놀러 온 민트",
+        "폭신 온천 가운"
+      ],
+      [
+        "1월 1일 시작",
+        "Google Play에서 만나요"
+      ]
+    ],
+    "sub": [
+      [
+        "민트가 눈꽃 온천에 초대했어요."
+      ],
+      [
+        "하루 퀘스트 네 개 중 세 개를",
+        "완료하면 한 칸 올라가요."
+      ],
+      [
+        "하루에 한 칸씩,",
+        "스무 번째 칸을 향해 올라가요."
+      ],
+      [
+        "스무 번째 칸에 다다르면",
+        "미니 유자 족욕통을 받아요."
+      ],
+      [
+        "민트도 온천에 맞춰",
+        "폭신한 가운으로 갈아입었어요."
+      ],
+      [
+        "1월 1일, 민트앤프렌즈에서 만나요."
+      ]
+    ],
+    "vo": [
+      "민트가 눈꽃 온천에 초대했어요.",
+      "하루 퀘스트 네 개 중 세 개를 완료하면 한 칸 올라가요.",
+      "하루에 한 칸씩, 스무 번째 칸을 향해 올라가요.",
+      "스무 번째 칸에 다다르면, 미니 유자 족욕통을 받아요.",
+      "민트도 온천에 맞춰, 폭신한 가운으로 갈아입었어요.",
+      "일월 일일, 민트앤프렌즈에서 만나요."
+    ]
+  },
+  "en": {
+    "voice": "en-US-AnaNeural",
+    "kicker": "JANUARY EVENT",
+    "title": [
+      "Snowy Hot Spring",
+      "Tea Party"
+    ],
+    "heads": [
+      [
+        "A snowy garden",
+        "with a cozy surprise"
+      ],
+      [
+        "Daily quests",
+        "Complete 3 of 4"
+      ],
+      [
+        "One step a day",
+        "All the way to 20"
+      ],
+      [
+        "AT STEP 20",
+        "Mini Yuzu Footbath"
+      ],
+      [
+        "Mint’s winter look",
+        "Fluffy Spa Robe"
+      ],
+      [
+        "Starts January 1",
+        "Find us on Google Play"
+      ]
+    ],
+    "sub": [
+      [
+        "Mint’s invited you to a snowy",
+        "hot spring tea party."
+      ],
+      [
+        "Finish three of four daily quests",
+        "to climb one step."
+      ],
+      [
+        "Take it one day at a time",
+        "and work your way to step twenty."
+      ],
+      [
+        "Reach step twenty to earn",
+        "the Mini Yuzu Footbath."
+      ],
+      [
+        "Mint dressed for the hot springs",
+        "in a fluffy spa robe."
+      ],
+      [
+        "See you in Mint & Friends on January 1."
+      ]
+    ],
+    "vo": [
+      "Mint’s invited you to a snowy hot spring tea party.",
+      "Finish three of four daily quests to climb one step.",
+      "Take it one day at a time and work your way to step twenty.",
+      "Reach step twenty to earn the Mini Yuzu Footbath.",
+      "Mint dressed for the hot springs in a fluffy spa robe.",
+      "See you in Mint and Friends on January first."
+    ]
+  },
+  "ja": {
+    "voice": "ja-JP-NanamiNeural",
+    "kicker": "1月限定イベント",
+    "title": [
+      "雪の温泉お茶会"
+    ],
+    "heads": [
+      [
+        "雪の日は",
+        "温泉でほっとひと息"
+      ],
+      [
+        "毎日のクエスト",
+        "4つのうち3つ"
+      ],
+      [
+        "1日1段ずつ",
+        "20段目へ"
+      ],
+      [
+        "20段目のごほうび",
+        "ミニゆず足湯"
+      ],
+      [
+        "温泉のミント",
+        "ふわふわ温泉ガウン"
+      ],
+      [
+        "1月1日スタート",
+        "Google Playで会おう"
+      ]
+    ],
+    "sub": [
+      [
+        "ミントと一緒に、雪の温泉お茶会へ。"
+      ],
+      [
+        "毎日のクエストを4つのうち",
+        "3つクリアすると1段進みます。"
+      ],
+      [
+        "1日1段ずつ、20段目を目指そう。"
+      ],
+      [
+        "20段目まで進むと、",
+        "ミニゆず足湯がもらえます。"
+      ],
+      [
+        "ミントも温泉に合わせて",
+        "ふわふわのガウンにお着替え。"
+      ],
+      [
+        "1月1日、ミント＆フレンズで会おう。"
+      ]
+    ],
+    "vo": [
+      "ミントと一緒に、雪の温泉お茶会へ。",
+      "毎日のクエストを四つのうち三つクリアすると、一段進みます。",
+      "一日一段ずつ、二十段目を目指そう。",
+      "二十段目まで進むと、ミニゆず足湯がもらえます。",
+      "ミントも温泉に合わせて、ふわふわのガウンにお着替え。",
+      "一月一日、ミントアンドフレンズで会おう。"
+    ]
+  },
+  "es": {
+    "voice": "es-ES-ElviraNeural",
+    "kicker": "EVENTO DE ENERO",
+    "title": [
+      "Té en las termas",
+      "nevadas"
+    ],
+    "heads": [
+      [
+        "Una tarde de té",
+        "entre la nieve"
+      ],
+      [
+        "Misiones diarias",
+        "Completa 3 de 4"
+      ],
+      [
+        "Un paso al día",
+        "Hasta llegar al 20"
+      ],
+      [
+        "RECOMPENSA DEL PASO 20",
+        "Mini baño de pies de yuzu"
+      ],
+      [
+        "Mint en las termas",
+        "Bata termal esponjosa"
+      ],
+      [
+        "Desde el 1 de enero",
+        "En Google Play"
+      ]
+    ],
+    "sub": [
+      [
+        "Mint te invita a tomar el té",
+        "en unas termas nevadas."
+      ],
+      [
+        "Completa tres de las cuatro misiones",
+        "diarias para avanzar un paso."
+      ],
+      [
+        "Avanza un paso al día",
+        "hasta llegar al veinte."
+      ],
+      [
+        "Al llegar al paso veinte consigues",
+        "el mini baño de pies de yuzu."
+      ],
+      [
+        "Mint se ha puesto su bata",
+        "esponjosa para ir a las termas."
+      ],
+      [
+        "Nos vemos en Mint & Friends el 1 de enero."
+      ]
+    ],
+    "vo": [
+      "Mint te invita a tomar el té en unas termas nevadas.",
+      "Completa tres de las cuatro misiones diarias para avanzar un paso.",
+      "Avanza un paso al día hasta llegar al veinte.",
+      "Al llegar al paso veinte consigues el mini baño de pies de yuzu.",
+      "Mint se ha puesto su bata esponjosa para ir a las termas.",
+      "Nos vemos en Mint and Friends el uno de enero."
+    ]
+  },
+  "id": {
+    "kicker": "EVENT JANUARI",
+    "title": [
+      "Pesta Teh Onsen",
+      "Bersalju"
+    ],
+    "heads": [
+      [
+        "Hari bersalju,",
+        "yuk, ngeteh bareng!"
+      ],
+      [
+        "Misi harian",
+        "Selesaikan 3 dari 4"
+      ],
+      [
+        "Satu langkah sehari",
+        "Sampai langkah 20"
+      ],
+      [
+        "Hadiah langkah 20",
+        "Bak Rendam Kaki Yuzu Mini"
+      ],
+      [
+        "Mint di onsen",
+        "Jubah Spa Lembut"
+      ],
+      [
+        "Mulai 1 Januari",
+        "Temukan di Google Play"
+      ]
+    ],
+    "sub": [
+      [
+        "Mint mengajakmu ke pesta teh di onsen bersalju."
+      ],
+      [
+        "Tuntaskan 3 dari 4 misi harian",
+        "untuk maju satu langkah."
+      ],
+      [
+        "Maju satu langkah sehari",
+        "sampai langkah 20."
+      ],
+      [
+        "Di langkah 20, kamu dapat",
+        "Bak Rendam Kaki Yuzu Mini."
+      ],
+      [
+        "Intip jubah spa lembut yang dipakai Mint."
+      ],
+      [
+        "Mint & Friends. Sampai jumpa di Google Play."
+      ]
+    ]
+  },
+  "vi": {
+    "kicker": "SỰ KIỆN THÁNG 1",
+    "title": [
+      "Tiệc trà suối nước nóng",
+      "mùa tuyết"
+    ],
+    "heads": [
+      [
+        "Trời tuyết rơi,",
+        "cùng nhâm nhi trà nhé!"
+      ],
+      [
+        "Nhiệm vụ hằng ngày",
+        "Hoàn thành 3/4 nhiệm vụ"
+      ],
+      [
+        "Mỗi ngày một bậc",
+        "Tiến đến bậc 20"
+      ],
+      [
+        "Quà ở bậc 20",
+        "Chậu ngâm chân yuzu mini"
+      ],
+      [
+        "Mint đi tắm suối nóng",
+        "Áo choàng bông mềm"
+      ],
+      [
+        "Bắt đầu ngày 1/1",
+        "Tìm trên Google Play"
+      ]
+    ],
+    "sub": [
+      [
+        "Mint mời bạn dự tiệc trà",
+        "ở suối nước nóng mùa tuyết."
+      ],
+      [
+        "Xong 3 trong 4 nhiệm vụ hằng ngày,",
+        "bạn tiến một bậc."
+      ],
+      [
+        "Tiến mỗi ngày một bậc,",
+        "đến bậc 20 nhé."
+      ],
+      [
+        "Đến bậc 20, bạn nhận",
+        "Chậu ngâm chân yuzu mini."
+      ],
+      [
+        "Cùng ngắm chiếc áo choàng",
+        "bông mềm mới của Mint nhé."
+      ],
+      [
+        "Mint & Friends. Hẹn gặp bạn trên Google Play."
+      ]
+    ]
+  }
+}
