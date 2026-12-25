@@ -31,7 +31,7 @@ SH=EP['shots']
 if lan not in EP['final']:print(f'주의: {lan} 자막은 옛 초안이다. 최종 MP4 와 먼저 맞출 것',file=sys.stderr)
 L=dict(kicker=EP['kicker'][lan],heads=[s['head'][lan] for s in SH],sub=[s['sub'][lan] for s in SH])
 I18N=json.loads((BASE/'assets/i18n'/f'{lan}.json').read_text())
-# 화면 속 숫자. 원본(여섯 언어)은 들르기 3번 · 별 5개, 지금 게임은 들르기 2번 · 별 10개 (lib/game/event_pass.dart)
+# 화면 속 숫자. 원본(여섯 언어)의 들르기 3번은 옛 값, 지금 게임은 2번 (lib/game/event_pass.dart). 별은 다음 장식 값의 10%, 최소 5라 5 · 10 모두 예시로 맞다
 FACTS=dict(visit=3,stars=5) if lan not in ('de','tr') else dict(visit=2,stars=10,wrap=True)
 DOT=lan in ('de','tr')
 if DOT:I18N={k:v.replace('×','x') for k,v in I18N.items() if isinstance(v,str)} # '×' 는 게임 글꼴에 없다
