@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/event_garden.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import 'theme.dart';
@@ -545,7 +546,12 @@ class ShareCard {
             ? tr('share.areaTitle', {'name': an})
             : tr('share.gardenTitle');
         sub = kind == ShareKind.area
-            ? tr('share.areaSub')
+            // 이벤트 정원 · 되풀이 구역에는 랜드마크가 없다 (D-394)
+            ? tr(
+                !EventGardens.isView(a) && game.landmarkLevel(a) > 0
+                    ? 'share.areaSubLm'
+                    : 'share.areaSub',
+              )
             : tr('share.gardenSub', {
                 'name': name == null || name.isEmpty ? an : name,
                 'level': game.level,

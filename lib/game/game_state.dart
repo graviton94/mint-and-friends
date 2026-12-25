@@ -262,6 +262,7 @@ class GardenSnap {
     required this.placed,
     required this.day,
     required this.styles,
+    this.finished,
   });
   static const keep = 60;
 
@@ -271,6 +272,10 @@ class GardenSnap {
   final List<int> placed;
   final String day;
   final Map<String, int> styles;
+
+  /// 꾸미던 구역까지 완성했는가 (D-394). 예전 기록은 장식 8개가 곧 완성이었다.
+  final bool? finished;
+  bool get done => finished ?? placed.length >= Garden.slotsPerArea;
 
   bool isPlaced(int area, int slot) =>
       area < areas || (area == areas && placed.contains(slot));
@@ -282,6 +287,8 @@ class GardenSnap {
     if (placed.isNotEmpty) 'p': placed,
     'd': day,
     if (styles.isNotEmpty) 's': styles,
+    // 장식은 다 놓고 랜드마크를 안 세운 채 재단장했다
+    if (!done && placed.length >= Garden.slotsPerArea) 'u': 1,
   };
 
   factory GardenSnap.fromJson(Map j) => GardenSnap(
@@ -293,7 +300,14 @@ class GardenSnap {
       for (final e in ((j['s'] as Map?) ?? const {}).entries)
         '${e.key}': (e.value as num).toInt(),
     },
+    finished: j['u'] == 1 ? false : null,
   );
+}
+
+/// 장식 8개를 다 놓아 이제 랜드마크만 세우면 완성 (D-394).
+class LandmarkDueEvent extends GameEvent {
+  final int area;
+  LandmarkDueEvent(this.area);
 }
 
 class AreaCompletedEvent extends GameEvent {
@@ -577,7 +591,15 @@ class LandmarkEvent extends GameEvent {
   final int area;
   final int level;
   final bool newStage;
-  LandmarkEvent(this.area, this.level, {required this.newStage});
+
+  /// 이걸 세워 정원이 완성됐다 (D-394): 완성 축하가 이어지니 따로 창을 띄우지 않는다.
+  final bool finishes;
+  LandmarkEvent(
+    this.area,
+    this.level, {
+    required this.newStage,
+    this.finishes = false,
+  });
 }
 
 /// 생산력 강화가 25단계 고비를 넘어 ×2 가 됐다 (D-048).
@@ -1021,6 +1043,7 @@ class GameState extends ChangeNotifier {
     // 정원 기억 (D-181): 앞 구역 몇 개는 꾸민 채로 남는다
     currentArea = min(perkLv(SeedPerk.gardenMemory), areaBest);
     placed = {};
+    bareArea = null;
     basket = 0;
     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
     coins = lastRun * 0.01 * perkLv(SeedPerk.startCoins);
@@ -1127,6 +1150,7 @@ class GameState extends ChangeNotifier {
         run: renewCount - 1,
         areas: currentArea,
         placed: placed.toList()..sort(),
+        finished: areaFull,
         day: _dayKey(_clock()),
         styles: {
           for (final e in decorStyle.entries)
@@ -1977,14 +2001,15 @@ class GameState extends ChangeNotifier {
         Landmarks.stageOf(lv) > (landmarkSeen[area] ?? 0);
   }
 
-  /// 세울 수 있는 구역: 장식을 다 놓은 구역부터 (D-393: 빈 랜드마크 자리가 남았는데 '완성'이라고 떴다).
+  /// 세울 수 있는 구역: 장식 8개를 다 놓은 구역 (D-394: 랜드마크까지 세워야 정원 완성).
   /// 이미 세운 것은 그대로 키운다.
-  /// 강화가 열린 뒤부터 (튜토리얼 첫 몇 분에는 안 보이게).
+  /// 강화가 열린 뒤부터 (튜토리얼 첫 몇 분에는 안 보이게). 지금 구역의 마지막 하나는 언제나.
   bool landmarkOpen(int area) =>
-      isUnlocked(Feature.upgrades) &&
-      (landmarks[area] != null ||
-          (area == currentArea ? areaFull : area <= areaTop)) &&
-      Landmarks.idOf(area) != null;
+      Landmarks.idOf(area) != null &&
+      (area == currentArea && decorFull ||
+          isUnlocked(Feature.upgrades) &&
+              (landmarks[area] != null ||
+                  area != currentArea && area <= areaTop));
 
   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).
   /// 구름 정원 세트 (D-282): 그만큼 싸다.
@@ -1997,9 +2022,14 @@ class GameState extends ChangeNotifier {
   int get landmarkCap => min(Landmarks.maxLevel, max(1, level - 5));
   bool landmarkCapped(int area) => landmarkLevel(area) >= landmarkCap;
 
-  /// 세우기(Lv0 → 1)는 다른 장식처럼 별로: 그 구역 가장 비싼 장식만큼.
-  int landmarkBuildStars(int area) =>
-      Garden.decorCost(area, Garden.slotsPerArea - 1);
+  /// 세우기(Lv0 → 1)는 다른 장식처럼 별로: 그 구역 가장 비싼 장식만큼 (앞 회차에 와 본 구역은 장식처럼 싸게).
+  /// 첫 정원만 가장 싼 장식 값 (D-394: 처음 온 사람이 완성 앞에서 오래 멈추지 않게).
+  int landmarkBuildStars(int area) => max(
+    1,
+    (Garden.decorCost(area, area == 0 ? 0 : Garden.slotsPerArea - 1) *
+            (area == currentArea && revisitArea ? Renewal.revisitDecorCost : 1))
+        .round(),
+  );
 
   bool canBuildLandmark(int area) =>
       landmarkOpen(area) &&
@@ -2008,10 +2038,12 @@ class GameState extends ChangeNotifier {
 
   bool buildLandmark(int area) {
     if (!canBuildLandmark(area)) return false;
+    final finishes = area == currentArea && landmarkDue;
     stars -= landmarkBuildStars(area);
     landmarks[area] = 1;
-    _events.add(LandmarkEvent(area, 1, newStage: true));
+    _events.add(LandmarkEvent(area, 1, newStage: true, finishes: finishes));
     _trace('landmark', '$area,1,build');
+    if (finishes) _completeArea(area);
     notifyListeners();
     return true;
   }
@@ -3218,7 +3250,8 @@ class GameState extends ChangeNotifier {
       final c = decorCost(i);
       if (best == null || c < best) best = c;
     }
-    return best;
+    // 장식을 다 놓았으면 랜드마크가 마지막 (D-394)
+    return best ?? (landmarkDue ? landmarkBuildStars(currentArea) : null);
   }
 
   void _checkDiscovery(Chain chain, int lvl, {int cell = -1}) {
@@ -4307,20 +4340,26 @@ class GameState extends ChangeNotifier {
     if (scrapDue && placed.length == scrapDecor) _events.add(ScrapFoundEvent());
     if (midDue != null) _events.add(MidSceneEvent());
     if (areaFull) {
-      // 다 꾸민 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223)
-      _findDiary(area);
-      _bump(Stat.areas);
-      _emitDecor(
-        AreaCompletedEvent(
-          area,
-          // 앞 회차에 다 꾸미고 길을 놓기 전에 재단장한 구역도 이미 끝낸 구역 (D-351)
-          first: area >= areaBest && !_doneBefore(area),
-        ),
-      );
+      _completeArea(area);
+    } else if (landmarkDue) {
+      _events.add(LandmarkDueEvent(area));
     }
     _gainXp(Leveling.xpForDecor(area, slot));
     notifyListeners();
     return true;
+  }
+
+  /// 장식과 랜드마크를 다 세운 구역에 머문다: 별을 모아 길을 놓아야 다음 구역으로 (D-223).
+  void _completeArea(int area) {
+    _findDiary(area);
+    _bump(Stat.areas);
+    _emitDecor(
+      AreaCompletedEvent(
+        area,
+        // 앞 회차에 다 꾸미고 길을 놓기 전에 재단장한 구역도 이미 끝낸 구역 (D-351)
+        first: area >= areaBest && !_doneBefore(area),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------- 대표 정원 (D-224)
@@ -4375,12 +4414,39 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 다음 구역 길 (D-223)
 
-  /// 지금 구역 장식 8개를 다 놓았다 (길을 놓기 전까지 이 구역에 머문다).
-  bool get areaFull => placed.length >= Garden.slotsPerArea;
+  /// 지금 구역 장식 8개를 다 놓았다. 완성은 랜드마크까지 ([areaFull]).
+  bool get decorFull => placed.length >= Garden.slotsPerArea;
 
-  bool _doneBefore(int area) => gardens.any(
-    (g) => g.areas == area && g.placed.length >= Garden.slotsPerArea,
-  );
+  /// 랜드마크 없이 이미 완성했던 구역 (D-394 앞의 저장): 다시 막지 않는다.
+  int? bareArea;
+
+  /// 지금 구역은 랜드마크까지 세워야 완성인가 (되풀이 구역에는 랜드마크가 없다).
+  bool get _landmarkCounts =>
+      landmarkLevel(currentArea) > 0 ||
+      (Landmarks.idOf(currentArea) != null && bareArea != currentArea);
+
+  /// 장식은 다 놓았고 랜드마크만 남았다.
+  bool get landmarkDue =>
+      decorFull && _landmarkCounts && landmarkLevel(currentArea) == 0;
+
+  /// 지금 구역 완성: 장식 8개와 랜드마크 (D-394). 길을 놓기 전까지 이 구역에 머문다.
+  bool get areaFull => decorFull && !landmarkDue;
+
+  /// 정원 하나를 이루는 수: 장식 8 + 랜드마크. 랜드마크 없이 지나온 구역은 8.
+  int areaTotal(int area) =>
+      Garden.slotsPerArea +
+      (area == currentArea
+          ? (_landmarkCounts ? 1 : 0)
+          : landmarkLevel(area) > 0
+          ? 1
+          : 0);
+
+  /// 그중 세운 수.
+  int areaBuilt(int area) => area < currentArea
+      ? areaTotal(area)
+      : placed.length + (landmarkLevel(area) > 0 ? 1 : 0);
+
+  bool _doneBefore(int area) => gardens.any((g) => g.areas == area && g.done);
 
   /// 다 꾸민 구역 수 (지금 구역을 다 꾸몄으면 포함).
   int get areasDone => currentArea + (areaFull ? 1 : 0);
@@ -4406,6 +4472,7 @@ class GameState extends ChangeNotifier {
     areaBest = areaTop;
     Garden.visited = Garden.sequence(areaTop).take(areaTop + 1).toList();
     placed = {};
+    bareArea = null;
     _openMilestone('area:$currentArea');
     _trace('path', '$from');
     _events.add(PathBuiltEvent(currentArea, first: first));
@@ -8499,6 +8566,9 @@ class GameState extends ChangeNotifier {
       'starterUntil': starterOfferUntil?.millisecondsSinceEpoch,
       'starterShows': starterShows,
       if (hintMiss > 0) 'hintMiss': hintMiss,
+      // 랜드마크까지 세워야 완성 (D-394): 이 규칙으로 저장했다는 표시
+      'lmRule': 1,
+      'bareArea': ?bareArea,
       'passNoticeSeen': passNoticeSeen,
       if (bigNoticeDay.isNotEmpty) 'bigNoticeDay': bigNoticeDay,
       if (gardenPassPromos > 0) 'gpPromos': gardenPassPromos,
@@ -9137,6 +9207,12 @@ class GameState extends ChangeNotifier {
               Landmarks.maxLevel,
             ),
       });
+    // D-394 앞의 저장: 장식 8개로 이미 완성 축하까지 본 구역은 그대로 완성
+    bareArea = j['lmRule'] != null
+        ? (j['bareArea'] as num?)?.toInt()
+        : decorFull && landmarkLevel(currentArea) == 0
+        ? currentArea
+        : null;
     landmarkSeen
       ..clear()
       ..addAll({

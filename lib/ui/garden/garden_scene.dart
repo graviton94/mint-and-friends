@@ -323,7 +323,9 @@ class _GardenSceneState extends State<GardenScene>
   void _onBloom() {
     final n = widget.bloom!.value;
     if (n > 0 && n <= _bloomOrder.length) _justPlaced[_bloomOrder[n - 1]] = _t;
-    if (n >= _bloomOrder.length && !_bloomDone) {
+    // 랜드마크가 맨 마지막에 솟는다 (D-394)
+    if (n >= _bloomOrder.length + (_landmarkArt == null ? 0 : 1) &&
+        !_bloomDone) {
       _bloomDone = true;
       _bloomAt = _t;
     }
@@ -998,7 +1000,8 @@ class _GardenSceneState extends State<GardenScene>
 
     // 랜드마크 (D-048): 구역 가운데 큰 조형물, 바닥 높이로 다른 것들과 앞뒤를 정한다
     final lm = _landmarkArt;
-    if (lm != null) {
+    if (lm != null &&
+        (widget.bloom == null || widget.bloom!.value > _bloomOrder.length)) {
       final h =
           unit * GardenScene.decorK * Landmarks.scale * area.landmarkScale;
       final p = px(area.landmarkX, area.landmarkY);
@@ -1992,7 +1995,7 @@ String areaLabel(GameState game, int areaIndex) {
   if (areaIndex < game.currentArea) return '$icon $name [[check]]';
   if (game.areaLocked)
     return '$icon $name  ${tr('common.lockedLevel', {'n': game.areaRequiredLevel})}';
-  return '$icon $name  ${game.placed.length}/${Garden.slotsPerArea}';
+  return '$icon $name  ${game.areaBuilt(areaIndex)}/${game.areaTotal(areaIndex)}';
 }
 
 /// 빈 장식 자리의 땅 표식: 납작한 점선 타원 (살 수 있으면 금빛으로 은은히 빛난다).

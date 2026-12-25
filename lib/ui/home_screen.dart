@@ -790,6 +790,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           () => _seasonSetDialog(area, style),
           delay: const Duration(milliseconds: 600),
         );
+      case LandmarkDueEvent(:final area):
+        // 장식 8개 다음은 랜드마크 (D-394): 민트가 마지막 하나를 알려 준다
+        _whenIdle(() {
+          if (!game.landmarkDue || game.currentArea != area) return;
+          final name = tr('landmark.${Landmarks.idOf(area)}');
+          _mintSays(tr('landmark.last', {'name': name}));
+        }, delay: const Duration(milliseconds: 1900));
       case AreaCompletedEvent(:final area, :final first):
         _areaFlow = true;
         haptic(Haptic.big);
@@ -899,8 +906,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             delay: const Duration(seconds: 4),
           );
         }
-      case LandmarkEvent(:final area, :final level, :final newStage):
-        if (newStage) {
+      case LandmarkEvent(
+        :final area,
+        :final level,
+        :final newStage,
+        :final finishes,
+      ):
+        if (finishes) {
+          // 정원에 솟는 모습을 보여 주고 완성 축하로 (D-394)
+          sfx(Sfx.place);
+          haptic(Haptic.big);
+          setState(() => _viewArea = area);
+        } else if (newStage) {
           sfx(Sfx.levelup);
           haptic(Haptic.big);
           // 새 모습 축하 창 (D-225): 토스트 대신 큰 그림 · 성장 단계 · 늘어난 수입
@@ -4803,14 +4820,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final a = Garden.areaAt(_viewArea);
     final ev = EventGardens.byView(_viewArea);
     final field = _viewArea == FieldGarden.view;
-    final total = field ? FieldGarden.maxPieces : Garden.slotsPerArea;
+    final total = field
+        ? FieldGarden.maxPieces
+        : ev != null
+        ? Garden.slotsPerArea
+        : game.areaTotal(_viewArea);
     final done = field
         ? game.field.length
         : ev != null
         ? game.eventPlaced(ev.event).length
-        : _viewArea < game.currentArea
-        ? Garden.slotsPerArea
-        : game.placed.length;
+        : game.areaBuilt(_viewArea);
     final locked = game.areaLocked && _viewArea == game.currentArea;
     final order = _viewOrder;
     final at = order.indexOf(_viewArea);
@@ -5483,14 +5502,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 아래 줄: 꾸미기 · [바구니] · 부스트 (엄지로 누르는 세 가지).
   Widget _controls() {
     final boostOpen = game.isUnlocked(Feature.boost);
-    final canDecorate = List.generate(
-      Garden.slotsPerArea,
-      game.canPlace,
-    ).any((x) => x);
-    final nextCost = [
-      for (var i = 0; i < Garden.slotsPerArea; i++)
-        if (!game.placed.contains(i)) game.decorCost(i),
-    ].fold<int?>(null, (a, b) => a == null || b < a ? b : a);
+    final canDecorate =
+        List.generate(Garden.slotsPerArea, game.canPlace).any((x) => x) ||
+        game.landmarkDue && game.canBuildLandmark(game.currentArea);
+    final nextCost = game.nextDecorCost;
     final ready = _viewArea == FieldGarden.view ? game.decorReady : null;
     final activeBoosts = BoostKind.values.where(game.boosted).toList();
     String boostLine() {

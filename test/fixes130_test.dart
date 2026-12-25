@@ -60,7 +60,8 @@ void main() {
         ..currentArea = 3
         ..renewCount = 2
         ..areaBest = 5
-        ..placed = {0, 1, 2, 3, 4, 5, 6, 7};
+        ..placed = {0, 1, 2, 3, 4, 5, 6, 7}
+        ..landmarks[3] = 1;
       g.stars = g.pathStars;
       expect(g.canBuildPath, isTrue);
       g.buildPath();

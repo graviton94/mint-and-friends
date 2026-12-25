@@ -70,6 +70,7 @@ void main() {
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       expect(g2.placeDecor(s), isTrue, reason: 'slot $s');
     }
+    expect(g2.buildLandmark(0), isTrue);
     expect(g2.buildPath(), isTrue);
     await Future<void>.delayed(Duration.zero);
     await sub.cancel();

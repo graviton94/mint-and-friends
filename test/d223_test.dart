@@ -26,6 +26,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       expect(g.placeDecor(i), isTrue);
     }
+    g.buildLandmark(g.currentArea);
     await Future<void>.delayed(Duration.zero);
     expect(g.currentArea, 0);
     expect(g.areaFull, isTrue);
@@ -73,6 +74,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       g.placeDecor(i);
     }
+    g.buildLandmark(g.currentArea);
     final g2 = make()..loadJson(g.toJson());
     expect(g2.currentArea, 0);
     expect(g2.areaFull, isTrue);
@@ -88,6 +90,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       g.placeDecor(i);
     }
+    g.buildLandmark(g.currentArea);
     expect(Tuning.apply('path_scale', 0), isTrue);
     expect(g.pathStars, 1);
     Tuning.apply('path_scale', 0.5);

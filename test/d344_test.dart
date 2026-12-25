@@ -116,6 +116,8 @@ void main() {
     await boot(t, g);
     g.stars = 400;
     g.placeDecor(Garden.areaAt(0).decor.length - 1);
+    expect(g.areaFull, isFalse); // 랜드마크까지 세워야 완성 (D-394)
+    g.buildLandmark(0);
     Future<void> pumps(int n) async {
       for (var i = 0; i < n; i++) {
         await t.pump(const Duration(milliseconds: 150));
@@ -132,8 +134,9 @@ void main() {
     expect(says('좋아!').hitTestable(), findsNothing);
     await pumps(8);
     expect(bloom.value, inInclusiveRange(3, 7));
+    // 랜드마크가 맨 마지막에 솟는다
     await pumps(22);
-    expect(bloom.value, 8);
+    expect(bloom.value, 9);
     expect(says('완성!'), findsWidgets);
     // 꽃가루가 도는 동안에는 버튼이 없다 (D-393)
     expect(says('좋아!').hitTestable(), findsNothing);

@@ -66,6 +66,7 @@ void main() {
       for (var i = 0; i < Garden.slotsPerArea; i++) {
         g.placeDecor(i);
       }
+      g.buildLandmark(g.currentArea);
       g.buildPath();
       expect(Garden.areaAt(g.currentArea).id, id);
       expect(g.pendingScene, 'meet:$ch');
@@ -73,6 +74,7 @@ void main() {
       for (var i = 0; i < Garden.slotsPerArea; i++) {
         g.placeDecor(i);
       }
+      g.buildLandmark(g.currentArea);
       expect(g.friends, contains(friend));
       expect(g.diaryFound, contains(ch - 1));
       expect(g.seedMapPieces, ch - 7);

@@ -182,6 +182,9 @@ void main() {
             g.placeDecor(slots.first);
             used.add('decor');
           }
+          if (g.landmarkDue && g.buildLandmark(g.currentArea)) {
+            used.add('landmark');
+          }
           if (g.buildPath()) used.add('path');
           if (g.boardStuck) {
             var low = -1;

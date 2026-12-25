@@ -44,6 +44,10 @@ void main() {
     final sub = g.events.listen(events.add);
     g.placeDecor(6);
     g.placeDecor(7);
+    // 랜드마크를 세우기 전에는 밀린 장면을 볼 수 있다 (D-394)
+    expect(g.areaFull, isFalse);
+    expect(g.midDue, 'mid:pond:1');
+    g.buildLandmark(1);
     expect(g.areaFull, isTrue);
     expect(g.diaryFound, contains(1));
     expect(g.midDue, isNull);

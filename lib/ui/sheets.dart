@@ -284,7 +284,7 @@ Future<void> _upgradesSheet(
           // 정원 랜드마크 (D-048): 다 꾸민 구역마다, 그림이 들어온 것만
           if (landmarkAreas(game).isNotEmpty &&
               (game.currentArea > 0 ||
-                  game.areaFull ||
+                  game.decorFull ||
                   game.landmarks.isNotEmpty)) ...[
             const SizedBox(height: 12),
             // 물음표는 줄마다가 아니라 제목에 하나 (이름이 긴 언어에서 줄이 꺾인다)
@@ -352,6 +352,15 @@ List<int> landmarkAreas(GameState game) => [
   for (var a = 0; a <= game.areaTop; a++)
     if (game.landmarkOpen(a) && Art.landmark(a, 1).available) a,
 ];
+
+/// 창을 닫고 정원에 랜드마크를 세운다: 솟는 모습이 창에 가리지 않게 (D-394).
+void raiseLandmark(BuildContext context, GameState game, int area) {
+  Navigator.of(context).pop();
+  Future.delayed(
+    const Duration(milliseconds: 280),
+    () => game.buildLandmark(area),
+  );
+}
 
 /// 랜드마크 한 줄: 그림 · 이름 Lv · 정원 매력 지금 → 다음 · 다음 모습까지 · 올리기 / 최대.
 class LandmarkRow extends StatelessWidget {
@@ -435,9 +444,17 @@ class LandmarkRow extends StatelessWidget {
             canBuy: lv == 0
                 ? game.canBuildLandmark(area)
                 : game.canUpgradeLandmark(area),
-            buy: () => game.landmarkLevel(area) == 0
-                ? game.buildLandmark(area)
-                : game.upgradeLandmark(area),
+            buy: () {
+              if (game.landmarkLevel(area) > 0) {
+                return game.upgradeLandmark(area);
+              }
+              // 정원을 완성하는 랜드마크는 창을 닫고 솟는 모습을 보여 준다 (D-394)
+              if (area == game.currentArea && game.landmarkDue) {
+                raiseLandmark(context, game, area);
+                return true;
+              }
+              return game.buildLandmark(area);
+            },
             stopAfter: () => game.landmarkLookNew(area),
             onHoldDone: (n) => TopToast.celebrate(
               context,
@@ -554,8 +571,8 @@ class _ShowcaseCard extends StatelessWidget {
                 }))
         : cur
         ? tr('showcase.now', {
-            'n': game.placed.length,
-            'm': Garden.slotsPerArea,
+            'n': game.areaBuilt(area),
+            'm': game.areaTotal(area),
           })
         : lv > 0
         ? tr('showcase.doneLm', {'n': lv})
@@ -2357,6 +2374,20 @@ Future<void> showDecorSheet(
               if (game.canPlaceAt(at, i)) i,
           ].firstOrNull
         : null;
+    // 정원의 마지막 조각은 랜드마크 (D-394). 이벤트 정원 · 되풀이 구역에는 없다
+    final reg = EventGardens.byView(at) == null;
+    final built = reg ? game.areaBuilt(at) : done;
+    final total = reg ? game.areaTotal(at) : area.decor.length;
+    final due = at == game.currentArea && game.landmarkDue;
+    final landmark = reg && Landmarks.idOf(at) != null
+        ? _LandmarkDecorRow(
+            game: game,
+            at: at,
+            buyKey: due && game.canBuildLandmark(at) && game.hintsOn
+                ? handKey
+                : null,
+          )
+        : null;
 
     // 바꾸기 줄이 있으면 이름은 그 줄에 (제목과 겹치지 않게)
     final frame = SheetFrame(
@@ -2387,15 +2418,15 @@ Future<void> showDecorSheet(
               ),
             ),
           LinearProgressIndicator(
-            value: done / area.decor.length,
+            value: built / total,
             minHeight: 10,
             borderRadius: BorderRadius.circular(5),
           ),
           const SizedBox(height: 6),
           IconText(
             tr('decor.progress', {
-              'done': done,
-              'total': area.decor.length,
+              'done': built,
+              'total': total,
               'stars': game.stars,
               'mult': game.gardenMultiplier.toStringAsFixed(1),
             }),
@@ -2404,6 +2435,7 @@ Future<void> showDecorSheet(
           ),
           const SizedBox(height: 8),
           if (at == game.currentArea) _DecorBulkButton(game: game),
+          if (due) ?landmark,
           for (var i = 0; i < area.decor.length; i++)
             _DecorRow(
               game: game,
@@ -2412,11 +2444,12 @@ Future<void> showDecorSheet(
               slot: i,
               buyKey: i == hand ? handKey : null,
             ),
+          if (!due) ?landmark,
         ],
       ),
     );
     return IdleHand(
-      target: () => hand == null
+      target: () => hand == null && !(due && game.canBuildLandmark(at))
           ? null
           : (handKey, game.inFirstYard ? 4 : 10, 'idle.place'),
       child: frame,
@@ -2539,6 +2572,75 @@ class _GardenSwitch extends StatelessWidget {
             ),
             arrow(false),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 꾸미기 창의 랜드마크 줄 (D-394): 정원을 완성하는 마지막 조각이라 금빛으로.
+class _LandmarkDecorRow extends StatelessWidget {
+  const _LandmarkDecorRow({required this.game, required this.at, this.buyKey});
+  final GameState game;
+  final int at;
+  final GlobalKey? buyKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final lv = game.landmarkLevel(at);
+    final open = game.landmarkOpen(at);
+    final cost = game.landmarkBuildStars(at);
+    final name = tr('landmark.${Landmarks.idOf(at)}');
+    return Card(
+      color: lv > 0 ? const Color(0xFFE3F1DD) : const Color(0xFFFFF6D8),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: lv > 0
+            ? BorderSide.none
+            : const BorderSide(color: Color(0xFFE0A93A), width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+        child: AdaptiveRow(
+          leadingWidth: 56,
+          fitText: name,
+          fitStyle: const TextStyle(fontSize: 17),
+          leading: ArtImage(Art.landmark(at, game.landmarkLook(at)), size: 56),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitLine(name, maxLines: 2, style: const TextStyle(fontSize: 17)),
+              IconText(
+                lv > 0
+                    ? tr('landmark.lv', {'n': lv})
+                    : tr(open ? 'landmark.finish' : 'landmark.after'),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8A5A10)),
+              ),
+            ],
+          ),
+          trailing: lv > 0
+              ? SizedBox(
+                  width: 108,
+                  height: 44,
+                  child: Center(
+                    child: IconText(
+                      tr('decor.done'),
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                )
+              : CostButton(
+                  key: buyKey,
+                  label: '[[star]] ${fmt(cost.toDouble())}',
+                  why: open ? whyStars(game, cost) : tr('landmark.after'),
+                  onPressed: game.canBuildLandmark(at)
+                      ? () {
+                          sfx(Sfx.tap);
+                          raiseLandmark(context, game, at);
+                        }
+                      : null,
+                ),
         ),
       ),
     );

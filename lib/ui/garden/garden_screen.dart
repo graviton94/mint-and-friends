@@ -15,7 +15,7 @@ import '../photo_studio.dart';
 import '../share_flow.dart';
 import '../theme.dart';
 import '../widgets/frame_box.dart';
-import '../sheets.dart' show showStyleSheet, showLandmarkSheet;
+import '../sheets.dart' show showStyleSheet, showLandmarkSheet, whyStars;
 import '../widgets/fit_line.dart';
 import '../widgets/icon_text.dart';
 import '../field_ui.dart';
@@ -58,7 +58,12 @@ class _GardenScreenState extends State<GardenScreen> {
           for (var i = 0; i < Garden.slotsPerArea; i++)
             if (game.canPlace(i)) i,
         ].firstOrNull;
-  (GlobalKey, int, String?)? _handAt() => _handSlot != null
+  bool get _landmarkReady =>
+      _area == game.currentArea &&
+      game.landmarkDue &&
+      game.canBuildLandmark(_area);
+  (GlobalKey, int, String?)? _handAt() =>
+      _handSlot != null || (_landmarkReady && game.hintsOn)
       ? (_handCard, game.inFirstYard ? 4 : 10, 'idle.place')
       // 돌아가기는 첫 정원에서만 (그 뒤로는 정원을 구경하는 사람이 많다)
       : _area == game.currentArea && game.inFirstYard
@@ -81,6 +86,20 @@ class _GardenScreenState extends State<GardenScreen> {
     if (x > left + 40 && x < left + _viewW - 40) return;
     final tx = (x - _viewW / 2).clamp(0.0, _canvasW - _viewW);
     _view.value = Matrix4.translationValues(-tx, 0, 0);
+  }
+
+  /// [x](0~1) 자리를 가운데로 옮길 거리.
+  double _panTo(double x) => -(x * _canvasW - _viewW / 2)
+      .clamp(0.0, max(0.0, _canvasW - _viewW))
+      .toDouble();
+
+  void _revealLandmark() {
+    if (_canvasW <= _viewW + 1) return;
+    _view.value = Matrix4.translationValues(
+      _panTo(Garden.areaAt(game.currentArea).landmarkX),
+      0,
+      0,
+    );
   }
 
   void _say(String text) {
@@ -125,6 +144,12 @@ class _GardenScreenState extends State<GardenScreen> {
     } else if (game.canPlace(slot)) {
       _reveal(slot);
       game.placeDecor(slot);
+      if (game.landmarkDue) {
+        // 놓은 장식을 보고 나서 랜드마크 자리로 (D-394)
+        Future.delayed(const Duration(milliseconds: 1300), () {
+          if (mounted && game.landmarkDue) _revealLandmark();
+        });
+      }
     } else if (!game.isPlaced(game.currentArea, slot)) {
       sfx(Sfx.error);
       final d = Garden.areaAt(game.currentArea).decor[slot];
@@ -204,8 +229,11 @@ class _GardenScreenState extends State<GardenScreen> {
                           _canvasW = canvasW;
                           if (_centeredFor != (iw, canvasW, _area)) {
                             _centeredFor = (iw, canvasW, _area);
+                            // 랜드마크만 남았으면 그 자리를 보여 준다 (D-394)
                             _view.value = Matrix4.translationValues(
-                              -(canvasW - iw) / 2,
+                              _area == game.currentArea && game.landmarkDue
+                                  ? _panTo(a.landmarkX)
+                                  : -(canvasW - iw) / 2,
                               0,
                               0,
                             );
@@ -458,7 +486,7 @@ class _GardenScreenState extends State<GardenScreen> {
                                     ArtImage(Art.icon('decorate'), size: 24),
                                     const SizedBox(width: 6),
                                     Text(
-                                      '${game.placed.length}/${Garden.slotsPerArea}',
+                                      '${game.areaBuilt(_area)}/${game.areaTotal(_area)}',
                                       style: const TextStyle(
                                         fontSize: 17,
                                         color: Color(0xFF5A3A1E),
@@ -487,8 +515,8 @@ class _GardenScreenState extends State<GardenScreen> {
                                             child: FractionallySizedBox(
                                               heightFactor: 1,
                                               widthFactor:
-                                                  game.placed.length /
-                                                  Garden.slotsPerArea,
+                                                  game.areaBuilt(_area) /
+                                                  game.areaTotal(_area),
                                               child: const ColoredBox(
                                                 color: Color(0xFF7BC98F),
                                               ),
@@ -497,29 +525,59 @@ class _GardenScreenState extends State<GardenScreen> {
                                         ),
                                       ),
                                     ),
+                                    // 막대 끝의 목표: 이 정원의 랜드마크 (D-394)
+                                    if (Landmarks.idOf(_area) != null) ...[
+                                      const SizedBox(width: 6),
+                                      Opacity(
+                                        opacity: game.landmarkLevel(_area) > 0
+                                            ? 1
+                                            : 0.5,
+                                        child: ArtImage(
+                                          Art.landmark(
+                                            _area,
+                                            game.landmarkLook(_area),
+                                          ),
+                                          size: 30,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                                 const SizedBox(height: 10),
                                 // 장식 8자리를 한 번에 (4칸 × 2줄)
-                                GridView.count(
-                                  crossAxisCount: 4,
-                                  shrinkWrap: true,
-                                  // 기본 여백에 상태 표시줄 높이가 들어가 막대와 칸 사이가 비었다 (D-218)
-                                  padding: EdgeInsets.zero,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  mainAxisSpacing: 8,
-                                  crossAxisSpacing: 8,
-                                  childAspectRatio: 0.82,
-                                  children: [
-                                    for (var i = 0; i < a.decor.length; i++)
-                                      _DecorCard(
-                                        key: i == _handSlot ? _handCard : null,
-                                        game: game,
-                                        slot: i,
-                                        onTap: () => _onSlot(i),
-                                      ),
-                                  ],
-                                ),
+                                if (game.landmarkDue)
+                                  _LandmarkCard(
+                                    game: game,
+                                    area: _area,
+                                    buyKey: _handCard,
+                                    onBuild: () {
+                                      _revealLandmark();
+                                      game.buildLandmark(_area);
+                                    },
+                                  )
+                                else
+                                  GridView.count(
+                                    crossAxisCount: 4,
+                                    shrinkWrap: true,
+                                    // 기본 여백에 상태 표시줄 높이가 들어가 막대와 칸 사이가 비었다 (D-218)
+                                    padding: EdgeInsets.zero,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    mainAxisSpacing: 8,
+                                    crossAxisSpacing: 8,
+                                    childAspectRatio: 0.82,
+                                    children: [
+                                      for (var i = 0; i < a.decor.length; i++)
+                                        _DecorCard(
+                                          key: i == _handSlot
+                                              ? _handCard
+                                              : null,
+                                          game: game,
+                                          slot: i,
+                                          onTap: () => _onSlot(i),
+                                        ),
+                                    ],
+                                  ),
                               ],
                             ),
                           ),
@@ -575,6 +633,86 @@ double _panelHeight(double screenW) {
   final tileW = (screenW - 16 - 24 - 24) / 4;
   final grid = 2 * (tileW / 0.82) + 8;
   return 8 + 12 + 24 + 10 + grid + 12 + 4;
+}
+
+/// 장식을 다 놓은 뒤 판 가득 뜨는 랜드마크 (D-394): 장식 칸 두 줄과 같은 높이.
+class _LandmarkCard extends StatelessWidget {
+  const _LandmarkCard({
+    required this.game,
+    required this.area,
+    required this.buyKey,
+    required this.onBuild,
+  });
+  final GameState game;
+  final int area;
+  final GlobalKey buyKey;
+  final VoidCallback onBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    final tileW = (MediaQuery.sizeOf(context).width - 16 - 24 - 24) / 4;
+    final h = 2 * (tileW / 0.82) + 8;
+    final cost = game.landmarkBuildStars(area);
+    return Container(
+      height: h,
+      padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFBEA), Color(0xFFFFEBAF)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE0A93A), width: 2.5),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 6,
+            child: ArtImage(Art.landmark(area, 1), size: h - 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 6,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FitLine(
+                  tr('landmark.${Landmarks.idOf(area)}'),
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    color: Color(0xFF5A3A1E),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FitLine(
+                  tr('landmark.finish'),
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF8A5A10),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                CostButton(
+                  key: buyKey,
+                  width: double.infinity,
+                  height: 50,
+                  label: '[[star]] ${fmt(cost.toDouble())}',
+                  why: whyStars(game, cost),
+                  onPressed: game.canBuildLandmark(area) ? onBuild : null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DecorCard extends StatelessWidget {

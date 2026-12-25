@@ -62,6 +62,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildLandmark(h.currentArea);
     expect(h.seedMapPieces, 1);
     h.buildPath();
     expect(Garden.areaAt(h.currentArea).id, 'cloud_garden');
@@ -70,6 +71,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildLandmark(h.currentArea);
     expect(h.friends, contains('porong'));
     expect(h.diaryFound, contains(8));
     expect(h.seedMapPieces, 2);

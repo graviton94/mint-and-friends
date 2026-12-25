@@ -341,6 +341,10 @@ class Sim {
         return placeDecor();
       }
     }
+    // 장식 다음은 랜드마크 (D-394)
+    if (g.landmarkDue) {
+      track('decor', () => g.buildLandmark(g.currentArea));
+    }
     // 다 꾸민 구역: 별을 모아 길 (D-223). 기다린 플레이 시간(분)을 남긴다
     if (g.areaFull) {
       pathWait += 5;

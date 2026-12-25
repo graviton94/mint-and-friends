@@ -188,6 +188,7 @@ void main() {
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       g.placeDecor(s);
     }
+    g.buildLandmark(g.currentArea);
     expect(g.friends, contains(friendId));
     // 다 꾸민 구역에 머물다 길을 놓아야 다음 구역 (D-223)
     expect(g.currentArea, 0);

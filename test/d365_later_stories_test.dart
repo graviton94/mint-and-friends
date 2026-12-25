@@ -313,6 +313,7 @@ void main() {
       ..boostTrialOffered = true
       ..renewCount = 1
       ..areaBest = 8
+      ..landmarks[0] = 1
       ..placed = {for (var i = 0; i < last; i++) i};
     g.stats[Stat.daysPlayed] = 40;
     g.claimCheckIn();

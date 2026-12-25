@@ -138,6 +138,7 @@ Result run(DateTime start, String mode) {
         if (slots.isNotEmpty && g.stars - g.decorCost(slots.first) >= keep) {
           g.placeDecor(slots.first);
         }
+        if (g.landmarkDue) g.buildLandmark(g.currentArea);
         g.buildPath();
         final ups =
             UpgradeType.values

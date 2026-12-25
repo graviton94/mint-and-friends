@@ -25,6 +25,9 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       expect(g.placeDecor(i), isTrue, reason: 'slot $i');
     }
+    expect(g.diaryFound, isEmpty); // 랜드마크까지 세워야 완성 (D-394)
+    expect(g.buildPath(), isFalse);
+    expect(g.buildLandmark(0), isTrue);
     g.buildPath();
     expect(g.currentArea, 1);
     expect(g.diaryFound, {0});
@@ -124,6 +127,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       g.placeDecor(i);
     }
+    g.buildLandmark(g.currentArea);
     expect(g.diaryFound, contains(5));
     expect(g.mail.any((m) => m.id == 'story-teaser'), isTrue);
   });
@@ -159,6 +163,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildLandmark(h.currentArea);
     h.buildPath();
     expect(h.currentArea, 6);
     expect(Garden.areaAt(6).id, 'orchard');
@@ -169,6 +174,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildLandmark(h.currentArea);
     expect(h.friends, contains('monggeul'));
     expect(h.diaryFound, contains(GameState.mapPage));
     expect(h.hasSeedMap, isTrue);

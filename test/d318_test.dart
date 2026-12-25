@@ -61,6 +61,8 @@ void main() {
         }
       }
       expect(seen, ['3:mid:$id:1', '5:mid:$id:2'], reason: id);
+      expect(g.diaryFound, isNot(contains(a)), reason: id);
+      g.buildLandmark(a); // 랜드마크까지 세워야 완성 (D-394)
       expect(g.diaryFound, contains(a), reason: id);
       expect(TalkScene.byKey(GameState.endScenes[id]!), isNotNull);
     }

@@ -39,7 +39,8 @@ void main() {
   });
 
   test('구역을 다 채우면 완성 알림은 묶음 알림 안에', () async {
-    final g = fresh();
+    // 앞 회차에 랜드마크를 세워 둔 정원 (D-394)
+    final g = fresh()..landmarks[0] = 1;
     g.stars = 1 << 30;
     final seen = <GameEvent>[];
     final sub = g.events.listen(seen.add);

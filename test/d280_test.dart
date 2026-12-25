@@ -58,6 +58,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildLandmark(h.currentArea);
     expect(h.seedMapPieces, 0);
     h.buildPath();
     expect(Garden.areaAt(h.currentArea).id, 'mushroom_forest');
@@ -67,6 +68,7 @@ void main() {
     for (var i = 0; i < Garden.slotsPerArea; i++) {
       h.placeDecor(i);
     }
+    h.buildLandmark(h.currentArea);
     expect(h.friends, contains('bangul'));
     expect(h.diaryFound, contains(7));
     expect(h.seedMapPieces, 1);

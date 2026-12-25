@@ -150,11 +150,19 @@ class _AreaDoneStageState extends State<AreaDoneStage>
   );
 
   /// 되감기: 장식 하나에 0.26초, 마지막 뒤에 친구들이 달려올 틈.
-  static const _step = 260, _gather = 900;
-  late final _count = game.isPlaced(widget.area, 0) ? def.decor.length : 0;
+  /// 랜드마크는 한 박자 쉬고 맨 마지막에 크게 (D-394).
+  static const _step = 260, _gather = 900, _pause = 420;
+  late final _decors = game.isPlaced(widget.area, 0) ? def.decor.length : 0;
+  late final _landmark =
+      _decors > 0 &&
+      !EventGardens.isView(widget.area) &&
+      game.landmarkLevel(widget.area) > 0;
+  late final _count = _decors + (_landmark ? 1 : 0);
   late final _grow = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: 420 + _step * _count + _gather),
+    duration: Duration(
+      milliseconds: 420 + _step * _count + (_landmark ? _pause : 0) + _gather,
+    ),
   );
   final _bloom = ValueNotifier<int>(0);
 
@@ -211,12 +219,14 @@ class _AreaDoneStageState extends State<AreaDoneStage>
   ];
   void _onGrow() {
     final ms = _grow.value * _grow.duration!.inMilliseconds;
-    final n = ((ms - 420) / _step).ceil().clamp(0, _count);
+    var n = ((ms - 420) / _step).ceil().clamp(0, _decors);
+    if (_landmark && ms >= 420 + _step * _decors + _pause) n = _count;
     if (n == _bloom.value) return;
     _bloom.value = n;
     if (_grow.value >= 1) return; // 건너뛰면 소리 없이 한꺼번에
-    sfx(_tones[(n - 1) % _tones.length]);
-    haptic(Haptic.tap);
+    final last = _landmark && n == _count;
+    sfx(last ? Sfx.place : _tones[(n - 1) % _tones.length]);
+    haptic(last ? Haptic.big : Haptic.tap);
   }
 
   /// 찰칵.
@@ -598,8 +608,10 @@ class _AreaDoneStageState extends State<AreaDoneStage>
     if (next == null) return const SizedBox.shrink();
     final t = _at(2400, 2800) * _rest;
     final path = game.areaFull;
-    final need = path ? game.pathStars : Garden.slotsPerArea;
-    final have = path ? min(game.stars, need) : game.placed.length;
+    final need = path ? game.pathStars : game.areaTotal(game.currentArea);
+    final have = path
+        ? min(game.stars, need)
+        : game.areaBuilt(game.currentArea);
     return Opacity(
       opacity: t,
       child: Transform.translate(

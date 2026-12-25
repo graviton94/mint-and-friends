@@ -76,6 +76,7 @@ void main() {
     for (var i = 0; i < 8; i++) {
       expect(g.placeDecor(i), isTrue);
     }
+    g.buildLandmark(g.currentArea);
     ripe(g);
     g.renew();
     g.currentArea = 3;
@@ -84,6 +85,7 @@ void main() {
     for (var i = 0; i < 8; i++) {
       g.placeDecor(i);
     }
+    g.buildLandmark(g.currentArea);
     await Future<void>.delayed(Duration.zero);
     expect([for (final e in done) e.first], [true, false]);
     await sub.cancel();
@@ -98,6 +100,8 @@ void main() {
     g.placed = {0, 1, 2, 3, 4, 5, 6};
     expect(g.renewRecommended, isFalse);
     g.placed = {0, 1, 2, 3, 4, 5, 6, 7};
+    expect(g.renewRecommended, isFalse); // 랜드마크까지 세운 뒤에 (D-394)
+    g.landmarks[3] = 1;
     expect(g.renewRecommended, isTrue);
     // 목표보다 더 간 유저에게는 바로
     g.currentArea = 4;

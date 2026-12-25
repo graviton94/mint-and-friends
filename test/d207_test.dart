@@ -142,6 +142,9 @@ void main() {
     expect(g.inFirstYard, isTrue);
     expect(g.restNow, GameState.firstYardRest);
     g.placed.addAll([for (var i = 0; i < n; i++) i]);
+    // 랜드마크를 세울 때까지는 첫 정원의 짧은 쉬는 시간 (D-394)
+    expect(g.restNow, GameState.firstYardRest);
+    g.landmarks[0] = 1;
     expect(g.restNow, const Duration(seconds: 15));
     g.placed.clear();
     g.currentArea = g.areaBest = 1;

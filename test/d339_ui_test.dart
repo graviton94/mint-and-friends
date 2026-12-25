@@ -128,7 +128,7 @@ void main() {
   });
 
   testWidgets('구역 완성과 레벨업이 같이 와도 창은 하나씩', (t) async {
-    final g = make(days: 2, decor: 7);
+    final g = make(days: 2, decor: 7)..landmarks[0] = 1;
     await boot(t, g);
     g.xp = g.xpToNext - 1;
     final lv = g.level;
