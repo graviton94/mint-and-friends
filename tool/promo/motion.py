@@ -4,6 +4,7 @@
 사용:
   python3 tool/promo/motion.py <episode.json> <lang> <recDir> <ttsDir> <out.mp4>
   python3 tool/promo/motion.py <episode.json> <lang> <recDir> <ttsDir> <board.jpg> --board   (장면마다 한 컷 스토리보드)
+  --sound : 그림 없이 소리만 <out.wav> 로 (크기를 잴 때. 다른 옵션과 같은 믹스)
   --clean : 자막 · 글자 · 로고 · 나레이션 없이 게임 화면 + 게임 효과음 + BGM 만 (다른 언어 편집용 클린본)
 
 규칙 (사용자 피드백):
@@ -21,7 +22,7 @@
   콩트용 (KR04~, 없으면 예전과 똑같다):
     layer: in:'slam' (크게 나타나 쾅), loop:'hop'|'breathe', flip:true, label:{ko..,size,color,dx,dy,maxw} (그림 위 글자, 함께 움직인다), fall:[t0,t1,각도]
     shot:  shake:[[초,세기]], flash:[초], cam:[[초,cx,cy,배율],...], mute:true (그 장면만 음악 멈춤), sfx 항목 [초,이름,크기?,빠르기?]
-    에피소드: bgm_tempo (1.2 = 빠르게)
+    에피소드: bgm_tempo (1.2 = 빠르게), vo_db:{tr:-8} (그 언어 나레이션만 크기를 바꾼다, dB)
   좌표는 1080x1920 픽셀, x,y 는 가운데. t1 이 음수면 장면 끝에서부터.
 """
 import hashlib, json, math, os, re, subprocess, sys
@@ -511,11 +512,12 @@ def main():
 
     # 소리: BGM 은 일정한 볼륨, 나레이션 · 효과음은 그 위에
     mix = np.zeros((int(total * SR) + SR, 2), np.float32)
+    vo_gain = 10 ** (ep.get('vo_db', {}).get(lang, 0) / 20)
     for p in P:
         if p['vo_path']:
             v = load_audio(p['vo_path'])
             i = int((p['t0'] + p['vo_at']) * SR)
-            mix[i:i + len(v)] += v[:len(mix) - i] * VO_VOL
+            mix[i:i + len(v)] += v[:len(mix) - i] * VO_VOL * vo_gain
         for at, name, *opt in p['shot'].get('sfx', []):
             sp = f'{ROOT}/assets/audio/{name}.ogg'
             if os.path.exists(sp):
@@ -542,6 +544,10 @@ def main():
         mix *= 0.98 / peak
     wav = out + '.f32'
     mix.astype(np.float32).tofile(wav)
+    if '--sound' in sys.argv:
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', wav, out], check=True)
+        os.remove(wav)
+        return
 
     ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                            '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', wav, '-c:v', 'libx264', '-preset', 'medium', '-crf', '19',

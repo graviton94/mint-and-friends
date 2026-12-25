@@ -8,7 +8,7 @@
 - 화면은 **지금 코드로 새로 빌드한** 미리보기로 찍는다 (`tool/promo/sync_preview.sh`).
 - 문서 · 이미지 · 도구 커밋은 `[skip ci]`.
 - GitHub Actions 는 꼭 필요할 때만 쓴다 (비공개 저장소 무료 한도 월 2,000분). 촬영 · 합성은 세션에서 한다.
-- 6개 언어: ko en ja es id vi. 언어마다 그 언어로 찍은 화면과 로고를 쓴다 (`assets/art/title/logo_<언어>.webp`. es · id · vi · de · tr 은 영어 로고 아래에 그 나라 말 제목이 있다, D-377).
+- 8개 언어: ko en ja es id vi de tr. 언어마다 그 언어로 찍은 화면과 로고를 쓴다 (`assets/art/title/logo_<언어>.webp`. es · id · vi · de · tr 은 영어 로고 아래에 그 나라 말 제목이 있다, D-377).
 - 글자만 있는 빈 칸을 만들지 않는다. 상단 제목 · 소개 문구 외에는 게임 화면, 친구, 아이템 스티커로 채운다.
 
 ## 1. 미리보기 앱
@@ -44,6 +44,9 @@ python3 tool/store_assets_index.py            # docs/store/ASSETS.md 갱신
 ## 3. 홍보 영상
 - `tool/promo/README.md` (가상 시계 녹화기, 확인 목록, 합치기 · 저장).
 - 완성본은 `docs/store/videos/<이름>/<이름>-<언어>.mp4`.
+- 영상 언어: 8개 (ko en ja es id vi de tr). 독일어 · 터키어는 1 ~ 7편, 눈꽃 온천, 공식 트레일러가 있다. 1 · 2편 완성본은 `EP1-Seed-Box`, `EP2-Seed-Merge` (de tr), 3편은 `Garden-Story`.
+- 언어를 더할 때: 눈꽃 온천은 `python3 tool/promo/onsen/render.py <언어>` (글 `tool/promo/episodes/onsen.json`), 트레일러는 `python3 tool/promo/trailer/render.py <언어>` (글 `tool/promo/trailer/text.json`). 둘 다 컷 · 움직임 · 길이는 그대로 두고 글 · 로고 · 목소리만 바꾼다. 원본과 다른 점은 각 폴더의 `caption.md`.
+- 언어마다 소리 크기가 한국어판과 1 LU 안쪽인지 잰다 (`motion.py ... <out.wav> --sound` 로 소리만 만들어 `ffmpeg -af ebur128`). 목소리만 크거나 작으면 에피소드의 `vo_db` 로 맞춘다 (1 ~ 3편 터키어가 그렇다).
 
 ### 이야기 영상 규칙 (사용자 의견 12-23)
 - **천천히**: 장소 하나, 한 장면에 한 가지 일. 빠른 컷 · 화면 흔들림 · 튀어나오는 글자로 재미를 만들지 않는다. 자막은 한 번에 두 줄까지, 2초 넘게 보인다.
