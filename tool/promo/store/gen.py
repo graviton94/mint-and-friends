@@ -57,7 +57,7 @@ def prep(W):
     for f in os.listdir(C):  # 사진관에서 나온 사진: 액자만 (친구 코드는 뺀다)
         if '_card_' in f:
             def photo(f=f):
-                im = Image.open(f'{C}/{f}').convert('RGBA').crop((181, 424, 899, 1192))
+                im = Image.open(f'{C}/{f}').convert('RGBA').crop((155, 381, 924, 1204))  # 1.3.4: 전체 사진·로고, 친구 코드는 제외
                 if len(im.resize((60, 64)).getcolors(9999)) < 400:
                     raise SystemExit(f'{f}: 사진이 뜨기 전에 찍혔다. capture.sh studio 로 다시 찍는다')
                 m = Image.new('L', (im.width * 2, im.height * 2), 0)
