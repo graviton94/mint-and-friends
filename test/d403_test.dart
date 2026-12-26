@@ -85,6 +85,23 @@ void main() {
     expect(h.renewNoted, 1);
   });
 
+  test('재단장해도 한 번 연 칸은 남는다 (D-404)', () {
+    final g = _game();
+    g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
+    g.lifetimeCoins = 4.6e12;
+    _finish(g, g.renewNeedArea);
+    final more = [
+      for (var i = 0; i < GameConfig.coinCells; i++)
+        if (!g.unlockedCells.contains(i)) i,
+    ].take(5);
+    g.unlockedCells.addAll(more);
+    final cells = {...g.unlockedCells};
+    expect(g.renew(), greaterThan(0));
+    expect(g.unlockedCells, cells);
+    expect(g.board.whereType<Item>(), isEmpty);
+    expect(g.inFreshYard, isTrue);
+  });
+
   Future<void> open(
     WidgetTester t,
     void Function(BuildContext) f, {

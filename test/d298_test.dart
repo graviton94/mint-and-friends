@@ -188,7 +188,7 @@ void main() {
     expect(g.tripDot, isFalse);
   });
 
-  test('재단장: 여행 간 친구는 선물 없이 돌아오고 보낸 코인은 남은 코인으로 친다', () {
+  test('재단장: 여행 간 친구를 보낸 코인은 남은 코인으로 친다', () {
     final g = make()..renewCount = 4;
     final d = g.tripDests.first.id;
     g.coins = 1e12;
@@ -289,6 +289,7 @@ void main() {
 
   test('코인 선물은 돌아온 때 수입으로 (줄지는 않음)', () {
     final g = make();
+    g.lifetimeCoins = g.runStartCoins + 1e6; // 이번 회차에 번 코인 (여행 비용 상한, D-404)
     final d = g.tripDests.first.id;
     g.tripGiftIx[d] = Trips.cycle.indexOf(TripGift.coins);
     g.earnRate = 1000;

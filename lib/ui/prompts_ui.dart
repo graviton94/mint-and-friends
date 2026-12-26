@@ -10,12 +10,13 @@ import 'widgets/rich_dialog.dart';
 import 'widgets/top_toast.dart';
 
 /// 알림 켜기 안내 (D-171): 알림이 꺼진 사람에게, 좋은 순간에, 2주에 한 번 · 모두 4번까지.
-Future<void> maybeAskNotify(BuildContext context, GameState game) async {
-  if (!await Prompts.shouldAskNotify() || !context.mounted) return;
+/// 창을 띄웠으면 true.
+Future<bool> maybeAskNotify(BuildContext context, GameState game) async {
+  if (!await Prompts.shouldAskNotify() || !context.mounted) return false;
   await Prompts.markNotifyAsked();
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final yes = await showNotifyAsk(context, reward: !game.notifyThanked);
-  if (yes != true || !context.mounted) return;
+  if (yes != true || !context.mounted) return true;
   await NotifyService.instance.setOn(true);
   if (await Prompts.notifyState() == 'ask') {
     await NotifyService.instance.requestPermission();
@@ -23,9 +24,10 @@ Future<void> maybeAskNotify(BuildContext context, GameState game) async {
     // 시스템 창을 더는 띄울 수 없다: 앱 알림 설정으로 (돌아오면 [checkNotifyThanks])
     if (context.mounted) TopToast.show(context, tr('notifyAsk.settings'));
     await Prompts.openNotifySettings();
-    return;
+    return true;
   }
   await checkNotifyThanks(game);
+  return true;
 }
 
 /// 안내를 본 뒤 알림이 켜졌으면 고마움 선물 (계정당 한 번). 앱으로 돌아올 때도 부른다.

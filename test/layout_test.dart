@@ -9,6 +9,7 @@ import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/field_theme.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
@@ -167,6 +168,10 @@ void main() {
           g.stars = 7;
           showNextGarden(c, g, GameState.diaryReward(1));
         },
+        // 재단장 마지막 확인 (D-404)
+        'renewSure': (c, g, b) => showRenewSure(c, g, ad: true, adFree: false),
+        'renewSure0': (c, g, b) =>
+            showRenewSure(c, g, ad: false, adFree: false),
         // 별이 모였을 때 · 완성한 정원에서 갈 길 고르기 (D-403)
         'askPlace': (c, g, b) => askPlaceDecor(c, g, (area: 2, slot: 5)),
         'askLandmark': (c, g, b) => askBuildLandmark(c, g, 2),
@@ -247,8 +252,29 @@ void main() {
           showRenewConfirm(c, g, adFree: false);
         },
         'renewStart': (c, g, b) => showRenewStart(c, g),
+        // 졸업 파티 (D-404): 기념품까지 한 창에
         for (final k in Renewal.keepsakes)
-          'keep${k.done}': (c, g, b) => showKeepsakeScene(c, g, k),
+          'party${k.done}': (c, g, b) => showRenewParty(
+            c,
+            g..renewCount = k.done + 1,
+            RenewGift(
+              round: k.done,
+              seeds: 1850,
+              gems: 50,
+              energy: 100,
+              boost: BoostKind.lucky,
+              card: PhotoCard(
+                'bori',
+                '',
+                'yard',
+                CardGrade.shiny,
+                CardEffect.values.first,
+              ),
+              cardCount: 1,
+              newBadge: k.done == 1 ? 1 : 0,
+              keepsake: k,
+            ),
+          ),
         'field': (c, g, b) {
           g.renewCount = 3;
           g.landmarks[0] = 12;

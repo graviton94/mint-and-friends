@@ -16,6 +16,10 @@ class Trips {
   /// 끝까지 다녀오면 하트 (D-312).
   static const int hearts = 2;
 
+  /// 재단장으로 도중에 돌아온 친구 (D-404): 다녀온 만큼의 에너지([energyGift] 까지, 적어도 이만큼)와 하트.
+  static const int renewEnergyMin = 10;
+  static const int renewHearts = 1;
+
   /// 1회차 재단장 뒤 열리고, 회차마다 자리 +1 (최대 3).
   static const int openRenewCount = 2;
   static const int maxSlots = 3;
@@ -58,6 +62,9 @@ class Trips {
   /// 비용 = 지금 시간당 수입 × [Tuning.tripCostHours]. 코인 선물 = 비용 × [Tuning.tripCoinReturn].
   /// 별 선물 = 지금 부탁 별 × [starOrders], 경험치 = 다음 레벨까지의 [xpShare].
   static const int starOrders = 4;
+
+  /// 재단장한 회차의 비용 상한: 이번 회차에 번 코인의 이만큼 (D-404).
+  static const double runShare = 0.25;
   static const double xpShare = 0.12;
 
   /// 엽서 이만큼 모이면 사진 카드 한 장.

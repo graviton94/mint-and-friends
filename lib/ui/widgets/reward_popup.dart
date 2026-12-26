@@ -182,7 +182,8 @@ class RewardPopup {
     // 광고 · 결제 화면에서 돌아오는 중이면 앱이 다시 보일 때부터 시간을 잰다
     // (안 그러면 보이기도 전에 저절로 닫혀 '받았다' 창을 못 본다)
     void arm() {
-      if (!e.mounted) return;
+      // 아직 안 그려진 창도 mounted 가 아니다 (D-404: 그래서 시간을 재지 않아 저절로 안 닫혔다)
+      if (_live != e) return;
       final st = WidgetsBinding.instance.lifecycleState;
       if (st == null || st == AppLifecycleState.resumed) {
         t = Timer(stay, close);

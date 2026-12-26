@@ -91,6 +91,15 @@ class HomeScreen extends StatefulWidget {
   final void Function(BuildContext context) openSettings;
   final Listenable? extraListenable;
 
+  /// 앱 쪽(main.dart)에서 띄우는 '쉬는 동안' 창이 곧 뜬다 (D-404): 홈 화면의 창은 그 뒤에.
+  static bool welcomePending = false;
+
+  /// 홈 화면이 한가할 때 권하는 창을 차례로 (D-404). 홈 화면이 없으면 null.
+  static void Function(String id, Future<bool> Function() show)? ask;
+
+  /// 홈 화면이 한가할 때 한 번 (D-404). 홈 화면이 없으면 null.
+  static void Function(VoidCallback f)? idle;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -234,7 +243,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'newArea': () => showNewAreaDialog(context, game, game.currentArea),
       'newBasket': () => showNewBasketDialog(context, [1]),
       'mergeBasket': () => showNewBasketDialog(context, [4]),
-      'renewConfirm': () => showRenewConfirm(context, game, adFree: false),
+      'renewConfirm': _renew,
+      'renewSure': () => showRenewSure(context, game, ad: true, adFree: false),
       'renewParty': () => showRenewParty(
         context,
         game,
@@ -254,6 +264,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }(),
           cardCount: 1,
           newBadge: 1,
+          keepsake: Renewal.keepsakeAt(1),
         ),
       ),
       'seed': () => showSeedSheet(context, game),
@@ -302,25 +313,23 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       onResume: () =>
           _whenIdle(_newDayCheck, delay: const Duration(milliseconds: 3600)),
     );
+    HomeScreen.ask = _ask;
+    HomeScreen.idle = _whenIdle;
     game.addListener(_syncTutorial);
     _goalAt = _goalNow;
     game.addListener(_checkGoal);
     _loadTutorial();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _catchUpEventStory();
-      _catchUpReunion();
-      _catchUpFieldIntro();
-      if (game.scrapDue) {
-        _whenIdle(() {
-          if (game.scrapDue) showScrapScene(context, game);
-        });
-      }
-      if (game.midDue != null) _whenIdle(_playMid);
-    });
   }
 
   @override
   void dispose() {
+    if (HomeScreen.ask == _ask) {
+      HomeScreen.ask = null;
+      HomeScreen.idle = null;
+    }
+    _askT?.cancel();
+    _askRest?.cancel();
+    _goalHold?.cancel();
     _idleT?.cancel();
     if (StageBand.yard == _yard) StageBand.yard = null;
     game.removeListener(_checkNewTips);
@@ -574,7 +583,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }, delay: const Duration(milliseconds: 2400));
         }
         // 첫 장식은 민트의 말로 축하한다 (튜토리얼)
-        if (_tut == _tutDone) {
+        if (_quiet(area)) {
+          _quietRest();
+        } else if (_tut == _tutDone) {
           _decorThanks(area, [slot]);
         } else {
           _whenIdle(_restAd);
@@ -591,7 +602,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         setState(() => _viewArea = area);
         if (completed == null) {
           _showPlaced();
-          _decorThanks(area, slots, back: back);
+          if (_quiet(area)) {
+            _quietRest();
+          } else {
+            _decorThanks(area, slots, back: back);
+          }
           break;
         }
         // 다 꾸몄으면 놓은 것을 먼저 보여 주고 완성 축하로 잇는다.
@@ -600,7 +615,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 정원에 한꺼번에 솟아오르는 모습을 먼저 보고 (D-323)
         Future.delayed(const Duration(milliseconds: 1500), () async {
           if (!mounted) return;
-          await _showBought([for (final i in slots) (area, i)], back);
+          if (!_quiet(area)) {
+            await _showBought([for (final i in slots) (area, i)], back);
+          }
           if (!mounted) return;
           _areaFlow = false;
           if (_tut == _tutDone && !game.storyIntroSeen) {
@@ -650,12 +667,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       case StampEvent(:final n):
         // 출석 도장 (D-267): 알림 대신 출석판을 열고 그 칸에 도장을 찍는다
         _stampPending = true;
+        // 민트가 알려 주는 동안에는 덮지 않는다 (D-404)
+        void stamp() {
+          if (_tut != _tutDone) return _whenIdle(stamp);
+          _stampPending = false;
+          sfx(Sfx.open);
+          showCheckInSheet(context, game, stampAt: n - 1);
+        }
+        if (game.inFirstYard) {
+          _ask(
+            'stamp',
+            () async {
+              stamp();
+              return true;
+            },
+            gap: 6,
+            offer: false,
+          );
+          break;
+        }
         _afterDeliver(
-          () => _whenIdle(() {
-            _stampPending = false;
-            sfx(Sfx.open);
-            showCheckInSheet(context, game, stampAt: n - 1);
-          }, delay: const Duration(milliseconds: 500)),
+          () => _whenIdle(stamp, delay: const Duration(milliseconds: 500)),
         );
       // 재단장 카드는 졸업 파티가 직접 보여 준다 (D-252)
       case CardEvent(source: 'card.src.renew'):
@@ -727,16 +759,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             });
           }
         }
+        // 보상을 받아 본 사람에게는 받는 곳 대신 이번 칸의 보상을 보여 준다
+        final prize =
+            def != null &&
+                game.eventClaimedFree.isNotEmpty &&
+                step <= EventPass.steps
+            ? rewardShow(game, def, EventPass.free[step - 1], false)
+            : null;
         TopToast.celebrate(
           context,
           art: ArtImage(
-            Art.icon('event_flag').available
-                ? Art.icon('event_flag')
-                : Art.icon('calendar'),
+            prize?.$1 ??
+                (Art.icon('event_flag').available
+                    ? Art.icon('event_flag')
+                    : Art.icon('calendar')),
             size: 52,
           ),
           title: tr('event.stepUp', {'n': step}),
-          sub: tr('event.stepSub'),
+          sub: prize?.$2 ?? tr('event.stepSub'),
         );
       case EpisodeEvent(
         :final friendId,
@@ -787,7 +827,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         });
       case MilestoneOfferEvent():
         // 레벨업 · 새 구역 창이 다 닫힌 뒤에 (창이 겹치지 않게)
-        _whenIdle(() => showMilestoneOffer(context, widget.billing, game));
+        // 새 정원의 첫 만남 장면보다 먼저 떴다 (D-404): 한참 놀고 나서 (24시간 열려 있다)
+        _ask('milestone', () async {
+          if (!game.milestoneNew) return false;
+          await _showMilestone();
+          return true;
+        }, gap: 40);
       case RenewEvent():
         sfx(Sfx.levelup);
       case SeasonSetEvent(:final area, :final style):
@@ -831,24 +876,22 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           if (!mounted) return;
           setState(() => _viewArea = game.currentArea);
           // 완성한 정원을 실컷 구경한다 (D-403): 다음 정원 창은 '길 놓기'를 누르거나 한참 뒤에
-          _enjoyUntil = DateTime.now().add(_enjoy);
+          // 다시 찾은 정원은 잠깐만 (D-404)
+          _enjoyUntil = DateTime.now().add(
+            _quiet(area) ? const Duration(seconds: 4) : _enjoy,
+          );
           if (!gift.isEmpty) {
             RewardPopup.show(context, gift, title: tr('diary.reward'));
           }
           _areaFlow = false;
-          if (game.areaFull) _whenIdle(() => _mintSays(tr('way.mint')));
+          if (game.areaFull && !_quiet(area)) {
+            _whenIdle(() => _mintSays(tr('way.mint')));
+          }
           // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
           if (area >= 1) _askReview();
           // 상품 창은 이어지는 일기 장면이 다 끝나고 한숨 돌린 뒤 (D-323: 장면 위를 덮었다)
-          if (area == 0) {
-            _whenIdle(
-              () => _whenIdle(() {
-                if (game.showStarterOffer()) {
-                  showStarterOffer(context, widget.billing, game);
-                }
-              }, delay: const Duration(seconds: 3)),
-              delay: const Duration(seconds: 4),
-            );
+          if (area == 0 && !_quiet(area)) {
+            _starterSoon();
           }
         });
       case PathBuiltEvent(:final area, :final first):
@@ -867,13 +910,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             },
           );
           if (!mounted) return;
-          await showNewAreaDialog(context, game, area, again: again);
+          // 이미 완성해 본 정원은 이름 한 줄로 (D-404), 새 정원 · 처음 온 정원은 공개 장면으로
+          if (_quiet(area)) {
+            _toast(areaName(Garden.areaAt(area)));
+            final fresh = game.takeNewBaskets();
+            if (fresh.isNotEmpty) await showNewBasketDialog(context, fresh);
+          } else {
+            await showNewAreaDialog(context, game, area, again: again);
+          }
           if (!mounted) return;
           _catchUpReunion();
           _areaFlow = false;
           // 두 번째 구역에 처음 들어선 새 유저: 이때 그달 이벤트가 열린다 (D-244)
+          // 연못의 첫 만남 장면을 보고 조금 꾸며 본 다음에 (D-404)
           if (_tut == _tutDone && _eventNoticeDue) {
-            _whenIdle(_eventNotice, delay: const Duration(milliseconds: 1200));
+            _ask('event', () async {
+              await _eventNotice();
+              return true;
+            }, gap: 20);
           }
         });
       case LevelUpEvent():
@@ -905,10 +959,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (Prompts.supported &&
             mail.kind == MailKind.social &&
             mail.id.startsWith('gift-')) {
-          _whenIdle(
-            () => maybeAskNotify(context, game),
-            delay: const Duration(seconds: 4),
-          );
+          _ask('notify', () => maybeAskNotify(context, game), gap: 4);
         }
       case LandmarkEvent(
         :final area,
@@ -929,6 +980,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
       case UpgradeMilestoneEvent(:final type, :final level):
         sfx(Sfx.levelup);
+        // 앞 회차에 이미 올려 본 단계는 소리로만 (D-404: 재단장 뒤 다시 올릴 때마다 알림이 줄줄이 떴다)
+        if (game.lv(type) < (game.upgradeBest[type] ?? 0)) break;
         // 보너스 (D-151): 바구니 등급업 칸은 level 이 음수(-칸)
         final (title, sub) = switch (type) {
           UpgradeType.basketTier when level < 0 => (
@@ -1017,22 +1070,104 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     game.placeDecor(slot);
   }
 
+  /// 다른 창 · 장면 · 안내가 없을 때 한 번. [calm] 번(0.4초씩) 이어서 한가해야 부른다.
   void _whenIdle(
     VoidCallback f, {
     Duration delay = const Duration(milliseconds: 1200),
   }) {
     Future.delayed(delay, () {
       if (!mounted) return;
-      final busy =
-          _placing ||
-          _areaFlow ||
-          _thanking ||
-          _levelDialogOpen ||
-          _levelUps.isNotEmpty ||
-          (ModalRoute.of(context)?.isCurrent == false);
-      if (busy) return _whenIdle(f, delay: const Duration(milliseconds: 400));
+      if (_busy) return _whenIdle(f, delay: const Duration(milliseconds: 400));
       f();
     });
+  }
+
+  /// 다른 창 · 장면 · 연출이 화면을 차지하고 있다.
+  bool get _busy =>
+      _placing ||
+      _areaFlow ||
+      _thanking ||
+      _levelDialogOpen ||
+      _levelUps.isNotEmpty ||
+      _guiding ||
+      HomeScreen.welcomePending ||
+      RewardPopup.showing ||
+      (ModalRoute.of(context)?.isCurrent == false);
+
+  // ---------------------------------------------------------------- 급하지 않은 창 차례 (D-404)
+
+  /// 권하는 창(상품 · 부스트 맛보기 · 평가 · 알림 허락 · 업데이트)은 잇달아 뜨지 않는다:
+  /// 하나를 보고 나면 이만큼은 다음 것이 기다린다.
+  static const _askGap = Duration(minutes: 3);
+  final Map<String, ({Future<bool> Function() show, int gap, bool offer})>
+  _asks = {};
+  Timer? _askT, _askRest;
+  int _calmSec = 0;
+  bool _asking = false;
+  bool get _resting => _asking || (_askRest?.isActive ?? false);
+
+  /// 이야기 장면과 축하가 모두 지나가고 [gap]초 동안 잠잠할 때 하나만 뜬다. 같은 [id] 는 하나만 기다린다.
+  /// [show] 는 창을 정말 띄웠으면 true. [offer] 가 아니면(출석판) 권하는 창 사이의 쉬는 시간과 상관없다.
+  void _ask(
+    String id,
+    Future<bool> Function() show, {
+    int gap = 3,
+    bool offer = true,
+  }) {
+    if (!mounted) return;
+    _asks[id] = (show: show, gap: gap, offer: offer);
+    _calmSec = 0;
+    _askT ??= Timer.periodic(const Duration(seconds: 1), (_) => _askTick());
+  }
+
+  Future<void> _askTick() async {
+    if (_asking) return;
+    final busy =
+        _busy ||
+        _greeting ||
+        !_greeted ||
+        _tut != _tutDone ||
+        _say != null ||
+        _guideUp ||
+        _goalQueued ||
+        TopToast.celebrating.value;
+    if (busy) {
+      _calmSec = 0;
+      return;
+    }
+    _calmSec++;
+    // 손을 대고 있으면(끌어 옮기는 중) 다음 박자에
+    if (_touching ||
+        DateTime.now().difference(_touchedAt).inMilliseconds < 900) {
+      return;
+    }
+    final rest = _askRest?.isActive ?? false;
+    final id = _asks.entries
+        .where((e) => _calmSec >= e.value.gap && !(rest && e.value.offer))
+        .firstOrNull
+        ?.key;
+    if (id == null) return;
+    final next = _asks.remove(id)!;
+    if (_asks.isEmpty) {
+      _askT?.cancel();
+      _askT = null;
+    }
+    _asking = true;
+    var shown = false;
+    try {
+      shown = await next.show();
+    } finally {
+      _asking = false;
+    }
+    if (!shown) return;
+    _calmSec = 0;
+    if (next.offer) _rest();
+  }
+
+  /// 방금 권하는 창을 봤다.
+  void _rest() {
+    _askRest?.cancel();
+    if (mounted) _askRest = Timer(_askGap, () {});
   }
 
   /// 아직 안 보여 준 정원 마무리 이야기 (일기 쪽 번호).
@@ -1050,7 +1185,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 장식을 놓은 뒤의 전면 광고 (D-339): 설치한 날과 첫 정원을 꾸미는 동안(D-389)에는 띄우지 않는다.
   /// 이야기 장면 도중 · 직후에는 끼어들지 않는다. [first] 는 장면보다 먼저 보이는 차례 (D-386).
   Future<void> _restAd({bool first = false}) async {
-    if (game.onInstallDay || game.inFirstYard) return;
+    if (game.onInstallDay || game.inFirstYard || game.inFreshYard) return;
     if (!first &&
         DateTime.now().difference(_sceneAt) < const Duration(seconds: 20)) {
       return;
@@ -1089,6 +1224,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _whenIdle(_restAd);
         return;
       }
+      // 첫 정원에서는 솟아오르는 모습과 이름표로 충분하다 (D-404):
+      // 별 모임 창 → 축하 창, 장면 → 축하 창으로 하나 놓을 때마다 창이 둘씩 떴다
+      if (game.inFirstYard && !EventGardens.isView(area)) {
+        _bought.clear();
+        _boughtBack.clear();
+        return;
+      }
       if (!EventGardens.isView(area)) await _restAd(first: true);
       _adFirst = false;
       if (!mounted) return;
@@ -1124,6 +1266,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _adFirst = false;
     }
   }
+
+  /// 다시 꾸미는 정원에서 장식을 놓은 뒤의 전면 광고 차례 (D-404).
+  bool _quietAd = false;
+  void _quietRest() {
+    // 잇따라 놓아도 광고 차례는 하나. 완성 축하 · 다음 정원으로 가는 사이에는 끼지 않는다
+    if (_quietAd || game.inFreshYard) return;
+    _quietAd = true;
+    _whenIdle(() {
+      _quietAd = false;
+      if (!game.areaFull && game.placed.isNotEmpty) _restAd();
+    });
+  }
+
+  /// 앞 회차에 다 꾸며 본 정원 (D-404): 빨리 지나가게 장식마다 뜨는 창(별 모임 · 놓은 뒤 축하)을 쉬고,
+  /// 정원에 솟아오르는 모습만 보여 준다. 정원 완성 축하 · 다시 만난 장면 · 갈 길은 그대로.
+  bool _quiet(int area) =>
+      !EventGardens.isView(area) &&
+      area == game.currentArea &&
+      game.revisitArea;
 
   /// 구매 축하 창 (D-387). 그 사이 두 정원에서 샀으면 마지막 정원을 보여 준다.
   Future<void> _showBought(List<(int, int)> got, List<String> back) {
@@ -1201,13 +1362,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 좋은 순간(구역 완성 · 10레벨마다) 직후, 다른 창이 다 닫히면 리뷰 요청 (D-171).
   /// 횟수 · 간격 · 결제 직후 · 오류 판 거르기는 [Prompts.maybeReview].
   void _askReview() {
-    if (Prompts.supported) _whenIdleReview();
+    if (!Prompts.supported) return;
+    _ask(
+      'review',
+      () => Prompts.maybeReview(daysPlayed: game.stat(Stat.daysPlayed)),
+    );
   }
-
-  void _whenIdleReview() => _whenIdle(
-    () => Prompts.maybeReview(daysPlayed: game.stat(Stat.daysPlayed)),
-    delay: const Duration(seconds: 3),
-  );
 
   /// 7장 과수원에 들어와 있고 재회 장면을 아직 안 봤으면 (구역을 넘긴 직후 · 앱을 켰을 때).
   void _catchUpReunion() {
@@ -1251,24 +1411,30 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 이벤트 2 · 3막을 놓쳤으면(앱을 껐다 켬 등) 다시 보여 준다.
-  void _catchUpEventStory() {
+  Future<void> Function()? _missedEventStory() {
     final def = game.currentEvent;
-    if (def == null) return;
+    if (def == null) return null;
     if (game.eventStoryByGarden) {
-      if (game.eventActDue != null) _whenIdle(_playEventActs);
-      return;
+      return game.eventActDue == null ? null : _playEventActs;
     }
     for (final (act, step) in [('1', 10), ('2', 20)]) {
       if (game.eventStep >= step &&
           !game.eventStorySeen.contains('${def.id}:$act')) {
-        _whenIdle(() {
-          if (!game.eventStorySeen.contains('${def.id}:$act')) {
-            showEventStory(context, game, def, act);
-          }
-        });
-        return;
+        return () => showEventStory(context, game, def, act);
       }
     }
+    return null;
+  }
+
+  /// 앱을 껐다 켜는 사이 놓친 이야기 가운데 먼저 볼 것 하나 (이달이 지나면 못 보는 이벤트 이야기부터).
+  Future<void> Function()? _missedScene() {
+    final event = _missedEventStory();
+    if (event != null) return event;
+    if (game.needsReunion) return () => showReunionScene(context, game);
+    if (game.scrapDue) return () => showScrapScene(context, game);
+    if (game.midDue != null) return _playMid;
+    if (game.needsFieldIntro && !game.inFreshYard) return _fieldIntro;
+    return null;
   }
 
   /// 방금 부탁을 전달했으면 축하 카드는 고마워 알림이 지나간 뒤에 (D-211).
@@ -1362,8 +1528,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 부스트가 열린 뒤 한 번: 광고 보고 세 가지 모두 맛보기 (D-246).
-  Future<void> _boostTrialOffer() async {
-    if (!game.boostTrialDue || !mounted) return;
+  Future<bool> _boostTrialOffer() async {
+    if (!game.boostTrialDue || !mounted) return false;
     // 설치한 날에는 광고 없이 선물로 (D-389)
     final gift = game.onInstallDay;
     final go = await showDialog<bool>(
@@ -1401,7 +1567,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
     if (go != true) {
       game.skipBoostTrial();
-      return;
+      return true;
     }
     if (gift || await _rewarded()) {
       game.claimBoostTrial();
@@ -1417,6 +1583,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       }
     }
     // 광고가 없으면 다음에 다시 (보였다고 치지 않는다)
+    return true;
   }
 
   /// 구역 완성 → 자랑 → 새 구역 창이 진행 중 (바구니 알림은 새 구역 창이 맡는다).
@@ -1537,10 +1704,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _levelDialogOpen = false;
     if (Prompts.reviewLevel(e.level)) _askReview();
     _showLevelUps();
+    // 레벨업 창 바로 뒤에 또 뜨지 않게 (D-404)
     if (game.boostTrialDue) {
-      _whenIdle(_boostTrialOffer, delay: const Duration(seconds: 2));
+      _ask('boost', _boostTrialOffer, gap: 12);
     }
   }
+
+  /// 새싹 정원 패키지: 첫 정원의 마무리 이야기를 보고 정원을 구경하고 난 뒤에.
+  void _starterSoon() => _ask('starter', () async {
+    if (!game.showStarterOffer()) return false;
+    await showStarterOffer(context, widget.billing, game);
+    return true;
+  }, gap: 20);
 
   /// 레벨마다 새로운 것 하나 (D-327). 여기 없는 기능(간식 · 코인 주머니 · 광고)은
   /// 레벨과 상관없이 쓸모가 생기는 순간에 알려 준다.
@@ -1827,6 +2002,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _levelUps.isNotEmpty ||
           _say != null ||
           RewardPopup.showing ||
+          TopToast.celebrating.value ||
           DateTime.now().isBefore(_quietUntil)) {
         return null;
       }
@@ -1945,6 +2121,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   Widget? get _featureTip {
     if (_tut != _tutDone || _tips.isEmpty || _levelDialogOpen) return null;
+    // 새 정원의 첫 만남 장면이 먼저 (D-404)
+    if (game.needsReunion) return null;
     // 첫 장식 전에는 다른 안내를 끼우지 않는다 (D-211)
     if (_beforeFirstDecor) return null;
     // 정원 완성 → 엔딩 → 새 정원 공개가 이어지는 동안에는 끼어들지 않는다 (D-358)
@@ -2053,15 +2231,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
         // 패키지를 한 번 본 뒤 타이머 안에 에너지가 떨어지면 한 번 더 (그 뒤로는 상점에만)
         // 설치한 날에는 한 번만, 두 번째는 다음 날로 (D-392)
+        // 방금 다른 상품을 봤으면 에너지 창만 (D-404)
         if (!game.onInstallDay &&
             game.starterShows == 1 &&
+            !_resting &&
             game.showStarterOffer()) {
           await showStarterOffer(context, widget.billing, game);
-        } else {
-          await _energyDialog();
+          return _rest();
         }
-        // 에너지가 바닥난 순간: 알림이 꺼져 있으면 '가득 차면 알려 줄까요?' (D-171)
-        if (mounted) await maybeAskNotify(context, game);
+        if (await _energyDialog()) return _rest();
+        // 에너지를 채우지 않고 닫은 순간: 알림이 꺼져 있으면 '가득 차면 알려 줄까요?' (D-171)
+        // 채웠거나 방금 상품을 봤으면 묻지 않는다 (D-404)
+        if (!mounted || _resting || game.energy >= GameConfig.energyPerTap) {
+          return;
+        }
+        if (await maybeAskNotify(context, game)) _rest();
       case TapResult.boardFull:
         sfx(Sfx.error);
         final pair = _mergeCells();
@@ -2133,14 +2317,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  Future<void> _energyDialog() async {
+  /// 묶음 상품을 함께 보여 줬으면 true.
+  Future<bool> _energyDialog() async {
     final canAd = game.energyAdAvailable;
     // 묶음은 하루 두 번까지만 함께 (D-325: 에너지 창을 열 때마다 떠서 한 사람이 일주일에 48번 봤다). 상점에는 늘 있다
     final offer =
         game.energyBundleAvailable &&
         game.energy < GameConfig.energyPerTap * 10 &&
         await Prompts.takeEnergyOffer(game.dayKey);
-    if (!mounted) return;
+    if (!mounted) return false;
     if (offer) {
       Analytics.instance.offerView(Offers.energy, 'energy_dialog');
     }
@@ -2244,7 +2429,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
     );
     if (watch == 'gems') {
-      if (!mounted) return;
+      if (!mounted) return offer;
       // 다이아를 쓰기 전에 한 번 확인 (D-143)
       if (game.gems >= game.refillCost &&
           !await confirmPurchase(
@@ -2253,9 +2438,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             title: tr('shop.refillShort', {'n': Gems.refillEnergy}),
             price: '[[diamond]] ${game.refillCost}',
           )) {
-        return;
+        return offer;
       }
-      if (!mounted) return;
+      if (!mounted) return offer;
       if (game.buyEnergyRefill()) {
         RewardPopup.show(
           context,
@@ -2264,9 +2449,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       } else {
         _toast(tr('shop.notEnough'));
-        _openShop();
+        _openShop(gems: true);
       }
-      return;
+      return offer;
     }
     if (watch == true && await _rewardedCapped(AdKind.energy)) {
       game.grantEnergyAd();
@@ -2278,9 +2463,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       }
     }
+    return offer;
   }
 
-  void _openShop() {
+  /// [gems]: 다이아가 모자라거나 다이아 + 를 눌렀을 때. 다이아 칸이 보이게 연다 (D-404).
+  void _openShop({bool gems = false}) {
     sfx(Sfx.open);
     game.markShopSeen(); // 코인 물건 점은 그날 한 번 보면 꺼진다
     showShopSheet(
@@ -2289,6 +2476,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       game,
       watchAd: _rewardedCapped,
       adFree: adFree,
+      gems: gems,
     );
   }
 
@@ -2319,12 +2507,47 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 정원 왼쪽 아래 별 부탁 칩 글.
   /// 정원 재단장: 확인 → (광고) → 재단장 → 완료 창.
   Future<void> _renew() async {
+    // 광고를 불러오는 몇 초 동안은 창이 없다: 그사이 또 눌러 두 번 묻지 않게
+    if (_renewing) return;
+    _renewing = true;
+    try {
+      await _renewSteps();
+    } finally {
+      _renewing = false;
+    }
+  }
+
+  bool _renewing = false;
+  Future<void> _renewSteps() async {
+    // 창을 보는 사이에도 게임은 흐른다: 처음 보여 준 씨앗보다 적게 주지 않는다 (D-404)
+    final loads = game.loads;
+    final plain = game.renewSeedsWith(ad: false);
+    final withAd = game.renewSeedsWith(ad: true);
     final pick = await showRenewConfirm(context, game, adFree: adFree);
     if (pick == null || !mounted) return;
+    final seeds = max(pick ? withAd : plain, game.renewSeedsWith(ad: pick));
+    // 되돌릴 수 없으니 광고를 보기 전에 한 번 더 (D-404)
+    if (!await showRenewSure(
+      context,
+      game,
+      ad: pick,
+      adFree: adFree,
+      seeds: seeds,
+    )) {
+      return;
+    }
+    if (!mounted) return;
     // 광고를 골랐는데 못 봤으면(로드 실패 · 취소) 재단장을 진행하지 않는다 (되돌릴 수 없는 동작)
     if (pick && !await _rewarded()) return;
-    final got = game.renew(withAd: pick);
+    // 그사이 다른 기기 저장으로 바뀌었으면 앞 저장의 약속은 쓰지 않는다
+    final got = game.renew(
+      withAd: pick,
+      atLeast: game.loads == loads ? seeds : 0,
+    );
     if (got <= 0 || !mounted) return;
+    // 지난 정원 장식의 축하가 새 정원에서 뜨지 않게
+    _bought.clear();
+    _boughtBack.clear();
     Navigator.of(context).popUntil((r) => r.isFirst);
     setState(() {
       _selected = null;
@@ -2339,15 +2562,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 졸업 정원이 열렸는데 소개를 아직 안 봤으면 (첫 재단장 직후 · 이미 재단장한 유저는 앱을 켰을 때).
   /// 다른 창이 다 닫힌 뒤에. '가 보기' 를 누르면 바로 졸업 정원 꾸미기로.
   void _catchUpFieldIntro() {
+    // 재단장 직후에는 첫 정원부터, 소개는 그다음에 앱을 켰을 때 (D-404)
+    if (!game.needsFieldIntro || game.inFreshYard) return;
+    _whenIdle(_fieldIntro, delay: const Duration(milliseconds: 800));
+  }
+
+  Future<void> _fieldIntro() async {
     if (!game.needsFieldIntro) return;
-    _whenIdle(() async {
-      if (!game.needsFieldIntro) return;
-      final go = await showFieldIntro(context, game);
-      if (!go || !mounted) return;
-      // 빈 땅만 보여 주지 않고 바로 꾸미기 화면으로. 닫으면 첫 화면에도 그 정원이 떠 있다
-      setState(() => _viewArea = FieldGarden.view);
-      await showFieldEditor(context, game);
-    }, delay: const Duration(milliseconds: 800));
+    final go = await showFieldIntro(context, game);
+    if (!go || !mounted) return;
+    // 빈 땅만 보여 주지 않고 바로 꾸미기 화면으로. 닫으면 첫 화면에도 그 정원이 떠 있다
+    setState(() => _viewArea = FieldGarden.view);
+    await showFieldEditor(context, game);
   }
 
   /// 최고 단계 아이템 선물: 친구를 고른다 (하트가 덜 찬 친구가 앞).
@@ -2614,7 +2840,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               text: fmt(max(0, game.gems - _held.gems).toDouble()),
               plus: !_narrowHud,
               compact: _narrowHud,
-              onTap: _openShop,
+              onTap: () => _openShop(gems: true),
             ),
             // 다이아 칸에는 점을 두지 않는다 (D-201: 숫자를 가렸고, 상점 버튼 점과 같은 뜻)
           ],
@@ -2882,7 +3108,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'renew_meadow',
-        banner: 'gold',
+        // 꽃가루는 다 했을 때만 (남은 수를 보러 열어도 터졌다)
+        banner: left > 0 ? 'green' : 'gold',
         title: IconText(
           tr(left > 0 ? 'quota.todayTitle' : 'quota.totalTitle'),
           textAlign: TextAlign.center,
@@ -2991,7 +3218,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             onPressed: () => Navigator.pop(ctx, true),
             child: IconText(
               enough
-                  ? '[[diamond]] $cost  ${tr('cell.open')}'
+                  ? '${tr('cell.open')}  [[diamond]] $cost'
                   : tr('vault.needGems'),
               style: const TextStyle(fontSize: 18),
             ),
@@ -3003,7 +3230,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (game.buyVault(cell)) {
       sfx(Sfx.unlock);
     } else {
-      _openShop();
+      _openShop(gems: true);
     }
   }
 
@@ -3126,8 +3353,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             onPressed: enough ? () => Navigator.pop(ctx, true) : null,
             child: IconText(
               enough
-                  ? '[[coin]] ${fmt(cost)}  ${tr('cell.open')}'
-                  : tr('cell.needCoins'),
+                  ? '${tr('cell.open')}  [[coin]] ${fmt(cost)}'
+                  : tr('trip.noCoins', {'n': fmt(cost - game.coins)}),
               style: const TextStyle(fontSize: 18),
             ),
           ),
@@ -3263,7 +3490,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _showFreed(cell, tr('reward.bought'));
       } else if (game.gems < need) {
         _toast(tr('shop.notEnough'));
-        _openShop();
+        _openShop(gems: true);
       }
     }
   }
@@ -3420,44 +3647,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _tipsReady = true;
     _quietUntil = DateTime.now().add(const Duration(milliseconds: 1500));
     _checkNewTips();
-    // 이야기가 생기기 전부터 하던 플레이어도 첫 만남 장면을 한 번 (출석판 뒤에)
-    // (첫 장식 전이면 일기 · 출석판은 장식을 놓은 뒤로, D-211)
-    if (step == _tutDone && !game.storyIntroSeen && !_beforeFirstDecor) {
-      _whenIdle(() {
-        if (!game.storyIntroSeen) showStoryIntro(context, game);
-      });
-    }
-    // 하루 첫 접속: 튜토리얼이 끝난 플레이어에게 출석판을 띄운다
-    if (step == _tutDone &&
-        game.level >= 2 &&
-        _checkInTime &&
-        !_beforeFirstDecor) {
-      // 방치 보상 창 등이 닫힌 뒤에 (D-140)
-      _whenIdle(() {
-        if (game.checkInReady) showCheckInSheet(context, game);
-      }, delay: const Duration(milliseconds: 600));
-    }
-    // 패키지로 받은 기간제 패스: 사흘 전 · 하루 전 · 끝난 날 한 번씩 (출석판과 겹치지 않게 다음 접속으로)
-    else if (step == _tutDone && game.passNoticeDue != null) {
-      _whenIdle(_passNotice, delay: const Duration(milliseconds: 1500));
-    }
-    // 새 달 이벤트 첫 접속 (D-237 · D-240): 그달 한 번. 첫 구역 유저는 두 번째 구역에 들어설 때 (D-244)
-    if (step == _tutDone && _eventNoticeDue) {
-      _whenIdle(_eventNotice, delay: const Duration(milliseconds: 1800));
-    }
-    // 그 밖의 큰 알림 (D-243): 하루에 하나만, 출석판 · 패스 끝 알림이 없는 날에.
-    // 기간 한정 묶음 마감 알림은 하루 한 번 규칙과 따로 (D-244)
-    else if (step == _tutDone &&
-        !_beforeFirstDecor &&
-        (game.bigNoticeFree || game.offerEndingDue != null) &&
-        !(game.level >= 2 && _checkInTime) &&
-        game.passNoticeDue == null) {
-      _whenIdle(_otherBigNotice, delay: const Duration(milliseconds: 1800));
-    }
-    // 부스트 맛보기 (D-246): 이미 Lv3 을 넘긴 기존 유저도 한 번
-    if (step == _tutDone && game.boostTrialDue) {
-      _whenIdle(_boostTrialOffer, delay: const Duration(milliseconds: 2600));
-    }
+    _greet();
     // 레이아웃이 끝난 뒤 위치를 다시 잰다
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() {});
@@ -3467,14 +3657,104 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   late final AppLifecycleListener _resume;
   String _seenDay = '';
 
-  /// 앱을 끄지 않고 다음 날 돌아왔을 때 (D-339): 새로 켰을 때처럼 출석판 · 그달 이벤트 큰 알림을 챙긴다.
+  /// 앱을 끄지 않고 다음 날 돌아왔을 때 (D-339): 새로 켰을 때와 똑같이.
   void _newDayCheck() {
     if (!_tipsReady || _tut != _tutDone || _seenDay == game.dayKey) return;
-    _seenDay = game.dayKey;
-    if (_beforeFirstDecor) return;
-    if (game.level >= 2 && _checkInTime) showCheckInSheet(context, game);
-    if (_eventNoticeDue) _whenIdle(_eventNotice);
+    _greet();
   }
+
+  /// 앱을 열었을 때 뜨는 창 (D-404). 저마다 따로 뜨던 것을 한 줄로 세운다:
+  /// '쉬는 동안' 창(main.dart) → 출석 선물 → 그 밖에 하나만. 나머지는 다음에 열 때 (선물 · 이야기는 그대로 남아 있다).
+  bool _greeting = false;
+
+  /// 앱을 연 뒤 여는 창 차례가 한 번 지나갔다.
+  bool _greeted = false;
+
+  /// 여는 창을 보고 난 직후에는 '별이 모였어요' 도 잠깐 기다린다 (정원을 먼저 보게).
+  Timer? _goalHold;
+
+  void _greet() {
+    if (_greeting) return;
+    _greeting = true;
+    _seenDay = game.dayKey;
+    // '쉬는 동안' 창도 여는 창으로 센다
+    var shown =
+        HomeScreen.welcomePending || ModalRoute.of(context)?.isCurrent == false;
+    _whenIdle(() async {
+      try {
+        final gift =
+            _tut == _tutDone &&
+            game.level >= 2 &&
+            _checkInTime &&
+            !_beforeFirstDecor;
+        if (gift) {
+          shown = true;
+          await showCheckInSheet(context, game);
+          if (!mounted) return;
+        }
+        final next = _greetNext(gift: gift);
+        if (next != null) {
+          shown = true;
+          await _homeFree();
+          if (mounted) await next();
+        }
+      } finally {
+        _greeting = false;
+        _greeted = true;
+      }
+      if (!mounted) return;
+      if (shown) _goalHold = Timer(const Duration(seconds: 20), _checkGoal);
+      if (_tut != _tutDone || _beforeFirstDecor) return;
+      // 부스트 맛보기 (D-246): 이미 Lv3 을 넘긴 기존 유저도 한 번. 켜자마자는 아니다 (D-404)
+      if (game.boostTrialDue) _ask('boost', _boostTrialOffer, gap: 12);
+      // 첫 정원을 끝내자마자 껐으면 새싹 패키지를 아직 못 봤다 (D-404)
+      if (game.renewCount == 1 &&
+          game.areaBest == 0 &&
+          game.areaFull &&
+          game.starterShows == 0) {
+        _starterSoon();
+      }
+    }, delay: const Duration(milliseconds: 600));
+  }
+
+  Future<void> _homeFree() {
+    final c = Completer<void>();
+    _whenIdle(c.complete);
+    return c.future;
+  }
+
+  /// 이번에 하나만 보여 줄 것. 끝나면 사라지는 것이 앞, 파는 것은 출석 선물이 없는 때에만.
+  /// 소식은 출석 선물 뒤에도 (하루 한 번 오는 유저는 늘 출석 선물이 있어 영영 못 봤다).
+  Future<void> Function()? _greetNext({required bool gift}) {
+    if (_tut != _tutDone) return _missedScene();
+    // 이야기가 생기기 전부터 하던 플레이어도 첫 만남 장면을 한 번
+    if (!game.storyIntroSeen && !_beforeFirstDecor) {
+      return () => showStoryIntro(context, game);
+    }
+    // 패키지로 받은 기간제 패스: 사흘 전 · 하루 전 · 끝난 날 한 번씩
+    final offer = !gift && !_beforeFirstDecor;
+    if (game.passNoticeDue != null) return _offered(_passNotice);
+    // 새 달 이벤트 첫 접속 (D-237 · D-240): 그달 한 번. 첫 구역 유저는 두 번째 구역에 들어설 때 (D-244)
+    if (_eventNoticeDue) return _offered(_eventNotice);
+    // 기간 한정 묶음 마감 알림은 하루 한 번 규칙과 따로 (D-244)
+    if (offer && game.offerEndingDue != null) return _offered(_offerEnding);
+    final scene = _missedScene();
+    if (scene != null) return scene;
+    // 새로 열린 단계 묶음을 보기 전에 앱을 껐다
+    if (offer && game.milestoneNew) return _offered(_showMilestone);
+    // 그 밖의 큰 알림 (D-243): 하루에 하나만
+    if (!_beforeFirstDecor && game.bigNoticeFree) {
+      final big = _news() ?? (offer ? _sale() : null);
+      if (big != null) return _offered(big);
+    }
+    return null;
+  }
+
+  /// 권하는 창으로 센다: 보고 나면 다음 권하는 창이 쉰다.
+  Future<void> Function() _offered(Future<void> Function() show) => () async {
+    await show();
+    _rest();
+  };
 
   bool get _eventNoticeDue {
     final ev = game.currentEvent;
@@ -3485,11 +3765,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 그달 이벤트 큰 알림 → '참여하기' 로 이벤트 정원 · 1막 이야기 (D-240).
-  void _eventNotice() {
+  Future<void> _eventNotice() async {
     final ev = game.currentEvent;
     if (ev == null || game.eventStorySeen.contains('${ev.id}:notice')) return;
     game.markEventNotice(ev.id);
-    showEventNotice(
+    await showEventNotice(
       context,
       ev,
       onGo: () {
@@ -3511,67 +3791,95 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
-  /// 이벤트 끝 하루 전 → 이달 패스 → 정원 패스 순으로 하나 (D-243).
-  /// 기간 한정 묶음이 곧 끝나면 그것부터 (하루 한 번 규칙 밖, D-244).
-  void _otherBigNotice() {
+  Future<void> _showMilestone() {
+    game.markMilestoneOpened();
+    return showMilestoneOffer(context, widget.billing, game);
+  }
+
+  /// 기간 한정 묶음이 곧 끝난다 (하루 한 번 규칙 밖, D-244).
+  Future<void> _offerEnding() async {
     final ending = game.offerEndingDue;
-    if (ending != null) {
-      game.markBigNotice(ending);
-      // 곧 끝나는 묶음은 상품 창을 바로 연다 (D-350: 알림 → 상품 창 두 번 누르던 것)
-      if (ending.startsWith('starter')) {
-        showStarterOffer(context, widget.billing, game, ending: true);
-      } else {
-        showMilestoneOffer(context, widget.billing, game, ending: true);
-      }
-      return;
+    if (ending == null) return;
+    game.markBigNotice(ending);
+    // 곧 끝나는 묶음은 상품 창을 바로 연다 (D-350: 알림 → 상품 창 두 번 누르던 것)
+    if (ending.startsWith('starter')) {
+      await showStarterOffer(context, widget.billing, game, ending: true);
+    } else {
+      await showMilestoneOffer(context, widget.billing, game, ending: true);
     }
-    if (!game.bigNoticeFree) return;
+  }
+
+  void _openEvent() =>
+      showEventSheet(context, widget.billing, game, watchAd: _rewardedCapped);
+
+  /// 큰 소식 (D-243): 여행 소개 → 이벤트 끝 하루 전. 없으면 null.
+  Future<void> Function()? _news() {
     // 1.2.0 새 기능 (D-298): 친구 여행 소개 한 번
     if (game.tripNoticeDue) {
-      game.markTripNotice();
-      showTripNotice(context, game, onGo: () => showTripSheet(context, game));
-      return;
+      return () {
+        game.markTripNotice();
+        return showTripNotice(
+          context,
+          game,
+          onGo: () => showTripSheet(context, game),
+        );
+      };
     }
     final ev = game.currentEvent;
-    void openEvent() =>
-        showEventSheet(context, widget.billing, game, watchAd: _rewardedCapped);
     if (ev != null && game.eventLastDayDue) {
-      game.markBigNotice('${ev.id}:last');
-      showEventLastDay(
-        context,
-        game,
-        ev,
-        // 마저 하기: 덜 꾸민 이벤트 정원이 있으면 정원 창을 그리로, 아니면 이벤트 창
-        onGo: () {
-          final g = EventGardens.of(ev.id);
-          if (g != null && game.editable(g.view)) {
-            setState(() => _viewArea = g.view);
-          } else {
-            openEvent();
-          }
-        },
-      );
-    } else if (ev != null &&
+      return () {
+        game.markBigNotice('${ev.id}:last');
+        return showEventLastDay(
+          context,
+          game,
+          ev,
+          // 마저 하기: 덜 꾸민 이벤트 정원이 있으면 정원 창을 그리로, 아니면 이벤트 창
+          onGo: () {
+            final g = EventGardens.of(ev.id);
+            if (g != null && game.editable(g.view)) {
+              setState(() => _viewArea = g.view);
+            } else {
+              _openEvent();
+            }
+          },
+        );
+      };
+    }
+    return null;
+  }
+
+  /// 파는 큰 알림 (D-243): 이달 패스 → 정원 패스. 없으면 null.
+  Future<void> Function()? _sale() {
+    final ev = game.currentEvent;
+    if (ev != null &&
         game.passMonthEndingDue &&
         widget.billing.offerProducts.containsKey(Offers.passMonth)) {
       // 이벤트 패스로 받은 정원 패스 할인이 사흘 안에 끝난다 (D-402)
-      game.markBigNotice('${ev.id}:gpassLast');
-      showPassDeal(context, widget.billing, game, from: 'ending');
-    } else if (ev != null && game.eventPassPromoDue) {
-      game.markEventPassPromo();
-      // 정원 패스를 쓰는 중이면 할인 상품 창을 바로 연다 (D-402)
-      if (game.passActive &&
-          widget.billing.offerProducts.containsKey(Offers.eventPassDuo)) {
-        showPassDeal(context, widget.billing, game, from: 'promo');
-        return;
-      }
-      showEventPassPromo(context, game, ev, onGo: openEvent);
-    } else if (game.gardenPassPromoDue &&
+      return () {
+        game.markBigNotice('${ev.id}:gpassLast');
+        return showPassDeal(context, widget.billing, game, from: 'ending');
+      };
+    }
+    if (ev != null && game.eventPassPromoDue) {
+      return () {
+        game.markEventPassPromo();
+        // 정원 패스를 쓰는 중이면 할인 상품 창을 바로 연다 (D-402)
+        if (game.passActive &&
+            widget.billing.offerProducts.containsKey(Offers.eventPassDuo)) {
+          return showPassDeal(context, widget.billing, game, from: 'promo');
+        }
+        return showEventPassPromo(context, game, ev, onGo: _openEvent);
+      };
+    }
+    if (game.gardenPassPromoDue &&
         gardenPassBannerReady &&
         !game.passMonthOffer) {
-      game.markGardenPassPromo();
-      showGardenPassPromo(context, widget.billing, game);
+      return () {
+        game.markGardenPassPromo();
+        return showGardenPassPromo(context, widget.billing, game);
+      };
     }
+    return null;
   }
 
   /// 정원 패스 끝 알림: 구독으로 이어 가게.
@@ -3612,6 +3920,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (step == 1) Analytics.instance.tutorialBegin();
     if (step == _tutDone && _tut != _tutDone) {
       Analytics.instance.tutorialComplete();
+      // 민트가 간식 만드는 법까지 알려 줬다: 간식 소개 카드는 빼고 (D-404)
+      if (_tut == 5) {
+        _tipsSeen?.add('snack');
+        unawaited(_markTipSeen('snack'));
+      }
       // 첫 만남: 찢어진 일기 조각 (D-122). 첫 장식 전이면 장식을 놓은 뒤에 (D-211)
       if (!game.storyIntroSeen && !_beforeFirstDecor) {
         _whenIdle(() => showStoryIntro(context, game));
@@ -3627,6 +3940,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 첫 부탁 → (장식을 살 수 있으면) 바로 꾸미기 → 첫 장식을 놓으면 정원 안내 (D-211)
     if (_tut == 3 && e is OrderDeliveredEvent) {
       _setTutorial(_canDecorNow ? 4 : 5);
+    } else if (_tut == 5 && e is OrderDeliveredEvent) {
+      // 부탁한 것을 건넸으면 다 배운 것 (D-404: 글이 바뀌며 계속 남아 있었다)
+      _setTutorial(_tutDone);
     }
   }
 
@@ -4379,8 +4695,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             child: Align(alignment: Alignment.topLeft, child: _areaPill()),
           ),
           Positioned(
-            right: 8,
-            top: 8,
+            right: 3,
+            top: 3,
             child: _RoundButton(
               label: 'expand',
               icon: Icons.open_in_full_rounded,
@@ -4811,12 +5127,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(cost.toDouble())}',
       badge: ready,
       fill: (game.stars / cost).clamp(0.0, 1.0).toDouble(),
-      onTap: () => _buildPath(next),
+      onTap: () => _buildPath(next, now: true),
     );
   }
 
   /// 다음에 갈 길 (D-403): 재단장할 수 있으면 둘 중 고르고, 아니면 길 놓기 창.
-  Future<void> _buildPath(AreaDef next) async {
+  Future<void> _buildPath(AreaDef next, {bool now = false}) async {
     if (!game.canBuildPath && !game.canRenew) {
       sfx(Sfx.open);
       final need = game.pathStars - game.stars;
@@ -4828,6 +5144,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (!mounted) return;
       if (way == NextWay.renew) await _renew();
       if (way == NextWay.path) game.buildPath();
+      return;
+    }
+    // 다시 찾은 정원은 누르면 바로 (D-404): 값은 칸에 적혀 있다
+    if (now && _quiet(game.currentArea)) {
+      game.buildPath();
       return;
     }
     if (await showNextGarden(context, game, const Reward()) && mounted) {
@@ -4859,13 +5180,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     _goalAt = at;
     if (_goalQueued || _tut != _tutDone || game.firstDecor) return;
+    // 앱을 열며 뜬 창들이 끝나고 정원을 한번 본 뒤에 (D-404)
+    if (_greeting || !_greeted || (_goalHold?.isActive ?? false)) return;
     final goal = game.starGoal;
     if (goal == null) _goalArmed = true;
+    // 민트와 함께 하는 첫 강화가 먼저, 민트가 말하는 동안에도 덮지 않는다 (D-404)
+    if (_guiding || _guideDue || _say != null) return;
     final way = goal?.kind == GoalKind.way;
     final star =
         goal != null &&
         goal.key != game.goalNoted &&
-        (way ? DateTime.now().isAfter(_enjoyUntil) : _goalArmed);
+        (way
+            ? DateTime.now().isAfter(_enjoyUntil)
+            : _goalArmed && !game.revisitArea);
     if (goal != null && !way && !star) _goalArmed = false;
     // 정원을 꾸미는 도중에 재단장 조건이 다 찼다
     final renew =
@@ -4887,6 +5214,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         DateTime.now().difference(_touchedAt).inMilliseconds < 900) {
       return;
     }
+    // 기다리는 사이 레벨업으로 첫 강화를 배울 차례가 됐거나 민트가 말을 꺼냈다 (D-404)
+    if (_guiding || _guideDue || _say != null) return;
     final goal = game.starGoal;
     // 기다리는 사이 스스로 놓았다: 이어서 또 권하지 않는다
     if (goal != null && goal.key != was && goal.kind != GoalKind.way) {
@@ -4982,7 +5311,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     return GestureDetector(
       onTap: _openGarden,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 6, 14, 7),
+        // 화살표가 있으면 둘레 여백도 화살표가 누르는 자리로 쓴다 (D-404: 그림 22px 만 눌렸다)
+        padding: EdgeInsets.only(left: arrows ? 0 : 8, right: arrows ? 0 : 14),
         decoration: BoxDecoration(
           color: const Color(0xEEFFF8E8),
           borderRadius: BorderRadius.circular(14),
@@ -4998,7 +5328,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 enabled: at > 0,
                 onTap: () => _stepView(-1),
               ),
-              const SizedBox(width: 4),
             ],
             // 좁은 폰(320)에서는 구역 그림을 빼고 이름 자리를 넓힌다 (긴 이름이 너무 작아지지 않게)
             if (MediaQuery.sizeOf(context).width >= 360) ...[
@@ -5006,44 +5335,46 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               const SizedBox(width: 5),
             ],
             Flexible(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 한 줄 고정: 좁으면 글자를 줄인다 (낱말이 잘려 숫자가 사라지지 않게)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: IconText(
-                      locked
-                          ? '${areaName(a)}  ${tr('common.lockedLevel', {'n': game.areaRequiredLevel})}'
-                          : '${field ? tr('field.title') : areaName(a)}  $done/$total',
-                      maxLines: 1,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  SizedBox(
-                    width: 90,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: done / total,
-                        minHeight: 4,
-                        backgroundColor: const Color(0xFFE8E0CC),
-                        color: Palette.primary,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 7),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 한 줄 고정: 좁으면 글자를 줄인다 (낱말이 잘려 숫자가 사라지지 않게)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: IconText(
+                        locked
+                            ? '${areaName(a)}  ${tr('common.lockedLevel', {'n': game.areaRequiredLevel})}'
+                            : '${field ? tr('field.title') : areaName(a)}  $done/$total',
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      width: 90,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: done / total,
+                          minHeight: 4,
+                          backgroundColor: const Color(0xFFE8E0CC),
+                          color: Palette.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             // 대표 정원 (D-224): 띄운 구역이 대표면 금색 하트, 아니면 흐린 하트. 누르면 고르기
             if (arrows) ...[
               // 졸업 정원 · 꾸민 이벤트 정원도 대표로 고를 수 있다 (D-266)
               if (game.showcaseAllowed(_viewArea) &&
-                  (game.currentArea > 0 || ev != null || field)) ...[
-                const SizedBox(width: 6),
+                  (game.currentArea > 0 || ev != null || field))
                 _ShowcaseChip(
                   on: _viewArea == game.homeArea,
                   onTap: () {
@@ -5055,8 +5386,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     );
                   },
                 ),
-              ],
-              const SizedBox(width: 6),
               _PillArrow(
                 left: false,
                 enabled: at >= 0 && at < order.length - 1,
@@ -5198,7 +5527,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _say != null ||
       _hand != null ||
       _guideUp ||
+      _goalQueued ||
       ModalRoute.of(context)?.isCurrent == false;
+
+  /// 강화 손 힌트를 보여 준 단계와 횟수 (D-404).
+  (int, int) _upHinted = (-1, 0);
 
   /// 지금 할 수 있는 일 하나:
   /// 전달 → 장식 → 강화 (새로 살 수 있을 때) → 합치기 (부탁 재료 먼저) → 팔 것 고르기 → 바구니.
@@ -5212,10 +5545,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       return show('idle.deliver', on: _kOrders);
     }
     if (_canDecorNow) return show('idle.decor', on: _kDecor);
-    // 강화: 꽃을 누르고 → 강화 버튼. 첫 강화는 따라 하기(_upgradeGuide)가 맡는다
+    // 강화: 꽃을 누르고 → 강화 버튼. 첫 강화는 따라 하기(_upgradeGuide)가 맡는다.
+    // 같은 단계에서는 두 번까지만: 안 하기로 한 사람에게 되풀이하며 합치기 힌트를 막지 않게 (D-404)
+    final up = game.lv(UpgradeType.flowerPower);
+    if (_upHinted.$1 != up) _upHinted = (up, 0);
     if (!game.boardFull &&
+        _upHinted.$2 < 2 &&
         game.level >= 2 &&
-        game.lv(UpgradeType.flowerPower) > 0 &&
+        up > 0 &&
         game.upgradeDot &&
         game.canBuyUpgrade(UpgradeType.flowerPower)) {
       final sel = _selected == null ? null : game.board[_selected!];
@@ -5223,7 +5560,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         return show('guide.upButton', on: _kItemUp);
       }
       final c = _guideCell;
-      if (c != null) return show('idle.upItem', from: c);
+      if (c != null) {
+        _upHinted = (up, _upHinted.$2 + 1);
+        return show('idle.upItem', from: c);
+      }
     }
     // 저절로 합치고 저절로 누르는 중이면 그 둘은 짚지 않는다
     for (final o in [
@@ -5653,7 +5993,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final canDecorate =
         List.generate(Garden.slotsPerArea, game.canPlace).any((x) => x) ||
         game.landmarkDue && game.canBuildLandmark(game.currentArea);
-    final nextCost = game.nextDecorCost;
+    // 이벤트 정원을 보고 있으면 버튼도 그 정원 것. 이벤트 장식은 아직인데 지금 구역에서 할 수 있는 것이 있으면 그쪽
+    final ev = game.editable(_viewArea) ? EventGardens.byView(_viewArea) : null;
+    final pathReady = game.areaFull && (game.canBuildPath || game.canRenew);
+    final evReady = ev != null && game.stars >= game.eventDecorCost(ev.event);
+    final evTile = ev != null && (evReady || !canDecorate && !pathReady);
+    final nextCost = evTile
+        ? game.eventDecorCost(ev.event)
+        : game.nextDecorCost;
     final ready = _viewArea == FieldGarden.view ? game.decorReady : null;
     final activeBoosts = BoostKind.values.where(game.boosted).toList();
     String boostLine() {
@@ -5693,7 +6040,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     fill: ready != null ? 1 : null,
                     onTap: () => _decorateField(ready),
                   )
-                : game.areaFull
+                : game.areaFull && !evTile
                 ? _pathTile()
                 : _BarTile(
                     key: _kDecor,
@@ -5707,7 +6054,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(nextCost.toDouble())}',
                     // 빨간 점은 지금 할 수 있는 것만 (D-201): 장식을 놓을 수 있을 때. 디자인 점은 꾸미기 창 안에서
                     // 산 뒤 아직 안 쓴 디자인도 (D-231)
-                    badge: canDecorate || game.styleNewAny,
+                    badge: (evTile ? evReady : canDecorate) || game.styleNewAny,
                     fill: nextCost == null || nextCost <= 0
                         ? null
                         : (game.stars / nextCost).clamp(0.0, 1.0).toDouble(),
@@ -5715,7 +6062,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                       sfx(Sfx.open);
                       // 정원 창이 보고 있는 구역의 꾸미기 (D-245): 지난 구역은 디자인 바꾸기 · 이벤트 정원은 그 장식.
                       final v = _viewArea;
-                      final view = v <= game.currentArea || game.editable(v)
+                      final view =
+                          v <= game.currentArea || game.editable(v) && evTile
                           ? v
                           : game.currentArea;
                       setState(() => _viewArea = view);
@@ -6221,21 +6569,24 @@ class _ShowcaseChip extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     behavior: HitTestBehavior.opaque,
-    child: Container(
-      width: 30,
-      height: 26,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: on ? const Color(0xFFFFD36B) : const Color(0xFFF1E9D6),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: on ? const Color(0xFFE0A93A) : const Color(0xFFD8CCB0),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 2, 7),
+      child: Container(
+        width: 30,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFFFFD36B) : const Color(0xFFF1E9D6),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: on ? const Color(0xFFE0A93A) : const Color(0xFFD8CCB0),
+          ),
         ),
-      ),
-      child: Opacity(
-        opacity: on ? 1 : 0.4,
-        // 하트는 호감도로 보였다 (D-325): 정원 문 그림으로
-        child: ArtImage(Art.icon('visit'), size: 20),
+        child: Opacity(
+          opacity: on ? 1 : 0.4,
+          // 하트는 호감도로 보였다 (D-325): 정원 문 그림으로
+          child: ArtImage(Art.icon('visit'), size: 20),
+        ),
       ),
     ),
   );
@@ -6419,15 +6770,19 @@ class _PillArrow extends StatelessWidget {
             sfx(Sfx.tap);
             onTap();
           }
-        : null,
-    child: Opacity(
-      opacity: enabled ? 1 : 0.3,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          ArtImage(Art.icon(left ? 'arrow_left' : 'arrow_right'), size: 22),
-          if (dot) const Positioned(right: -5, top: -6, child: RedDot()),
-        ],
+        // 끝 정원의 흐린 화살표: 뒤의 이름표가 대신 눌려 크게 보기가 열리지 않게 받아 둔다
+        : () {},
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(left ? 8 : 6, 8, left ? 4 : 14, 9),
+      child: Opacity(
+        opacity: enabled ? 1 : 0.3,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            ArtImage(Art.icon(left ? 'arrow_left' : 'arrow_right'), size: 22),
+            if (dot) const Positioned(right: -5, top: -6, child: RedDot()),
+          ],
+        ),
       ),
     ),
   );
@@ -6681,6 +7036,9 @@ class _RoundButton extends StatelessWidget {
   final IconData? icon;
   final VoidCallback onTap;
 
+  /// 보이는 동그라미 둘레의 누르는 자리.
+  static const double pad = 5;
+
   @override
   Widget build(BuildContext context) {
     if (label == 'expand' && Art.icon('expand').available) {
@@ -6689,7 +7047,11 @@ class _RoundButton extends StatelessWidget {
           sfx(Sfx.tap);
           onTap();
         },
-        child: ArtImage(Art.icon('expand'), size: 38),
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.all(pad),
+          child: ArtImage(Art.icon('expand'), size: 38),
+        ),
       );
     }
     return _plain();

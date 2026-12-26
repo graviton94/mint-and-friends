@@ -56,6 +56,9 @@ class GameConfig {
   /// 수입 측정에서 산 코인 · 광고 보너스를 빼면서(튀지 않게) 초반 진행 속도를 예전과 맞추는 값.
   static const double incomeRewardScale = 1.5;
 
+  /// 재단장한 회차의 코인 보상 바닥: 플레이 수입의 이만큼 (D-404, 첫 회차의 판 수입 ÷ 플레이 수입 중앙값 약 0.04).
+  static const double rewardIncomeShare = 0.04;
+
   /// 판 위 아이템 1개의 초당 방치 수익: 시간당 가치 1배.
   static double incomeOf(Chain c, int level, [int bonus = 0]) =>
       valueOf(c, level, bonus) / 3600;
@@ -1259,6 +1262,10 @@ class Renewal {
 
   /// 앞 회차에 놓아 본 장식을 다시 놓을 때 별 배율 (D-264 완성한 구역만 → D-351 놓아 본 장식 모두).
   static const double revisitDecorCost = 0.5;
+
+  /// 앞 회차에 이미 올려 본 강화 단계의 값 (D-404). 재단장 직후 수입을 앞 회차 수입으로 잘못 재던 탓에
+  /// 업적 코인이 수천 배로 들어와 초반을 건너뛰던 것을 고치면, 그만큼 느려진 회차를 고르게 돌려준다.
+  static const double reclimbCost = 0.2;
   static int needArea(int run) => min(needAreaMax, needAreaBase + run - 1);
 
   /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 없음 — 편의 줄까지 모두 처음 단계로.

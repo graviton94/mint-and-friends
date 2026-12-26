@@ -850,10 +850,9 @@ Future<bool?> showRenewConfirm(
   GameState game, {
   required bool adFree,
 }) {
-  final base = game.renewSeedsPreview;
   final save = game.renewSavingsSeeds;
-  final n = base + save;
-  final adN = (base * Renewal.adBonus).round() + save;
+  final n = game.renewSeedsWith(ad: false);
+  final adN = game.renewSeedsWith(ad: true);
   var open = game.renewCount == 1;
   return showDialog<bool>(
     context: context,
@@ -908,13 +907,14 @@ Future<bool?> showRenewConfirm(
                 }),
               ),
             ]),
-            // 여행 간 친구는 모두 돌아온다
+            // 여행 간 친구는 모두 돌아온다 (다녀온 만큼 에너지를 들고, D-404)
             if (game.tripsOut.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: IconText(
                   tr('trip.renewBack', {
                     'n': game.tripsOut.length,
+                    'e': game.tripRenewEnergyTotal,
                   }).replaceAll('[[stamp]]', '[[$tripIcon]]'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 14, color: _soft),
@@ -942,6 +942,73 @@ Future<bool?> showRenewConfirm(
       },
     ),
   );
+}
+
+/// 마지막 확인 (D-404): 받는 것을 크게, 새로 시작하는 것은 한 줄로 (잃는 것만 보이면 망설이게만 한다).
+/// [seeds] 는 앞 창에서 약속한 씨앗 수 (없으면 지금 셈). 재단장하면 true.
+Future<bool> showRenewSure(
+  BuildContext context,
+  GameState game, {
+  required bool ad,
+  required bool adFree,
+  int? seeds,
+}) async {
+  final got = seeds ?? game.renewSeedsWith(ad: ad);
+  return await showDialog<bool>(
+        context: context,
+        barrierColor: _dim,
+        builder: (ctx) => GameDialog(
+          bg: 'renew_meadow',
+          stage: ArtImage(Art.frame('renew_hero'), size: 140),
+          title: IconText(tr('renew.sureTitle'), textAlign: TextAlign.center),
+          stackActions: true,
+          onClose: () => Navigator.pop(ctx, false),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 6),
+              Center(child: _SeedPlate(got)),
+              const SizedBox(height: 10),
+              RenewGains(tiles: RenewGains.sure(game, got)),
+              const SizedBox(height: 12),
+              IconText(
+                tr('renew.sureNote'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: _soft),
+              ),
+            ],
+          ),
+          actions: [
+            if (ad)
+              DialogAdButton(
+                label: tr('renew.do'),
+                adFree: adFree,
+                onTap: () => Navigator.pop(ctx, true),
+              )
+            else
+              FilledButton(
+                style: framedButton(
+                  FilledButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 50),
+                    foregroundColor: const Color(0xFF5A3A08),
+                  ),
+                  'button_gold',
+                ),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: IconText(
+                  tr('renew.do'),
+                  style: const TextStyle(fontSize: 17),
+                ),
+              ),
+            DialogPlainButton(
+              label: tr('way.stay'),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 }
 
 /// 받을 황금 씨앗 (금빛 판).
@@ -1039,7 +1106,7 @@ class _Swap extends StatelessWidget {
             Art.icon('basket'),
             Art.icon('upgrade'),
             Art.icon('decorate'),
-            Art.icon('lock'),
+            Art.areaIcon(Garden.areaAt(0)),
           ],
           const Color(0xFFE58E6E),
           const Color(0xFFFFF4EE),

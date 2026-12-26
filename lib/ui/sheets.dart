@@ -1482,7 +1482,8 @@ Future<void> showUpgradeAmount(
                         sfx(Sfx.tap);
                         setS(() => pick = v);
                       }
-                    : null,
+                    : () =>
+                          WhyTap.say(ctx, whyUpgrade(game, t) ?? tr('why.max')),
                 child: Container(
                   height: 54,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -4784,6 +4785,7 @@ Future<void> showShopSheet(
   GameState game, {
   Future<bool> Function(AdKind kind)? watchAd,
   bool adFree = false,
+  bool gems = false,
 }) {
   Analytics.instance.shopOpen(game, starter: game.starterVisible);
   // 상점에 보이는 결제 묶음 (노출 → 결제 전환, D-118)
@@ -4795,7 +4797,14 @@ Future<void> showShopSheet(
     Analytics.instance.offerView(Offers.energy, 'shop');
   }
   if (game.starterVisible) Analytics.instance.starterView(game, 'shop');
-  return _shopSheet(context, billing, game, watchAd: watchAd, adFree: adFree);
+  return _shopSheet(
+    context,
+    billing,
+    game,
+    watchAd: watchAd,
+    adFree: adFree,
+    gems: gems,
+  );
 }
 
 Future<void> _shopSheet(
@@ -4804,6 +4813,7 @@ Future<void> _shopSheet(
   GameState game, {
   Future<bool> Function(AdKind kind)? watchAd,
   bool adFree = false,
+  bool gems = false,
 }) {
   // 바로가기 탭이 찾아갈 구역 (D-109): 상점이 화면 5장이라 원하는 곳으로 한 번에
   final keys = [
@@ -4813,6 +4823,13 @@ Future<void> _shopSheet(
     GlobalKey(),
     GlobalKey(),
   ];
+  if (gems) {
+    // 창이 올라오는 동안 이미 다이아 칸이 보이게
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = keys[2].currentContext;
+      if (c != null) Scrollable.ensureVisible(c);
+    });
+  }
   return showGameSheet(context, Listenable.merge([billing, game]), () {
     final ad = adFree ? '' : '[[ad]] ';
     // 추천 아이템: 화면에 그린 상품 그대로 산다 (그사이 날이 바뀌면 사지 않고 새 상품을 보여 준다)
@@ -4822,6 +4839,7 @@ Future<void> _shopSheet(
         billing.adFree || (game.passActive && game.passLeft.inDays >= 3);
     return SheetFrame(
       title: tr('shop.title'),
+      eager: gems,
       wallet: [
         '[[coin]]${fmt(game.coins)}',
         '[[diamond]]${fmt(game.gems.toDouble())}',
@@ -5384,7 +5402,7 @@ Future<bool> confirmPurchase(
           ),
           onPressed: () => Navigator.pop(ctx, true),
           child: FitLine.oneLine(
-            '$price  ${okLabel ?? tr('buy.confirm')}',
+            '${okLabel ?? tr('buy.confirm')}  $price',
             style: const TextStyle(fontSize: 18),
           ),
         ),

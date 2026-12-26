@@ -200,6 +200,8 @@ class AdsService extends ChangeNotifier {
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
         _closed();
+        // 방금 광고를 봤다: 전면 광고도 그만큼 쉰다 (D-404)
+        _lastInterstitial = DateTime.now();
         a.dispose();
         Future.delayed(reloadDelay, _loadRewarded);
         onClosed?.call();

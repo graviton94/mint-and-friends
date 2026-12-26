@@ -183,7 +183,11 @@ void main() {
   });
 
   testWidgets('첫 재단장 뒤 소개가 한 번 뜨고, 가 보기를 누르면 바로 꾸미기 화면', (t) async {
+    // 다시 꾸미는 첫 정원에서는 미루고(D-404), 그 정원을 마친 뒤 앱을 켰을 때 뜬다
     final g = graduated();
+    expect(g.inFreshYard, isTrue);
+    g.currentArea = 1;
+    expect(g.inFreshYard, isFalse);
     expect(g.needsFieldIntro, isTrue);
     await boot(
       t,

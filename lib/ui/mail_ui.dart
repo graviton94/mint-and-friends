@@ -281,7 +281,9 @@ class _MailBoxState extends State<MailBox> with SingleTickerProviderStateMixin {
                   style: framedButton(FilledButton.styleFrom(), 'button_green'),
                   onPressed: () => _claimAll(fresh),
                   child: FitLine.oneLine(
-                    tr('mail.claimAll'),
+                    tr('ach.claimAll', {
+                      'n': unread.where((m) => m.hasReward).length,
+                    }),
                     style: const TextStyle(fontSize: 19, color: Colors.white),
                   ),
                 ),
@@ -322,7 +324,7 @@ class _MailBoxState extends State<MailBox> with SingleTickerProviderStateMixin {
 
   /// '지난 쪽지' 와 골라 지우기.
   Widget _pastTitle() => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 2, 0, 6),
+    padding: const EdgeInsets.only(left: 4),
     child: Row(
       children: [
         Expanded(
@@ -338,8 +340,10 @@ class _MailBoxState extends State<MailBox> with SingleTickerProviderStateMixin {
               sfx(Sfx.tap);
               setState(() => _select = true);
             },
+            // 보이는 크기는 그대로, 누르는 곳만 44
             child: Container(
               constraints: const BoxConstraints(minHeight: 34, minWidth: 64),
+              margin: const EdgeInsets.symmetric(vertical: 5),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(

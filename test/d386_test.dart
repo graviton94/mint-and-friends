@@ -151,6 +151,8 @@ void main() {
 
   testWidgets('구매 축하: 광고가 닫힌 뒤에 창이 뜬다', (t) async {
     final g = graduated()..stars = 900;
+    g.renewCount = 1; // 다시 꾸미는 정원은 창을 쉰다 (D-404)
+    g.areaBest = 1;
     g.placed = {0, 1};
     final ads = await home(t, g);
     expect(g.placeDecor(2), isTrue);
@@ -197,8 +199,33 @@ void main() {
     await end(t);
   });
 
+  testWidgets('다시 꾸미는 정원 (D-404): 장식마다 창도 전면 광고도 없다', (t) async {
+    final g = graduated()..stars = 900;
+    g.renewCount = 2;
+    g.areaBest = 4;
+    g.currentArea = 0;
+    g.placed = {0, 1};
+    expect(g.revisitArea, isTrue);
+    final ads = await home(t, g);
+    expect(g.placeDecor(2), isTrue);
+    await live(t, 5000);
+    expect(thanks, findsNothing);
+    expect(ads.shown, 0);
+    // 첫 정원을 지나면 광고는 원래대로, 창은 여전히 없다
+    g.currentArea = 1;
+    expect(g.placeDecor(3), isTrue);
+    await live(t, 5000);
+    expect(ads.shown, 1);
+    ads.open!.complete();
+    await live(t, 2000);
+    expect(thanks, findsNothing);
+    await end(t);
+  });
+
   testWidgets('한 번에 놓기도 같은 순서로 한 창에', (t) async {
     final g = graduated()..stars = 60;
+    g.renewCount = 1; // 다시 꾸미는 정원은 창을 쉰다 (D-404)
+    g.areaBest = 1;
     g.placed = {0, 1};
     g.stars = [for (var i = 2; i < 5; i++) g.decorCost(i)]
         .fold(0, (a, b) => a + b);

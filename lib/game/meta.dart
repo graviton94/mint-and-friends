@@ -380,7 +380,9 @@ class Mail {
   /// 본문: 원격 공지 본문, 또는 번역 키(bodyKey). 상세 창에 보인다.
   final String? body;
   final String? bodyKey;
-  final Reward reward;
+
+  /// 재단장하면 코인만 빠진다 (D-404).
+  Reward reward;
   final DateTime at;
 
   /// 읽음 / 받음 (보상이 있으면 받았을 때, 없으면 열어 봤을 때).

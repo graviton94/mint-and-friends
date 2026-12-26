@@ -156,8 +156,11 @@ class _Sale {
   final int cell;
   final Item item;
   final double price;
+
+  /// 수입 측정에 들어간 몫.
+  final double measured;
   final DateTime at;
-  _Sale(this.cell, this.item, this.price, this.at);
+  _Sale(this.cell, this.item, this.price, this.measured, this.at);
 }
 
 enum TapResult { spawned, noEnergy, boardFull, basketEmpty }
@@ -852,8 +855,21 @@ class GameState extends ChangeNotifier {
   int get renewSeedsPreview => max(0, seedsEntitled - seedsClaimed);
 
   /// 남은 코인으로 더 받는 씨앗 (D-277).
-  int get renewSavingsSeeds =>
-      Renewal.savingsSeeds(renewSeedsPreview, coins + tripCoinsOut, runCoins);
+  int get renewSavingsSeeds => Renewal.savingsSeeds(
+    renewSeedsPreview,
+    coins + tripCoinsOut + mailCoins,
+    runCoins,
+  );
+
+  /// 안 받은 쪽지에 든 코인. 지갑의 코인처럼 재단장하면 씨앗으로 바뀐다 (D-404):
+  /// 남겨 두면 지난 회차 몇 시간치 코인으로 새 회차의 첫 바구니들을 건너뛰었다.
+  double get mailCoins =>
+      mail.fold(0.0, (a, m) => m.claimed ? a : a + m.reward.coins);
+
+  /// 재단장하면 받는 씨앗: 확인 창과 실제 지급이 같은 셈을 쓴다 (D-404).
+  int renewSeedsWith({required bool ad}) =>
+      (ad ? (renewSeedsPreview * Renewal.adBonus).round() : renewSeedsPreview) +
+      renewSavingsSeeds;
 
   /// 재단장할 수 있다고 창으로 알린 회차 (D-403).
   int renewNoted = 0;
@@ -954,7 +970,22 @@ class GameState extends ChangeNotifier {
   bool perkLocked(SeedPerk p) => renewCount < Renewal.of(p).needRun;
 
   /// 심을 수 있는 황금 씨앗 강화가 있다 (D-261: 재단장 뒤 씨앗을 잊지 않게 강화 버튼 · 씨앗 버튼에 빨간 점)
-  bool get seedDot => SeedPerk.values.any(canBuyPerk);
+  /// 씨앗 창을 열어 본 뒤에는 그때 심을 수 있던 단계는 끄고, 새로 심을 수 있는 것이 생기거나 다시 재단장하면 켠다
+  /// (강화 점 D-098 과 같게). 아직 하나도 안 심었으면 잊지 않게 계속 켠다.
+  bool get seedDot => SeedPerk.values.any(
+    (p) =>
+        canBuyPerk(p) &&
+        (seedPerks.isEmpty || !_seedSeen.contains(_seedKey(p))),
+  );
+  final Set<String> _seedSeen = {};
+  String _seedKey(SeedPerk p) => '${p.name}:${perkLv(p)}';
+  void markSeedsSeen() {
+    var changed = false;
+    for (final p in SeedPerk.values) {
+      if (canBuyPerk(p) && _seedSeen.add(_seedKey(p))) changed = true;
+    }
+    if (changed) notifyListeners();
+  }
 
   bool canBuyPerk(SeedPerk p) {
     final d = Renewal.of(p);
@@ -1004,22 +1035,24 @@ class GameState extends ChangeNotifier {
   /// 재단장 직전 저장 사본을 남기는 곳 (D-260: 기기 + 클라우드 users/{uid}/backups). 앱이 연결한다.
   static void Function(GameState g)? beforeRenew;
 
-  int renew({bool withAd = false}) {
+  /// [atLeast] 는 확인 창에 보여 준 씨앗 수: 창 · 광고를 보는 사이 자동 강화가 남은 코인을 써도
+  /// 보여 준 것보다 적게 주지 않는다 (D-404).
+  int renew({bool withAd = false, int atLeast = 0}) {
     if (!canRenew) return 0;
     try {
       beforeRenew?.call(this);
     } catch (_) {}
     final base = renewSeedsPreview;
-    final got =
-        (withAd ? (base * Renewal.adBonus).round() : base) + renewSavingsSeeds;
+    final got = max(atLeast, renewSeedsWith(ad: withAd));
     final lastRun = runCoins;
-    _recallTripsForRenew();
+    final tripEnergy = _recallTripsForRenew();
     seedsClaimed += base;
     seedsTotal += got;
     seeds += got;
     renewCount += 1;
-    // 새 회차는 '오래 못 삼' 을 처음부터 잰다 (D-181: 재단장 직전 값이 남아 곧바로 또 추천했다)
-    _noBuySecs = 0;
+    _seedSeen.clear();
+    // 저장하지 않고 재던 값도 모두 새로 (D-181 · D-404)
+    _clearScratch();
     // 판은 보관 칸까지 모두 비운다 (D-259: 보관 칸의 높은 아이템이 남아 새 회차를 건너뛰었다).
     // 다이아로 연 보관 칸 자체는 남는다.
     for (var i = 0; i < board.length; i++) {
@@ -1030,9 +1063,15 @@ class GameState extends ChangeNotifier {
     for (var i = 0; i < storage.length; i++) {
       storage[i] = null;
     }
+    _dropMailCoins();
     stars = 0;
-    // 지금 수입(5분 평균)도 새로: 지난 회차 수입으로 코인 주머니 · 반짝 선물 · 랜드마크 값이 매겨졌다
-    earnRate = 0;
+    // 지금 수입(5분 평균)도 새로: 지난 회차 수입으로 코인 주머니 · 반짝 선물 · 랜드마크 값이 매겨졌다.
+    // 재던 몫도 비운다 (D-404): 남은 몫이 새 회차 첫 수입이 되어 여행이 85억, 지갑은 4천만이었다
+    _resetEarn();
+    // 켜 둔 코인 부스트의 결산도 이번 회차 코인만 (지난 회차 몇백억을 '벌었어요' 라고 알렸다)
+    boostGains.remove(BoostKind.coins);
+    // 강화 버튼의 점도 새로: 지난 회차에 본 단계에 다시 닿으면 점이 안 떴다
+    _upgradeSeenLv.clear();
     // 코인 강화는 모두 처음 단계로 (D-259, 사용자 결정: 편의 줄까지). 랜드마크 · 친구 레벨은 남는다.
     for (final t in UpgradeType.values) {
       upgradeBest[t] = max(upgradeBest[t] ?? 0, lv(t));
@@ -1046,8 +1085,7 @@ class GameState extends ChangeNotifier {
     for (final t in Upgrades.autoLines) {
       upgrades[t] = 1 + Upgrades.autoMemoryStep * perkLv(SeedPerk.autoMemory);
     }
-    // 코인으로 연 판 칸도 처음 칸으로 (다이아로 연 보관 칸은 남는다)
-    unlockedCells = {...GameConfig.startCells};
+    // 한 번 연 칸은 남는다 (D-404, 사용자: "무한반복인듯"). 값이 몇만 코인이라 다시 누르는 일만 남았다
     upgrades[UpgradeType.basketTier] = min(
       perkLv(SeedPerk.startBasket),
       max(0, basketTierCap - Renewal.startBasketGap),
@@ -1065,6 +1103,7 @@ class GameState extends ChangeNotifier {
     basket = 0;
     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
     coins = lastRun * 0.01 * perkLv(SeedPerk.startCoins);
+    runGift = coins;
     runStartCoins = lifetimeCoins;
     _featured = null;
     // 지난 판 등급으로 만든 장터 물건 · 판매 되돌리기는 새 판에 가져오지 않는다
@@ -1073,8 +1112,8 @@ class GameState extends ChangeNotifier {
       for (final o in _offers)
         if (o.kind == 1 && o.sold) o,
     ];
-    _lastSale = null;
     orders.clear();
+    _refillQuotaForRenew();
     energy = max(energy, energyCap);
     _fillOrders();
     _trace('renew', '$renewCount,$got,${lastRun.round()}');
@@ -1087,7 +1126,8 @@ class GameState extends ChangeNotifier {
     );
     final gems = Renewal.giftGems + (done == 1 ? Renewal.firstGiftGems : 0);
     this.gems += gems;
-    energy += Renewal.giftEnergy;
+    final giftEnergy = Renewal.giftEnergy + tripEnergy;
+    energy += giftEnergy;
     final boost = BoostKind.values[_rng.nextInt(BoostKind.values.length)];
     grantBoostTrial(boost, Renewal.giftBoost, 'renew');
     final tier = Renewal.badgeTier(done);
@@ -1096,7 +1136,7 @@ class GameState extends ChangeNotifier {
       round: done,
       seeds: got,
       gems: gems,
-      energy: Renewal.giftEnergy,
+      energy: giftEnergy,
       boost: boost,
       card: card,
       cardCount: cards[card.key] ?? 1,
@@ -1105,6 +1145,23 @@ class GameState extends ChangeNotifier {
     );
     notifyListeners();
     return got;
+  }
+
+  /// 저장하지 않고 재던 값을 비운다: 재단장 · 다른 저장 불러오기 (D-404).
+  /// 여기 빠진 값이 있으면 앞 회차 · 앞 저장의 수입과 쉬는 시간이 새 것에 섞인다.
+  void _clearScratch() {
+    _winCoins = 0;
+    _winSec = 0;
+    _noBuySecs = 0;
+    _autoBuyClock = 0;
+    autoMergeProgress = 0;
+    autoSpawnProgress = 0;
+    _basketSaved = null;
+    _lastSale = null;
+    // 친구들이 쉬던 시간도 끝: 새 정원에 부탁이 하나도 없는 채로 시작하지 않게
+    _restUntil.clear();
+    _lastNewOrderAt = DateTime(2000);
+    _recentOrders.clear();
   }
 
   int level = 1;
@@ -2033,7 +2090,7 @@ class GameState extends ChangeNotifier {
   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).
   /// 구름 정원 세트 (D-282): 그만큼 싸다.
   double landmarkCost(int area) =>
-      hourlyIncome *
+      _landmarkIncome *
       Landmarks.hoursAt(landmarkLevel(area)) *
       (1 - fx(SetEffect.landmarkCost));
 
@@ -2428,6 +2485,13 @@ class GameState extends ChangeNotifier {
 
   double get incomePerSec => baseIncomePerSec * (boostActive ? 2 : 1);
 
+  /// 코인 보상(쪽지 · 출석 · 손님 · 코인 주머니 · 꾸러미)의 기준 수입. 재단장한 회차 (D-404):
+  /// 판이 비거나 큰 물건을 막 건네면 판 수입이 바닥이라 보상도 같이 꺼졌다 →
+  /// 지금 버는 속도의 [GameConfig.rewardIncomeShare] (첫 회차의 보통 비율) 밑으로는 내려가지 않는다.
+  double get rewardIncomePerSec => renewCount > 1 && earnRate > 0
+      ? max(baseIncomePerSec, earnRate / 3600 * GameConfig.rewardIncomeShare)
+      : baseIncomePerSec;
+
   /// 시간당 방치 수익 (화면 표시용).
   double get incomePerHour => incomePerSec * 3600;
 
@@ -2635,6 +2699,9 @@ class GameState extends ChangeNotifier {
   /// 처음 하는 앞마당을 꾸미는 중 (재단장 뒤에는 아님).
   bool get inFirstYard => areaBest == 0 && currentArea == 0 && !areaFull;
 
+  /// 재단장하고 첫 정원을 다시 꾸미는 동안 (D-404): 전면 광고가 끼어들지 않는다.
+  bool get inFreshYard => renewCount > 1 && currentArea == 0 && !areaFull;
+
   /// 손 힌트를 보고도 다른 곳을 누른 횟수 (따라 누르면 하나 준다, D-392).
   int hintMiss = 0;
   static const int hintMissMax = 5;
@@ -2762,6 +2829,19 @@ class GameState extends ChangeNotifier {
     starOrdersUsed.clear();
     starOrdersBonus.clear();
     rerollsToday = 0;
+  }
+
+  /// 재단장으로 오늘 별 부탁을 다시 채운 날 (D-404).
+  String _quotaRefillDay = '';
+
+  /// 재단장하면 오늘 들어준 별 부탁 수를 0으로 (D-404, 하루 한 번): 저녁에 재단장하면 새 정원을 부탁 없이 시작했다.
+  /// 광고 · 패스로 더 받은 몫은 그대로 두고, 단계 보상 · 도장이 세는 오늘 부탁 수([_ordersToday])도 이어 가
+  /// 같은 보상을 두 번 주지 않는다. 오늘 쓴 것이 없으면 기회를 아껴 둔다.
+  void _refillQuotaForRenew() {
+    if (starOrdersUsedToday == 0 || _quotaRefillDay == _quotaDay) return;
+    _quotaRefillDay = _quotaDay;
+    starOrdersUsed.clear();
+    _trace('quota', 'renew');
   }
 
   /// 하루 별 부탁 한도: 첫 구역을 끝냈거나, 첫 구역에서도 부탁을 [OrderQuota.freeOrders]번 들어준 뒤부터.
@@ -2949,7 +3029,7 @@ class GameState extends ChangeNotifier {
     coins += v;
     lifetimeCoins += v;
     _bump(Stat.coinsEarned, v.round());
-    if (live) _winCoins += v;
+    if (live) _winCoins += _measured(v);
     // 코인 2배로 더 번 몫 (플레이 수입만, D-246)
     if (live && boostActive) _boostGain(BoostKind.coins, v / 2);
   }
@@ -2958,14 +3038,38 @@ class GameState extends ChangeNotifier {
   /// D-145: 플레이로 번 것만 (방치 · 부탁 · 합치기 · 팔기 · 발견 · 친구 탭). 코인 꾸러미 · 광고 주머니 ·
   /// 손님 · 레벨업 보너스를 세면 한 번에 몇십 배로 튀어, 친구 선물이 '6시간치'로 나왔다.
   /// 랜드마크처럼 '지금 수입 × 시간' 으로 값이 정해지는 것의 기준 (D-048).
+  ///
+  /// 재단장한 회차 (D-404): 몇 분 사이에 수입이 천 배씩 오르므로 15초마다 재고, 기억은 회차를 시작한 뒤
+  /// 흐른 시간의 절반까지만 (다 자라면 첫 회차와 같은 약 17분). 앞 회차 수입은 하나도 섞이지 않는다.
   double earnRate = 0;
   double _winCoins = 0, _winSec = 0;
 
+  /// 수입 측정에 넣는 몫. 재단장한 회차는 코인 2배 부스트로 더 받은 만큼을 뺀다 (D-404):
+  /// 부스트를 켜면 여행 · 랜드마크 값도 두 배가 됐다.
+  double _measured(double v) => boostActive && renewCount > 1 ? v / 2 : v;
+
+  /// 이번 회차를 플레이한 시간(초) · 출발 코인으로 받은 양 (씨앗 강화).
+  double runSecs = 0;
+  double runGift = 0;
+
+  static const double _earnMemory = 1000;
+
+  void _resetEarn() {
+    earnRate = 0;
+    runSecs = 0;
+    _winCoins = 0;
+    _winSec = 0;
+  }
+
   void _sampleEarn(double dt) {
+    final again = renewCount > 1;
+    runSecs += dt;
     _winSec += dt;
-    if (_winSec < 300) return;
+    if (_winSec < (again ? 15 : 300)) return;
     final rate = _winCoins / _winSec * 3600;
-    earnRate = earnRate <= 0 ? rate : earnRate * 0.7 + rate * 0.3;
+    final memory = again ? min(_earnMemory, runSecs / 2) : _earnMemory;
+    final k = earnRate <= 0 ? 1.0 : min(1.0, _winSec / memory);
+    earnRate = max(0, earnRate * (1 - k) + rate * k);
     _winCoins = 0;
     _winSec = 0;
   }
@@ -2973,6 +3077,13 @@ class GameState extends ChangeNotifier {
   /// 지금 시간당 수입 (재 본 값이 없으면 기본 수입의 10배로 어림).
   double get hourlyIncome =>
       max(100.0, earnRate > 0 ? earnRate : baseIncomePerSec * 3600 * 10);
+
+  /// 랜드마크 값의 기준: 재단장 직후 출발 코인으로 영구 매력을 공짜처럼 쓸어 담지 못하게
+  /// 처음 10분은 출발 코인만큼을 시간당 수입으로 본다 (점점 옅어진다, D-404).
+  double get _landmarkIncome => max(
+    hourlyIncome,
+    renewCount > 1 ? runGift * (1 - runSecs / 600).clamp(0.0, 1.0) : 0,
+  );
 
   // ---------------------------------------------------------------- 에너지
 
@@ -3678,7 +3789,7 @@ class GameState extends ChangeNotifier {
     final price = sellPrice(it);
     board[cell] = null;
     _earn(price);
-    _lastSale = _Sale(cell, it, price, now);
+    _lastSale = _Sale(cell, it, price, _measured(price), now);
     _bump(Stat.sells);
     _events.add(SoldEvent(it, price));
     notifyListeners();
@@ -3698,7 +3809,10 @@ class GameState extends ChangeNotifier {
     final s = _lastSale!;
     coins -= s.price;
     lifetimeCoins -= s.price;
-    _winCoins = max(0, _winCoins - s.price); // 수입 측정도 되돌린다 (D-140)
+    // 수입 측정도 되돌린다 (D-140). 재단장한 회차는 재는 간격이 짧아, 판 것이 이미 재어졌으면
+    // 음수로 두어 다음 측정에서 상쇄한다 (D-404).
+    _winCoins -= s.measured;
+    if (renewCount <= 1) _winCoins = max(0, _winCoins);
     board[s.cell] = s.item;
     _lastSale = null;
     // 팔기 · 되돌리기 반복으로 업적 기록이 쌓이지 않게 함께 되돌린다
@@ -4929,11 +5043,14 @@ class GameState extends ChangeNotifier {
 
   /// 기간 한정 묶음 마감 알림 (D-244): 새싹 정원 패키지는 끝나기 하루 전, 단계 묶음(24시간)은 4시간 전에 한 번.
   /// 하루 한 번 큰 알림 규칙과 따로 (놓치면 다시 살 수 없으니).
+  /// 몇 분 안 남았으면 알리지 않는다 (D-404: 앱을 켜자 '20초 남음' 창이 떴다).
   static const Duration starterEndingAt = Duration(days: 1),
-      milestoneEndingAt = Duration(hours: 4);
+      milestoneEndingAt = Duration(hours: 4),
+      offerEndingMin = Duration(minutes: 10);
   String? get offerEndingDue {
     if (starterOfferActive &&
         starterOfferLeft <= starterEndingAt &&
+        starterOfferLeft >= offerEndingMin &&
         !eventStorySeen.contains('starter:last')) {
       return 'starter:last';
     }
@@ -4941,6 +5058,7 @@ class GameState extends ChangeNotifier {
     if (k != null &&
         milestoneActive &&
         milestoneLeft <= milestoneEndingAt &&
+        milestoneLeft >= offerEndingMin &&
         !eventStorySeen.contains('ms:last:$k')) {
       return 'ms:last:$k';
     }
@@ -5110,7 +5228,7 @@ class GameState extends ChangeNotifier {
   int rewardAmount(StepReward r) => switch (r.kind) {
     RewardKind.coins => max(
       500 * inflation * Tuning.coinScale,
-      baseIncomePerSec * 3600 * r.amount,
+      rewardIncomePerSec * 3600 * r.amount,
     ).round(),
     RewardKind.stars => max(5, (_nextDecorStars * r.amount / 100).round()),
     _ => r.amount,
@@ -5571,7 +5689,7 @@ class GameState extends ChangeNotifier {
   }
 
   double visitorCoins({required bool withAd}) =>
-      GameConfig.visitorCoinsOf(level, baseIncomePerSec) *
+      GameConfig.visitorCoinsOf(level, rewardIncomePerSec) *
       _coinMult *
       (1 + fx(SetEffect.visitorCoins)) *
       (withAd ? GameConfig.visitorAdMultiplier : 1);
@@ -5770,7 +5888,7 @@ class GameState extends ChangeNotifier {
   bool get checkInReady => _checkInDay != _dayKey(now);
   int get checkInToday => checkInCount % CheckIn.days;
   Reward checkInReward(int day) =>
-      CheckIn.reward(day, level, baseIncomePerSec * 3600);
+      CheckIn.reward(day, level, rewardIncomePerSec * 3600);
 
   Reward? claimCheckIn() {
     if (!checkInReady) return null;
@@ -6049,7 +6167,12 @@ class GameState extends ChangeNotifier {
   bool tripPopular(String dest) => Trips.popular(tripStage(dest), tripWeekNow);
 
   /// 보내는 값: 지금 시간당 수입 × [Tuning.tripCostHours].
-  double get tripCost => hourlyIncome * Tuning.tripCostHours;
+  /// 재단장한 회차에서는 이번 회차에 번 코인의 4분의 1까지 (D-404: 갓 시작한 지갑으로도 보낼 수 있게).
+  double get tripCost {
+    final c = hourlyIncome * Tuning.tripCostHours;
+    if (renewCount <= 1) return c;
+    return min(c, max(100 * Tuning.tripCostHours, runCoins * Trips.runShare));
+  }
 
   /// 코인 선물 한 번 (대나무 찻집 세트만큼 더, D-333).
   double get tripCoinGift =>
@@ -6255,7 +6378,11 @@ class GameState extends ChangeNotifier {
 
   /// 지금 보낼 수 있는 친구(여행 중 · 쉬는 중 빼고) 중 가장 좋은 (친구, 여행지).
   /// 다 이번 주에 간 곳이어도 그중 나은 짝을 고른다. 보낼 친구가 없으면 null.
-  ({String friend, String dest})? tripRecommend([String? onlyFriend]) {
+  /// 친구나 여행지를 이미 골랐으면 [onlyFriend] · [onlyDest] 안에서 고른다.
+  ({String friend, String dest})? tripRecommend([
+    String? onlyFriend,
+    String? onlyDest,
+  ]) {
     ({String friend, String dest})? best;
     var top = double.negativeInfinity;
     for (final f in [
@@ -6264,6 +6391,7 @@ class GameState extends ChangeNotifier {
     ]) {
       if (onlyFriend != null && f != onlyFriend) continue;
       for (final a in tripDests) {
+        if (onlyDest != null && a.id != onlyDest) continue;
         final s = tripPairScore(f, a.id);
         if (s != null && s > top) {
           top = s;
@@ -6377,7 +6505,6 @@ class GameState extends ChangeNotifier {
     final full = p >= 1;
     final got = _tripCoinsNow(t, full ? t.reward : recallPreview(t));
     trips[slot] = null;
-    if (full) _bump(Stat.trips);
     // 쉬는 시간도 다녀온 만큼
     tripRest[t.friend] = now.add(
       Duration(seconds: (tripRestTime.inSeconds * p).round()),
@@ -6388,14 +6515,7 @@ class GameState extends ChangeNotifier {
     gems += got.gems;
     if (got.xp > 0) _gainXp(got.xp);
     var firstRecorded = false;
-    if (full) {
-      // 하트 2개 (D-312)
-      deliveries[t.friend] =
-          (deliveries[t.friend] ?? 0) +
-          Trips.hearts * Friends.deliveriesPerAffection;
-      if (t.first)
-        firstRecorded = tripBook.add('${t.friend}|${t.look}|${t.dest}');
-    }
+    if (full) firstRecorded = _tripDone(t);
     PhotoCard? card;
     var used = <Postcard>[];
     final list = postcards.putIfAbsent(t.dest, () => []);
@@ -6429,6 +6549,16 @@ class GameState extends ChangeNotifier {
     );
   }
 
+  void _tripHearts(String friend, int n) => deliveries[friend] =
+      (deliveries[friend] ?? 0) + n * Friends.deliveriesPerAffection;
+
+  /// 끝까지 다녀온 여행의 기록: 횟수 · 하트 2개 (D-312) · 수첩. 수첩에 처음 적었으면 true.
+  bool _tripDone(Trip t) {
+    _bump(Stat.trips);
+    _tripHearts(t.friend, Trips.hearts);
+    return t.first && tripBook.add('${t.friend}|${t.look}|${t.dest}');
+  }
+
   /// 엽서 4장 → 사진 카드 (등급 = 추억 점수, 황금까지). 친구 · 옷 = 마지막 엽서, 배경 = 여행지.
   PhotoCard _postcardCard(String dest, List<Postcard> used) {
     final g = Postcard.gradeIndex(Postcard.score(used));
@@ -6451,7 +6581,7 @@ class GameState extends ChangeNotifier {
     );
   }
 
-  /// 재단장: 여행 간 친구는 선물 없이 바로 돌아온다 (보낸 코인은 남은 코인으로 쳐 씨앗에, D-298).
+  /// 재단장: 여행 간 친구는 바로 돌아온다 (보낸 코인은 남은 코인으로 쳐 씨앗에, D-298).
   /// 이미 돌아와 기다리는 친구의 선물은 재단장 뒤에도 그대로 받는다 (D-341: 말없이 사라졌다).
   /// 코인 선물만은 이번 회차 것이라 남은 코인으로 친다.
   bool tripKeeps(Trip? t) => t != null && t.done(now) && t.reward.coins <= 0;
@@ -6460,10 +6590,32 @@ class GameState extends ChangeNotifier {
     if (t == null || tripKeeps(t)) return a;
     return a + (t.done(now) ? tripRewardNow(t).coins : t.cost);
   });
-  void _recallTripsForRenew() {
+
+  /// 재단장으로 도중에 돌아오는 친구가 들고 오는 에너지 (D-404): 다녀온 만큼, 적어도 [Trips.renewEnergyMin].
+  /// 코인은 이미 씨앗으로 쳤고 별은 새 회차에 비워지니 에너지로 준다.
+  int tripRenewEnergy(Trip t) =>
+      max(Trips.renewEnergyMin, (Trips.energyGift * t.progress(now)).round());
+
+  /// 지금 재단장하면 여행 중인 친구들이 들고 오는 에너지 (확인 창).
+  int get tripRenewEnergyTotal =>
+      tripsOut.fold(0, (a, t) => a + tripRenewEnergy(t));
+
+  /// 여행 간 친구를 부르고, 들고 온 에너지를 돌려준다 (넣는 것은 [renew]).
+  int _recallTripsForRenew() {
+    final got = tripRenewEnergyTotal;
     for (var i = 0; i < trips.length; i++) {
-      if (!tripKeeps(trips[i])) trips[i] = null;
+      final t = trips[i];
+      if (t == null || tripKeeps(t)) continue;
+      trips[i] = null;
+      if (t.done(now)) {
+        // 다녀와 기다리던 코인 선물은 씨앗이 됐다. 하트 · 수첩 기록까지 사라지지는 않게 (D-404)
+        _tripDone(t);
+      } else {
+        _tripHearts(t.friend, Trips.renewHearts);
+      }
+      _trace('trip', 'renew $i ${t.friend} ${t.dest}');
     }
+    return got;
   }
 
   Map<String, dynamic> _tripsJson() => {
@@ -7618,6 +7770,17 @@ class GameState extends ChangeNotifier {
     return m.reward;
   }
 
+  /// 재단장: 안 받은 쪽지의 코인은 씨앗이 됐으니 뺀다. 에너지 · 별 · 다이아는 그대로 받을 수 있다 (D-404).
+  void _dropMailCoins() {
+    for (final m in mail.where((x) => !x.claimed && x.reward.coins > 0)) {
+      final r = m.reward;
+      m.reward = Reward(energy: r.energy, stars: r.stars, gems: r.gems);
+      if (m.hasReward) continue;
+      m.claimed = true;
+      m.readAt = now;
+    }
+  }
+
   Reward claimAllMail() {
     var c = 0, e = 0, s = 0, g = 0;
     for (final m in mail.where((x) => !x.claimed).toList()) {
@@ -7674,7 +7837,7 @@ class GameState extends ChangeNotifier {
         ? Reward(
             coins: max(
               (20 + level * 5) * (1 + _rng.nextInt(2)),
-              (baseIncomePerSec * 3600 * (2 + _rng.nextDouble())).round(),
+              (rewardIncomePerSec * 3600 * (2 + _rng.nextDouble())).round(),
             ),
           )
         // 별은 지금 구역의 가장 싼 장식 값의 12% (구역이 뒤일수록 장식이 비싸져 같이 늘어난다, D-087)
@@ -7841,17 +8004,24 @@ class GameState extends ChangeNotifier {
   /// 끝없는 강화(생산력 · 수익)는 바구니 등급 물가를 따라간다 (D-038):
   /// 등급을 올렸다고 다른 강화가 상대적으로 싸지지 않게 (눈덩이 방지).
   double upgradeCost(UpgradeType t) {
-    final d = Upgrades.of(t);
     final step = t == UpgradeType.basketTier
         ? Upgrades.tierStepShare[basketStep.clamp(0, Upgrades.tierSteps - 1)]
         : 1.0;
-    return d.costAt(lv(t)) *
+    return _costAtLevel(t, lv(t)) *
         step *
         // 숙련 (D-269): 바구니 등급 값 단계마다 −10% — 시뮬 플레이어는 늘 코인에 막혀 레벨 조건만으론 효과 0
         (t == UpgradeType.basketTier
             ? pow(Renewal.masteryCostCut, min(perkLv(SeedPerk.mastery), 10))
-            : 1) *
-        (d.maxLevel == Upgrades.endless ? endlessInflation(t) : 1);
+            : 1);
+  }
+
+  /// [l] 단계의 값 (계단 몫 · 숙련 빼고). 한 번에 올리기도 이 값으로 센다.
+  /// 앞 회차에 이미 올려 본 단계는 싸다 (D-404, [Renewal.reclimbCost]).
+  double _costAtLevel(UpgradeType t, int l) {
+    final d = Upgrades.of(t);
+    return d.costAt(l) *
+        (l < (upgradeBest[t] ?? 0) ? Renewal.reclimbCost : 1) *
+        (d.maxLevel == Upgrades.endless ? _endlessInflationAt(l) : 1);
   }
 
   /// 끝없는 강화의 물가 (D-160): 바구니 등급을 따라가되, 그 강화 단계의 절반 등급까지만.
@@ -8008,13 +8178,12 @@ class GameState extends ChangeNotifier {
       return canBuyUpgrade(t) ? 1 : 0;
     final d = Upgrades.of(t);
     // 실제 값(upgradeCost)과 같은 물가로 센다 (D-160 뒤 옛 물가로 세어 '최대' 버튼이 안 뜨던 것, D-163)
-    final endless = d.maxLevel == Upgrades.endless;
     var c = coins, l = lv(t), n = 0;
     while (n < cap &&
         l < d.maxLevel &&
         level >= d.levelFor(l) &&
         !(t == UpgradeType.basketTier && l >= basketTierCap)) {
-      final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
+      final cost = _costAtLevel(t, l);
       if (c < cost) break;
       c -= cost;
       l++;
@@ -8055,10 +8224,9 @@ class GameState extends ChangeNotifier {
       basketStep = s0;
     } else {
       final d = Upgrades.of(t);
-      final endless = d.maxLevel == Upgrades.endless;
       var c = coins, l = lv(t);
       while (n < cap && l < d.maxLevel && level >= d.levelFor(l)) {
-        final cost = d.costAt(l) * (endless ? _endlessInflationAt(l) : 1.0);
+        final cost = _costAtLevel(t, l);
         if (!exact && c < cost) break;
         c -= cost;
         sum += cost;
@@ -8288,9 +8456,17 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 열린 단계 묶음 창을 아직 안 보여 줬다 (D-404: 조금 놀다가 보여 주니, 그 전에 앱을 끌 수 있다).
+  bool get milestoneNew =>
+      milestoneActive && !eventStorySeen.contains('ms:open:$milestoneKey');
+  void markMilestoneOpened() {
+    if (eventStorySeen.add('ms:open:$milestoneKey')) notifyListeners();
+  }
+
   void _openMilestone(String key) {
     if (milestoneSeen.contains(key)) return;
     milestoneSeen.add(key);
+    eventStorySeen.remove('ms:open:$key');
     milestoneKey = key;
     milestoneUntil = now.add(MilestoneBundle.window);
     _events.add(MilestoneOfferEvent(key));
@@ -8308,7 +8484,7 @@ class GameState extends ChangeNotifier {
   /// 단계 묶음의 코인 (그때 시간당 수입 기준).
   double get milestoneCoins => max(
     1000 * inflation * Tuning.coinScale,
-    baseIncomePerSec * 3600 * MilestoneBundle.coinHours,
+    rewardIncomePerSec * 3600 * MilestoneBundle.coinHours,
   ).roundToDouble();
 
   /// 결제 완료 → 지급. 결제 뒤에 시간이 끝났어도 준다 (돈은 이미 받았다).
@@ -8358,7 +8534,7 @@ class GameState extends ChangeNotifier {
     return max(
       floor * inflation * Tuning.coinScale,
       // 코인 부스트 중에 사도 같은 양 (부스트 2배는 방치 수익에만)
-      baseIncomePerSec * 3600 * hours,
+      rewardIncomePerSec * 3600 * hours,
     ).roundToDouble();
   }
 
@@ -8455,7 +8631,7 @@ class GameState extends ChangeNotifier {
   bool get canAddBoost => canAddBoostOf(BoostKind.coins);
 
   double get coinBagAmount =>
-      GameConfig.coinBagOf(level, baseIncomePerSec) * _coinMult;
+      GameConfig.coinBagOf(level, rewardIncomePerSec) * _coinMult;
 
   double grantCoinBag() {
     final amount = coinBagAmount;
@@ -8567,6 +8743,7 @@ class GameState extends ChangeNotifier {
       'upgSeenLv': {
         for (final e in _upgradeSeenLv.entries) e.key.name: e.value,
       },
+      if (_seedSeen.isNotEmpty) 'seedSeen': _seedSeen.toList(),
       if (revokedOrders.isNotEmpty) 'revoked': revokedOrders.toList(),
       if (paidIds.isNotEmpty || purchaseCount > 0) 'paid': paidIds.toList(),
       if (passOrders.isNotEmpty) 'evPassOrd': passOrders,
@@ -8639,6 +8816,7 @@ class GameState extends ChangeNotifier {
       'quotaDay': _quotaDay,
       'quotaUsed': starOrdersUsed,
       'quotaBonus': starOrdersBonus,
+      if (_quotaRefillDay.isNotEmpty) 'quotaRenew': _quotaRefillDay,
       'rerolls': rerollsToday,
       'vault': vaultOwned.toList()..sort(),
       'passDay': _passDay,
@@ -8699,6 +8877,8 @@ class GameState extends ChangeNotifier {
       if (inviteRewarded.isNotEmpty) 'inviteRewarded': inviteRewarded.toList(),
       if (shareDay.isNotEmpty) 'shareDay': shareDay,
       if (earnRate > 0) 'earnRate': earnRate,
+      if (renewCount > 1) 'runSecs': runSecs.round(),
+      if (runGift > 0) 'runGift': runGift,
       if (landmarks.isNotEmpty)
         'landmarks': {for (final e in landmarks.entries) '${e.key}': e.value},
       if (landmarkSeen.isNotEmpty)
@@ -8832,6 +9012,9 @@ class GameState extends ChangeNotifier {
     }
   }
 
+  /// 저장을 불러온 횟수: 화면이 '재화가 줄었다' 와 '저장이 바뀌었다' 를 가르는 데 (D-404).
+  int loads = 0;
+
   bool loadJson(Map<String, dynamic> j) {
     // 되돌릴 사본은 깊은 복사 (toJson 이 살아 있는 목록 · 맵을 그대로 담으면, 불러오다 실패했을 때 사본까지 지워진다)
     final backup = jsonDecode(jsonEncode(toJson())) as Map<String, dynamic>;
@@ -8854,6 +9037,11 @@ class GameState extends ChangeNotifier {
         ? null
         : DateTime.fromMillisecondsSinceEpoch((j[k] as num).toInt());
 
+    loads++;
+    // 떠 있던 게임이 재던 값은 버린다 (D-404): 다른 기기 저장으로 바꾸면 그 수입이 새 저장에 섞였다
+    _clearScratch();
+    _boostOn.clear();
+    visitorUntil = null;
     coins = (j['coins'] as num).toDouble();
     _stars = (j['stars'] as num?)?.toInt() ?? 0;
     if (econ < 2) _stars *= 4;
@@ -8936,6 +9124,9 @@ class GameState extends ChangeNotifier {
             UpgradeType.values.byName(e.key as String): (e.value as num)
                 .toInt(),
       });
+    _seedSeen
+      ..clear()
+      ..addAll([for (final x in (j['seedSeen'] as List?) ?? const []) '$x']);
     revokedOrders
       ..clear()
       ..addAll([for (final x in (j['revoked'] as List?) ?? const []) '$x']);
@@ -9158,6 +9349,7 @@ class GameState extends ChangeNotifier {
           : Chains.basketCharges[b].toDouble();
     }
     _quotaDay = j['quotaDay'] as String? ?? '';
+    _quotaRefillDay = j['quotaRenew'] as String? ?? '';
     Map<String, int> ints(Object? m) => {
       for (final e in ((m as Map?) ?? const {}).entries)
         e.key as String: (e.value as num).toInt(),
@@ -9342,7 +9534,16 @@ class GameState extends ChangeNotifier {
         for (final x in (j['inviteRewarded'] as List? ?? const [])) '$x',
       ]);
     shareDay = j['shareDay'] as String? ?? '';
+    // 앞 회차 수입이 섞여 저장된 것 (D-404): 5분에 이번 회차 전부를 벌어도 시간당 12배까지다
+    // (runSecs 가 없는 저장 = 1.3.3 까지). 옳은 값이면 다 자란 회차로 이어 간다.
+    final secs = (j['runSecs'] as num?)?.toDouble();
+    _resetEarn();
     earnRate = (j['earnRate'] as num?)?.toDouble() ?? 0;
+    if (secs == null && renewCount > 1 && earnRate > runCoins * 12) {
+      earnRate = 0;
+    }
+    runSecs = secs ?? (earnRate > 0 ? 2 * _earnMemory : 0);
+    runGift = (j['runGift'] as num?)?.toDouble() ?? 0;
     landmarks
       ..clear()
       ..addAll({
@@ -9387,11 +9588,10 @@ class GameState extends ChangeNotifier {
         ? DateTime.fromMillisecondsSinceEpoch((j['gpPromoAt'] as num).toInt())
         : null;
     final pp = j['ppPromo'];
-    if (pp is List && pp.length == 3) {
-      passPromoEvent = pp[0] as String? ?? '';
-      passPromoCount = (pp[1] as num?)?.toInt() ?? 0;
-      passPromoLastStep = (pp[2] as num?)?.toInt() ?? 0;
-    }
+    final hasPp = pp is List && pp.length == 3;
+    passPromoEvent = hasPp ? pp[0] as String? ?? '' : '';
+    passPromoCount = hasPp ? (pp[1] as num?)?.toInt() ?? 0 : 0;
+    passPromoLastStep = hasPp ? (pp[2] as num?)?.toInt() ?? 0 : 0;
     passNoticeSeen =
         (j['passNoticeSeen'] as num?)?.toInt() ??
         (passUntil != null && !passUntil!.isAfter(now) ? 3 : 0);
@@ -9419,7 +9619,6 @@ class GameState extends ChangeNotifier {
     _trustDay = (j['trustDay'] as num?)?.toInt() ?? 0;
     lastSeen = ts('seen') ?? now;
     _clockFloor = ts('clockFloor');
-    _lastSale = null;
     // 저장한 때보다 기기 시계가 뒤에 있으면 그때부터 (위 now 규칙과 같다)
     if (_maxSeen == null || lastSeen.isAfter(_maxSeen!)) _maxSeen = lastSeen;
     nextVisitorAt = ts('visitorNext') ?? now.add(GameConfig.visitorMinGap);

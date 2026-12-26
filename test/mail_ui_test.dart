@@ -223,7 +223,7 @@ void main() {
 
     // 모두 받기: 도장이 찍힌 뒤에 모은 보상 창
     final coins = g.coins, energy = g.energy;
-    await t.tap(txt('mail.claimAll'));
+    await t.tap(txt('ach.claimAll', {'n': 2}));
     await wait(t, 100);
     expect(g.coins, coins + 500);
     expect(g.energy, energy + 20);

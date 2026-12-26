@@ -421,38 +421,40 @@ class _BookStripState extends State<BookStrip> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: FitLine(
-                      title,
-                      maxLines: 2,
-                      style: const TextStyle(fontSize: 18),
-                    ),
-                  ),
-                  if (count != null) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      count,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.black54,
+        // '전체 보기' 칩이 얇아 제목 줄 전체를 누르는 자리로 (D-404)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onAll,
+          child: Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: FitLine(
+                        title,
+                        maxLines: 2,
+                        style: const TextStyle(fontSize: 18),
                       ),
                     ),
+                    if (count != null) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        count,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            if (onAll != null)
-              dotted(
-                widget.dot,
-                GestureDetector(
-                  onTap: onAll,
-                  child: Container(
+              const SizedBox(width: 6),
+              if (onAll != null)
+                dotted(
+                  widget.dot,
+                  Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 4,
@@ -481,8 +483,8 @@ class _BookStripState extends State<BookStrip> {
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         if (note != null)
           IconText(
@@ -604,6 +606,8 @@ class _CardAlbumBodyState extends State<_CardAlbumBody> {
           if (fa != fb) return fb - fa;
           return b.$1.grade.index.compareTo(a.$1.grade.index);
         });
+    // 가진 등급만 고르게 (빈 화면이 나오지 않게)
+    final grades = {for (final x in cards) x.$1.grade.index}.toList()..sort();
     final shown = [
       for (final x in cards)
         if (grade < 0 || x.$1.grade.index == grade) x,
@@ -632,7 +636,7 @@ class _CardAlbumBodyState extends State<_CardAlbumBody> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (var g = -1; g < CardGrade.values.length; g++)
+              for (final g in [-1, if (grades.length > 1) ...grades])
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
@@ -815,11 +819,7 @@ class PackCardLine extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: Color(0xFF8A6A3A),
-          ),
+          ArtImage(Art.icon('chevron'), size: 18),
         ],
       ),
     ),

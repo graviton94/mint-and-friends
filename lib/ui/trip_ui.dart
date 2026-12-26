@@ -630,14 +630,16 @@ Future<void> showTripSend(
 }) {
   String? friend;
   String? dest = to;
+  // 여행지를 직접 골랐는지: 아니면 친구를 바꿀 때 그 친구에게 맞는 곳으로 따라간다
+  var picked = to != null;
   return showGameSheet(context, game, () {
     final fs = [
       for (final f in Friends.all)
         if (game.friends.contains(f.id)) f.id,
     ];
     final dests = game.tripDests;
-    // 처음에는 추천 짝을 골라 둔다 (D-306)
-    final rec = game.tripRecommend();
+    // 처음에는 추천 짝을 골라 둔다 (D-306). 여행지를 골라 들어왔으면 그곳에 맞는 친구
+    final rec = game.tripRecommend(null, to);
     friend ??= rec?.friend ?? fs.where(game.tripFree).firstOrNull;
     dest ??= rec?.dest;
     dest ??=
@@ -677,7 +679,12 @@ Future<void> showTripSend(
                           selected: f == friend,
                           recommended: f == rec?.friend,
                           onTap: game.tripFree(f)
-                              ? () => setState(() => friend = f)
+                              ? () => setState(() {
+                                  friend = f;
+                                  if (!picked) {
+                                    dest = game.tripRecommend(f)?.dest ?? dest;
+                                  }
+                                })
                               : () => WhyTap.say(
                                   context,
                                   tr(
@@ -716,7 +723,10 @@ Future<void> showTripSend(
                       friend: friend,
                       selected: a.id == dest,
                       recommended: a.id == bestDest,
-                      onTap: () => setState(() => dest = a.id),
+                      onTap: () => setState(() {
+                        dest = a.id;
+                        picked = true;
+                      }),
                     ),
                 ],
               ),
@@ -736,7 +746,7 @@ Future<void> showTripSend(
                 why: canGo
                     ? null
                     : friend == null || dest == null
-                    ? tr('why.tripPick')
+                    ? _nobodyFree(game, fs)
                     : game.coins < game.tripCost
                     ? tr('why.coins', {'n': fmt(game.tripCost - game.coins)})
                     : tr('why.tripRest', {'name': friendName(friend!)}),
@@ -747,7 +757,9 @@ Future<void> showTripSend(
                       : null,
                   child: IconText(
                     friend != null && game.coins < game.tripCost
-                        ? tr('trip.noCoins')
+                        ? tr('trip.noCoins', {
+                            'n': fmt(game.tripCost - game.coins),
+                          })
                         : tr('trip.go', {'cost': fmt(game.tripCost)}),
                   ),
                 ),
@@ -757,6 +769,19 @@ Future<void> showTripSend(
         );
       },
     );
+  });
+}
+
+/// 보낼 친구가 없을 때: 가장 먼저 다시 갈 수 있는 친구로 까닭을 알려 준다.
+String _nobodyFree(GameState game, List<String> friends) {
+  DateTime free(String f) =>
+      game.tripEndOf(f)?.add(game.tripRestTime) ??
+      game.tripRestUntil(f) ??
+      game.now;
+  if (friends.isEmpty || friends.any(game.tripFree)) return tr('why.tripPick');
+  final next = friends.reduce((a, b) => free(b).isBefore(free(a)) ? b : a);
+  return tr(game.tripAway(next) ? 'why.tripAway' : 'why.tripRest', {
+    'name': friendName(next),
   });
 }
 
@@ -774,7 +799,7 @@ Future<void> confirmTripSend(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
-      bg: 'seaside',
+      bg: dest, // 고른 여행지 (전에는 어디를 골라도 바닷가)
       title: IconText(tr('trip.startTitle'), textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -947,15 +972,14 @@ String _hmm(Duration? d) {
   return '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
 }
 
-/// 선물 하나만 작게 (여행지 칸 오른쪽 위).
+/// 선물 하나만 작게 (여행지 칸 이름 옆). 엽서처럼 모두 '+' 를 붙인다: 없으면 여행 값으로 읽혔다 (D-404).
 String _giftLabel(TripReward r) {
   if (r.postcards > 0) return '[[$postcardIcon]]+${r.postcards}';
-  if (r.coins > 0) return '[[coin]]${fmtShort(r.coins)}';
-  if (r.gems > 0) return '[[diamond]]${r.gems}';
-  if (r.energy > 0) return '[[energy]]${r.energy}';
-  if (r.stars > 0 && r.xp > 0) return '[[star]]${r.stars}';
-  if (r.stars > 0) return '[[star]]${r.stars}';
-  return '[[xp]]${r.xp}';
+  if (r.coins > 0) return '[[coin]]+${fmtShort(r.coins)}';
+  if (r.gems > 0) return '[[diamond]]+${r.gems}';
+  if (r.energy > 0) return '[[energy]]+${r.energy}';
+  if (r.stars > 0) return '[[star]]+${r.stars}';
+  return '[[xp]]+${r.xp}';
 }
 
 class _DestPick extends StatelessWidget {
@@ -1012,7 +1036,7 @@ class _DestPick extends StatelessWidget {
                     right: 0,
                     bottom: -1,
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(6, 3, 6, 4),
+                      padding: const EdgeInsets.fromLTRB(5, 3, 4, 4),
                       color: const Color(0xF2FFFAF0),
                       // 이름 + 들고 올 선물 한 줄 (위쪽은 딱지만, 320 폭에서 겹치지 않게)
                       child: Row(
@@ -1028,14 +1052,16 @@ class _DestPick extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (!shown.isEmpty)
+                          if (!shown.isEmpty) ...[
+                            const SizedBox(width: 2),
                             IconText(
                               _giftLabel(shown),
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 12,
                                 color: Color(0xFF8A4F08),
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),

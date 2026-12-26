@@ -420,10 +420,13 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   /// 중요한 순간(레벨업, 장식, 구역 완성)에는 바로 클라우드에 올린다.
   // 재화가 줄면 누른 자리에서 '-[[star]]5' 가 떠오른다 (D-080). 재단장으로 비는 것은 빼고.
   double _seenCoins = 0, _seenStars = 0, _seenGems = 0;
-  int _seenRenew = 0;
+  int _seenRenew = 0, _seenLoads = 0;
   void _watchSpend() {
     final ov = _navKey.currentState?.overlay;
-    if (game.renewCount == _seenRenew && ov != null) {
+    // 다른 기기 저장으로 바꿔 불러온 것도 쓴 것이 아니다 (D-404)
+    if (game.renewCount == _seenRenew &&
+        game.loads == _seenLoads &&
+        ov != null) {
       if (game.stars < _seenStars)
         SpendFloat.show(ov, 'star', _seenStars - game.stars);
       if (game.gems < _seenGems)
@@ -435,6 +438,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     _seenStars = game.stars.toDouble();
     _seenGems = game.gems.toDouble();
     _seenRenew = game.renewCount;
+    _seenLoads = game.loads;
   }
 
   void _bindGame() {
@@ -444,6 +448,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     _seenStars = game.stars.toDouble();
     _seenGems = game.gems.toDouble();
     _seenRenew = game.renewCount;
+    _seenLoads = game.loads;
     Analytics.instance.attach(game);
     _gameSub?.cancel();
     _gameSub = game.events.listen((e) {
@@ -452,7 +457,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         CrashService.state(level: game.level, area: game.currentArea);
       }
       if (e is AreaCompletedEvent) DevLog.instance.record(game, 'area');
-      if (e is LevelUpEvent || e is AreaCompletedEvent) {
+      // 재단장도 바로 (D-404): 5초 자동 저장 전에 앱이 꺼지면 광고까지 본 재단장이 없던 일이 됐다
+      if (e is LevelUpEvent || e is AreaCompletedEvent || e is RenewEvent) {
         save.saveLocal(game);
         save.upload(game);
         social?.syncProfile(game);
@@ -476,9 +482,18 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     final ask = await UpdateService.instance.check(myVersionCode: _versionCode);
     if (ask == UpdateAsk.none) return;
     await _afterFirstSteps();
-    final ctx = _navKey.currentContext;
-    if (!mounted || ctx == null || !ctx.mounted) return;
-    await showUpdatePrompt(ctx, store: ask == UpdateAsk.store);
+    if (!mounted) return;
+    Future<bool> show() async {
+      final ctx = _navKey.currentContext;
+      if (!mounted || ctx == null || !ctx.mounted) return false;
+      await showUpdatePrompt(ctx, store: ask == UpdateAsk.store);
+      return true;
+    }
+
+    // 다른 창 위에 겹치지 않게, 권하는 창 차례를 기다린다 (D-404)
+    final turn = HomeScreen.ask;
+    if (turn != null) return turn('update', show);
+    await show();
   }
 
   /// 첫 이야기 · 튜토리얼 중에는 업데이트 창을 띄우지 않는다 (D-316): Lv2 가 될 때까지 기다린다.
@@ -496,8 +511,16 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     }
     _readyShown = true;
     await _afterFirstSteps();
-    final ctx = _navKey.currentContext;
-    if (mounted && ctx != null && ctx.mounted) showUpdateReady(ctx);
+    if (!mounted) return;
+    void show() {
+      final ctx = _navKey.currentContext;
+      if (mounted && ctx != null && ctx.mounted) showUpdateReady(ctx);
+    }
+
+    // 스스로 받기를 고른 업데이트라 차례는 기다리지 않고, 열린 창만 피한다 (D-404)
+    final idle = HomeScreen.idle;
+    if (idle != null) return idle(show);
+    show();
   }
 
   /// 친구 선물함 · 공지 확인, 공개 프로필 갱신 (실패해도 조용히, 모두 시간 제한).
@@ -785,6 +808,9 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     _offerOffline();
   }
 
+  /// 이보다 짧게 쉬고 왔으면 '쉬는 동안' 창 대신 알림 한 줄 (D-404).
+  static const _offlineWindowFrom = Duration(minutes: 30);
+
   Future<void> _offerOffline() async {
     if (!auth.signedIn) return;
     final away = game.computeOffline();
@@ -815,6 +841,19 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       );
       old.replaced = true;
       _closeOffline(old);
+    }
+    // 잠깐 쉬고 온 몇 분어치는 창 없이 (D-404): 코인이 날아 들어오고 알림 한 줄
+    if (old == null && back == null && reward.away < _offlineWindowFrom) {
+      await calmFrames(); // 앱을 막 켠 때는 첫 화면이 다 뜬 뒤에
+      final at = _navKey.currentContext;
+      if (!mounted || at == null || !at.mounted) return;
+      TopToast.show(
+        at,
+        '[[coin]] +${fmt(reward.coins)}\n'
+        '${tr('offline.time', {'time': fmtDuration(Duration(minutes: reward.away.inMinutes))})}',
+      );
+      game.showCoinsHome(reward.coins);
+      return;
     }
     final gen = _loadGen;
     final o = _offline = _OfflineShow(reward);
@@ -866,8 +905,13 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     }
 
     // 앱을 막 켠 때는 정원 · 그림을 불러오느라 바쁘다: 창 그림을 미리 풀고 화면이 잔잔해지면 띄운다 (D-386)
+    // 홈 화면의 창(출석 선물 …)은 이 창 다음에 (D-404)
+    HomeScreen.welcomePending = true;
     precacheDialog(ctx, const ['moon', 'coin', 'ad']);
     await calmFrames();
+    // 기다리는 사이 새 창이 이어받았으면 그 창이 끈다
+    if (mounted && _offline != null && _offline != o) return;
+    HomeScreen.welcomePending = false;
     if (!mounted || _offline != o) return;
     if (!ctx.mounted) {
       _offline = null;
@@ -1154,7 +1198,12 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
                 openSettings: _openSettings,
                 extraListenable: _homeListen,
                 openFriends: social != null && social!.enabled
-                    ? (ctx) => showFriendsSheet(ctx, social!, game)
+                    ? (ctx) => showFriendsSheet(
+                        ctx,
+                        social!,
+                        game,
+                        openSettings: _openSettings,
+                      )
                     : null,
                 socialBadge: () => social?.badge ?? false,
               ),

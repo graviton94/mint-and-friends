@@ -28,6 +28,7 @@ import 'widgets/icon_text.dart';
 import 'widgets/offer_parts.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/round_frame.dart';
+import 'widgets/why_tap.dart';
 
 /// 월간 이벤트 화면 (D-112): 배너 · 오늘의 퀘스트 · 패스 · 20칸 사다리 (무료 | 칸 | 패스).
 Future<void> showEventSheet(
@@ -85,12 +86,12 @@ Future<void> showEventSheet(
               if (game.eventClaimable > 0) ...[
                 FilledButton(
                   style: framedButton(
-                    FilledButton.styleFrom(minimumSize: const Size(0, 50)),
+                    FilledButton.styleFrom(minimumSize: const Size(0, 54)),
                     'button_green',
                   ),
                   onPressed: () => claimAllEvent(context, game),
                   child: IconText(
-                    tr('event.claimAll', {'n': game.eventClaimable}),
+                    tr('ach.claimAll', {'n': game.eventClaimable}),
                     style: const TextStyle(fontSize: 19),
                   ),
                 ),
@@ -313,7 +314,8 @@ class _Quests extends StatelessWidget {
     QuestKind.ad: 'ad',
   };
 
-  Widget _row(QuestKind k) {
+  /// [up]: 오늘 칸을 이미 올렸으면 광고를 더 봐도 얻는 것이 없어 '보기' 를 두지 않는다.
+  Widget _row(QuestKind k, bool up) {
     final max = EventPass.target[k]!;
     final done = game.questDone(k);
     final n = min(game.questCount(k), max);
@@ -351,7 +353,7 @@ class _Quests extends StatelessWidget {
                     alignment: AlignmentDirectional.centerEnd,
                     child: ArtImage(Art.icon('check'), size: 26),
                   )
-                : k == QuestKind.ad && watchAd != null
+                : k == QuestKind.ad && watchAd != null && !up
                 ? FilledButton(
                     style: framedButton(
                       FilledButton.styleFrom(
@@ -478,7 +480,7 @@ class _Quests extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              for (var i = 0; i < EventPass.questsNeeded; i++)
+              for (var i = 0; !full && i < EventPass.questsNeeded; i++)
                 Padding(
                   padding: const EdgeInsets.only(left: 3),
                   child: Container(
@@ -503,9 +505,12 @@ class _Quests extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 6),
-          for (final k in QuestKind.values) _row(k),
-          if (!full) _next(),
+          // 20칸을 다 채우면 할 일이 없으니 퀘스트 줄도 두지 않는다
+          if (!full) ...[
+            const SizedBox(height: 6),
+            for (final k in QuestKind.values) _row(k, up),
+            _next(),
+          ],
         ],
       ),
     );
@@ -1064,6 +1069,12 @@ class _RewardCell extends StatelessWidget {
             }
           : locked
           ? onLocked
+          : !reached
+          // 아직 안 온 칸: 어떻게 오르는지 (눌러도 아무 일이 없었다)
+          ? () => WhyTap.say(
+              context,
+              tr('event.todayHint', {'need': EventPass.questsNeeded}),
+            )
           : null,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1301,7 +1312,7 @@ class _GardenEntry extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF8A6A3A)),
+            ArtImage(Art.icon('chevron'), size: 20),
           ],
         ),
       ),

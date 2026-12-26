@@ -34,8 +34,10 @@ import 'widgets/top_toast.dart';
 Future<void> showFriendsSheet(
   BuildContext context,
   SocialService social,
-  GameState game,
-) {
+  GameState game, {
+  void Function(BuildContext context)? openSettings,
+}) {
+  final home = context;
   sfx(Sfx.open);
   return showGameSheet(
     context,
@@ -48,7 +50,17 @@ Future<void> showFriendsSheet(
         ),
         child: SheetFrame(
           title: tr('social.title'),
-          child: _FriendsBody(social: social, game: game),
+          child: _FriendsBody(
+            social: social,
+            game: game,
+            // 계정이 없으면 여기서 바로 설정으로
+            onSettings: openSettings == null
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    openSettings(home);
+                  },
+          ),
         ),
       ),
     ),
@@ -69,9 +81,14 @@ BoxDecoration _card([Color color = Colors.white]) => BoxDecoration(
 );
 
 class _FriendsBody extends StatefulWidget {
-  const _FriendsBody({required this.social, required this.game});
+  const _FriendsBody({
+    required this.social,
+    required this.game,
+    this.onSettings,
+  });
   final SocialService social;
   final GameState game;
+  final VoidCallback? onSettings;
 
   @override
   State<_FriendsBody> createState() => _FriendsBodyState();
@@ -262,9 +279,22 @@ class _FriendsBodyState extends State<_FriendsBody> {
   @override
   Widget build(BuildContext context) {
     if (!social.canUse) {
-      return _Message(
-        icon: Art.friend(Friends.byId(Friends.starter)),
-        text: tr('social.needSignIn'),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Message(
+            icon: Art.friend(Friends.byId(Friends.starter)),
+            text: tr('social.needSignIn'),
+          ),
+          if (widget.onSettings != null)
+            Center(
+              child: FilledButton(
+                style: framedButton(FilledButton.styleFrom(), 'button_green'),
+                onPressed: widget.onSettings,
+                child: IconText(tr('menu.settings')),
+              ),
+            ),
+        ],
       );
     }
     final me = social.me;
@@ -316,13 +346,20 @@ class _FriendsBodyState extends State<_FriendsBody> {
             }),
             tr('social.tabAdd'),
           ],
-          dots: [false, game.canBeInvited],
+          // 초대 코드를 넣을 곳을 알려 주는 점: 한 번 열어 보면 꺼진다
+          dots: [
+            false,
+            game.canBeInvited && !game.tipsSeen.contains('invite:tab'),
+          ],
           onTap: (i) {
             if (i == _tab) return;
             sfx(Sfx.tap);
             FocusScope.of(context).unfocus();
             setState(() => _tab = i);
-            if (i == 1) social.loadRecommended();
+            if (i == 1) {
+              social.loadRecommended();
+              game.markTip('invite:tab');
+            }
           },
         ),
         _TabPanel(
