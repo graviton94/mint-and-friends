@@ -1852,5 +1852,563 @@
    "assets/art/friends/kwak_rain_sleep.webp",
    "assets/art/friends/kwak_rain_wave.webp"
   ]
+ },
+ "event_garden_rain_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_rain_bg.webp"
+  ]
+ },
+ "banner_rain": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/rain_banner.webp"
+  ]
+ },
+ "event_tokens_may_dec": {
+  "cols": 4,
+  "rows": 2,
+  "size": 512,
+  "holes": [
+   [
+    631,
+    278
+   ],
+   [
+    696,
+    279
+   ],
+   [
+    1548,
+    718
+   ],
+   [
+    215,
+    119
+   ],
+   [
+    188,
+    151
+   ],
+   [
+    329,
+    180
+   ],
+   [
+    114,
+    208
+   ]
+  ],
+  "files": [
+   "assets/art/icons/area_ev_leafy.webp",
+   "assets/art/icons/area_ev_rainbow.webp",
+   "assets/art/icons/area_ev_beach.webp",
+   "assets/art/icons/area_ev_meteor.webp",
+   "assets/art/icons/area_ev_moon.webp",
+   "assets/art/icons/area_ev_harvest.webp",
+   "assets/art/icons/area_ev_camp.webp",
+   "assets/art/icons/area_ev_snowfest.webp"
+  ],
+  "fade": [
+   [
+    1510,
+    45,
+    1590,
+    135,
+    1526,
+    92,
+    1570,
+    115
+   ]
+  ]
+ },
+ "souvenirs_may_dec": {
+  "cols": 3,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1280,
+    60
+   ],
+   [
+    278,
+    621
+   ],
+   [
+    123,
+    704
+   ]
+  ],
+  "files": [
+   "assets/art/souvenirs/leafy.webp",
+   "assets/art/souvenirs/beach.webp",
+   "assets/art/souvenirs/moon.webp",
+   "assets/art/souvenirs/harvest.webp",
+   "assets/art/souvenirs/snowfest.webp",
+   null
+  ]
+ },
+ "event_badges_apr_dec": {
+  "cols": 3,
+  "rows": 3,
+  "size": 256,
+  "files": [
+   "assets/art/badges/rain.webp",
+   "assets/art/badges/leafy.webp",
+   "assets/art/badges/rainbow.webp",
+   "assets/art/badges/beach.webp",
+   "assets/art/badges/meteor.webp",
+   "assets/art/badges/moon.webp",
+   "assets/art/badges/harvest.webp",
+   "assets/art/badges/camp.webp",
+   "assets/art/badges/snowfest.webp"
+  ]
+ },
+ "event_garden_leafy_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_leafy_bg.webp"
+  ]
+ },
+ "event_garden_leafy_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1119,
+    79
+   ],
+   [
+    665,
+    96
+   ],
+   [
+    1059,
+    116
+   ],
+   [
+    722,
+    170
+   ],
+   [
+    1170,
+    308
+   ],
+   [
+    775,
+    261
+   ],
+   [
+    624,
+    254
+   ],
+   [
+    767,
+    317
+   ],
+   [
+    1114,
+    491
+   ],
+   [
+    1076,
+    496
+   ],
+   [
+    1035,
+    514
+   ],
+   [
+    1202,
+    548
+   ],
+   [
+    1523,
+    568
+   ],
+   [
+    998,
+    586
+   ],
+   [
+    1215,
+    583
+   ],
+   [
+    1074,
+    618
+   ],
+   [
+    1167,
+    621
+   ],
+   [
+    1261,
+    628
+   ],
+   [
+    1107,
+    663
+   ],
+   [
+    1073,
+    696
+   ],
+   [
+    1040,
+    709
+   ],
+   [
+    1069,
+    722
+   ],
+   [
+    944,
+    729
+   ],
+   [
+    1029,
+    769
+   ],
+   [
+    1077,
+    764
+   ],
+   [
+    775,
+    768
+   ],
+   [
+    1123,
+    779
+   ]
+  ],
+  "crumbs": [
+   [
+    959,
+    478
+   ],
+   [
+    979,
+    478
+   ],
+   [
+    1246,
+    478
+   ],
+   [
+    1116,
+    484
+   ],
+   [
+    1085,
+    484
+   ],
+   [
+    1130,
+    492
+   ],
+   [
+    1042,
+    501
+   ],
+   [
+    1124,
+    509
+   ],
+   [
+    950,
+    513
+   ],
+   [
+    1187,
+    527
+   ],
+   [
+    1205,
+    541
+   ],
+   [
+    1261,
+    545
+   ],
+   [
+    992,
+    580
+   ],
+   [
+    1043,
+    582
+   ],
+   [
+    1093,
+    597
+   ],
+   [
+    1067,
+    603
+   ],
+   [
+    1170,
+    614
+   ],
+   [
+    1260,
+    626
+   ],
+   [
+    1153,
+    654
+   ],
+   [
+    1198,
+    652
+   ],
+   [
+    1067,
+    652
+   ],
+   [
+    1023,
+    658
+   ],
+   [
+    1258,
+    662
+   ],
+   [
+    1176,
+    663
+   ],
+   [
+    1067,
+    688
+   ],
+   [
+    1037,
+    705
+   ],
+   [
+    1067,
+    718
+   ],
+   [
+    1258,
+    750
+   ],
+   [
+    994,
+    755
+   ],
+   [
+    1067,
+    754
+   ],
+   [
+    1185,
+    775
+   ],
+   [
+    1115,
+    782
+   ]
+  ],
+  "water": [
+   [
+    466,
+    480,
+    866,
+    668
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_leafy_potting.webp",
+   "assets/art/decor/ev_leafy_ladder.webp",
+   "assets/art/decor/ev_leafy_fern.webp",
+   "assets/art/decor/ev_leafy_topiary.webp",
+   "assets/art/decor/ev_leafy_seedbox.webp",
+   "assets/art/decor/ev_leafy_sprinkler.webp",
+   "assets/art/decor/ev_leafy_peas.webp",
+   "assets/art/decor/ev_leafy_basket.webp"
+  ],
+  "wipe": [
+   [
+    1126,
+    482,
+    1154,
+    512
+   ],
+   [
+    1094,
+    506,
+    1112,
+    517
+   ],
+   [
+    1034,
+    660,
+    1054,
+    692
+   ],
+   [
+    1082,
+    614,
+    1112,
+    634
+   ]
+  ]
+ },
+ "outfit_leafy_bangul": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/friends/bangul_leafy_idle.webp",
+   "assets/art/friends/bangul_leafy_happy.webp",
+   "assets/art/friends/bangul_leafy_sleep.webp",
+   "assets/art/friends/bangul_leafy_wave.webp"
+  ]
+ },
+ "banner_leafy": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/leafy_banner.webp"
+  ]
+ },
+ "event_garden_rainbow_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_rainbow_bg.webp"
+  ]
+ },
+ "event_garden_rainbow_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    192,
+    232
+   ],
+   [
+    262,
+    232
+   ],
+   [
+    643,
+    109
+   ],
+   [
+    767,
+    122
+   ],
+   [
+    767,
+    199
+   ],
+   [
+    783,
+    256
+   ],
+   [
+    1182,
+    147
+   ],
+   [
+    602,
+    567
+   ],
+   [
+    632,
+    566
+   ],
+   [
+    661,
+    591
+   ],
+   [
+    690,
+    609
+   ],
+   [
+    718,
+    618
+   ],
+   [
+    747,
+    621
+   ],
+   [
+    1080,
+    212
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_rainbow_balloon.webp",
+   "assets/art/decor/ev_rainbow_slide.webp",
+   "assets/art/decor/ev_rainbow_bubbles.webp",
+   "assets/art/decor/ev_rainbow_hydrangea.webp",
+   "assets/art/decor/ev_rainbow_puddle.webp",
+   "assets/art/decor/ev_rainbow_harp.webp",
+   "assets/art/decor/ev_rainbow_steps.webp",
+   "assets/art/decor/ev_rainbow_cushions.webp"
+  ],
+  "thin": [
+   [
+    598,
+    535,
+    772,
+    765
+   ]
+  ]
+ },
+ "outfit_rainbow_nabi": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "holes": [
+   [
+    1431,
+    443
+   ]
+  ],
+  "files": [
+   "assets/art/friends/nabi_rainbow_idle.webp",
+   "assets/art/friends/nabi_rainbow_happy.webp",
+   "assets/art/friends/nabi_rainbow_sleep.webp",
+   "assets/art/friends/nabi_rainbow_wave.webp"
+  ]
+ },
+ "banner_rainbow": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/rainbow_banner.webp"
+  ]
  }
 }

@@ -35,6 +35,95 @@ def save(img, path):
         img.save(p, optimize=True)
 
 
+def clear_water(src, clear, box):
+    """외곽선 없이 흰 바탕에 그린 물보라: 흰색을 섞인 만큼 빼고 고르게 반투명한 물로 되살린다.
+    box = 물보라가 있는 칸 [x0, y0, x1, y1]. 파란 테가 닫힌 물방울은 불투명하게, 노즐과 외곽선은 그대로 둔다."""
+    import numpy as np
+    from scipy import ndimage as nd
+    x0, y0, x1, y1 = box
+    c = np.asarray(src.convert("RGB").crop(box)).astype(float)
+    out = np.asarray(clear.convert("RGBA")).copy()
+    old = out[y0:y1, x0:x1].copy()
+    tint = 1 - c.min(-1) / 253
+    core = nd.binary_opening(nd.binary_fill_holes(tint > .3), iterations=3)
+    drop = nd.binary_dilation(core, iterations=2)
+    lab, n = nd.label(nd.binary_closing(np.pad(tint > .1, 12), nd.generate_binary_structure(2, 1), iterations=6)[12:-12, 12:-12])
+    fan = lab == 1 + int(np.argmax(nd.sum(np.ones_like(lab), lab, range(1, n + 1))))
+    veil = nd.gaussian_filter(nd.binary_erosion(fan, iterations=1).astype(float), 1.6) * .9
+    edge = np.where(core, 1.0, np.where(drop, np.clip(tint / .35, 0, 1), 0))  # 물방울 테두리의 흰 점은 섞인 만큼 투명하게
+    a = np.maximum(edge, veil)
+    u = np.where(core, 0, np.where(edge > veil, 1 - edge, .1))[..., None]
+    f = np.clip((c - u * 253) / np.maximum(1 - u, .2), 0, 255)
+    part = np.dstack([f, a * 255]).round().astype("uint8")
+    # 구리 노즐 · 짙은 외곽선
+    lab, n = nd.label((c[..., 2] < 150) & (c[..., 2] < c[..., 0] + 25))
+    solid = np.isin(lab, 1 + np.nonzero(nd.sum(np.ones_like(lab), lab, range(1, n + 1)) > 200)[0])
+    low = np.cumsum(solid, 0) > 0  # 노즐 윗선부터 아래는 원래대로
+    part[low] = old[low]
+    out[y0:y1, x0:x1] = part
+    return Image.fromarray(out, "RGBA")
+
+
+def clear_fade(src, clear, spec):
+    """끝이 흰 바탕으로 옅어지는 빛 꼬리: 끝선에서 멀어질수록 서서히 진해지게.
+    spec = 꼬리 끝 둘레 칸 [x0, y0, x1, y1] + 끝선의 두 점 [ax, ay, bx, by] (빛은 끝선의 위쪽)."""
+    import numpy as np
+    x0, y0, x1, y1, ax, ay, bx, by = spec
+    c = np.asarray(src.convert("RGB").crop((x0, y0, x1, y1))).astype(float)
+    out = np.asarray(clear.convert("RGBA")).copy()
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    n = ((bx - ax) ** 2 + (by - ay) ** 2) ** .5
+    d = ((xx - ax) * (by - ay) - (yy - ay) * (bx - ax)) / n
+    light = (c[..., 0] > 225) & (c[..., 1] > 190) & (d > -6)  # 노란 빛만 (외곽선 · 지붕은 그대로)
+    t = np.clip((d - 2) / 20, 0, 1)
+    al = out[y0:y1, x0:x1, 3]
+    al[light] = np.minimum(al, 255 * t * t * (3 - 2 * t))[light].astype("uint8")
+    out[y0:y1, x0:x1, 3] = al
+    return Image.fromarray(out, "RGBA")
+
+
+def clear_wipe(src, clear, box):
+    """가지 사이에 끼인 크림색 부스러기를 칸 안에서만 지운다 (잎 · 나무 · 외곽선은 그대로)."""
+    import numpy as np
+    from scipy import ndimage as nd
+    x0, y0, x1, y1 = box
+    c = np.asarray(src.convert("RGB").crop(box)).astype(int)
+    out = np.asarray(clear.convert("RGBA")).copy()
+    al = out[y0:y1, x0:x1, 3]
+    pale = (c[..., 0] >= 190) & (c[..., 2] >= 95) & (c[..., 1] - c[..., 0] < 5)
+    al[nd.binary_dilation(pale) & (c[..., 0] >= 120) & (c[..., 1] <= c[..., 0] + 5)] = 0
+    al[~nd.binary_opening(np.pad(al > 0, 2, mode="edge"), np.ones((3, 3)))[2:-2, 2:-2]] = 0
+    lab, n = nd.label(al > 0, np.ones((3, 3)))
+    if n:
+        size = nd.sum(np.ones_like(lab), lab, range(1, n + 1))
+        edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        for i, s in enumerate(size, 1):
+            if s < 30 and i not in edge:
+                al[lab == i] = 0
+    out[y0:y1, x0:x1, 3] = al
+    return Image.fromarray(out, "RGBA")
+
+
+def clear_thin(src, clear, box):
+    """외곽선 없는 가는 줄(하프 줄) 옆에 남은 흰 테: 줄 가운데 색을 기준으로 흰색이 섞인 만큼 투명하게."""
+    import numpy as np
+    from scipy import ndimage as nd
+    x0, y0, x1, y1 = box
+    c = np.asarray(src.convert("RGB").crop(box)).astype(float)
+    out = np.asarray(clear.convert("RGBA")).copy()
+    al = out[y0:y1, x0:x1, 3]
+    d = nd.distance_transform_edt(al > 0)
+    _, idx = nd.distance_transform_edt(d < 3, return_indices=True)
+    f = c[idx[0], idx[1]]
+    w = 253 - f
+    t = np.clip(((253 - c) * w).sum(-1) / np.maximum((w * w).sum(-1), 1), 0, 1)
+    edge = (al > 0) & (d < 3) & (t < .97)
+    part = out[y0:y1, x0:x1]
+    part[edge] = np.dstack([f, t * 255])[edge].round().astype("uint8")
+    out[y0:y1, x0:x1] = part
+    return Image.fromarray(out, "RGBA")
+
+
 def import_sheet(sid, src, spec):
     img = Image.open(src)
     if spec.get("bg"):
@@ -64,7 +153,10 @@ def import_sheet(sid, src, spec):
         for d, px in MIPMAPS.items():
             sq.resize((px, px), Image.LANCZOS).save(out(f"android/app/src/main/res/mipmap-{d}/ic_launcher.png"), optimize=True)
         return [spec["files"][0], "docs/store/icon_512.png", "mipmap-*/ic_launcher.png"]
-    clear = remove_white_bg(img, holes=spec.get("holes", ()))
+    clear = remove_white_bg(img, holes=spec.get("holes", ()), crumbs=spec.get("crumbs", ()))
+    for key, fix in (("water", clear_water), ("fade", clear_fade), ("thin", clear_thin), ("wipe", clear_wipe)):
+        for box in spec.get(key, ()):
+            clear = fix(img, clear, box)
     if spec.get("frame"):
         return import_frames(clear, spec)
     cols, rows, size = spec["cols"], spec["rows"], spec["size"]

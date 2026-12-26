@@ -21,8 +21,9 @@ def _kw(path):
     return dict(quality=90, method=6, alpha_quality=100) if path.endswith('.webp') else {}
 
 
-def remove_white_bg(img: Image.Image, thresh: int = 235, holes=()) -> Image.Image:
-    """holes: 그림에 막혀 가장자리에서 닿지 않는 흰 바탕(아치 안쪽 · 다리 사이)의 시작점 [x, y]."""
+def remove_white_bg(img: Image.Image, thresh: int = 235, holes=(), crumbs=()) -> Image.Image:
+    """holes: 그림에 막혀 가장자리에서 닿지 않는 흰 바탕(아치 안쪽 · 다리 사이)의 시작점 [x, y].
+    crumbs: 구멍 안에 남은 크림색 · 회색 찌꺼기의 시작점 (진한 외곽선에 닿을 때까지 지운다)."""
     img = img.convert("RGBA")
     w, h = img.size
     px = img.load()
@@ -46,7 +47,43 @@ def remove_white_bg(img: Image.Image, thresh: int = 235, holes=()) -> Image.Imag
             if x < w - 1: q.append((x + 1, y))
             if y > 0: q.append((x, y - 1))
             if y < h - 1: q.append((x, y + 1))
+    q = deque((x, y) for x, y in crumbs)
+    done = set()
+    while q:
+        x, y = q.popleft()
+        if (x, y) in done or not (0 <= x < w and 0 <= y < h):
+            continue
+        done.add((x, y))
+        r, g, b, a = px[x, y]
+        # 초록 잎 · 진한 외곽선 · 나무색이 아닌, 밝고 옅은 색만
+        if a and not (min(r, g, b) >= 125 and r + g + b >= 480 and max(r, g, b) - min(r, g, b) <= 80):
+            continue
+        px[x, y] = (255, 255, 255, 0)
+        q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    if crumbs:
+        img = _mop(img, done)
     return img
+
+
+def _mop(img, done):
+    """찌꺼기를 지운 자리 옆에 남은 옅은 테와 떨어진 부스러기를 마저 치운다."""
+    import numpy as np
+    from scipy import ndimage as nd
+    a = np.asarray(img).copy()
+    xs, ys = zip(*done)
+    x0, x1, y0, y1 = max(0, min(xs) - 4), max(xs) + 5, max(0, min(ys) - 4), max(ys) + 5
+    p = a[y0:y1, x0:x1].astype(int)
+    c, al = p[..., :3], p[..., 3]
+    pale = (c.min(-1) >= 95) & (c.sum(-1) >= 420) & (c.max(-1) - c.min(-1) <= 95)
+    gone = nd.binary_propagation((al == 0), mask=(al == 0) | pale & nd.binary_dilation(al == 0, iterations=3))
+    flower = nd.binary_dilation((c.min(-1) >= 215) & (al > 0) & ~gone, iterations=1)
+    al[gone & ~flower] = 0
+    al[~nd.binary_opening(al > 0, np.ones((3, 3)))] = 0  # 실처럼 남은 외곽선
+    lab, n = nd.label(al > 0, np.ones((3, 3)))
+    size = nd.sum(np.ones_like(lab), lab, range(1, n + 1))
+    al[np.isin(lab, 1 + np.nonzero(size < 60)[0])] = 0
+    a[y0:y1, x0:x1, 3] = al
+    return Image.fromarray(a, "RGBA")
 
 
 def drop_edge_fragments(cell: Image.Image, keep_ratio: float = 0.3) -> Image.Image:
