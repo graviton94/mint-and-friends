@@ -1650,11 +1650,17 @@ Future<void> showTripResult(
   TripResult r,
 ) async {
   final c = r.card;
-  await showTripReturn(
+  final slot = game.tripMoreSlot;
+  final more = await showTripReturn(
     context,
     r,
     c != null ? r.used : List.of(game.postcards[r.trip.dest] ?? const []),
+    more: slot != null,
   );
+  // 받자마자 이어서 보낸다 (D-405)
+  if (more && slot != null && context.mounted) {
+    return showTripSend(context, game, slot);
+  }
   if (c is PhotoCard && context.mounted) {
     await showCardOpening(
       context,

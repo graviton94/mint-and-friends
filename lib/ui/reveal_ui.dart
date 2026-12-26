@@ -217,20 +217,28 @@ class _HintState extends State<_Hint> with SingleTickerProviderStateMixin {
 // ------------------------------------------------------------------ 여행 가방
 
 /// 여행에서 돌아온 친구가 가방을 내려놓는다. 톡 누르면 선물이 튀어나오고, 엽서는 칸에 붙는다.
-Future<void> showTripReturn(
+/// [more] 면 '받고 다른 친구 보내기' 를 함께 두고, 그걸 누르면 true (D-405).
+Future<bool> showTripReturn(
   BuildContext context,
   TripResult r,
-  List<Postcard> postcards,
-) =>
-    _openStage<void>(context, TripReturnStage(result: r, postcards: postcards));
+  List<Postcard> postcards, {
+  bool more = false,
+}) async =>
+    await _openStage<bool>(
+      context,
+      TripReturnStage(result: r, postcards: postcards, more: more),
+    ) ??
+    false;
 
 class TripReturnStage extends StatefulWidget {
   const TripReturnStage({
     super.key,
     required this.result,
     required this.postcards,
+    this.more = false,
   });
   final TripResult result;
+  final bool more;
 
   /// 이 여행지에 모인 엽서 (방금 받은 것까지). 카드가 되었으면 그 4장.
   final List<Postcard> postcards;
@@ -558,10 +566,64 @@ class _TripReturnStageState extends State<TripReturnStage>
                       right: 24,
                       top: buttonTop,
                       child: _RiseIn(
-                        child: _MainButton(
-                          label: tr(r.card != null ? 'card.make' : 'trip.take'),
-                          onTap: () => Navigator.pop(context),
-                        ),
+                        // 엽서로 카드를 만드는 날에는 카드가 먼저 (D-405)
+                        child: !widget.more || r.card != null
+                            ? _MainButton(
+                                label: tr(
+                                  r.card != null ? 'card.make' : 'trip.take',
+                                ),
+                                onTap: () => Navigator.pop(context),
+                              )
+                            : Row(
+                                children: [
+                                  SizedBox(
+                                    width: 104,
+                                    height: _buttonH,
+                                    child: OutlinedButton(
+                                      style: framedButton(
+                                        OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                          ),
+                                        ),
+                                        'button_white',
+                                      ),
+                                      onPressed: () => Navigator.pop(context),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: IconText(
+                                          tr('trip.take'),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            color: _outline,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: SizedBox(
+                                      height: _buttonH,
+                                      child: FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, true),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: IconText(
+                                            tr('trip.takeMore'),
+                                            maxLines: 1,
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                 ],

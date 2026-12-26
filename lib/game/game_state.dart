@@ -6402,6 +6402,13 @@ class GameState extends ChangeNotifier {
     return best;
   }
 
+  /// 지금 바로 다른 친구를 보낼 수 있는 빈 자리 (D-405). 갈 친구나 여행 값이 없으면 null.
+  int? get tripMoreSlot {
+    if (!tripsOpen || coins < tripCost || !friends.any(tripFree)) return null;
+    final i = tripSlotsList.take(tripSlots).toList().indexOf(null);
+    return i < 0 ? null : i;
+  }
+
   bool canSendTrip(int slot, String friend, String dest) =>
       tripsOpen &&
       slot >= 0 &&

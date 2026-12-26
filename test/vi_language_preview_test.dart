@@ -32,10 +32,7 @@ void main() {
         'Đã lưu lên đám mây · 05:07',
       );
       expect(l10n.t('quota.leftShort', {'n': 3}), 'Còn 3 lần');
-      expect(
-        l10n.t('energy.gems', {'n': 30, 'cost': 10}),
-        '[[energy]]+30 · [[diamond]] 10',
-      );
+      expect(l10n.t('energy.watch', {'n': 30}), '[[energy]]+30');
       expect(
         l10n.t('notifyAsk.quiet', {'end12': 10, 'start': 7}),
         'Không báo từ 10 giờ tối đến 7 giờ sáng',

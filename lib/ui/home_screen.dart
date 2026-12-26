@@ -2344,7 +2344,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           final empty =
               game.energy < GameConfig.energyPerTap &&
               Art.frame('energy_empty_hero').available;
-          final tall = MediaQuery.sizeOf(ctx).height;
+          // 상태 줄 · 아래 단추 줄을 뺀 높이. 묶음까지 함께 뜨면 카드와 그림 띠를 낮춰 한 화면에
+          final tall =
+              MediaQuery.sizeOf(context).height -
+              MediaQuery.viewPaddingOf(context).vertical;
+          final snug = bundle && tall < 880;
           // 바구니를 누르다 뜬 창: 잠깐 누름을 받지 않는다 (D-143)
           return TapGuard(
             // 상품 창과 같은 틀: 정원 그림 띠 → 이름 → 막대 (D-353)
@@ -2367,8 +2371,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   BandProp(Art.frame('orn_bush'), 0.5, 0.92, 0.76),
                 ],
               ),
-              // 묶음까지 함께 뜨면 그림 띠를 낮춰 한 화면에 (D-244)
-              bandRatio: bundle && tall < 900 ? (tall < 700 ? 3.4 : 2.6) : null,
+              // (D-244 · D-405)
+              bandRatio: snug ? (tall < 760 ? 4.4 : 2.9) : null,
               title: tr('energy.title'),
               body: [
                 const SizedBox(height: 2),
@@ -2387,6 +2391,40 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   label: '[[energy]] ${game.energy} / ${game.energyCap}',
                 ),
                 const SizedBox(height: 10),
+                // 채우는 두 길을 같은 카드로 나란히, 상품은 그 아래 (D-405)
+                if (canAd || !full)
+                  Row(
+                    children: [
+                      if (canAd)
+                        Expanded(
+                          child: _EnergyWay(
+                            n: Tuning.energyAdAmount,
+                            snug: snug,
+                            price: adFree
+                                ? tr('shop.freeTag')
+                                : '[[ad]] ${tr('shop.freeTag')}',
+                            note: tr('energy.leftShort', {
+                              'n': game.adsLeft(AdKind.energy),
+                            }),
+                            frame: 'button_purple',
+                            onTap: () => Navigator.pop(ctx, true),
+                          ),
+                        ),
+                      if (canAd && !full) const SizedBox(width: 8),
+                      if (!full)
+                        Expanded(
+                          child: _EnergyWay(
+                            n: Gems.refillEnergy,
+                            snug: snug,
+                            price: '[[diamond]] ${game.refillCost}',
+                            note: tr('energy.now'),
+                            frame: 'button_green',
+                            onTap: () => Navigator.pop(ctx, 'gems'),
+                          ),
+                        ),
+                    ],
+                  ),
+                if (bundle) const SizedBox(height: 10),
                 if (bundle)
                   ListenableBuilder(
                     listenable: widget.billing,
@@ -2398,31 +2436,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   ),
               ],
               onClose: () => Navigator.pop(ctx, false),
-              actions: [
-                if (!full)
-                  FilledButton(
-                    style: framedButton(
-                      FilledButton.styleFrom(minimumSize: const Size(120, 54)),
-                      'button_green',
-                    ),
-                    onPressed: () => Navigator.pop(ctx, 'gems'),
-                    child: IconText(
-                      tr('energy.gems', {
-                        'n': Gems.refillEnergy,
-                        'cost': game.refillCost,
-                      }),
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                // 광고(무료)는 맨 아래: 엄지가 닿기 쉬운 자리 (D-143)
-                if (canAd)
-                  DialogAdButton(
-                    label: tr('energy.watch', {'n': Tuning.energyAdAmount}),
-                    sub: tr('energy.left', {'n': game.adsLeft(AdKind.energy)}),
-                    adFree: adFree,
-                    onTap: () => Navigator.pop(ctx, true),
-                  ),
-              ],
+              actions: const [],
             ),
           );
         },
@@ -7748,6 +7762,102 @@ class _UnlockRow extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// 에너지를 채우는 길 하나 (D-405): 얼마나 차는지 → 값 버튼 → 한 줄. 카드 어디를 눌러도 된다.
+class _EnergyWay extends StatelessWidget {
+  const _EnergyWay({
+    required this.n,
+    required this.price,
+    required this.note,
+    required this.frame,
+    required this.onTap,
+    this.snug = false,
+  });
+  final int n;
+  final String price, note, frame;
+
+  /// 낮은 화면: 그림과 숫자를 한 줄로.
+  final bool snug;
+
+  Widget get _gain => SizedBox(
+    height: 30,
+    child: Text(
+      '+$n',
+      maxLines: 1,
+      style: const TextStyle(
+        fontSize: 23,
+        height: 1.3,
+        color: Color(0xFF3E8E4E),
+      ),
+    ),
+  );
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    excludeFromSemantics: true,
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF0D9A0), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          if (snug)
+            // 큰 글씨 설정에서도 카드 밖으로 나가지 않게
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ArtImage(Art.icon('energy'), size: 34),
+                  const SizedBox(width: 4),
+                  _gain,
+                ],
+              ),
+            )
+          else ...[
+            ArtImage(Art.icon('energy'), size: 46),
+            _gain,
+          ],
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(
+                  minimumSize: const Size(60, 46),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                frame,
+              ),
+              onPressed: onTap,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: IconText(
+                  price,
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 17, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 18,
+            child: FitLine.oneLine(
+              note,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF8A6A3A)),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
