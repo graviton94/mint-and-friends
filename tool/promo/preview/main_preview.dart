@@ -27,6 +27,7 @@ import 'services/social_service.dart';
 import 'fake_social.dart';
 import 'ui/outfit_shop_ui.dart';
 import 'mock_sky.dart';
+import 'press_scenes.dart';
 import 'game/sky.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/sheets.dart';
@@ -170,6 +171,11 @@ Future<void> main() async {
   if (scenario != 'talk' && scenario != 'fresh') game.eventStorySeen.addAll(['scrap', for (final a in Garden.areas) for (final n in [1, 2]) 'mid:${a.id}:$n']);
   final site = Uri.base.queryParameters['site'];
   if (site != null) { game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } }
+  // 손가락 안내와 첫 안내 창이 촬영 화면을 가리지 않게
+  if (site != null || scenario == 'press') {
+    game.tutorial = 99;
+    game.markTip('upGuide');
+  }
   if (site == 'yard' || site == 'board') {
     game.currentArea = 0; game.areaBest = 0; game.level = site == 'yard' ? 4 : 5; game.xp = 3;
     game.placed = site == 'yard' ? {0, 1, 2, 3} : {0, 1, 2, 3, 4};
@@ -254,6 +260,8 @@ Future<void> main() async {
     game.placed = {}; game.stars = scenario == 'tut4' ? 18 : 0; game.tutorial = scenario == 'tut4' ? 4 : 3;
     final o = game.orders.first; game.board[14] = Item(990, o.chain, o.level);
   }
+  if (scenario == 'press') pressState(game); // 기사 · 프레스킷 원본 (press_scenes.dart)
+  if (scenario == 'press' && Uri.base.queryParameters['p'] == 'pano') { runApp(pressPano(game)); return; }
   final billing = BillingService();
   final ads = AdsService(isAdFree: () => true);
   billing.adFree = scenario != 'main' && Uri.base.queryParameters['af'] != '0';
@@ -442,6 +450,7 @@ Future<void> main() async {
     home: scenario == 'login' ? LoginScreen(auth: authForLogin, onError: (_) {}) : Builder(builder: (ctx) {
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (!ctx.mounted) return;
+        if (scenario == 'press') { pressOpen(ctx, game, billing); return; }
         if (scenario == 'unlock') { final ul = int.tryParse(Uri.base.queryParameters['lv'] ?? '') ?? 8; game.level = ul; game.xp = 0; game.debugGainXp(Leveling.xpToNext(ul)); }
         if (scenario == 'refund' || scenario == 'refundd') {
           if (scenario == 'refundd') { game.gems = 20; game.revokePurchase('GPA.x', 'gems_430', 170); } else { game.gems = 500; game.revokePurchase('GPA.y', 'gems_100', 100); }

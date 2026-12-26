@@ -10,6 +10,12 @@ cp -r "$R/lib" "$R/assets" "$D/"
 rm -rf "${D:?}/web"; cp -r "$R/tool/promo/preview/web" "$D/web"
 cp "$R/pubspec.yaml" "$R/pubspec.lock" "$R/analysis_options.yaml" "$D/"
 cp "$R/tool/promo/preview/"*.dart "$D/lib/"
+# 사본에서만: 할 말이 없는 친구는 말풍선을 띄우지 않는다 (press_scenes.dart 가 친구를 자리에 세울 때).
+sed -i "s/if (wk.speechLeft <= 0) continue;/if (wk.speechLeft <= 0 || wk.say.isEmpty) continue;/" "$D/lib/ui/garden/garden_scene.dart"
+# 사본에서만: 가만히 둘 때 나오는 손가락 안내가 촬영 화면을 가리지 않게 한다 (s=press 와 site= 화면만).
+sed -i "s/^  void _idleHint() {/  void _idleHint() {\n    if (Uri.base.queryParameters['s'] == 'press' || Uri.base.queryParameters['site'] != null) return;/" "$D/lib/ui/home_screen.dart"
+# 사본에서만: ?seed=N 이면 친구들이 걷는 자리가 매번 같다 (언어마다 같은 구도로 찍기). 게임 코드는 그대로 둔다.
+sed -i "s/= Random();/= Random(int.tryParse(Uri.base.queryParameters['seed'] ?? ''));/" "$D/lib/ui/garden/garden_scene.dart"
 cd "$D"
 flutter pub get >/dev/null
 flutter build web -t lib/main_preview.dart --no-web-resources-cdn
