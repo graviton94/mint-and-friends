@@ -1693,5 +1693,164 @@
    "assets/art/icons/postcard.webp",
    "assets/art/icons/trip_book.webp"
   ]
+ },
+ "event_garden_bloom_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_bloom_bg.webp"
+  ]
+ },
+ "event_garden_bloom_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1092,
+    718
+   ],
+   [
+    255,
+    606
+   ],
+   [
+    264,
+    752
+   ],
+   [
+    304,
+    604
+   ],
+   [
+    281,
+    615
+   ],
+   [
+    284,
+    619
+   ],
+   [
+    172,
+    746
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_bloom_tree.webp",
+   "assets/art/decor/ev_bloom_mat.webp",
+   "assets/art/decor/ev_bloom_buds.webp",
+   "assets/art/decor/ev_bloom_honey.webp",
+   "assets/art/decor/ev_bloom_pinwheel.webp",
+   "assets/art/decor/ev_bloom_tea.webp",
+   "assets/art/decor/ev_bloom_arch.webp",
+   "assets/art/decor/ev_bloom_lamp.webp"
+  ]
+ },
+ "event_token_bloom": {
+  "cols": 1,
+  "rows": 1,
+  "size": 512,
+  "holes": [
+   [
+    506,
+    710
+   ],
+   [
+    629,
+    732
+   ]
+  ],
+  "files": [
+   "assets/art/icons/area_ev_bloom.webp"
+  ]
+ },
+ "event_garden_rain_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1145,
+    498
+   ],
+   [
+    1082,
+    533
+   ],
+   [
+    1022,
+    543
+   ],
+   [
+    1023,
+    566
+   ],
+   [
+    1062,
+    578
+   ],
+   [
+    1041,
+    652
+   ],
+   [
+    1045,
+    669
+   ],
+   [
+    1086,
+    655
+   ],
+   [
+    719,
+    554
+   ],
+   [
+    1554,
+    638
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_rain_stage.webp",
+   "assets/art/decor/ev_rain_xylo.webp",
+   "assets/art/decor/ev_rain_umbrella.webp",
+   "assets/art/decor/ev_rain_boots.webp",
+   "assets/art/decor/ev_rain_frog.webp",
+   "assets/art/decor/ev_rain_barrel.webp",
+   "assets/art/decor/ev_rain_bells.webp",
+   "assets/art/decor/ev_rain_horn.webp"
+  ]
+ },
+ "event_token_rain": {
+  "cols": 1,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/icons/area_ev_rain.webp"
+  ]
+ },
+ "outfit_rain_kwak": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "holes": [
+   [
+    805,
+    531
+   ],
+   [
+    253,
+    540
+   ]
+  ],
+  "files": [
+   "assets/art/friends/kwak_rain_idle.webp",
+   "assets/art/friends/kwak_rain_happy.webp",
+   "assets/art/friends/kwak_rain_sleep.webp",
+   "assets/art/friends/kwak_rain_wave.webp"
+  ]
  }
 }

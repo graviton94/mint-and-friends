@@ -902,7 +902,7 @@ final List<TalkScene> smallScenes = [
     key: 'ev:bloom:0',
     prefix: 'evs.bloom0',
     picture: _g,
-    area: 'orchard',
+    area: 'ev_bloom',
     speakers: ['kongtteok', 'bori', 'dubu', 'kongtteok'],
     focus: {},
     camera: [.28, .42, .56, .46],
@@ -917,7 +917,7 @@ final List<TalkScene> smallScenes = [
           move: StageMove.jump,
           pose: 'wave>happy',
         ),
-        StageItem('i:flower_08', .76, .75, .24, move: StageMove.hop),
+        StageItem('d:ev_bloom_buds', .77, .74, .32, move: StageMove.hop),
       ],
       [
         StageItem(
@@ -948,7 +948,7 @@ final List<TalkScene> smallScenes = [
           move: StageMove.sleepy,
           pose: 'idle>happy',
         ),
-        StageItem('i:snack_15', .84, .77, .22),
+        StageItem('d:ev_bloom_mat', .84, .78, .27),
       ],
       [
         StageItem(
@@ -980,12 +980,11 @@ final List<TalkScene> smallScenes = [
     ],
     goKey: 'evs.bloom0.go',
   ),
-  // 3월 정원 그림이 들어오면 이 이벤트의 네 장면을 'ev_bloom' 배경 · 놓은 장식('d:ev_bloom_*')으로 바꾼다 (D-383)
   const TalkScene(
     key: 'ev:bloom:1a',
     prefix: 'evs.bloom1a',
     picture: _g,
-    area: 'orchard',
+    area: 'ev_bloom',
     speakers: ['kongtteok', 'kwak', 'bori', 'kongtteok'],
     focus: {},
     camera: [.36, .54, .46, .50],
@@ -1070,7 +1069,7 @@ final List<TalkScene> smallScenes = [
     key: 'ev:bloom:1',
     prefix: 'evs.bloom1',
     picture: _g,
-    area: 'orchard',
+    area: 'ev_bloom',
     speakers: ['kongtteok', 'bori', 'dubu', 'bori'],
     focus: {},
     camera: [.55, .45, .35, .48],
@@ -1085,7 +1084,7 @@ final List<TalkScene> smallScenes = [
           move: StageMove.proud,
           pose: 'happy>wave',
         ),
-        StageItem('i:snack_15', .75, .75, .30, move: StageMove.hop),
+        StageItem('d:ev_bloom_mat', .76, .76, .38, move: StageMove.hop),
       ],
       [
         StageItem(
@@ -1115,7 +1114,7 @@ final List<TalkScene> smallScenes = [
           move: StageMove.look,
         ),
         StageItem('dubu', .55, .69, .45, move: StageMove.shy, pose: 'idle'),
-        StageItem('i:snack_15', .84, .77, .22),
+        StageItem('d:ev_bloom_mat', .84, .78, .27),
       ],
       [
         StageItem(
@@ -1126,8 +1125,7 @@ final List<TalkScene> smallScenes = [
           move: StageMove.jump,
           pose: 'wave>happy',
         ),
-        StageItem('i:flower_07', .66, .76, .20, move: StageMove.hop),
-        StageItem('i:flower_08', .83, .77, .17, move: StageMove.hop),
+        StageItem('d:ev_bloom_buds', .76, .74, .33, move: StageMove.hop),
       ],
     ],
     calm: {2},
@@ -1137,23 +1135,24 @@ final List<TalkScene> smallScenes = [
     key: 'ev:bloom:2',
     prefix: 'evs.bloom2',
     picture: _g,
-    area: 'orchard',
+    area: 'ev_bloom',
     speakers: ['kongtteok', 'dubu', 'bori', 'kongtteok'],
     focus: {},
     camera: [.35, .50, .60, .42],
     stage: [
       [
+        StageItem('d:ev_bloom_tree', .75, .69, .42),
         StageItem(
           'kongtteok',
-          .50,
-          .69,
-          .47,
+          .32,
+          .70,
+          .46,
           look: 'bloom',
           move: StageMove.jump,
           pose: 'happy',
         ),
-        StageItem('i:flower_08', .15, .56, .16, move: StageMove.float),
-        StageItem('i:flower_08', .86, .52, .14, move: StageMove.float),
+        StageItem('i:flower_08', .13, .40, .10, move: StageMove.float),
+        StageItem('i:flower_08', .52, .36, .08, move: StageMove.float),
       ],
       [
         StageItem(
@@ -1200,7 +1199,7 @@ final List<TalkScene> smallScenes = [
           move: StageMove.proud,
           pose: 'idle>wave',
         ),
-        StageItem('i:snack_15', .77, .76, .27),
+        StageItem('d:ev_bloom_mat', .79, .77, .34),
       ],
     ],
     goKey: 'evs.onsen2.go',

@@ -64,7 +64,7 @@ def import_sheet(sid, src, spec):
         for d, px in MIPMAPS.items():
             sq.resize((px, px), Image.LANCZOS).save(out(f"android/app/src/main/res/mipmap-{d}/ic_launcher.png"), optimize=True)
         return [spec["files"][0], "docs/store/icon_512.png", "mipmap-*/ic_launcher.png"]
-    clear = remove_white_bg(img)
+    clear = remove_white_bg(img, holes=spec.get("holes", ()))
     if spec.get("frame"):
         return import_frames(clear, spec)
     cols, rows, size = spec["cols"], spec["rows"], spec["size"]

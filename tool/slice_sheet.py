@@ -21,7 +21,8 @@ def _kw(path):
     return dict(quality=90, method=6, alpha_quality=100) if path.endswith('.webp') else {}
 
 
-def remove_white_bg(img: Image.Image, thresh: int = 235) -> Image.Image:
+def remove_white_bg(img: Image.Image, thresh: int = 235, holes=()) -> Image.Image:
+    """holes: 그림에 막혀 가장자리에서 닿지 않는 흰 바탕(아치 안쪽 · 다리 사이)의 시작점 [x, y]."""
     img = img.convert("RGBA")
     w, h = img.size
     px = img.load()
@@ -31,6 +32,7 @@ def remove_white_bg(img: Image.Image, thresh: int = 235) -> Image.Image:
         q.append((x, 0)); q.append((x, h - 1))
     for y in range(h):
         q.append((0, y)); q.append((w - 1, y))
+    q.extend((x, y) for x, y in holes)
     while q:
         x, y = q.popleft()
         i = y * w + x
