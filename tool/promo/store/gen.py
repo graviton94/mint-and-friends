@@ -20,11 +20,11 @@ SEASONS = {  # 바탕 위 · 아래 · 무늬색, 친구 옷
     'summer': ('#eaf7fb', '#d3eef6', '#b5e0ee', 'summer'),
     'autumn': ('#fbf3e6', '#f5e2c6', '#ecc99c', 'autumn'),
 }
-FRIENDS = ['bangul', 'bogeul', 'bori', 'danpung', 'dotori', 'dubu', 'kongtteok', 'kwak', 'mochi', 'monggeul', 'nabi', 'porong', 'pposong']
-FONT = {'ja': 'MochiyPopOne-ja.ttf'}  # vi 는 굵기를 고정한 이 폴더의 글꼴
+FRIENDS = ['bogeul', 'bori', 'danpung', 'dotori', 'dubu', 'kongtteok', 'kwak', 'mochi', 'monggeul', 'nabi', 'pposong']
+FONT = {'ja': 'MochiyPopOne-ja.ttf'}  # 베트남어도 게임과 같은 Jua.ttf
 # 6번 카드 (capture.sh 의 cd0~8 과 같은 순서): 카드 친구 스프라이트
 CARD_SPRITES = ['bori_winter_wave', 'kwak_summer_happy', 'nabi_pajama_sleep', 'dubu_autumn_idle', 'kongtteok_chef_happy',
-                'dotori_picnic_wave', 'danpung_ocean_idle', 'porong_winter_happy', 'mochi_picnic_wave']
+                'dotori_picnic_wave', 'danpung_ocean_idle', 'pposong_winter_happy', 'mochi_picnic_wave']
 
 
 def prep(W):
@@ -84,7 +84,7 @@ def build(W, P, season, lang, ev, only):
         logo = f'{A}/title/logo_en.webp'
     # es · id · vi · de · tr 로고는 그 나라 말 제목이 한 줄 더 있어 그만큼 크게 (D-377)
     logo_top, logo_h = (40, 128) if lang in ('ko', 'en', 'ja') else (14, 164)
-    font = f'{H}/Nunito-Vietnamese-800.ttf' if lang == 'vi' else f'{R}/assets/fonts/' + FONT.get(lang, 'Jua.ttf')
+    font = f'{R}/assets/fonts/' + FONT.get(lang, 'Jua.ttf')
     css = f'''@font-face{{font-family:Main;src:url(file://{font})}}
 @font-face{{font-family:Jua;src:url(file://{R}/assets/fonts/Jua.ttf)}}
 *{{box-sizing:border-box}}

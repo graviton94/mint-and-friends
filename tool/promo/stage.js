@@ -18,8 +18,8 @@ const glow=(ctx,x,y,r,color,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g
 const shadow=(ctx,x,y,w,a)=>{ctx.save();ctx.translate(x,y);ctx.scale(1,.24);const g=ctx.createRadialGradient(0,0,0,0,0,w/2);g.addColorStop(0,'rgba(38,46,98,'+a+')');g.addColorStop(.6,'rgba(38,46,98,'+a*.6+')');g.addColorStop(1,'rgba(38,46,98,0)');ctx.fillStyle=g;ctx.fillRect(-w/2,-w/2,w,w);ctx.restore()};
 // 가장 긴 줄이 화면 안에 들어오게 줄인다
 const fit=(ctx,lines,size,max=960)=>{ctx.font=size+'px Stage';return Math.min(size,Math.floor(size*max/Math.max(...lines.map(l=>ctx.measureText(l).width))))};
-// 베트남어 글꼴은 가늘어서 살짝 두껍게
-const ink=(ctx,s,x,y)=>{if(LANG==='vi'){ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeText(s,x,y)}ctx.fillText(s,x,y)};
+// 게임과 같은 Jua 글꼴은 베트남어에도 별도의 두께 보정이 필요 없다.
+const ink=(ctx,s,x,y)=>ctx.fillText(s,x,y);
 // 글자: 크림색 + 부드러운 그림자 (두꺼운 테두리 없음)
 const caption=(ctx,lines,y,size,a,rise=0)=>{if(a<=0)return;ctx.save();ctx.globalAlpha=a;size=fit(ctx,lines,size);ctx.font=size+'px Stage';ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((l,i)=>{const yy=y+i*size*1.32+rise;ctx.shadowColor='rgba(16,22,64,.85)';ctx.shadowBlur=22;ctx.shadowOffsetY=4;ctx.fillStyle=ctx.strokeStyle='#fff6dc';ink(ctx,l,W/2,yy);ctx.shadowBlur=6;ink(ctx,l,W/2,yy)});ctx.restore()};
 // 발 위치(x, y) 기준으로 그린다. o: w, flip, sy, tilt, a
@@ -58,7 +58,7 @@ function ending(ctx, t, a) {
 (async () => {
   const [scene, out] = process.argv.slice(2), at = process.argv.indexOf('--at'), li = process.argv.indexOf('--lang'), L = li > 0 ? process.argv[li + 1] : 'ko';
   const tf = path.join(path.dirname(scene), 'text.json'), TEXT = fs.existsSync(tf) ? JSON.parse(fs.readFileSync(tf, 'utf8'))[L] : {};
-  const font = L === 'ja' ? process.env.PROMO_JA_FONT || path.join(ROOT, 'assets/fonts/MochiyPopOne-ja.ttf') : path.join(ROOT, L === 'vi' ? 'assets/fonts/Nunito-Vietnamese.ttf' : 'assets/fonts/Jua.ttf');
+  const font = L === 'ja' ? process.env.PROMO_JA_FONT || path.join(ROOT, 'assets/fonts/MochiyPopOne-ja.ttf') : path.join(ROOT, 'assets/fonts/Jua.ttf');
   const art = n => (n === 'title/logo_ko' ? 'title/logo_' + (['ko', 'ja', 'de', 'tr'].includes(L) ? L : 'en') : n);
   const code = fs.readFileSync(scene, 'utf8');
   const names = eval(code.match(/const ASSETS\s*=\s*(\[[\s\S]*?\]);/)[1]);
