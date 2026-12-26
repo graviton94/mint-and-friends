@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "Sello a sello",
   "ach.stampBoards.desc": "Series de sellos completas: {n}",
   "ach.mornings": "Buenos días",
-  "ach.mornings.desc": "Visitas por la mañana: {n}"
+  "ach.mornings.desc": "Visitas por la mañana: {n}",
+  "order.changeStar": "Pedido con más [[star]]",
+  "order.changeStarFree": "Pedido con más [[star]] ({n} gratis)",
+  "toast.rerollStar": "¡Llegó un pedido con más estrellas!"
 }

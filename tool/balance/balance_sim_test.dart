@@ -211,6 +211,25 @@ class Sim {
     }
   }
 
+  // D-409: SIM_REROLL=low(별 적은 것부터) · high(별 많은 것부터) 부탁을 하루 SIM_REROLL_N 번 바꾼다
+  static final String _reroll = Platform.environment['SIM_REROLL'] ?? '';
+  static final int _rerollN =
+      int.tryParse(Platform.environment['SIM_REROLL_N'] ?? '') ?? 3;
+  int rerolled = 0;
+  void rerollOrders() {
+    if (_reroll.isEmpty || g.tutorial < 99) return;
+    // 날이 바뀌었으면 여기서 0 으로 (freeRerollsLeft 가 하루를 굴린다)
+    if (g.freeRerollsLeft < 0 || g.rerollsToday >= _rerollN) return;
+    // 한 번에 하나씩 (부르는 곳이 접속 중에 되풀이한다)
+    final can = [
+      for (var i = 0; i < g.orders.length; i++)
+        if (!g.canDeliver(i) && g.orderGivesStars(g.orders[i])) i,
+    ]..sort((a, b) => g.orders[a].stars.compareTo(g.orders[b].stars));
+    if (can.isEmpty) return;
+    g.refreshOrder(_reroll == 'low' ? can.first : can.last);
+    rerolled++;
+  }
+
   void deliverAll() {
     for (var again = true; again;) {
       again = false;
@@ -591,6 +610,7 @@ class Sim {
         maybeRenew(day);
         buyStuff();
         if (s % 60 == 0) market();
+        if (s % 60 == 30) rerollOrders();
         housekeeping();
       }
     }
@@ -844,6 +864,7 @@ class Sim {
       'renews(${renews.length}): ${renews.join(' ')}',
       'trips: sends=$tripSends cost=${tripCostSum.toStringAsExponential(2)} coinBack=${tripCoinBack.toStringAsExponential(2)} cards(${tripCards.length})=${tripCards.join(' ')}',
       'tripRatio(coins/cost, hourly): ${[for (final e in tripRatio.entries) 'D${e.key + 1}:${e.value.toStringAsFixed(2)}/${tripHourly[e.key]!.toStringAsExponential(1)}'].join(' ')}',
+      if (_reroll.isNotEmpty) 'rerolled: $rerolled',
       'achWeek(tiers/coinMin/energy/stars/gems): ${[for (final e in achWeek.entries) 'W${e.key + 1}:${e.value.map((v) => v.round()).join('/')}'].join(' ')}',
       for (final e in achStats.entries) 'achStats D${e.key}: ${e.value}',
       'tripCostByDay: ${[for (final e in tripCostByDay.entries) 'D${e.key + 1}:${e.value.toStringAsExponential(1)}'].join(' ')}',

@@ -8,8 +8,8 @@ import 'package:mint_and_friends/game/trips.dart';
 /// D-309 여행 간 친구는 정원 · 부탁에서 빠지고, 들고 있던 부탁은 다른 친구에게 넘어간다.
 void main() {
   var now = DateTime(2026, 12, 21, 10);
-  GameState make() {
-    final g = GameState(random: Random(3), clock: () => now)
+  GameState make([int seed = 3]) {
+    final g = GameState(random: Random(seed), clock: () => now)
       ..renewCount = 2
       ..coins = 1e15;
     g.friends.addAll(['dubu', 'kwak', 'nabi']);
@@ -19,13 +19,16 @@ void main() {
   setUp(() => now = DateTime(2026, 12, 21, 10));
 
   test('보낼 때 들고 있던 부탁은 집에 있는 다른 친구에게', () {
-    final g = make();
-    g.orders = [Order(900, 'dubu', Chain.flower, 3, 2)];
-    expect(g.sendTrip(0, 'dubu', g.tripDests.first.id), isTrue);
-    expect(g.orders.single.id, 900);
-    expect(g.orders.single.stars, 2);
-    expect(g.orders.single.friendId, isNot('dubu'));
-    expect(['kwak', 'nabi'], contains(g.orders.single.friendId));
+    // 누구에게 갈지는 무작위라 여러 번 (처음부터 있는 민트도 집에 있다)
+    for (var seed = 1; seed <= 20; seed++) {
+      final g = make(seed);
+      g.orders = [Order(900, 'dubu', Chain.flower, 3, 2)];
+      expect(g.sendTrip(0, 'dubu', g.tripDests.first.id), isTrue);
+      expect(g.orders.single.id, 900);
+      expect(g.orders.single.stars, 2);
+      expect(g.orders.single.friendId, isNot('dubu'));
+      expect(['bori', 'kwak', 'nabi'], contains(g.orders.single.friendId));
+    }
   });
 
   test('여행 중 · 보상 기다리는 동안은 부탁하지 않고, 받은 뒤 다시 부탁한다', () {

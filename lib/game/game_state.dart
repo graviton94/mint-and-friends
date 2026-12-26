@@ -4010,7 +4010,18 @@ class GameState extends ChangeNotifier {
     return free < OrderQuota.bigFreeCells ? 0 : OrderQuota.bigStep(level);
   }
 
-  Order _newOrder({Chain? preferChain}) {
+  /// 바꾼 부탁의 별 (D-409): 전보다 [Tuning.rerollStars] 배쯤. 아이템 값([n])의 [rerollTop] 배까지만 얹어
+  /// 쉬운 아이템에 별이 끝없이 쌓이지 않게 한다 (단계는 그 한도가 전보다 많은 것부터 고른다).
+  static const double rerollTop = 1.5;
+  int _overStars(int n, Order? over) => over == null
+      ? n
+      : max(
+          max(n, over.stars),
+          min((over.stars * Tuning.rerollStars).ceil(), (n * rerollTop).ceil()),
+        );
+
+  /// [over]: 이 부탁을 바꾸는 중 (D-409). 낮은 단계 부탁은 빼고, 별이 이보다 많은 것으로.
+  Order _newOrder({Chain? preferChain, Order? over}) {
     final askers = _askers;
     final home = [
       for (final f in friends.toList()..sort())
@@ -4033,7 +4044,8 @@ class GameState extends ChangeNotifier {
       var lvl = spawnLevelOf(chain) + 2;
       while ((_findItem(chain, lvl) >= 0 ||
               _recentOrders.contains('${chain.index}-$lvl') ||
-              orders.any((o) => o.chain == chain && o.level == lvl)) &&
+              orders.any((o) => o.chain == chain && o.level == lvl) ||
+              (over?.chain == chain && over?.level == lvl)) &&
           lvl < spawnLevelOf(chain) + 4) {
         lvl++;
       }
@@ -4042,7 +4054,7 @@ class GameState extends ChangeNotifier {
         _pickFriend(pool),
         chain,
         lvl,
-        orderStarsFor(chain, lvl),
+        _overStars(orderStarsFor(chain, lvl), over),
       );
     }
     final big = bigOrderStep;
@@ -4050,6 +4062,8 @@ class GameState extends ChangeNotifier {
     // 구조 부탁: 막힌 고단계 아이템을 가끔(1/4, 10분에 한 번까지) 원한다. 별 · 코인은 에너지 비례라 공정하다.
     final stuck = preferChain == null ? stuckItem : null;
     if (stuck != null &&
+        (over == null ||
+            orderStarsFor(stuck.chain, stuck.level) > over.stars) &&
         (_lastRescue == null ||
             now.difference(_lastRescue!) >= GameConfig.rescueOrderGap) &&
         _rng.nextDouble() < Tuning.rescueChance) {
@@ -4065,7 +4079,7 @@ class GameState extends ChangeNotifier {
     // 정리 부탁: 바구니보다 낮아 쓸 데가 없어진 아이템 (별은 적지만 코인은 그 가치만큼).
     // D-211: 판에 남아 있고 친구 별 부탁 횟수가 남았으면 이것부터 (아니면 예전처럼 가끔).
     // (lowCells 는 이미 부탁받은 종류를 빼고 준다: 같은 아이템을 두 친구가 원하지 않게)
-    if (preferChain == null) {
+    if (preferChain == null && over == null) {
       final low = [
         for (final i in lowCells)
           if (chains.contains(board[i]!.chain)) board[i]!,
@@ -4091,17 +4105,28 @@ class GameState extends ChangeNotifier {
       // 피할 것이 많아 고를 게 없으면 단계 폭을 조금씩 넓힌다 (±1 → ±2 → ±3)
       final spread = 1.0 + min(1, attempt ~/ 15);
       // 3번에 1번은 낮은 단계(바구니 +1~2) 부탁: 판에 남는 낮은 아이템을 쓸 데가 생기게
-      final easy = attempt < 20 && _rng.nextDouble() < Tuning.easyOrderChance;
+      final easy =
+          over == null &&
+          attempt < 20 &&
+          _rng.nextDouble() < Tuning.easyOrderChance;
       final base = spawnLevelOf(chain);
-      final lvl =
+      // 바꾼 부탁은 보통 폭의 위쪽 절반에서만 (D-409)
+      double roll() =>
+          over == null ? _rng.nextDouble() * 2 - 1 : _rng.nextDouble();
+      var lvl =
           (easy
                   ? base + 1 + _rng.nextInt(2)
-                  : levelAtRank(
-                      chain,
-                      (center + (_rng.nextDouble() * 2 - 1) * spread).round(),
-                    ))
+                  : levelAtRank(chain, (center + roll() * spread).round()))
               .clamp(base + 1, Chains.maxLevel(chain));
-      final dup = orders.any((o) => o.chain == chain && o.level == lvl);
+      if (over != null) {
+        while ((orderStarsFor(chain, lvl) * rerollTop).ceil() <= over.stars &&
+            lvl < Chains.maxLevel(chain)) {
+          lvl++;
+        }
+      }
+      final dup =
+          orders.any((o) => o.chain == chain && o.level == lvl) ||
+          (over?.chain == chain && over?.level == lvl);
       // 같은 부탁을 연달아 받아 별을 쉽게 모으지 못하게: 최근 전달한 것 · 판에 이미 있는 것은 피한다
       // (부탁은 합쳐서 만들어야 하는 아이템이 기본 · 장르 표준)
       final recent = _recentOrders.contains('${chain.index}-$lvl');
@@ -4120,12 +4145,15 @@ class GameState extends ChangeNotifier {
           friendId,
           chain,
           lvl,
-          big > 0 && !easy
-              ? max(
-                  1,
-                  (orderStarsFor(chain, lvl) * Tuning.bigOrderStars).round(),
-                )
-              : orderStarsFor(chain, lvl),
+          _overStars(
+            big > 0 && !easy
+                ? max(
+                    1,
+                    (orderStarsFor(chain, lvl) * Tuning.bigOrderStars).round(),
+                  )
+                : orderStarsFor(chain, lvl),
+            over,
+          ),
           big: big > 0 && !easy,
         );
       }
@@ -4289,19 +4317,23 @@ class GameState extends ChangeNotifier {
 
   static const _placeholder = Order(-1, '', Chain.flower, 0, 0);
 
-  /// 부탁 교체 (보상형 광고).
-  void refreshOrder(int orderIndex) {
-    if (orderIndex < 0 || orderIndex >= orders.length) return;
+  /// 부탁 바꾸기 (하루 3번 무료, 그다음 광고): 별이 전보다 많은 부탁이 바로 온다 (D-409).
+  Order? refreshOrder(int orderIndex) {
+    if (orderIndex < 0 || orderIndex >= orders.length) return null;
     _rollQuotaDay();
     rerollsToday++;
     final old = orders.removeAt(orderIndex);
+    // 새 부탁 사이 간격(orderStagger)을 기다리지 않는다: 바꿨는데 빈자리로 남던 것
+    final o = _newOrder(over: old);
+    orders.add(o);
+    _lastNewOrderAt = now;
     _fillOrders();
-    final o = orders.isEmpty ? old : orders.last;
     _trace(
       'reroll',
-      '${old.chain.name},${old.level}>${o.chain.name},${o.level}',
+      '${old.chain.name},${old.level},${old.stars}>${o.chain.name},${o.level},${o.stars}',
     );
     notifyListeners();
+    return o;
   }
 
   // ---------------------------------------------------------------- 꾸미기

@@ -3265,13 +3265,23 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 부탁 바꾸기: 하루 3번 무료, 그다음은 광고.
   Future<void> _refreshOrder(int i) async {
     if (game.freeRerollsLeft > 0) {
-      game.refreshOrder(i);
+      final o = game.refreshOrder(i);
       sfx(Sfx.open);
-      _toast(tr('toast.rerollFree', {'n': game.freeRerollsLeft}));
+      _toast(
+        o != null && game.orderGivesStars(o)
+            ? tr('toast.rerollStar')
+            : tr('toast.rerollFree', {'n': game.freeRerollsLeft}),
+      );
     } else if (await _rewardedCapped(AdKind.refresh)) {
-      game.refreshOrder(i);
+      final o = game.refreshOrder(i);
       sfx(Sfx.open);
-      _toast(tr('toast.rerollAd'));
+      _toast(
+        tr(
+          o != null && game.orderGivesStars(o)
+              ? 'toast.rerollStar'
+              : 'toast.rerollAd',
+        ),
+      );
     }
   }
 
@@ -5011,6 +5021,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final o = game.orders[i];
     // 아직 한 번도 못 만들어 본 것이면 만드는 순서를 보여 준다. 만들어 본 것은 지금처럼 도감 한 줄
     final learn = o.level > (game.highest[o.chain] ?? 1);
+    final stars = game.orderGivesStars(o);
     final change = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
@@ -5100,9 +5111,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: FitLine.oneLine(
+              // 바꾸면 별이 더 많은 부탁이 온다 (D-409). 오늘 별을 다 받아 코인만 줄 때는 말하지 않는다
               game.freeRerollsLeft > 0
-                  ? '[[refresh]] ${tr('order.changeFree', {'n': game.freeRerollsLeft})}'
-                  : '${adFree ? '' : '[[ad]] '}[[refresh]] ${tr('order.change')}',
+                  ? '[[refresh]] ${tr(stars ? 'order.changeStarFree' : 'order.changeFree', {'n': game.freeRerollsLeft})}'
+                  : '${adFree ? '' : '[[ad]] '}[[refresh]] ${tr(stars ? 'order.changeStar' : 'order.change')}',
               style: const TextStyle(fontSize: 18),
             ),
           ),

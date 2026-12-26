@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "Damga Damga",
   "ach.stampBoards.desc": "Giriş damgalarını {n} kez tamamla",
   "ach.mornings": "Günaydın",
-  "ach.mornings.desc": "{n} sabah uğra"
+  "ach.mornings.desc": "{n} sabah uğra",
+  "order.changeStar": "Daha çok [[star]] veren istek",
+  "order.changeStarFree": "Daha çok [[star]] veren istek ({n} ücretsiz)",
+  "toast.rerollStar": "Daha çok yıldız veren bir istek geldi!"
 }

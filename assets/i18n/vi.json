@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "Đóng dấu cộp cộp",
   "ach.stampBoards.desc": "Gom đủ tem điểm danh {n} lần",
   "ach.mornings": "Chào buổi sáng",
-  "ach.mornings.desc": "Số buổi sáng ghé vườn: {n}"
+  "ach.mornings.desc": "Số buổi sáng ghé vườn: {n}",
+  "order.changeStar": "Yêu cầu nhiều [[star]] hơn",
+  "order.changeStarFree": "Yêu cầu nhiều [[star]] hơn (miễn phí: {n})",
+  "toast.rerollStar": "Có yêu cầu nhiều sao hơn!"
 }

@@ -3917,5 +3917,8 @@
   "ach.stampBoards": "도장 콩콩",
   "ach.stampBoards.desc": "출석 도장 {n}번 다 모으기",
   "ach.mornings": "아침 인사",
-  "ach.mornings.desc": "아침에 {n}일 들르기"
+  "ach.mornings.desc": "아침에 {n}일 들르기",
+  "order.changeStar": "[[star]] 더 많은 부탁",
+  "order.changeStarFree": "[[star]] 더 많은 부탁 (무료 {n})",
+  "toast.rerollStar": "별이 더 많은 부탁이 왔어요!"
 }

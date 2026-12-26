@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "Cap Cap Stempel",
   "ach.stampBoards.desc": "Lengkapi stempel absen {n} kali",
   "ach.mornings": "Selamat Pagi",
-  "ach.mornings.desc": "Kunjungan pagi: {n}"
+  "ach.mornings.desc": "Kunjungan pagi: {n}",
+  "order.changeStar": "Permintaan lebih banyak [[star]]",
+  "order.changeStarFree": "Permintaan lebih banyak [[star]] ({n} gratis)",
+  "toast.rerollStar": "Ada permintaan dengan lebih banyak bintang!"
 }

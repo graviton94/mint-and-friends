@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "Stamp Stamp",
   "ach.stampBoards.desc": "Full sets of check-in stamps: {n}",
   "ach.mornings": "Good Morning",
-  "ach.mornings.desc": "Morning visits: {n}"
+  "ach.mornings.desc": "Morning visits: {n}",
+  "order.changeStar": "Request with more [[star]]",
+  "order.changeStarFree": "Request with more [[star]] ({n} free)",
+  "toast.rerollStar": "A request with more stars arrived!"
 }

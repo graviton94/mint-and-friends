@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "スタンプぽんぽん",
   "ach.stampBoards.desc": "ログインスタンプを{n}回コンプリート",
   "ach.mornings": "おはようのあいさつ",
-  "ach.mornings.desc": "朝にあそんだ日 {n}日"
+  "ach.mornings.desc": "朝にあそんだ日 {n}日",
+  "order.changeStar": "[[star]]がもっと多いお願い",
+  "order.changeStarFree": "[[star]]がもっと多いお願い (無料{n})",
+  "toast.rerollStar": "星がもっと多いお願いが来ました!"
 }

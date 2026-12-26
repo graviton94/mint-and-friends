@@ -125,6 +125,9 @@ class Tuning {
   /// 코인 선물은 비용의 몇 배인가 (D-407). 1배면 낸 만큼만 돌아와 보낼 까닭이 없다.
   /// 이번 주에 또 가서 절반이 되어도 비용보다 많아야 하니 2 보다 크게 둔다.
   static double tripCoinReturn = 3.0;
+
+  /// 부탁을 바꾸면 별이 전보다 적어도 이만큼 배로 (D-409). 광고까지 보고 별 적은 부탁이 오지 않게.
+  static double rerollStars = 1.3;
   static int tripPopularMask = 0;
   static int tripPopularShift = 0;
 
@@ -176,6 +179,7 @@ class Tuning {
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
     'trip_coin_return': (0, 5, (v) => tripCoinReturn = v.toDouble()),
+    'reroll_stars': (1, 2, (v) => rerollStars = v.toDouble()),
     'trip_popular_mask': (0, 4095, (v) => tripPopularMask = v.toInt()),
     'trip_popular_shift': (0, 3, (v) => tripPopularShift = v.toInt()),
     'trip_postcard_every': (1, 2, (v) => tripPostcardEvery = v.toInt()),
@@ -225,6 +229,7 @@ class Tuning {
     'trip_open': 1,
     'trip_cost_hours': 0.2,
     'trip_coin_return': 3.0,
+    'reroll_stars': 1.3,
     'trip_popular_mask': 0,
     'trip_popular_shift': 0,
     'trip_postcard_every': 2,

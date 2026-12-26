@@ -3916,5 +3916,8 @@
   "ach.stampBoards": "Stempel an Stempel",
   "ach.stampBoards.desc": "Volle Stempelreihen: {n}",
   "ach.mornings": "Guten Morgen",
-  "ach.mornings.desc": "Besuche am Morgen: {n}"
+  "ach.mornings.desc": "Besuche am Morgen: {n}",
+  "order.changeStar": "Wunsch mit mehr [[star]]",
+  "order.changeStarFree": "Wunsch mit mehr [[star]] ({n} gratis)",
+  "toast.rerollStar": "Ein Wunsch mit mehr Sternen ist da!"
 }
