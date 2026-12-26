@@ -62,12 +62,17 @@ Future<void> showGameSheet(
     backgroundColor: Art.frame('panel').available
         ? Colors.transparent
         : Palette.board,
-    builder: (_) => SheetRebuilder(listen: listen, build: build),
+    // 창이 올라오는 동안에는 다 그려 둔 창을 옮기기만 (D-403)
+    builder: (_) => RepaintBoundary(
+      child: SheetRebuilder(listen: listen, build: build),
+    ),
   );
 }
 
-/// 창 다시 그리기 (D-157): 게임 틱(0.1초)마다 창 전체를 다시 그리면 스크롤이 끊긴다.
-/// 틱 알림은 1초에 한 번, 스크롤하는 동안에는 멈췄다가 끝나면 한 번. 구매 같은 다른 알림은 바로.
+/// 창 다시 그리기 (D-157): 게임 틱마다 창 전체를 다시 그리면 스크롤이 끊긴다.
+/// 틱 알림(1초에 한 번)은 스크롤하는 동안 멈췄다가 끝나면 한 번. 구매 같은 다른 알림은 바로.
+/// 스크롤하는 동안에는 저절로 일어난 합치기 같은 알림도 미룬다 (D-403: 상점처럼 여러 개를 묶어 듣는 창은
+/// 틱인지 알 수 없어 1초에 열 번 다시 그렸다).
 class SheetRebuilder extends StatefulWidget {
   const SheetRebuilder({super.key, required this.listen, required this.build});
   final Listenable listen;
@@ -78,11 +83,12 @@ class SheetRebuilder extends StatefulWidget {
 }
 
 class _SheetRebuilderState extends State<SheetRebuilder> {
-  static const _tickGap = Duration(seconds: 1);
-  final _since = Stopwatch()..start();
   late final Listenable _all = Listenable.merge([widget.listen, L10n.instance]);
   bool _dirty = false;
   int _scrolling = 0;
+
+  /// 마지막으로 움직인 때: 끝 신호 없이 사라진 스크롤 때문에 창이 굳지 않게.
+  final _moved = Stopwatch()..start();
 
   @override
   void initState() {
@@ -93,13 +99,12 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
   @override
   void dispose() {
     _all.removeListener(_changed);
+    _pulled.dispose();
     super.dispose();
   }
 
   void _changed() {
-    final l = widget.listen;
-    final tick = l is GameState && l.tickNotifying;
-    if (tick && (_scrolling > 0 || _since.elapsed < _tickGap)) {
+    if (_scrolling > 0 && _moved.elapsedMilliseconds < 400) {
       _dirty = true;
       return;
     }
@@ -109,16 +114,17 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
   void _rebuild() {
     if (!mounted) return;
     _dirty = false;
-    _since.reset();
     setState(() {});
   }
 
   /// 맨 위에서 더 끌어내린 거리 (D-211). 알림창처럼 크게 끌어내리면 창을 닫는다.
   /// 보통 스크롤(맨 위가 아닐 때 · 작게 당김)은 그대로 스크롤만 한다.
-  double _pull = 0;
+  final _pulled = ValueNotifier<double>(0);
+  double get _pull => _pulled.value;
   static const double closePull = 120;
 
   bool _onScroll(ScrollNotification n) {
+    _moved.reset();
     if (n is ScrollStartNotification) {
       _scrolling++;
     } else if (n is ScrollEndNotification) {
@@ -126,7 +132,7 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
       if (_scrolling == 0 && _dirty) _rebuild();
       if (_pull > 0) {
         final close = _pull >= closePull;
-        setState(() => _pull = 0);
+        _pulled.value = 0;
         if (close && mounted) Navigator.of(context).maybePop();
       }
     } else if (n.metrics.axis == Axis.vertical) {
@@ -134,16 +140,16 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
       if (n is OverscrollNotification &&
           n.dragDetails != null &&
           n.overscroll < 0) {
-        setState(() => _pull += -n.overscroll);
+        _pulled.value += -n.overscroll;
       } else if (n is ScrollUpdateNotification &&
           n.dragDetails != null &&
           n.metrics.pixels < n.metrics.minScrollExtent) {
         // 튕기는 스크롤(iOS 식): 맨 위보다 내려간 만큼
-        setState(() => _pull = n.metrics.minScrollExtent - n.metrics.pixels);
+        _pulled.value = n.metrics.minScrollExtent - n.metrics.pixels;
       } else if (n is ScrollUpdateNotification &&
           _pull > 0 &&
           (n.scrollDelta ?? 0) > 0) {
-        setState(() => _pull = max(0, _pull - n.scrollDelta!));
+        _pulled.value = max(0, _pull - n.scrollDelta!);
       }
     }
     return false;
@@ -154,8 +160,12 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
       NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
         // 당긴 만큼 창이 조금 따라 내려와 '닫힌다'는 느낌을 준다
-        child: Transform.translate(
-          offset: Offset(0, min(_pull, closePull * 1.5) * 0.5),
+        child: ValueListenableBuilder(
+          valueListenable: _pulled,
+          builder: (_, pull, child) => Transform.translate(
+            offset: Offset(0, min(pull, closePull * 1.5) * 0.5),
+            child: child,
+          ),
           child: widget.build(),
         ),
       );
@@ -238,6 +248,7 @@ Future<void> _upgradesSheet(
     child: SheetFrame(
       title: tr('upgrade.title'),
       wallet: ['[[coin]]${fmt(game.coins)}'],
+      eager: focus != null || guideKey != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -6462,6 +6473,78 @@ bool _titleCrowded(BuildContext context, String title, int pills) {
   return tp.didExceedMaxLines;
 }
 
+/// 긴 창의 줄을 나눠 만든다 (D-403): 창이 올라오는 동안에는 보이는 만큼([first])만, 다 올라오면
+/// 나머지를 몇 프레임에 나눠 붙인다. 상점처럼 줄이 많은 창이 열릴 때 멈칫하지 않게.
+class StagedColumn extends StatefulWidget {
+  const StagedColumn(this.column, {super.key});
+  final Column column;
+  static const int first = 10;
+
+  @override
+  State<StagedColumn> createState() => _StagedColumnState();
+}
+
+class _StagedColumnState extends State<StagedColumn> {
+  int _n = StagedColumn.first;
+  bool _all = false;
+  Animation<double>? _in;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_all || _in != null) return;
+    final a = ModalRoute.of(context)?.animation;
+    if (a == null || a.isCompleted) {
+      _all = true;
+      return;
+    }
+    _in = a..addStatusListener(_opened);
+    // 처음 줄들로 창이 다 차지 않으면 나누지 않는다 (올라오다가 창이 커져 보인다)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _all) return;
+      final p = Scrollable.maybeOf(context)?.position;
+      if (p == null || !p.hasContentDimensions || p.maxScrollExtent <= 0) {
+        setState(() => _all = true);
+      }
+    });
+  }
+
+  void _opened(AnimationStatus s) {
+    if (s == AnimationStatus.completed) _more();
+  }
+
+  void _more() {
+    if (!mounted || _all) return;
+    final total = widget.column.children.length;
+    setState(() {
+      _n += max(4, (total / 6).ceil());
+      _all = _n >= total;
+    });
+    if (!_all) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _more());
+    }
+  }
+
+  @override
+  void dispose() {
+    _in?.removeStatusListener(_opened);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.column;
+    if (_all || c.children.length <= _n) return c;
+    return Column(
+      key: c.key,
+      mainAxisSize: c.mainAxisSize,
+      mainAxisAlignment: c.mainAxisAlignment,
+      crossAxisAlignment: c.crossAxisAlignment,
+      children: c.children.sublist(0, _n),
+    );
+  }
+}
+
 class SheetFrame extends StatelessWidget {
   const SheetFrame({
     super.key,
@@ -6472,9 +6555,13 @@ class SheetFrame extends StatelessWidget {
     this.icon,
     this.lead,
     this.help,
+    this.eager = false,
   });
   final String title;
   final Widget child;
+
+  /// 열자마자 아래쪽 줄로 데려가는 창: 줄을 나눠 만들지 않는다 ([StagedColumn]).
+  final bool eager;
 
   /// 제목 옆 물음표: 누르면 그림 설명 창 (D-395).
   final Explain? help;
@@ -6597,7 +6684,16 @@ class SheetFrame extends StatelessWidget {
                     builder: (c) => SingleChildScrollView(
                       controller: c,
                       padding: const EdgeInsets.fromLTRB(10, 2, 14, 8),
-                      child: child,
+                      // 스크롤은 다 그려 둔 내용을 옮기기만 (D-403: 전에는 매 프레임 내용을 다시 그렸다)
+                      child: RepaintBoundary(
+                        child: switch (child) {
+                          final Column c
+                              when !eager &&
+                                  c.children.length > StagedColumn.first =>
+                            StagedColumn(c),
+                          _ => child,
+                        },
+                      ),
                     ),
                   ),
                 ),

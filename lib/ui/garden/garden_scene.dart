@@ -158,8 +158,23 @@ class _Float {
   _Float(this.pos, this.text);
 }
 
+/// 정원 안의 모든 움직임이 함께 듣는 시계 하나 (D-403).
+/// 전에는 매 프레임 정원 위젯을 통째로 다시 만들었다. 이제 움직이는 층만 이 시계를 듣는다.
+class _GardenClock extends ChangeNotifier {
+  double t = 0;
+  void beat(double now) {
+    t = now;
+    notifyListeners();
+  }
+}
+
 class _GardenSceneState extends State<GardenScene>
     with SingleTickerProviderStateMixin {
+  final _clock = _GardenClock();
+
+  /// 움직이지 않는 층(배경 · 빈 자리 · 누르는 곳)을 마지막으로 다시 만든 때.
+  /// 게임이 바뀌면 바로, 그 밖(시간대 · 날씨 · 저절로 늘어난 별)은 0.5초마다 살핀다.
+  double _baseAt = 0;
   late final Ticker _ticker;
   final _rng = Random();
   final Map<String, _Walker> _walkers = {};
@@ -277,15 +292,45 @@ class _GardenSceneState extends State<GardenScene>
       widget.bloom!.addListener(_onBloom);
       _onBloom();
     }
-    _ticker = createTicker(_onTick)..start();
+    _ticker = createTicker(_onTick);
     _sub = game.events.listen(_onGameEvent);
+    game.addListener(_onGame);
+  }
+
+  void _onGame() {
+    // 0.1초마다 오는 게임 시계는 흘려보낸다
+    if (mounted && !game.tickNotifying) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(GardenScene old) {
+    super.didUpdateWidget(old);
+    if (old.game == game) return;
+    old.game.removeListener(_onGame);
+    game.addListener(_onGame);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 위에 창이 떠 있는 동안 정원은 쉰다: 창의 움직임에 힘을 몰아준다 (D-403)
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      if (!_ticker.isActive) {
+        _last = Duration.zero;
+        _ticker.start();
+      }
+    } else if (_walkArea == widget.area) {
+      _ticker.stop();
+    }
   }
 
   @override
   void dispose() {
     widget.bloom?.removeListener(_onBloom);
     _sub?.cancel();
+    game.removeListener(_onGame);
     _ticker.dispose();
+    _clock.dispose();
     super.dispose();
   }
 
@@ -349,7 +394,11 @@ class _GardenSceneState extends State<GardenScene>
   bool get _field => widget.area == FieldGarden.view;
 
   /// 이 씬의 구역 모양 (졸업 정원은 게임 상태가 놓은 조각으로 만든다).
-  AreaDef get _def => _field ? game.fieldArea : Garden.areaAt(widget.area);
+  AreaDef get _def =>
+      _field ? (_fieldArea ??= game.fieldArea) : Garden.areaAt(widget.area);
+
+  /// 졸업 정원 모양은 부를 때마다 새로 만들어진다: 한 프레임에 한 번만 (D-403).
+  AreaDef? _fieldArea;
 
   /// 아직 안 세운 랜드마크 자리를 '세우기' 로 보여 줄지.
   bool get _landmarkGhost =>
@@ -460,8 +509,13 @@ class _GardenSceneState extends State<GardenScene>
   }
 
   void _onTick(Duration elapsed) {
+    // 120Hz 화면에서도 정원은 60번이면 넉넉하다
+    if (_last != Duration.zero && (elapsed - _last).inMicroseconds < 12000) {
+      return;
+    }
     final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
     _last = elapsed;
+    _fieldArea = null;
     _t += dt;
 
     // 구역을 넘기면 친구들을 그 구역의 땅 위로 옮긴다
@@ -615,7 +669,8 @@ class _GardenSceneState extends State<GardenScene>
     _justPlaced.removeWhere((_, at) => _t - at > placedShow);
 
     _updateVisitor(dt);
-    setState(() {});
+    _clock.beat(_t);
+    if (_t - _baseAt >= 0.5) setState(() {});
   }
 
   // ---------------------------------------------------------------- 대사 · 행동
@@ -803,6 +858,8 @@ class _GardenSceneState extends State<GardenScene>
 
   @override
   Widget build(BuildContext context) {
+    _baseAt = _t;
+    _fieldArea = null;
     final area = _def;
     return LayoutBuilder(
       builder: (context, c) {
@@ -813,6 +870,18 @@ class _GardenSceneState extends State<GardenScene>
         final left = (c.maxWidth - canvas.width) / 2;
         final top = (c.maxHeight - canvas.height) * widget.focusY;
         final seen = Rect.fromLTWH(-left, -top, c.maxWidth, c.maxHeight);
+        // 매 프레임 움직이는 층: 정원 시계만 듣고 그 층만 다시 만든다
+        Widget moving(
+          List<Widget> Function() make, {
+          Clip clip = Clip.hardEdge,
+        }) => Positioned.fill(
+          child: RepaintBoundary(
+            child: ListenableBuilder(
+              listenable: _clock,
+              builder: (_, _) => Stack(clipBehavior: clip, children: make()),
+            ),
+          ),
+        );
         return ClipRRect(
           borderRadius: BorderRadius.circular(widget.radius),
           child: Stack(
@@ -840,12 +909,15 @@ class _GardenSceneState extends State<GardenScene>
                     // 시간대 · 날씨: 배경에만 색 · 빛 (빈 자리 표시부터는 그대로)
                     if (_sky case final sky?)
                       Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: SkyGround(
-                              sky,
-                              (_t / 12) % 1,
-                              nightArt: _nightArt(area),
+                        child: RepaintBoundary(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: SkyGround(
+                                sky,
+                                _skyTime,
+                                nightArt: _nightArt(area),
+                                clock: _clock,
+                              ),
                             ),
                           ),
                         ),
@@ -861,23 +933,20 @@ class _GardenSceneState extends State<GardenScene>
                           ),
                         ),
                       ),
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: _tinted(
-                          Stack(children: _worldLayer(area, canvas)),
-                        ),
-                      ),
-                    ),
+                    _tinted(moving(() => _worldLayer(_def, canvas))),
                     // 비 · 눈 · 반딧불: 장식 · 친구 위, 누르는 것들 아래
                     if (_sky case final sky?)
                       Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: SkyAir(
-                              sky,
-                              (_t / 12) % 1,
-                              nightArt: _nightArt(area),
-                              season: _seasonShown,
+                        child: RepaintBoundary(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: SkyAir(
+                                sky,
+                                _skyTime,
+                                nightArt: _nightArt(area),
+                                season: _seasonShown,
+                                clock: _clock,
+                              ),
                             ),
                           ),
                         ),
@@ -890,7 +959,15 @@ class _GardenSceneState extends State<GardenScene>
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: IgnorePointer(
-                          child: Stack(children: _fxLayer(canvas, seen)),
+                          child: ListenableBuilder(
+                            listenable: _clock,
+                            builder: (_, _) {
+                              final fx = _fxLayer(canvas, seen);
+                              return fx.isEmpty
+                                  ? const SizedBox.shrink()
+                                  : Stack(children: fx);
+                            },
+                          ),
                         ),
                       ),
                     ),
@@ -898,38 +975,36 @@ class _GardenSceneState extends State<GardenScene>
                     if (game.landscapeOf(widget.area) != null ||
                         game.effectOn != null)
                       Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: switch (game.landscapeOf(widget.area)) {
-                              final st? => _SeasonPainter(
-                                t: _t,
-                                season: Garden.seasonIndexOf(st),
-                                intense: true,
-                                night: Color(area.sky).computeLuminance() < 0.2,
-                                particles: _seasonParticles(
-                                  Garden.seasonIndexOf(st),
+                        child: RepaintBoundary(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: switch (game.landscapeOf(widget.area)) {
+                                final st? => _SeasonPainter(
+                                  clock: _clock,
+                                  season: Garden.seasonIndexOf(st),
+                                  intense: true,
+                                  night:
+                                      Color(area.sky).computeLuminance() < 0.2,
+                                  particles: _seasonParticles(
+                                    Garden.seasonIndexOf(st),
+                                  ),
                                 ),
-                              ),
-                              null => _SeasonPainter(
-                                t: _t,
-                                season: _SeasonPainter.seasonOfMonth(
-                                  Season.month,
+                                null => _SeasonPainter(
+                                  clock: _clock,
+                                  season: _SeasonPainter.seasonOfMonth(
+                                    Season.month,
+                                  ),
+                                  particles: _seasonParticles(
+                                    _SeasonPainter.seasonOfMonth(Season.month),
+                                  ),
                                 ),
-                                particles: _seasonParticles(
-                                  _SeasonPainter.seasonOfMonth(Season.month),
-                                ),
-                              ),
-                            },
+                              },
+                            ),
                           ),
                         ),
                       ),
                     if (widget.onOrderTap != null)
-                      Positioned.fill(
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: _orderLayer(canvas, seen),
-                        ),
-                      ),
+                      moving(() => _orderLayer(canvas, seen), clip: Clip.none),
                   ],
                 ),
               ),
@@ -940,6 +1015,8 @@ class _GardenSceneState extends State<GardenScene>
       },
     );
   }
+
+  double _skyTime() => (_clock.t / 12) % 1;
 
   /// 이 정원에 지금 보일 하늘 (D-274). 시계 · 날짜로만 정해져 매 프레임 계산해도 가볍다.
   Sky? get _sky =>
@@ -970,16 +1047,14 @@ class _GardenSceneState extends State<GardenScene>
     _ => 1,
   };
 
-  /// 장식 · 친구도 배경과 같은 빛을 받게 (안 그러면 붕 떠 보인다)
+  /// 장식 · 친구도 배경과 같은 빛을 받게 (안 그러면 붕 떠 보인다).
+  /// 층 전체를 물들이면 매 프레임 정원만 한 임시 그림이 하나 더 생긴다: 그림마다 물들인다 (D-403)
   Widget _tinted(Widget child) {
     final sky = _sky;
-    final c = sky == null || _nightArt(_def) ? null : skyTint(sky);
-    return c == null
-        ? child
-        : ColorFiltered(
-            colorFilter: ColorFilter.mode(c, BlendMode.modulate),
-            child: child,
-          );
+    return ArtTint(
+      color: sky == null || _nightArt(_def) ? null : skyTint(sky),
+      child: child,
+    );
   }
 
   // 밤 구역의 별 반짝임만 배경을 다시 그리게 한다 (낮 구역은 상수 → 다시 그리지 않음).
@@ -1007,32 +1082,40 @@ class _GardenSceneState extends State<GardenScene>
       final p = px(area.landmarkX, area.landmarkY);
       layers.add((
         y: p.dy,
-        child: Positioned(
-          key: ValueKey('landmark-${widget.area}'),
-          left: p.dx - h * 0.6,
-          top: p.dy - h,
-          width: h * 1.2,
-          height: h,
-          child: GestureDetector(
-            onTap: widget.onLandmarkTap == null
-                ? null
-                : () => widget.onLandmarkTap!(widget.area),
-            // 다른 장식처럼 구역을 넘기거나 모습 단계가 바뀌면 '퐁' 하고 나타난다
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey('landmark-pop-${widget.area}-${lm.path}'),
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.elasticOut,
-              builder: (_, v, ch) => Transform.scale(
-                scale: v,
-                alignment: Alignment.bottomCenter,
-                child: ch,
-              ),
-              child: Image.asset(
-                lm.path,
-                fit: BoxFit.contain,
-                alignment: Alignment.bottomCenter,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        child: _cache(
+          'landmark',
+          (widget.area, lm.path, h, p, widget.onLandmarkTap == null),
+          () => Positioned(
+            key: ValueKey('landmark-${widget.area}'),
+            left: p.dx - h * 0.6,
+            top: p.dy - h,
+            width: h * 1.2,
+            height: h,
+            child: GestureDetector(
+              onTap: widget.onLandmarkTap == null
+                  ? null
+                  : () => widget.onLandmarkTap!(widget.area),
+              // 다른 장식처럼 구역을 넘기거나 모습 단계가 바뀌면 '퐁' 하고 나타난다
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('landmark-pop-${widget.area}-${lm.path}'),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.elasticOut,
+                builder: (_, v, ch) => Transform.scale(
+                  scale: v,
+                  alignment: Alignment.bottomCenter,
+                  child: ch,
+                ),
+                child: Builder(
+                  builder: (context) => Image.asset(
+                    lm.path,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.bottomCenter,
+                    color: ArtTint.of(context),
+                    colorBlendMode: BlendMode.modulate,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1047,47 +1130,19 @@ class _GardenSceneState extends State<GardenScene>
       final p =
           px(d.x, d.y) -
           Offset(0, unit * GardenScene.decorK * 0.44 * (d.scale - 1));
-      Widget child;
-      if (game.isPlaced(widget.area, i) && _bloomed(i)) {
-        final style = game.styleOf(widget.area, i);
-        child = _cache(
-          'decor-${widget.area}-$i',
-          (d.id, style, sz),
-          () => TweenAnimationBuilder<double>(
-            key: ValueKey('decor-${widget.area}-$i'),
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.elasticOut,
-            builder: (_, v, ch) => Transform.scale(
-              scale: v,
-              alignment: Alignment.bottomCenter,
-              child: ch,
-            ),
-            child: ArtImage(Art.decor(d, style: style), size: sz),
-          ),
-        );
-      } else {
-        continue;
-      }
+      if (!game.isPlaced(widget.area, i) || !_bloomed(i)) continue;
+      final style = game.styleOf(widget.area, i);
+      final tappable = widget.area == game.currentArea || _field;
       layers.add((
         // 정렬 기준 = 바닥에 닿는 높이 (그림 아래 여백 6% 반영)
         y: p.dy + sz * 0.44,
-        // 고정 키: 친구가 앞뒤로 지나가 그리는 순서가 바뀌어도 장식이 새로 '퐁' 튀어나오지 않게
-        child: Positioned(
-          key: ValueKey('decor-${widget.area}-$i'),
-          left: p.dx - sz * 0.6,
-          top: p.dy - sz * 0.6,
-          width: sz * 1.2,
-          height: sz * 1.2,
-          // 놓은 장식을 누르면 디자인 화면 (D-063). 앞에 선 친구가 먼저 눌린다 (깊이 순서)
-          child: GestureDetector(
-            behavior: HitTestBehavior.deferToChild,
-            onTap: widget.area == game.currentArea || _field
-                ? () => widget.onSlotTap(i)
-                : null,
-            child: Center(child: child),
-          ),
-        ),
+        child: _cache('decor-${widget.area}-$i', (
+          d.id,
+          style,
+          sz,
+          p,
+          tappable,
+        ), () => _decor(i, d, style, sz, p, tappable)),
       ));
     }
 
@@ -1111,11 +1166,10 @@ class _GardenSceneState extends State<GardenScene>
       final posed = wk.pose == null || wk.happyLeft > 0
           ? null
           : Art.friendPose(f, wk.pose!, outfit: outfit);
-      final image = ArtImage(
-        posed ?? Art.friend(f, happy: wk.happyLeft > 0, outfit: outfit),
-        size: sz,
-        flipX: wk.facingRight,
-      );
+      final art =
+          posed ?? Art.friend(f, happy: wk.happyLeft > 0, outfit: outfit);
+      final gift =
+          widget.onTripClaim != null && game.tripReadySlot(e.key) != null;
       final jump = wk.happyLeft > 0
           ? -sin((0.6 - wk.happyLeft) / 0.6 * pi) * sz * 0.4
           : 0.0;
@@ -1127,59 +1181,19 @@ class _GardenSceneState extends State<GardenScene>
           top: p.dy - sz + bob + jump,
           width: sz * 1.2,
           height: sz * 1.2,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              final slot = widget.onTripClaim == null
-                  ? null
-                  : game.tripReadySlot(e.key);
-              if (slot != null) {
-                widget.onTripClaim!(slot);
-              } else {
-                _tapFriend(e.key, p - Offset(0, sz));
-              }
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                ...inWater
-                    ? [
-                        // 물결 뒤쪽 반: 몸 뒤
-                        _splash(sz, wk, walking, front: false),
-                        // 물에 잠긴 모습: 몸 아래 28%를 수면에서 자른다
-                        SizedBox(
-                          width: sz,
-                          height: sz,
-                          child: Align(
-                            alignment: Alignment.topCenter,
-                            child: ClipRect(
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                heightFactor: 0.72,
-                                child: image,
-                              ),
-                            ),
-                          ),
-                        ),
-                        // 물결 앞쪽 반 + 물방울: 몸 앞
-                        _splash(sz, wk, walking, front: true),
-                      ]
-                    : [
-                        Positioned(
-                          // 그림자는 발 밑에 (그림 아래 여백 · 칸 여백만큼 올림)
-                          bottom: sz * 0.12,
-                          child: _Shadow(width: sz * 0.62),
-                        ),
-                        image,
-                      ],
-                if (widget.onTripClaim != null &&
-                    game.tripReadySlot(e.key) != null)
-                  Positioned(
-                    top: -sz * 0.42 + sin(_t * 3) * sz * 0.04,
-                    child: _TripGift(size: sz * 0.5),
-                  ),
-              ],
+          // 자리만 매 프레임 옮기고, 모습은 바뀔 때만 새로 만든다
+          child: _cache(
+            'friend-${e.key}',
+            (art.path, wk.facingRight, sz, inWater, walking, gift, wk),
+            () => _friend(
+              e.key,
+              wk,
+              ArtImage(art, size: sz, flipX: wk.facingRight),
+              s,
+              sz,
+              inWater: inWater,
+              walking: walking,
+              gift: gift,
             ),
           ),
         ),
@@ -1201,20 +1215,24 @@ class _GardenSceneState extends State<GardenScene>
           top: p.dy - sz * 1.6 - bounce,
           width: sz * 2,
           height: sz * 1.9,
-          child: GestureDetector(
-            onTap: widget.onVisitorTap,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ArtImage(Art.gift, size: sz * 0.55),
-                Transform.flip(
-                  flipX: !_vLeft,
-                  child: ArtImage(
-                    Art.visitor(_vWalking ? 'walk' : _vPose),
-                    size: sz,
+          child: _cache(
+            'visitor',
+            (_vLeft, _vWalking, _vPose, sz),
+            () => GestureDetector(
+              onTap: () => widget.onVisitorTap(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ArtImage(Art.gift, size: sz * 0.55),
+                  Transform.flip(
+                    flipX: !_vLeft,
+                    child: ArtImage(
+                      Art.visitor(_vWalking ? 'walk' : _vPose),
+                      size: sz,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1225,6 +1243,114 @@ class _GardenSceneState extends State<GardenScene>
     return [for (final l in layers) l.child];
   }
 
+  Widget _friend(
+    String id,
+    _Walker wk,
+    Widget image,
+    Size s,
+    double sz, {
+    required bool inWater,
+    required bool walking,
+    required bool gift,
+  }) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {
+      final slot = widget.onTripClaim == null ? null : game.tripReadySlot(id);
+      if (slot != null) {
+        widget.onTripClaim!(slot);
+      } else {
+        _tapFriend(
+          id,
+          Offset(gx(wk.pos.dx, s.width), wk.pos.dy * s.height - sz),
+        );
+      }
+    },
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        ...inWater
+            ? [
+                // 물결 뒤쪽 반: 몸 뒤
+                _splash(sz, wk, walking, front: false),
+                // 물에 잠긴 모습: 몸 아래 28%를 수면에서 자른다
+                SizedBox(
+                  width: sz,
+                  height: sz,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ClipRect(
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        heightFactor: 0.72,
+                        child: image,
+                      ),
+                    ),
+                  ),
+                ),
+                // 물결 앞쪽 반 + 물방울: 몸 앞
+                _splash(sz, wk, walking, front: true),
+              ]
+            : [
+                Positioned(
+                  // 그림자는 발 밑에 (그림 아래 여백 · 칸 여백만큼 올림)
+                  bottom: sz * 0.12,
+                  child: _Shadow(width: sz * 0.62),
+                ),
+                image,
+              ],
+        if (gift)
+          Positioned(
+            top: -sz * 0.42,
+            child: ListenableBuilder(
+              listenable: _clock,
+              builder: (_, child) => Transform.translate(
+                offset: Offset(0, sin(_clock.t * 3) * sz * 0.04),
+                child: child,
+              ),
+              child: _TripGift(size: sz * 0.5),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _decor(
+    int i,
+    DecorDef d,
+    int style,
+    double sz,
+    Offset p,
+    bool tappable,
+  ) =>
+      // 고정 키: 친구가 앞뒤로 지나가 그리는 순서가 바뀌어도 장식이 새로 '퐁' 튀어나오지 않게
+      Positioned(
+        key: ValueKey('decor-${widget.area}-$i'),
+        left: p.dx - sz * 0.6,
+        top: p.dy - sz * 0.6,
+        width: sz * 1.2,
+        height: sz * 1.2,
+        // 놓은 장식을 누르면 디자인 화면 (D-063). 앞에 선 친구가 먼저 눌린다 (깊이 순서)
+        child: GestureDetector(
+          behavior: HitTestBehavior.deferToChild,
+          onTap: tappable ? () => widget.onSlotTap(i) : null,
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('decor-${widget.area}-$i'),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.elasticOut,
+              builder: (_, v, ch) => Transform.scale(
+                scale: v,
+                alignment: Alignment.bottomCenter,
+                child: ch,
+              ),
+              child: ArtImage(Art.decor(d, style: style), size: sz),
+            ),
+          ),
+        ),
+      );
+
   /// 수면 물결: 뒤쪽 반은 캐릭터 뒤, 앞쪽 반은 캐릭터 앞에 그려 물속에 선 것처럼 보이게 한다.
   Widget _splash(double sz, _Walker wk, bool walking, {required bool front}) =>
       Positioned(
@@ -1234,7 +1360,8 @@ class _GardenSceneState extends State<GardenScene>
         height: sz * 0.6,
         child: CustomPaint(
           painter: _SplashPainter(
-            t: _t + wk.pos.dx * 7,
+            clock: _clock,
+            wk: wk,
             moving: walking,
             front: front,
           ),
@@ -1285,7 +1412,6 @@ class _GardenSceneState extends State<GardenScene>
     final ls = _landmarkSlot(area, s);
     if (ls != null) {
       final ok = game.canBuildLandmark(widget.area);
-      final glow = ok ? 0.5 + 0.5 * sin(_t * 4) : 0.0;
       out.add(
         Positioned(
           left: ls.c.dx - ls.w / 2,
@@ -1303,7 +1429,7 @@ class _GardenSceneState extends State<GardenScene>
                 bottom: 0,
                 height: ls.w * 0.36,
                 child: CustomPaint(
-                  painter: _PlotPainter(affordable: ok, glow: glow),
+                  painter: _PlotPainter(affordable: ok, clock: _clock),
                 ),
               ),
               Positioned(
@@ -1327,7 +1453,6 @@ class _GardenSceneState extends State<GardenScene>
       final g = _slotGeom(area, i, s);
       final affordable =
           game.canPlaceAt(widget.area, i) && !game.lockedAt(widget.area);
-      final glow = affordable ? 0.5 + 0.5 * sin(_t * 4) : 0.0;
       out.add(
         Positioned(
           left: g.c.dx - g.w / 2,
@@ -1345,7 +1470,7 @@ class _GardenSceneState extends State<GardenScene>
                 bottom: 0,
                 height: g.w * 0.36,
                 child: CustomPaint(
-                  painter: _PlotPainter(affordable: affordable, glow: glow),
+                  painter: _PlotPainter(affordable: affordable, clock: _clock),
                 ),
               ),
               Positioned(
@@ -1460,6 +1585,16 @@ class _GardenSceneState extends State<GardenScene>
       final stars = game.orderGivesStars(o);
       final born = _t - (_orderBorn[o.id] ?? 0);
       if (born < 0) continue;
+      final basket = multi ? Chains.basketIcon[game.basketOf(o.chain)] : null;
+      final label = ready
+          ? tr('order.deliverShort')
+          : stars
+          ? '[[star]]${game.orderShownStars(o)}'
+          : '[[coin]]${fmt(game.orderCoins(o))}';
+      // 걸을 때 소수점 끝자리가 흔들려도 같은 말풍선으로 본다
+      final tailX =
+          ((items[k].fx - (cx[k] - bw / 2)) / bw * 200).roundToDouble() / 200;
+      final below = items[k].below;
       out.add(
         Positioned(
           key: ValueKey('order-$i'),
@@ -1472,21 +1607,29 @@ class _GardenSceneState extends State<GardenScene>
             onTap: () => widget.onOrderTap!(i),
             child: Transform.scale(
               scale: Curves.easeOutBack.transform((born / 0.3).clamp(0.0, 1.0)),
-              child: _OrderBubble(
-                item: Art.item(o.chain, o.level),
-                // 바구니가 여럿이면 어느 바구니에서 나오는지
-                basket: game.openBaskets.length > 1
-                    ? Art.icon(Chains.basketIcon[game.basketOf(o.chain)])
-                    : null,
-                label: ready
-                    ? tr('order.deliverShort')
-                    : stars
-                    ? '[[star]]${game.orderShownStars(o)}'
-                    : '[[coin]]${fmt(game.orderCoins(o))}',
-                ready: ready,
-                dim: !stars && !ready,
-                tailX: (items[k].fx - (cx[k] - bw / 2)) / bw,
-                below: items[k].below,
+              child: _cache(
+                'order-$i',
+                (
+                  o.chain,
+                  o.level,
+                  basket,
+                  label,
+                  ready,
+                  stars,
+                  tailX,
+                  below,
+                  bh,
+                ),
+                () => _OrderBubble(
+                  item: Art.item(o.chain, o.level),
+                  // 바구니가 여럿이면 어느 바구니에서 나오는지
+                  basket: basket == null ? null : Art.icon(basket),
+                  label: label,
+                  ready: ready,
+                  dim: !stars && !ready,
+                  tailX: tailX,
+                  below: below,
+                ),
               ),
             ),
           ),
@@ -1775,13 +1918,20 @@ class _BackgroundLayer extends StatelessWidget {
 /// 첨벙첨벙: 물결 2겹 + 걸을 때 튀는 물방울.
 /// [front] 가 false 면 타원의 위쪽(먼 쪽) 반만, true 면 아래쪽(가까운 쪽) 반과 물방울만 그린다.
 class _SplashPainter extends CustomPainter {
-  _SplashPainter({required this.t, required this.moving, required this.front});
-  final double t;
+  _SplashPainter({
+    required this.clock,
+    required this.wk,
+    required this.moving,
+    required this.front,
+  }) : super(repaint: clock);
+  final _GardenClock clock;
+  final _Walker wk;
   final bool moving;
   final bool front;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final t = clock.t + wk.pos.dx * 7;
     final c = Offset(size.width / 2, size.height / 2);
     final w = size.width;
     canvas.save();
@@ -1825,7 +1975,7 @@ class _SplashPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SplashPainter old) =>
-      old.t != t || old.moving != moving || old.front != front;
+      old.wk != wk || old.moving != moving || old.front != front;
 }
 
 class _Shadow extends StatelessWidget {
@@ -2000,36 +2150,52 @@ String areaLabel(GameState game, int areaIndex) {
 
 /// 빈 장식 자리의 땅 표식: 납작한 점선 타원 (살 수 있으면 금빛으로 은은히 빛난다).
 class _PlotPainter extends CustomPainter {
-  _PlotPainter({required this.affordable, required this.glow});
+  _PlotPainter({required this.affordable, required this.clock})
+    : super(repaint: affordable ? clock : null);
   final bool affordable;
-  final double glow;
+  final _GardenClock clock;
+
+  /// 점선 타원: 크기마다 한 번만 재어 하나의 길로 둔다 (전에는 프레임마다 수십 조각을 다시 쟀다).
+  static final Map<Size, Path> _dashes = {};
+  static Path _dash(Size size) {
+    if (_dashes.length > 24) _dashes.clear();
+    return _dashes.putIfAbsent(size, () {
+      final path = Path()..addOval((Offset.zero & size).deflate(1.5));
+      final out = Path();
+      for (final m in path.computeMetrics()) {
+        const on = 7.0, off = 5.0;
+        for (var d = 0.0; d < m.length; d += on + off) {
+          out.addPath(m.extractPath(d, d + on), Offset.zero);
+        }
+      }
+      return out;
+    });
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
+    final glow = affordable ? 0.5 + 0.5 * sin(clock.t * 4) : 0.0;
     canvas.drawOval(
-      r,
+      Offset.zero & size,
       Paint()
         ..color = (affordable ? const Color(0xFFFFE27A) : Colors.white)
             .withValues(alpha: affordable ? 0.25 + 0.25 * glow : 0.22),
     );
-    final path = Path()..addOval(r.deflate(1.5));
-    final dash = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round
-      ..color = affordable ? const Color(0xFFF2B33D) : const Color(0xCCFFFFFF);
-    for (final m in path.computeMetrics()) {
-      const on = 7.0, off = 5.0;
-      for (var d = 0.0; d < m.length; d += on + off) {
-        canvas.drawPath(m.extractPath(d, d + on), dash);
-      }
-    }
+    canvas.drawPath(
+      _dash(size),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..color = affordable
+            ? const Color(0xFFF2B33D)
+            : const Color(0xCCFFFFFF),
+    );
   }
 
   @override
   bool shouldRepaint(_PlotPainter o) =>
-      o.affordable != affordable || o.glow != glow;
+      o.affordable != affordable || o.clock != clock;
 }
 
 /// 빈 자리 위 작은 표: 자물쇠 또는 망치 + 별 비용.
@@ -2204,6 +2370,13 @@ class _BubblePainter extends CustomPainter {
   final double tailX;
   final bool glow;
   final bool up;
+  static const _glowRings = [
+    (15.0, 0.03),
+    (12.5, 0.05),
+    (10.0, 0.09),
+    (7.5, 0.14),
+    (5.0, 0.18),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2235,14 +2408,17 @@ class _BubblePainter extends CustomPainter {
       tail,
     );
     if (glow) {
-      canvas.drawPath(
-        shape,
-        Paint()
-          ..color = const Color(0x99FFD54A)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      );
+      // 흐림 효과(블러)는 매 프레임 다시 계산된다: 옅은 테두리를 겹쳐 같은 빛을 낸다 (D-403)
+      for (final (width, alpha) in _glowRings) {
+        canvas.drawPath(
+          shape,
+          Paint()
+            ..color = const Color(0xFFFFD54A).withValues(alpha: alpha)
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = width,
+        );
+      }
     }
     canvas.drawPath(
       shape.shift(Offset(0, up ? -2 : 2)),
@@ -2364,13 +2540,14 @@ class FxSprites {
 /// 기본(새싹 정원 패키지): 옅은 입자. [intense](계절 세트 완성 풍경): 입자 2배 + 색조 + 계절 연출.
 class _SeasonPainter extends CustomPainter {
   _SeasonPainter({
-    required this.t,
+    required this.clock,
     required this.season,
     this.intense = false,
     this.night = false,
     this.particles = 1,
-  });
-  final double t;
+  }) : super(repaint: clock);
+  final _GardenClock clock;
+  double get t => clock.t;
   final int season;
   final bool intense;
   final bool night;
@@ -2624,10 +2801,10 @@ class _SeasonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SeasonPainter o) =>
-      o.t != t ||
       o.season != season ||
       o.intense != intense ||
-      o.night != night;
+      o.night != night ||
+      o.particles != particles;
 }
 
 /// 다녀온 친구 머리 위 선물 (D-309).
@@ -2646,6 +2823,6 @@ class _TripGift extends StatelessWidget {
       border: Border.all(color: const Color(0xFF6AB04C), width: 2),
       boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
     ),
-    child: ArtImage(Art.gift, size: size * 0.76),
+    child: ArtTint(color: null, child: ArtImage(Art.gift, size: size * 0.76)),
   );
 }

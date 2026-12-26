@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -281,6 +282,10 @@ class Pulse {
   /// 움직이는 때(주기 끝 25%)에만 알리고, 나머지 75% 동안은 조용하다.
   static final PulseClock clock = PulseClock();
 
+  /// 창에 가려진 화면의 점 · 딱지는 쉰다 (D-403).
+  static Listenable of(BuildContext context) =>
+      TickerMode.valuesOf(context).enabled ? clock : kAlwaysDismissedAnimation;
+
   /// 콩닥 (두 번 짧게): 주기 끝 25% 안에서 0→1→0 두 번.
   static double beat(double v) {
     double bump(double a, double b) =>
@@ -290,6 +295,32 @@ class Pulse {
 
   /// 판촉 딱지 빛줄기: 콩닥과 같은 때 (주기 끝 25%) 지나간다. 0~1, 그 밖은 -1.
   static double sweep(double v) => v < 0.75 ? -1 : (v - 0.75) / 0.25;
+}
+
+/// 천천히 숨 쉬는 것들이 함께 듣는 시계 하나 (D-403): 1.4초에 밝아지고 1.4초에 어두워진다.
+class Breath extends ChangeNotifier {
+  Breath._();
+  static final Breath clock = Breath._();
+  static const int _half = 1400;
+  Ticker? _ticker;
+
+  double get value {
+    final k = DateTime.now().millisecondsSinceEpoch % (_half * 2) / _half;
+    return k < 1 ? k : 2 - k;
+  }
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _ticker ??= Ticker((_) => notifyListeners(), debugLabel: 'Breath');
+    if (!_ticker!.isActive) _ticker!.start();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) _ticker?.stop();
+  }
 }
 
 class PulseClock extends ChangeNotifier {
@@ -345,7 +376,7 @@ class _RedDotState extends State<RedDot> {
     // 따로 그린다: 점이 콩닥여도 둘레(상점 카드 · 목록)는 다시 그리지 않는다
     return RepaintBoundary(
       child: ListenableBuilder(
-        listenable: Pulse.clock,
+        listenable: Pulse.of(context),
         builder: (_, _) {
           // 잘게 콩닥: 작게 (최대 +7%) 두 번
           final t = Pulse.beat(Pulse.clock.value);
@@ -404,30 +435,80 @@ class Shine extends StatefulWidget {
 class _ShineState extends State<Shine> {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: ListenableBuilder(
-      listenable: Pulse.clock,
-      builder: (_, child) {
-        // 빨간 점이 콩닥일 때 같이 왼쪽 → 오른쪽으로 지나간다 (D-086)
-        // 쉬는 동안에도 모양(ShaderMask)을 그대로 두고 빛줄기만 밖으로 뺀다:
-        // 전에는 지나갈 때마다 카드 전체를 새로 만들었다 (D-297)
-        final p = Pulse.sweep(Pulse.clock.value);
-        final x = p < 0 ? -9.0 : -1.5 + 3 * p;
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (r) => LinearGradient(
-            begin: Alignment(x - 0.5, -0.3),
-            end: Alignment(x + 0.5, 0.3),
-            colors: const [
-              Color(0x00FFFFFF),
-              Color(0x99FFFFFF),
-              Color(0x00FFFFFF),
-            ],
-          ).createShader(r),
-          child: child,
-        );
-      },
+    child: _ShineSweep(
+      clock: Pulse.of(context),
       // 카드 내용은 한 번 그려 두고 빛줄기만 위에 얹는다
       child: RepaintBoundary(child: widget.child),
     ),
   );
+}
+
+/// 빨간 점이 콩닥일 때 같이 왼쪽 → 오른쪽으로 지나가는 빛줄기 (D-086).
+/// 지나가는 때(25%)에만 덮개 층을 쓰고, 쉬는 동안에는 내용만 그린다 (D-403: 상점의 딱지 · 버튼마다
+/// 쉬는 동안에도 층이 하나씩 있어 스크롤할 때마다 모두 다시 합쳤다). 내용은 새로 만들지 않는다 (D-297).
+class _ShineSweep extends SingleChildRenderObjectWidget {
+  const _ShineSweep({required this.clock, required super.child});
+  final Listenable clock;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderShineSweep(clock);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderShineSweep r) =>
+      r.clock = clock;
+}
+
+class _RenderShineSweep extends RenderProxyBox {
+  _RenderShineSweep(this._clock);
+  Listenable _clock;
+  set clock(Listenable v) {
+    if (identical(v, _clock)) return;
+    if (attached) _clock.removeListener(markNeedsPaint);
+    _clock = v;
+    if (attached) _clock.addListener(markNeedsPaint);
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _clock.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _clock.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null;
+
+  @override
+  ShaderMaskLayer? get layer => super.layer as ShaderMaskLayer?;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child == null) return;
+    final p = identical(_clock, Pulse.clock)
+        ? Pulse.sweep(Pulse.clock.value)
+        : -1.0;
+    if (p < 0) {
+      layer = null;
+      context.paintChild(child!, offset);
+      return;
+    }
+    final x = -1.5 + 3 * p;
+    layer ??= ShaderMaskLayer();
+    layer!
+      ..shader = LinearGradient(
+        begin: Alignment(x - 0.5, -0.3),
+        end: Alignment(x + 0.5, 0.3),
+        colors: const [Color(0x00FFFFFF), Color(0x99FFFFFF), Color(0x00FFFFFF)],
+      ).createShader(Offset.zero & size)
+      ..maskRect = offset & size
+      ..blendMode = BlendMode.srcATop;
+    context.pushLayer(layer!, super.paint, offset);
+  }
 }

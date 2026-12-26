@@ -302,7 +302,9 @@ void main() {
     expect(g.revisitDue(FieldGarden.view), isNull);
   });
 
-  testWidgets('재단장한 뒤 정원을 다시 완성하면: 축하 → 짧은 장면 → 다음 정원 가는 길', (t) async {
+  testWidgets('재단장한 뒤 정원을 다시 완성하면: 축하 → 짧은 장면 → 길 놓기를 누르면 다음 정원 가는 길', (
+    t,
+  ) async {
     SharedPreferences.setMockInitialValues({'tutorial_v1': 99});
     final last = Garden.areaAt(0).decor.length - 1;
     final now = DateTime(2026, 12, 24, 12);
@@ -378,6 +380,12 @@ void main() {
     expect(talk, findsNothing);
     expect(g.eventStorySeen, contains('re:yard'));
     expect(g.revisitDue(0), isNull);
+    // 완성한 정원에 머문다 (D-403): 다음 정원 창은 '길 놓기'를 눌러야 뜬다
+    expect(find.byType(RichDialog), findsNothing);
+    await pumps(20);
+    expect(find.byType(RichDialog), findsNothing);
+    await t.tap(says('길 놓기').hitTestable().last);
+    await pumps(8);
     // 이어서 다음 정원 가는 길이 한 창에
     expect(find.byType(RichDialog), findsOneWidget);
     await t.tap(says('길 놓기').hitTestable().last);

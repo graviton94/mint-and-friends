@@ -22,74 +22,85 @@ class SproutScrollbar extends StatefulWidget {
 class _SproutScrollbarState extends State<SproutScrollbar> {
   final _c = ScrollController();
 
+  /// 내용 길이 · 창 높이가 바뀌었다.
+  final _size = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
-    _c.addListener(_tick);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
+    _bump();
   }
 
-  void _tick() {
-    if (mounted) setState(() {});
-  }
+  void _bump() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _size.value++;
+  });
 
   @override
   void dispose() {
     _c.dispose();
+    _size.dispose();
     super.dispose();
   }
 
+  // 스크롤하는 동안 손잡이만 움직인다 (D-403: 전에는 매 프레임 스크롤 창을 통째로 다시 만들고 쟀다)
   @override
-  Widget build(BuildContext context) {
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
-        return false;
-      },
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final view = widget.builder(_c);
-          // 손잡이가 있든 없든 같은 모양의 트리를 돌려준다 (안쪽 상태가 초기화되지 않게)
-          Widget? bar;
-          if (_c.hasClients && _c.position.hasContentDimensions) {
-            final p = _c.position;
-            final max = p.maxScrollExtent;
-            if (max > 0) {
-              final track = p.viewportDimension - widget.inset * 2;
-              final thumb =
-                  (track * p.viewportDimension / (max + p.viewportDimension))
-                      .clamp(widget.width * 3.2, track);
-              final top =
-                  widget.inset +
-                  (track - thumb) * (p.pixels / max).clamp(0.0, 1.0);
-              bar = Positioned(
-                right: 0,
-                top: top,
-                width: widget.width + 8,
-                height: thumb,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (d) {
-                    final per =
-                        max / (track - thumb).clamp(1.0, double.infinity);
-                    _c.jumpTo((p.pixels + d.delta.dy * per).clamp(0.0, max));
-                  },
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: _Thumb(width: widget.width, height: thumb),
-                  ),
-                ),
-              );
-            }
-          }
-          return Stack(
-            fit: StackFit.passthrough,
-            children: [
-              view,
-              bar ?? const Positioned(width: 0, height: 0, child: SizedBox()),
-            ],
-          );
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: (_) {
+          _bump();
+          return false;
         },
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            widget.builder(_c),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: widget.width + 8,
+              child: RepaintBoundary(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([_c, _size]),
+                  builder: (_, _) => Stack(children: [?_bar()]),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget? _thumb;
+  double _thumbH = 0;
+
+  Widget? _bar() {
+    if (!_c.hasClients || !_c.position.hasContentDimensions) return null;
+    final p = _c.position;
+    final max = p.maxScrollExtent;
+    if (max <= 0) return null;
+    final track = p.viewportDimension - widget.inset * 2;
+    final thumb = (track * p.viewportDimension / (max + p.viewportDimension))
+        .clamp(widget.width * 3.2, track)
+        .toDouble();
+    if (_thumb == null || _thumbH != thumb) {
+      _thumbH = thumb;
+      _thumb = Align(
+        alignment: Alignment.centerRight,
+        child: _Thumb(width: widget.width, height: thumb),
+      );
+    }
+    return Positioned(
+      right: 0,
+      top: widget.inset + (track - thumb) * (p.pixels / max).clamp(0.0, 1.0),
+      width: widget.width + 8,
+      height: thumb,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (d) {
+          final per = max / (track - thumb).clamp(1.0, double.infinity);
+          _c.jumpTo((p.pixels + d.delta.dy * per).clamp(0.0, max));
+        },
+        child: _thumb,
       ),
     );
   }

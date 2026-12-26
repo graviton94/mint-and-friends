@@ -50,6 +50,23 @@ Future<bool?> askDecorReady(
       DecorStage(game: game, area: ready.area, slots: [ready.slot], ask: true),
 );
 
+/// 별이 새 장식 값만큼 모였다 (D-403): 바로 놓기 true, 꾸미기에서 고르기 false, 닫기 null.
+Future<bool?> askPlaceDecor(
+  BuildContext context,
+  GameState game,
+  ({int area, int slot}) ready,
+) => showDialog<bool>(
+  context: context,
+  barrierColor: const Color(0x991E1A14),
+  builder: (_) => DecorStage(
+    game: game,
+    area: ready.area,
+    slots: [ready.slot],
+    ask: true,
+    place: true,
+  ),
+);
+
 /// 두 창의 한 틀: 그 정원(놓은 장식 그대로) 앞에 새 장식이 크게 서고, 양옆에 친구 둘.
 class DecorStage extends StatefulWidget {
   const DecorStage({
@@ -60,6 +77,7 @@ class DecorStage extends StatefulWidget {
     this.paid = 0,
     this.back = const [],
     this.ask = false,
+    this.place = false,
   });
   final GameState game;
   final int area;
@@ -71,6 +89,9 @@ class DecorStage extends StatefulWidget {
 
   /// 아직 안 산 장식을 보여 주며 묻는 창.
   final bool ask;
+
+  /// [ask] 창에서 그 자리에 바로 놓는다.
+  final bool place;
 
   @override
   State<DecorStage> createState() => _DecorStageState();
@@ -222,19 +243,23 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
           ],
         ),
       ),
-      title: widget.ask
+      title: widget.place
+          ? name
+          : widget.ask
           ? tr('decor.readyNow', {'name': name})
           : one
           ? name
           : tr('decorBulk.title', {'n': widget.slots.length}),
-      titleSize: widget.ask ? 22 : 27,
+      titleSize: widget.ask && !widget.place ? 22 : 27,
       titleLines: widget.ask ? 2 : 1,
       body: [
         if (widget.ask)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: IconText(
-              tr('decor.readyGo', {'area': areaName(def)}),
+              widget.place
+                  ? tr('decor.placeSub')
+                  : tr('decor.readyGo', {'area': areaName(def)}),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16, color: _soft),
             ),
@@ -268,11 +293,11 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
       actions: widget.ask
           ? [
               _button(
-                '${tr('decor.readyYes')}  [[star]] ${fmt(cost.toDouble())}',
+                '${tr(widget.place ? 'decor.placeYes' : 'decor.readyYes')}  [[star]] ${fmt(cost.toDouble())}',
                 () => _close(true),
               ),
               DialogPlainButton(
-                label: tr('decor.readyNo'),
+                label: tr(widget.place ? 'decor.placeNo' : 'decor.readyNo'),
                 onTap: () => _close(false),
               ),
             ]
@@ -589,11 +614,15 @@ class GardenShot extends StatelessWidget {
     this.focus,
     this.hide = const {},
     this.zoom = 1.25,
+    this.landmark = false,
   });
   final GameState game;
   final int area;
   final double width, height, zoom;
   final int? focus;
+
+  /// 세운 랜드마크도 함께 (완성한 정원을 보여 줄 때).
+  final bool landmark;
 
   /// 그리지 않을 자리 (앞에 크게 세우는 장식).
   final Set<int> hide;
@@ -611,6 +640,9 @@ class GardenShot extends StatelessWidget {
       for (var i = 0; i < def.decor.length; i++)
         if (game.isPlaced(area, i) && !hide.contains(i)) i,
     ]..sort((a, b) => def.decor[a].y.compareTo(def.decor[b].y));
+    final lv = landmark ? game.landmarkLook(area) : 0;
+    final lm = lv > 0 ? Art.landmark(area, lv) : null;
+    final ls = sz * Landmarks.scale * def.landmarkScale;
     return RepaintBoundary(
       child: ClipRect(
         child: Stack(
@@ -641,6 +673,12 @@ class GardenShot extends StatelessWidget {
                         Art.decor(def.decor[i], style: game.styleOf(area, i)),
                         size: sz,
                       ),
+                    ),
+                  if (lm != null && lm.available)
+                    Positioned(
+                      left: def.landmarkX * cw - ls / 2,
+                      top: def.landmarkY * ch - ls,
+                      child: ArtImage(lm, size: ls),
                     ),
                 ],
               ),

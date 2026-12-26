@@ -38,6 +38,7 @@ import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
 import 'levelup_ui.dart';
+import 'next_way_ui.dart';
 import 'renew_ui.dart';
 import 'share_card.dart';
 import 'area_done_ui.dart';
@@ -302,6 +303,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           _whenIdle(_newDayCheck, delay: const Duration(milliseconds: 3600)),
     );
     game.addListener(_syncTutorial);
+    _goalAt = _goalNow;
+    game.addListener(_checkGoal);
     _loadTutorial();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _catchUpEventStory();
@@ -323,6 +326,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     game.removeListener(_checkNewTips);
     _resume.dispose();
     game.removeListener(_syncTutorial);
+    game.removeListener(_checkGoal);
     _sub?.cancel();
     super.dispose();
   }
@@ -826,16 +830,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
           if (!mounted) return;
           setState(() => _viewArea = game.currentArea);
-          // 찾은 선물과 다음 정원 가는 길을 한 창에 (D-358). 별이 모자라면 여기 머문다 (D-223)
-          final built =
-              game.areaFull &&
-              (game.canBuildPath || !gift.isEmpty || again != null) &&
-              ModalRoute.of(context)?.isCurrent == true &&
-              await showNextGarden(context, game, gift);
-          if (!mounted) return;
-          if (built) game.buildPath();
-          // 길을 놓았으면 새 정원 공개가 끝날 때 풀린다 (그 사이에 도움말이 끼지 않게)
-          if (!built) _areaFlow = false;
+          // 완성한 정원을 실컷 구경한다 (D-403): 다음 정원 창은 '길 놓기'를 누르거나 한참 뒤에
+          _enjoyUntil = DateTime.now().add(_enjoy);
+          if (!gift.isEmpty) {
+            RewardPopup.show(context, gift, title: tr('diary.reward'));
+          }
+          _areaFlow = false;
+          if (game.areaFull) _whenIdle(() => _mintSays(tr('way.mint')));
           // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
           if (area >= 1) _askReview();
           // 상품 창은 이어지는 일기 장면이 다 끝나고 한숨 돌린 뒤 (D-323: 장면 위를 덮었다)
@@ -2575,20 +2576,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     child: Row(
       key: _kHudRow,
       children: [
-        _Pill(
+        // 코인 숫자만 0.1초 박자로 오른다 (D-403: 전에는 숫자 하나 때문에 첫 화면을 통째로 다시 만들었다)
+        ListenableBuilder(
           key: _kCoinPill,
-          onTap: _incomeInfo,
-          icon: Art.coin,
-          text: fmt(max(0, game.coins - _held.coins)),
-          compact: _narrowHud,
-          sub: _narrowHud
-              ? null
-              : game.autoIdle
-              ? tr('hud.perHourAuto', {
-                  'v': fmt(game.incomePerHour * game.idleMult),
-                  'p': (game.autoIdleBonus * 100).round(),
-                })
-              : tr('hud.perHour', {'v': fmt(game.incomePerHour)}),
+          listenable: game.beat,
+          builder: (_, _) => _Pill(
+            onTap: _incomeInfo,
+            icon: Art.coin,
+            text: fmt(max(0, game.coins - _held.coins)),
+            compact: _narrowHud,
+            sub: _narrowHud
+                ? null
+                : game.autoIdle
+                ? tr('hud.perHourAuto', {
+                    'v': fmt(game.incomePerHour * game.idleMult),
+                    'p': (game.autoIdleBonus * 100).round(),
+                  })
+                : tr('hud.perHour', {'v': fmt(game.incomePerHour)}),
+          ),
         ),
         SizedBox(width: _narrowHud ? 4 : 6),
         _Pill(
@@ -3965,6 +3970,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           body: Listener(
             onPointerDown: _onTouch,
             onPointerUp: _onTouch,
+            onPointerCancel: _onTouch,
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -3974,7 +3980,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 ),
               ),
               child: SafeArea(
-                child: ListenableBuilder(
+                child: _RestWhenCovered(
+                  game: game,
                   listenable: Listenable.merge([
                     game,
                     widget.ads,
@@ -4794,12 +4801,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Widget _pathTile() {
     final cost = game.pathStars;
     final next = Garden.areaAt(game.currentArea + 1);
-    final ready = game.canBuildPath;
+    final ready = game.canBuildPath || game.canRenew;
     return _BarTile(
       key: _kDecor,
       icon: 'area_${next.id}',
       label: tr('path.tile'),
-      sub: ready
+      sub: game.canBuildPath
           ? '[[star]] ${fmt(cost.toDouble())}'
           : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(cost.toDouble())}',
       badge: ready,
@@ -4808,23 +4815,128 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
+  /// 다음에 갈 길 (D-403): 재단장할 수 있으면 둘 중 고르고, 아니면 길 놓기 창.
   Future<void> _buildPath(AreaDef next) async {
-    sfx(Sfx.open);
-    final cost = game.pathStars;
-    if (!game.canBuildPath) {
-      _toast(tr('path.need', {'n': fmt((cost - game.stars).toDouble())}));
+    if (!game.canBuildPath && !game.canRenew) {
+      sfx(Sfx.open);
+      final need = game.pathStars - game.stars;
+      _toast(tr('path.need', {'n': fmt(need.toDouble())}));
       return;
     }
-    final ok = await confirmPurchase(
+    if (game.canRenew) {
+      final way = await showNextWay(context, game);
+      if (!mounted) return;
+      if (way == NextWay.renew) await _renew();
+      if (way == NextWay.path) game.buildPath();
+      return;
+    }
+    if (await showNextGarden(context, game, const Reward()) && mounted) {
+      game.buildPath();
+    }
+  }
+
+  // ---------------------------------------------------------------- 별이 모였다 (D-403)
+
+  /// 완성한 정원을 구경하는 동안은 다음 일을 권하지 않는다.
+  static const _enjoy = Duration(minutes: 2);
+  DateTime _enjoyUntil = DateTime(2000);
+  DateTime _touchedAt = DateTime(2000);
+  bool _touching = false;
+
+  /// 별이 모자랐다가 채워진 때에만 띄운다: 별이 넉넉해 잇따라 놓을 때마다 뜨지 않게.
+  bool _goalArmed = true;
+  bool _goalQueued = false;
+  late (int, int, int, bool) _goalAt = _goalNow;
+  (int, int, int, bool) get _goalNow =>
+      (game.renewCount, game.currentArea, game.placed.length, game.areaFull);
+
+  void _checkGoal() {
+    // 방금 하나 놓았다: 별이 다시 모자랐다가 채워질 때까지 권하지 않는다
+    final at = _goalNow;
+    if (_goalAt != at) {
+      _goalArmed = false;
+      if (at.$4) _enjoyUntil = DateTime.now().add(_enjoy);
+    }
+    _goalAt = at;
+    if (_goalQueued || _tut != _tutDone || game.firstDecor) return;
+    final goal = game.starGoal;
+    if (goal == null) _goalArmed = true;
+    final way = goal?.kind == GoalKind.way;
+    final star =
+        goal != null &&
+        goal.key != game.goalNoted &&
+        (way ? DateTime.now().isAfter(_enjoyUntil) : _goalArmed);
+    if (goal != null && !way && !star) _goalArmed = false;
+    // 정원을 꾸미는 도중에 재단장 조건이 다 찼다
+    final renew =
+        !game.areaFull && game.renewNoted != game.renewCount && game.canRenew;
+    if (!star && !renew) return;
+    _goalQueued = true;
+    _whenIdle(() async {
+      try {
+        await _showGoal(goal?.key);
+      } finally {
+        _goalQueued = false;
+      }
+    });
+  }
+
+  Future<void> _showGoal(String? was) async {
+    // 손을 대고 있으면(끌어 옮기는 중) 다음 박자에 다시
+    if (_touching ||
+        DateTime.now().difference(_touchedAt).inMilliseconds < 900) {
+      return;
+    }
+    final goal = game.starGoal;
+    // 기다리는 사이 스스로 놓았다: 이어서 또 권하지 않는다
+    if (goal != null && goal.key != was && goal.kind != GoalKind.way) {
+      _goalArmed = false;
+      return;
+    }
+    if (goal == null || goal.key == game.goalNoted) {
+      if (!game.areaFull &&
+          game.canRenew &&
+          game.renewNoted != game.renewCount) {
+        game.renewNoted = game.renewCount;
+        await showRenewGuide(context, game, onRenew: _renew);
+      }
+      return;
+    }
+    if (goal.kind == GoalKind.way && DateTime.now().isBefore(_enjoyUntil)) {
+      return;
+    }
+    game.goalNoted = goal.key;
+    _goalArmed = false;
+    final area = game.currentArea;
+    if (goal.kind == GoalKind.way) {
+      if (game.canRenew) game.renewNoted = game.renewCount;
+      return _buildPath(Garden.areaAt(area + 1));
+    }
+    if (goal.kind == GoalKind.landmark) {
+      final go = await askBuildLandmark(context, game, area);
+      if (!go || !mounted) return;
+      setState(() => _viewArea = area);
+      game.buildLandmark(area);
+      return;
+    }
+    final ready = game.decorReady;
+    if (ready == null || ready.area != area) return;
+    sfx(Sfx.open);
+    final now = await askPlaceDecor(context, game, ready);
+    if (now == null || !mounted) return;
+    setState(() => _viewArea = area);
+    if (now) {
+      game.placeAt(area, ready.slot);
+      return;
+    }
+    await showDecorSheet(
       context,
-      art: Art.areaIcon(next),
-      title: tr('path.name', {'name': areaName(next)}),
-      price: '[[star]] ${fmt(cost.toDouble())}',
-      detail: tr('path.note'),
-      heading: tr('path.title'),
-      okLabel: tr('path.ok'),
+      game,
+      view: area,
+      onView: (v) {
+        if (mounted) setState(() => _viewArea = v);
+      },
     );
-    if (ok && mounted) game.buildPath();
   }
 
   /// 정원 창 왼쪽 위: 구역 이름 · 장식 수 · 진행 막대.
@@ -5135,6 +5247,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   void _onTouch(PointerEvent e) {
+    _touchedAt = DateTime.now();
+    _touching = e is PointerDownEvent;
     if (_idleT?.isActive ?? false) _armIdle();
     final h = _hand;
     if (h == null || h.say == null) return;
@@ -5641,6 +5755,57 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         ],
       ),
     );
+  }
+}
+
+/// 첫 화면 다시 그리기 (D-403). 위에 창이 떠 있으면 시간만 흐른 알림은 넘기고, 첫 화면의 움직임(정원 ·
+/// 판 · 빛)도 함께 쉰다: 창의 움직임과 스크롤에 힘을 몰아준다. 창이 닫히면 밀린 것을 한 번에 그린다.
+class _RestWhenCovered extends StatefulWidget {
+  const _RestWhenCovered({
+    required this.game,
+    required this.listenable,
+    required this.builder,
+  });
+  final GameState game;
+  final Listenable listenable;
+  final TransitionBuilder builder;
+
+  @override
+  State<_RestWhenCovered> createState() => _RestWhenCoveredState();
+}
+
+class _RestWhenCoveredState extends State<_RestWhenCovered> {
+  bool _covered = false;
+  late Listenable _on = widget.listenable;
+
+  @override
+  void initState() {
+    super.initState();
+    _on.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(_RestWhenCovered old) {
+    super.didUpdateWidget(old);
+    _on.removeListener(_changed);
+    _on = widget.listenable..addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _on.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!mounted || (_covered && widget.game.tickNotifying)) return;
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    return TickerMode(enabled: !_covered, child: widget.builder(context, null));
   }
 }
 

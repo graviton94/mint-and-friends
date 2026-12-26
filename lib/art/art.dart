@@ -414,6 +414,19 @@ class ArtRef {
 }
 
 /// 아트가 있으면 이미지, 없으면 이모지로 그리는 위젯.
+/// 이 아래의 [ArtImage] 를 한 가지 색으로 물들인다 (정원의 저녁빛 · 밤빛, D-403).
+/// ColorFiltered 로 층 전체를 감싸면 매 프레임 임시 그림이 하나 더 생겨 느린 폰에서 버벅인다.
+class ArtTint extends InheritedWidget {
+  const ArtTint({super.key, required this.color, required super.child});
+  final Color? color;
+
+  static Color? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ArtTint>()?.color;
+
+  @override
+  bool updateShouldNotify(ArtTint old) => old.color != color;
+}
+
 class ArtImage extends StatelessWidget {
   const ArtImage(this.ref, {super.key, required this.size, this.flipX = false});
   final ArtRef ref;
@@ -430,6 +443,8 @@ class ArtImage extends StatelessWidget {
         height: size,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
+        color: ArtTint.of(context),
+        colorBlendMode: BlendMode.modulate,
       );
     } else if (ref.emoji.isEmpty) {
       // 다이아 그림이 오기 전: 코드로 그린 민트 보석

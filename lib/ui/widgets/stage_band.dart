@@ -143,16 +143,20 @@ class _StageBandState extends State<StageBand> with TickerProviderStateMixin {
               Positioned(
                 left: w / 2 - halo / 2,
                 bottom: foot + tall * 0.5 - halo / 2,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_in, _spin]),
-                  builder: (_, child) => Opacity(
-                    opacity: (night ? 0.45 : 0.75) * _in.value,
-                    child: Transform.rotate(
-                      angle: _spin.value * 2 * pi,
-                      child: child,
+                // 도는 빛만 따로 그린다 (D-403)
+                child: RepaintBoundary(
+                  child: RotationTransition(
+                    turns: _spin,
+                    child: Image.asset(
+                      rays.path,
+                      width: halo,
+                      height: halo,
+                      filterQuality: FilterQuality.medium,
+                      opacity: _in.drive(
+                        Tween(begin: 0, end: night ? 0.45 : 0.75),
+                      ),
                     ),
                   ),
-                  child: ArtImage(rays, size: halo),
                 ),
               ),
             // 발밑 그림자

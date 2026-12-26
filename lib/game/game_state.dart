@@ -666,10 +666,23 @@ class OfflineReward {
   });
 }
 
+/// 별이 모여 할 수 있게 된 일 ([GameState.starGoal]).
+enum GoalKind { decor, landmark, way }
+
+/// 0.1초마다 뛰는 게임의 박자 (D-403). 코인 숫자 · 차오르는 칸처럼 매끄러워야 하는 것만 듣는다.
+class GameBeat extends ChangeNotifier {
+  void _hit() => notifyListeners();
+}
+
 /// 게임의 모든 규칙과 상태. UI·광고·저장소와 분리되어 있어 단위 테스트할 수 있다.
 class GameState extends ChangeNotifier {
-  /// 0.1초 틱이 알리는 중인지 (D-157). 창은 틱 알림을 1초에 한 번만, 스크롤 중엔 끝난 뒤에 다시 그린다.
+  /// 틱이 알리는 중인지 (D-157). 창은 스크롤 중엔 끝난 뒤에 다시 그린다.
   bool tickNotifying = false;
+
+  /// 0.1초 박자. 화면 전체([notifyListeners])는 1초에 한 번만 알린다: 전에는 상점 · 꾸미기 · 친구 창이
+  /// 열려 있는 동안 창 전체와 뒤의 첫 화면을 1초에 열 번 다시 만들었다 (D-403).
+  final GameBeat beat = GameBeat();
+  double _sinceTick = 1;
   GameState({
     Random? random,
     DateTime Function()? clock,
@@ -826,9 +839,10 @@ class GameState extends ChangeNotifier {
   /// 이번 회차 졸업에 필요한 씨앗 (D-278: 높은 회차는 가진 씨앗만큼).
   int get renewMinSeeds => Renewal.minSeedsFor(renewCount, seedsTotal);
 
-  /// 이번 회차에 재단장하려면 닿아야 하는 구역 (0부터).
+  /// 이번 회차에 재단장하려면 완성해야 하는 정원 수 (D-403: 전에는 그다음 정원에 들어서야 했다.
+  /// 이제 마지막 정원의 엔딩을 보면 재단장과 다음 정원 가운데 고른다).
   int get renewNeedArea => Renewal.needArea(renewCount);
-  bool get renewAreaReady => currentArea >= renewNeedArea;
+  bool get renewAreaReady => areasDone >= renewNeedArea;
 
   /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
   double get coinsToRenew => max(
@@ -840,6 +854,9 @@ class GameState extends ChangeNotifier {
   /// 남은 코인으로 더 받는 씨앗 (D-277).
   int get renewSavingsSeeds =>
       Renewal.savingsSeeds(renewSeedsPreview, coins + tripCoinsOut, runCoins);
+
+  /// 재단장할 수 있다고 창으로 알린 회차 (D-403).
+  int renewNoted = 0;
 
   /// 재단장에 필요한 누적 코인 (씨앗 [Renewal.minSeeds]개가 나오는 지점, D-251).
   double get renewCoinsTarget =>
@@ -856,7 +873,8 @@ class GameState extends ChangeNotifier {
   double _noBuySecs = 0;
   bool get renewRecommended =>
       canRenew &&
-      (areaFull || currentArea > renewNeedArea) &&
+      (currentArea > renewNeedArea ||
+          currentArea == renewNeedArea && areaFull) &&
       (renewSeedsPreview >= max(renewMinSeeds, seedsTotal ~/ 2) ||
           // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
           _noBuySecs >= 4 * 3600 ||
@@ -2850,6 +2868,9 @@ class GameState extends ChangeNotifier {
 
   void tick(double dt) {
     if (dt <= 0) return;
+    // 틱이 말없이 바꾸는 것 중 바로 보여야 하는 것 (에너지 · 손님 · 터진 방울)
+    final was = (energy, visitorUntil);
+    var popped = false;
     _rollPlayDay();
     _passDaily();
     currentEvent; // 달이 바뀌었으면 지난 이벤트 정산 (화면보다 먼저, 틱에서)
@@ -2895,8 +2916,10 @@ class GameState extends ChangeNotifier {
     // 시간이 다 된 비눗방울은 터진다
     for (var i = 0; i < board.length; i++) {
       final it = board[i];
-      if (it != null && it.isBubble && !it.bubbleUntil!.isAfter(now))
+      if (it != null && it.isBubble && !it.bubbleUntil!.isAfter(now)) {
         board[i] = null;
+        popped = true;
+      }
     }
 
     if (isUnlocked(Feature.visitor) &&
@@ -2907,6 +2930,10 @@ class GameState extends ChangeNotifier {
     }
 
     lastSeen = now;
+    beat._hit();
+    _sinceTick += dt;
+    if (_sinceTick < 0.95 && !popped && was == (energy, visitorUntil)) return;
+    _sinceTick = 0;
     tickNotifying = true;
     notifyListeners();
     tickNotifying = false;
@@ -4410,6 +4437,33 @@ class GameState extends ChangeNotifier {
   );
 
   bool get canBuildPath => areaFull && stars >= pathStars;
+
+  /// 별이 모여 할 수 있게 된 일을 알리는 창을 마지막으로 띄운 때 (D-403). 같은 일로 두 번 띄우지 않는다.
+  String goalNoted = '';
+
+  /// 지금 별로 할 수 있는 다음 일 (본 정원): 장식 → 랜드마크 → 갈 길 고르기. 없으면 null.
+  /// 정원을 완성하지 않았는데 재단장할 수 있게 되면 그것도 회차에 한 번.
+  ({GoalKind kind, String key})? get starGoal {
+    if (areaFull) {
+      if (!canBuildPath && !canRenew) return null;
+      return (
+        kind: GoalKind.way,
+        key: '$renewCount:$currentArea:w${canRenew ? 1 : 0}',
+      );
+    }
+    if (landmarkDue) {
+      return canBuildLandmark(currentArea)
+          ? (kind: GoalKind.landmark, key: '$renewCount:$currentArea:l')
+          : null;
+    }
+    final d = decorReady;
+    return d != null && d.area == currentArea
+        ? (
+            kind: GoalKind.decor,
+            key: '$renewCount:$currentArea:${placed.length}',
+          )
+        : null;
+  }
 
   bool buildPath() {
     if (!canBuildPath) return false;
@@ -8657,6 +8711,8 @@ class GameState extends ChangeNotifier {
       // 랜드마크까지 세워야 완성 (D-394): 이 규칙으로 저장했다는 표시
       'lmRule': 1,
       'bareArea': ?bareArea,
+      if (goalNoted.isNotEmpty) 'goal': goalNoted,
+      if (renewNoted > 0) 'renewNoted': renewNoted,
       'passNoticeSeen': passNoticeSeen,
       if (bigNoticeDay.isNotEmpty) 'bigNoticeDay': bigNoticeDay,
       if (gardenPassPromos > 0) 'gpPromos': gardenPassPromos,
@@ -9298,6 +9354,8 @@ class GameState extends ChangeNotifier {
             ),
       });
     // D-394 앞의 저장: 장식 8개로 이미 완성 축하까지 본 구역은 그대로 완성
+    goalNoted = j['goal'] is String ? j['goal'] as String : '';
+    renewNoted = (j['renewNoted'] as num?)?.toInt() ?? 0;
     bareArea = j['lmRule'] != null
         ? (j['bareArea'] as num?)?.toInt()
         : decorFull && landmarkLevel(currentArea) == 0

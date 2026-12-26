@@ -28,6 +28,8 @@ import 'package:mint_and_friends/ui/notice_ui.dart';
 import 'package:mint_and_friends/ui/photo_studio.dart';
 import 'package:mint_and_friends/ui/share_card.dart';
 import 'package:mint_and_friends/ui/share_flow.dart';
+import 'package:mint_and_friends/ui/next_way_ui.dart';
+import 'package:mint_and_friends/ui/decor_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
@@ -183,6 +185,14 @@ void main() {
         'nextGardenShort': (c, g, b) {
           g.stars = 7;
           showNextGarden(c, g, GameState.diaryReward(1));
+        },
+        // 별이 모였을 때 · 완성한 정원에서 갈 길 고르기 (D-403)
+        'askPlace': (c, g, b) => askPlaceDecor(c, g, (area: 2, slot: 5)),
+        'askLandmark': (c, g, b) => askBuildLandmark(c, g, 2),
+        'nextWay': (c, g, b) {
+          g.stars = 7;
+          g.lifetimeCoins = 4.6e12;
+          showNextWay(c, g);
         },
         // 새 정원 공개 (D-359): 새 친구 둘 · 다시 찾은 정원
         'newAreaPair': (c, g, b) {
@@ -727,6 +737,10 @@ void main() {
           for (var i = 0; i < _pumps(e.key); i++) {
             await tester.pump(const Duration(milliseconds: 300));
           }
+          // 창이 다 올라온 뒤에 붙은 줄(D-403)의 할인 도장이 다 찍히게
+          for (var i = 0; e.key.startsWith('shop') && i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 200));
+          }
           found.addAll(badBreaks(tester).map((s) => '${e.key}: $s'));
           if (lang == 'ko') found.addAll(corners(e.key));
           final ex = tester.takeException();
@@ -743,6 +757,10 @@ void main() {
           e.value();
           for (var i = 0; i < _pumps(e.key); i++) {
             await tester.pump(const Duration(milliseconds: 300));
+          }
+          // 창이 다 올라온 뒤에 붙은 줄(D-403)의 할인 도장이 다 찍히게
+          for (var i = 0; e.key.startsWith('shop') && i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 200));
           }
           found.addAll(badBreaks(tester).map((s) => '${e.key}: $s'));
           if (lang == 'ko') found.addAll(corners(e.key));

@@ -158,15 +158,21 @@ void main() {
     final left = t.widgetList<GardenScene>(find.byType(GardenScene));
     expect(left.where((s) => s.party), isEmpty);
     expect(says('자랑하기'), findsNothing);
-    // 이야기가 끝나면 찾은 선물과 다음 정원 가는 길이 한 창에 (D-358): 창 둘이 겹치거나 이어 뜨지 않는다
+    // 이야기가 끝나면 찾은 선물만 받고 완성한 정원에 머문다 (D-403): 다음 정원 창은 '길 놓기'를 눌러야
     Navigator.of(t.element(talk)).pop();
     await pumps(8);
     expect(talk, findsNothing);
+    expect(RewardPopup.showing, isTrue);
+    expect(says('길 놓기').hitTestable(), findsNothing);
+    await t.tap(says(tr('common.ok')).hitTestable().last);
+    await pumps(20);
     expect(RewardPopup.showing, isFalse);
-    expect(find.byType(RichDialog), findsOneWidget);
-    expect(says('찾은 선물'), findsWidgets);
-    expect(says('연못'), findsWidgets);
+    expect(find.byType(RichDialog), findsNothing);
     final area = g.currentArea;
+    await t.tap(says('길 놓기').hitTestable().last);
+    await pumps(8);
+    expect(find.byType(RichDialog), findsOneWidget);
+    expect(says('연못'), findsWidgets);
     await t.tap(says('길 놓기').hitTestable().last);
     await pumps(30);
     expect(g.currentArea, area + 1);

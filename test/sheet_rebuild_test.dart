@@ -19,7 +19,9 @@ void main() {
         ),
       ),
     );
-    expect(builds, 1);
+    g.tick(0.1); // 앱을 켠 뒤 첫 틱은 바로 알린다
+    await tester.pump();
+    builds = 1;
     for (var i = 0; i < 5; i++) {
       g.tick(0.1);
       await tester.pump(const Duration(milliseconds: 100));

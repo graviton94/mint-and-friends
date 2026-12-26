@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +13,8 @@ import '../../services/audio_service.dart';
 import '../theme.dart';
 import '../widgets/top_toast.dart';
 import '../widgets/frame_box.dart';
+import '../widgets/icon_text.dart' show Breath;
+import '../widgets/item_halo.dart';
 
 /// 머지 보드.
 ///
@@ -183,6 +184,16 @@ class _BoardViewState extends State<BoardView> {
     );
   }
 
+  /// 0.1초 박자 (D-403): 저절로 합치기 · 놓기가 차오르는 동안만 판을 다시 살핀다.
+  /// 바뀐 칸 말고는 지난 위젯을 그대로 쓴다.
+  void _onBeat() {
+    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    if (game.autoMergeInterval != null && game.nextAutoMergePair != null ||
+        game.nextAutoSpawnCell != null) {
+      setState(() {});
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -193,6 +204,7 @@ class _BoardViewState extends State<BoardView> {
       },
     );
     _scheduleFidget();
+    game.beat.addListener(_onBeat);
     _sub = game.events.listen((e) {
       final b = switch (e) {
         MergedEvent() => _Burst(e.cell, _burstKey++, e.level),
@@ -247,6 +259,7 @@ class _BoardViewState extends State<BoardView> {
   @override
   void dispose() {
     _fidgetTimer?.cancel();
+    game.beat.removeListener(_onBeat);
     _sub?.cancel();
     _life.dispose();
     if (_dragFrom != null) game.holdCell = null;
@@ -677,6 +690,9 @@ class _BoardViewState extends State<BoardView> {
   /// 바뀐 아이템만 새로 만든다 (예전엔 매번 판의 모든 아이템을 다시 만들었다).
   final Map<int, (Object, Widget)> _tiles = {};
 
+  /// 자리까지 같으면 자리 위젯도 그대로 (D-403).
+  final Map<Key, (Object, Widget)> _spots = {};
+
   Widget _tile(
     Item it,
     double cell, {
@@ -751,31 +767,41 @@ class _BoardViewState extends State<BoardView> {
       // 번호가 겹치면 (있어서는 안 되지만) 칸 번호로: 겹친 key 는 아이템끼리 자리를 바꿔 그린다
       final key = ids.add(it.id) ? ValueKey(it.id) : ValueKey('c$i');
       final o = origin(i);
-      out.add(
-        AnimatedPositioned(
-          key: key,
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOut,
-          left: o.dx,
-          top: o.dy,
-          width: cell,
-          height: cell,
-          child: _tile(
-            it,
-            cell,
-            wiggle: inPair(i) ? game.autoMergeFrac : 0,
-            selected: widget.selected == i,
-            wanted:
-                !it.isBubble &&
-                wanted.contains('${it.chain.index}-${it.level}'),
-            ready: ready.contains(i),
-            // 곧 자동으로 합쳐질 두 칸은 초록 칠을 빼서 차오름(_AutoFill)이 보이게
-            hint: hints.contains(i) && !inPair(i) ? (fresh(i) ? 2 : 1) : 0,
-          ),
-        ),
+      final tile = _tile(
+        it,
+        cell,
+        wiggle: inPair(i) ? game.autoMergeFrac : 0,
+        selected: widget.selected == i,
+        wanted:
+            !it.isBubble && wanted.contains('${it.chain.index}-${it.level}'),
+        ready: ready.contains(i),
+        // 곧 자동으로 합쳐질 두 칸은 초록 칠을 빼서 차오름(_AutoFill)이 보이게
+        hint: hints.contains(i) && !inPair(i) ? (fresh(i) ? 2 : 1) : 0,
       );
+      final sig = (o, cell, identityHashCode(tile));
+      final hit = _spots[key];
+      if (hit != null && hit.$1 == sig) {
+        out.add(hit.$2);
+        continue;
+      }
+      final spot = AnimatedPositioned(
+        key: key,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        left: o.dx,
+        top: o.dy,
+        width: cell,
+        height: cell,
+        child: tile,
+      );
+      _spots[key] = (sig, spot);
+      out.add(spot);
     }
     _tiles.removeWhere((id, _) => !ids.contains(id));
+    if (_spots.length > out.length) {
+      final live = {for (final w in out) w.key};
+      _spots.removeWhere((k, _) => !live.contains(k));
+    }
     return out;
   }
 
@@ -884,6 +910,16 @@ class ItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bubble = item.isBubble;
+    final art = item.boost != null
+        // 부스트 방울 (D-246): 아이템 대신 부스트 그림
+        ? ArtImage(Art.icon(boostIcon(item.boost!)), size: size * 0.6)
+        : item.special != 0 && !bubble
+        ? SpecialArt(
+            kind: item.special,
+            art: Art.item(item.chain, item.level),
+            size: size * 0.66,
+          )
+        : ArtImage(Art.item(item.chain, item.level), size: size * 0.66);
     final tile = Stack(
       alignment: Alignment.center,
       children: [
@@ -912,22 +948,8 @@ class ItemTile extends StatelessWidget {
             seq: fidget,
             kind: fidgetKind,
             size: size,
-            child: Opacity(
-              opacity: bubble ? 0.92 : 1,
-              child: item.boost != null
-                  // 부스트 방울 (D-246): 아이템 대신 부스트 그림
-                  ? ArtImage(Art.icon(boostIcon(item.boost!)), size: size * 0.6)
-                  : item.special != 0 && !bubble
-                  ? SpecialArt(
-                      kind: item.special,
-                      art: Art.item(item.chain, item.level),
-                      size: size * 0.66,
-                    )
-                  : ArtImage(
-                      Art.item(item.chain, item.level),
-                      size: size * 0.66,
-                    ),
-            ),
+            // 투명도는 방울에만: 다른 아이템까지 감싸면 칸마다 층이 하나씩 늘 생긴다 (D-403)
+            child: bubble ? Opacity(opacity: 0.92, child: art) : art,
           ),
         ),
         // 반짝 표시: 오른쪽 위 작은 그림 (선물 · 반짝)
@@ -1062,7 +1084,7 @@ class ItemTile extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 700),
       builder: (_, t, child) {
-        final d = exp(-4.2 * t) * cos(2 * pi * 2.6 * t);
+        final d = t >= 1 ? 0.0 : exp(-4.2 * t) * cos(2 * pi * 2.6 * t);
         final sy = 1 - 0.34 * d;
         final sx = 1 + 0.26 * d;
         return Transform(
@@ -1969,51 +1991,34 @@ class _FidgetState extends State<_Fidget> with SingleTickerProviderStateMixin {
 }
 
 /// 전달할 아이템: 금빛 테두리가 천천히 밝아졌다 어두워진다.
-class _ReadyGlow extends StatefulWidget {
+class _ReadyGlow extends StatelessWidget {
   const _ReadyGlow({required this.size});
   final double size;
-  @override
-  State<_ReadyGlow> createState() => _ReadyGlowState();
-}
-
-class _ReadyGlowState extends State<_ReadyGlow>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
 
   @override
-  void initState() {
-    super.initState();
-    final reduce = WidgetsBinding
-        .instance
-        .platformDispatcher
-        .accessibilityFeatures
-        .disableAnimations;
-    if (reduce) {
-      _c.value = 0.7;
-    } else {
-      _c.repeat(reverse: true);
-    }
+  Widget build(BuildContext context) {
+    final still =
+        !TickerMode.valuesOf(context).enabled ||
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .accessibilityFeatures
+            .disableAnimations;
+    // 칸 그림을 금빛으로 물들여 숨 쉬듯 (모양이 칸과 똑같게, D-207).
+    // 모든 칸이 시계 하나로 함께 숨 쉰다 (D-403: 칸마다 시계 · 층이 하나씩 있었다)
+    return RepaintBoundary(
+      child: still
+          ? _CellTint(size: size, color: _gold(0.7))
+          : ListenableBuilder(
+              listenable: Breath.clock,
+              builder: (_, _) =>
+                  _CellTint(size: size, color: _gold(Breath.clock.value)),
+            ),
+    );
   }
 
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: AnimatedBuilder(
-      animation: _c,
-      // 칸 그림을 금빛으로 물들여 숨 쉬듯 (모양이 칸과 똑같게, D-207)
-      builder: (_, child) =>
-          Opacity(opacity: 0.45 + 0.55 * _c.value, child: child),
-      child: _CellTint(size: widget.size, color: const Color(0xFFFFD866)),
-    ),
-  );
+  static Color _gold(double v) =>
+      const Color(0xFFFFD866).withValues(alpha: 0.45 + 0.55 * v);
 }
 
 /// 판 칸 그림을 한 가지 색으로 물들인 칸 (칸과 같은 자리 · 같은 모양).
@@ -2026,18 +2031,17 @@ class _CellTint extends StatelessWidget {
   Widget build(BuildContext context) => IgnorePointer(
     child: Padding(
       padding: const EdgeInsets.all(2.5),
-      child: ColorFiltered(
-        colorFilter: ColorFilter.mode(color, BlendMode.modulate),
-        child: Container(
-          decoration: FrameBox.decorationFor(
-            'cell',
-            BoxDecoration(
-              color: Palette.cell,
-              borderRadius: BorderRadius.circular(size * 0.2),
-            ),
-            corner: size * 0.2,
+      child: DecoratedBox(
+        decoration: FrameBox.decorationFor(
+          'cell',
+          BoxDecoration(
+            color: Palette.cell,
+            borderRadius: BorderRadius.circular(size * 0.2),
           ),
+          corner: size * 0.2,
+          tint: color,
         ),
+        child: const SizedBox.expand(),
       ),
     ),
   );
@@ -2067,36 +2071,8 @@ class SpecialArt extends StatelessWidget {
     ],
   );
 
-  Widget _silhouette(Color c) => ColorFiltered(
-    colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
-    child: ArtImage(art, size: size),
-  );
-
   @override
   Widget build(BuildContext context) {
-    Widget halo(double scale, double blur, double alpha) {
-      Widget sil = _silhouette(
-        kind == 1 ? const Color(0xFFFFC83D) : Colors.white,
-      );
-      if (kind == 2) {
-        sil = ShaderMask(
-          shaderCallback: (r) => _rainbow.createShader(r),
-          blendMode: BlendMode.srcATop,
-          child: sil,
-        );
-      }
-      return Opacity(
-        opacity: alpha,
-        child: Transform.scale(
-          scale: scale,
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-            child: sil,
-          ),
-        ),
-      );
-    }
-
     return SizedBox(
       width: size,
       height: size,
@@ -2105,8 +2081,14 @@ class SpecialArt extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           // 넓고 흐린 빛 + 좁고 진한 윤곽
-          halo(1.22, size * 0.07, 0.75),
-          halo(1.09, size * 0.015, 1),
+          Positioned.fill(
+            child: ItemHalo(
+              art: art,
+              size: size,
+              solid: kind == 1 ? const Color(0xFFFFC83D) : null,
+              sweep: _rainbow,
+            ),
+          ),
           ArtImage(art, size: size),
         ],
       ),

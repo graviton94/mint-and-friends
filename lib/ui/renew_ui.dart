@@ -82,7 +82,7 @@ typedef RenewCond = ({
 /// 재단장 조건 셋: 구역 · 바구니 등급 · 씨앗(번 코인).
 List<RenewCond> renewConds(GameState game) {
   final tier = min(game.lv(UpgradeType.basketTier), Renewal.needBasketTier);
-  final area = min(game.currentArea + 1, game.renewNeedArea + 1);
+  final area = min(game.areasDone, game.renewNeedArea);
   // 씨앗 수는 숨기고 번 코인만 (D-266): 목표를 넘으면 목표치로 (900B/16.2B 처럼 보이지 않게)
   final enough = game.renewSeedsPreview >= game.renewMinSeeds;
   final coins = fmt(
@@ -93,11 +93,11 @@ List<RenewCond> renewConds(GameState game) {
   final target = fmt(game.renewCoinsTarget);
   return [
     (
-      art: Art.areaIcon(Garden.areaAt(game.renewNeedArea)),
+      art: Art.areaIcon(Garden.areaAt(game.renewNeedArea - 1)),
       label: tr('renew.mArea'),
-      count: '$area/${game.renewNeedArea + 1}',
-      value: (game.currentArea + 1) / (game.renewNeedArea + 1),
-      hint: tr('renew.condArea', {'now': area, 'n': game.renewNeedArea + 1}),
+      count: '$area/${game.renewNeedArea}',
+      value: area / game.renewNeedArea,
+      hint: tr('renew.condArea', {'now': area, 'n': game.renewNeedArea}),
     ),
     (
       art: Art.icon('basket'),
@@ -691,7 +691,7 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           IconText(
-            tr('renew.startStory2', {'n': game.renewNeedArea + 1}),
+            tr('renew.startStory2', {'n': game.renewNeedArea}),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 15, color: Color(0xFF6B5A44)),
           ),

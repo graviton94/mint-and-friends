@@ -112,12 +112,15 @@ class _RaysState extends State<_Rays> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: RotationTransition(
-      turns: _c,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(widget.size),
-          painter: _RaysPainter(widget.color, widget.rainbow),
+    // 바깥도 따로: 빛이 돌 때 무대의 다른 것까지 다시 그리지 않게 (D-403)
+    child: RepaintBoundary(
+      child: RotationTransition(
+        turns: _c,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.square(widget.size),
+            painter: _RaysPainter(widget.color, widget.rainbow),
+          ),
         ),
       ),
     ),

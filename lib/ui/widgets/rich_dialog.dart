@@ -106,19 +106,25 @@ class RichDialog extends StatelessWidget {
           top: -crestRise,
           left: 0,
           right: 0,
-          child: IgnorePointer(child: Center(child: crest)),
+          child: IgnorePointer(
+            child: RepaintBoundary(child: Center(child: crest)),
+          ),
         ),
     ],
   );
 
   /// 내용은 길면 구르고, [actions] 는 늘 아래에 보인다.
   Widget _pinned(Widget content) => actions == null
-      ? SingleChildScrollView(child: content)
+      ? SingleChildScrollView(child: RepaintBoundary(child: content))
       : Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Flexible(child: SingleChildScrollView(child: content)),
+            Flexible(
+              child: SingleChildScrollView(
+                child: RepaintBoundary(child: content),
+              ),
+            ),
             if (actions!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
@@ -150,6 +156,7 @@ class RichDialog extends StatelessWidget {
             radius: 24,
             line: const Color(0xFFF0D9A0),
             shadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24)],
+            // 띠 · 앞줄 · 글을 따로 그린다 (D-403): 띠가 움직일 때 글과 버튼까지 다시 그리지 않게
             child: _pinned(
               Column(
                 mainAxisSize: MainAxisSize.min,
@@ -161,7 +168,7 @@ class RichDialog extends StatelessWidget {
                       AspectRatio(
                         aspectRatio:
                             bandRatio ?? (size.height < 700 ? 2.6 : 2.1),
-                        child: ClipRect(child: band),
+                        child: ClipRect(child: RepaintBoundary(child: band)),
                       ),
                       // 아래로 갈수록 종이색으로 번지게
                       PaperFade(from: fadeFrom),
@@ -195,7 +202,8 @@ class RichDialog extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (front != null) Positioned.fill(child: front!),
+                      if (front != null)
+                        Positioned.fill(child: RepaintBoundary(child: front!)),
                       if (closable)
                         Positioned(
                           right: 6,

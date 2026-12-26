@@ -281,11 +281,13 @@ class _RenewStageState extends State<RenewStage> with TickerProviderStateMixin {
     builder: (_, c) {
       final w = c.maxWidth, h = c.maxHeight;
       return ClipRect(
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_in, _idle]),
-          builder: (_, _) => Stack(
-            clipBehavior: Clip.none,
-            children: [_mint(w, h), ..._prize(w, h)],
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_in, _idle]),
+            builder: (_, _) => Stack(
+              clipBehavior: Clip.none,
+              children: [_mint(w, h), ..._prize(w, h)],
+            ),
           ),
         ),
       );
@@ -346,7 +348,15 @@ class _RenewStageState extends State<RenewStage> with TickerProviderStateMixin {
           opacity: show,
           child: Transform.scale(
             scale: 0.5 + 0.5 * pop,
-            child: _tap(KeepsakeMedal(keep: keep, size: d)),
+            child: _kept(
+              0,
+              (keep, d),
+              () => _tap(
+                RepaintBoundary(
+                  child: KeepsakeMedal(keep: keep, size: d),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -358,11 +368,24 @@ class _RenewStageState extends State<RenewStage> with TickerProviderStateMixin {
           opacity: name.clamp(0.0, 1.0),
           child: Transform.scale(
             scale: 0.8 + 0.2 * name,
-            child: Center(child: _tap(_nameTag(keep))),
+            child: _kept(1, (
+              keep,
+              L10n.instance.lang,
+            ), () => Center(child: _tap(_nameTag(keep)))),
           ),
         ),
       ),
     ];
+  }
+
+  /// 움직이는 동안 글 · 그림은 새로 만들지 않고 자리만 옮긴다 (D-403).
+  final _keep = <int, (Object, Widget)>{};
+  Widget _kept(int id, Object sig, Widget Function() make) {
+    final hit = _keep[id];
+    if (hit != null && hit.$1 == sig) return hit.$2;
+    final w = make();
+    _keep[id] = (sig, w);
+    return w;
   }
 
   Widget _tap(Widget child) => widget.onKeep == null

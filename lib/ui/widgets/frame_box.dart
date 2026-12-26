@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -35,10 +36,23 @@ class FrameBox extends StatelessWidget {
     String frame,
     BoxDecoration fallback, {
     double corner = 18,
+    Color? tint,
   }) {
     final ref = Art.frame(frame);
     final center = Art.frameCenter(frame);
-    if (!ref.available || center == null) return fallback;
+    if (!ref.available || center == null) {
+      final c = fallback.color;
+      return tint == null || c == null
+          ? fallback
+          : fallback.copyWith(
+              color: Color.from(
+                alpha: c.a * tint.a,
+                red: c.r * tint.r,
+                green: c.g * tint.g,
+                blue: c.b * tint.b,
+              ),
+            );
+    }
     return NineSliceDecoration(
       ref.path,
       center,
@@ -49,6 +63,7 @@ class FrameBox extends StatelessWidget {
           frame.startsWith('tag_'),
       // 버튼은 둥근 끝 + 왼쪽 반짝이까지 끝 조각에 넣는다 (가운데 늘림에 반짝이가 뭉개지지 않게, D-093)
       capK: frame.startsWith('button_') ? 0.85 : 0.5,
+      tint: tint,
     );
   }
 
@@ -354,8 +369,12 @@ class NineSliceDecoration extends Decoration {
     this.k, {
     this.pill = false,
     this.capK = 0.5,
+    this.tint,
   });
   final String path;
+
+  /// 그림에 곱하는 색 (칸을 금빛 · 하늘빛으로 물들일 때, D-403). 옅은 색이면 그만큼 비친다.
+  final Color? tint;
 
   /// 알약 모양 버튼: 높이에 맞춰 그림을 통째로 줄이고 가로 가운데만 늘린다
   /// (둥근 끝이 잘려 늘어나지 않게, 9조각 대신 3조각).
@@ -377,10 +396,11 @@ class NineSliceDecoration extends Decoration {
       other.center == center &&
       other.k == k &&
       other.pill == pill &&
-      other.capK == capK;
+      other.capK == capK &&
+      other.tint == tint;
 
   @override
-  int get hashCode => Object.hash(path, center, k, pill, capK);
+  int get hashCode => Object.hash(path, center, k, pill, capK, tint);
 }
 
 class _NineSlicePainter extends BoxPainter {
@@ -414,89 +434,121 @@ class _NineSlicePainter extends BoxPainter {
       }
       return;
     }
+    paintSlices(canvas, offset & size, img, d, d.tint);
+  }
+
+  /// 조각들을 한 장의 그물로 한 번에 그린다 (D-403). 전에는 조각마다 따로 그려 판 하나에 300번이 넘었고,
+  /// 이음새를 가리려고 겹쳐 그렸다. 그물은 이웃 조각의 점이 같은 자리라 틈이 없다.
+  static void paintSlices(
+    Canvas canvas,
+    Rect box,
+    ui.Image img,
+    NineSliceDecoration d,
+    Color? tint,
+  ) {
+    if (box.isEmpty) return;
     final w = img.width.toDouble(), h = img.height.toDouble();
-    final paint0 = Paint()..filterQuality = FilterQuality.medium;
+    final List<double> sx, sy, dx, dy;
     if (d.pill) {
       // 둥근 끝 = 원본 높이의 절반. 화면에서는 버튼 높이의 절반 (폭이 모자라면 폭의 절반)
       final cap = h * d.capK;
-      final capDst = (size.height * d.capK).clamp(0.0, size.width / 2);
-      final sx = [0.0, cap, w - cap, w];
-      final dx = [
-        offset.dx,
-        offset.dx + capDst,
-        offset.dx + size.width - capDst,
-        offset.dx + size.width,
+      final capDst = (box.height * d.capK).clamp(0.0, box.width / 2);
+      sx = [0, cap, w - cap, w];
+      dx = [box.left, box.left + capDst, box.right - capDst, box.right];
+      sy = [0, h];
+      dy = [box.top, box.bottom];
+    } else {
+      final c = d.center;
+      // 상자가 모서리 합보다 작으면 모서리를 함께 줄인다
+      final fx = box.width / ((c.left + w - c.right) * d.k);
+      final fy = box.height / ((c.top + h - c.bottom) * d.k);
+      final k = d.k * min(1.0, min(fx, fy));
+      sx = [0, c.left, c.right, w];
+      sy = [0, c.top, c.bottom, h];
+      dx = [
+        box.left,
+        box.left + c.left * k,
+        box.right - (w - c.right) * k,
+        box.right,
       ];
-      const inset = 0.5, overlap = 0.75;
-      for (var j = 0; j < 3; j++) {
-        final src = Rect.fromLTRB(
-          sx[j] + (j > 0 ? inset : 0),
-          0,
-          sx[j + 1] - (j < 2 ? inset : 0),
-          h,
-        );
-        final dst = Rect.fromLTRB(
-          dx[j] - (j > 0 ? overlap : 0),
-          offset.dy,
-          dx[j + 1] + (j < 2 ? overlap : 0),
-          offset.dy + size.height,
-        );
-        if (src.isEmpty || dst.isEmpty) continue;
-        canvas.drawImageRect(img, src, dst, paint0);
-      }
-      return;
+      dy = [
+        box.top,
+        box.top + c.top * k,
+        box.bottom - (h - c.bottom) * k,
+        box.bottom,
+      ];
     }
-    final c = d.center;
-    // 원본 열/행 경계와 화면 열/행 경계
-    final sx = [0.0, c.left, c.right, w];
-    final sy = [0.0, c.top, c.bottom, h];
-    var l = c.left * d.k,
-        r = (w - c.right) * d.k,
-        t = c.top * d.k,
-        b = (h - c.bottom) * d.k;
-    // 상자가 모서리 합보다 작으면 모서리를 함께 줄인다
-    final fx = size.width < l + r ? size.width / (l + r) : 1.0;
-    final fy = size.height < t + b ? size.height / (t + b) : 1.0;
-    final f = fx < fy ? fx : fy;
-    l *= f;
-    r *= f;
-    t *= f;
-    b *= f;
-    final dx = [
-      offset.dx,
-      offset.dx + l,
-      offset.dx + size.width - r,
-      offset.dx + size.width,
+    // 칸마다 (화면 자리, 그림 자리). 가운데 칸이 제 크기보다 좁아지면 그림도 그만큼만 잘라 쓴다:
+    // 넓은 가운데를 몇 픽셀로 우겨 넣으면 흐린 그림이 골라져 옅은 줄이 생긴다
+    List<(double, double, double, double)> cells(
+      List<double> s,
+      List<double> at,
+    ) => [
+      for (var i = 0; i < s.length - 1; i++)
+        if (at[i + 1] - at[i] > 0.01)
+          if (i == 1 && s.length == 4)
+            () {
+              final k = (at[1] - at[0]) / max(1, s[1] - s[0]);
+              final need = k > 0 ? (at[2] - at[1]) / k : s[2] - s[1];
+              if (need >= s[2] - s[1]) return (at[1], at[2], s[1], s[2]);
+              final from = (s[1] + s[2] - need) / 2;
+              return (at[1], at[2], from, from + need);
+            }()
+          else
+            (at[i], at[i + 1], s[i], s[i + 1]),
     ];
-    final dy = [
-      offset.dy,
-      offset.dy + t,
-      offset.dy + size.height - b,
-      offset.dy + size.height,
-    ];
-    final paint = Paint()..filterQuality = FilterQuality.medium;
-    // 이음새(얇은 선) 방지: 조각끼리 맞닿는 쪽은 원본을 0.5px 안에서 읽고(옆 조각 색이 번지지 않게),
-    // 그리는 칸은 이웃 쪽으로 0.75px 겹친다(반올림 틈이 비지 않게).
-    const inset = 0.5, overlap = 0.75;
-    for (var i = 0; i < 3; i++) {
-      for (var j = 0; j < 3; j++) {
-        final src = Rect.fromLTRB(
-          sx[j] + (j > 0 ? inset : 0),
-          sy[i] + (i > 0 ? inset : 0),
-          sx[j + 1] - (j < 2 ? inset : 0),
-          sy[i + 1] - (i < 2 ? inset : 0),
-        );
-        final dst = Rect.fromLTRB(
-          dx[j] - (j > 0 ? overlap : 0),
-          dy[i] - (i > 0 ? overlap : 0),
-          dx[j + 1] + (j < 2 ? overlap : 0),
-          dy[i + 1] + (i < 2 ? overlap : 0),
-        );
-        if (src.isEmpty || dst.isEmpty) continue;
-        canvas.drawImageRect(img, src, dst, paint);
+    final cols = cells(sx, dx), rows = cells(sy, dy);
+    final count = cols.length * rows.length;
+    final pos = Float32List(count * 8), tex = Float32List(count * 8);
+    final idx = Uint16List(count * 6);
+    var n = 0, m = 0;
+    for (final (y0, y1, v0, v1) in rows) {
+      for (final (x0, x1, u0, u1) in cols) {
+        final a = n ~/ 2;
+        for (final (x, y, u, v) in [
+          (x0, y0, u0, v0),
+          (x1, y0, u1, v0),
+          (x0, y1, u0, v1),
+          (x1, y1, u1, v1),
+        ]) {
+          pos[n] = x;
+          tex[n++] = u;
+          pos[n] = y;
+          tex[n++] = v;
+        }
+        for (final v in [a, a + 1, a + 2, a + 1, a + 3, a + 2]) {
+          idx[m++] = v;
+        }
       }
     }
+    final mesh = ui.Vertices.raw(
+      VertexMode.triangles,
+      pos,
+      textureCoordinates: tex,
+      colors: tint == null
+          ? null
+          : (Int32List(count * 4)..fillRange(0, count * 4, tint.toARGB32())),
+      indices: idx,
+    );
+    canvas.drawVertices(
+      mesh,
+      BlendMode.modulate,
+      Paint()
+        ..shader = _shaders.putIfAbsent(
+          d.path,
+          () => ImageShader(
+            img,
+            TileMode.clamp,
+            TileMode.clamp,
+            Matrix4.identity().storage,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+    );
+    mesh.dispose();
   }
+
+  static final Map<String, ImageShader> _shaders = {};
 
   @override
   void dispose() {
@@ -864,11 +916,18 @@ class _GlowHaloState extends State<GlowHalo>
               ),
             ),
             if (burst.available)
-              RotationTransition(
-                turns: _spin,
-                child: Opacity(
-                  opacity: rays.available ? 0.9 : 0.35,
-                  child: Image.asset(burst.path, width: s, height: s),
+              // 도는 빛만 따로 그린다: 전에는 빛이 도는 동안 창 전체를 매 프레임 다시 그렸다 (D-403)
+              RepaintBoundary(
+                child: RotationTransition(
+                  turns: _spin,
+                  child: Image.asset(
+                    burst.path,
+                    width: s,
+                    height: s,
+                    opacity: AlwaysStoppedAnimation(
+                      rays.available ? 0.9 : 0.35,
+                    ),
+                  ),
                 ),
               ),
             widget.child,
@@ -972,7 +1031,7 @@ class _TagRibbonState extends State<TagRibbon> {
     // 공용 시계 하나에 맞춰, 따로 그린다 (D-297: 상점 스크롤 버벅임)
     return RepaintBoundary(
       child: ListenableBuilder(
-        listenable: Pulse.clock,
+        listenable: Pulse.of(context),
         builder: (_, child) {
           final t = Pulse.beat(Pulse.clock.value);
           return Transform.scale(

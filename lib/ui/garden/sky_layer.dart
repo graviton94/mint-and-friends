@@ -5,6 +5,7 @@
 // - [skyTint]: 장식 · 친구에 같은 색을 곱한다 (배경만 바뀌면 친구가 붕 떠 보인다)
 // - [SkyAir]: 장식 · 친구 위, 누르는 것들 아래. 비 · 눈 · 반딧불 · 꽃잎 · 금빛 먼지
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -19,22 +20,66 @@ Color? skyTint(Sky s) => switch (s) {
   Sky.snow => const Color(0xFFEFF3FA),
 };
 
+/// 흐린 빛은 한 번 구워 두고 그림으로 찍는다 (블러를 매 프레임 다시 계산하지 않게, D-403).
+ui.Image _bake(double half, void Function(Canvas c) draw) {
+  const k = 3.0;
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec)
+    ..scale(k)
+    ..translate(half, half);
+  draw(c);
+  final pic = rec.endRecording();
+  final im = pic.toImageSync((half * 2 * k).round(), (half * 2 * k).round());
+  pic.dispose();
+  return im;
+}
+
+final ui.Image _fireflyGlow = _bake(
+  27,
+  (c) => c.drawCircle(
+    Offset.zero,
+    9,
+    Paint()
+      ..color = const Color.fromRGBO(255, 214, 90, 0.35)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+  ),
+);
+
+final ui.Image _bigFlake = _bake(
+  11,
+  (c) => c.drawCircle(
+    Offset.zero,
+    4.5,
+    Paint()
+      ..color = const Color.fromRGBO(255, 255, 255, 0.85)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+  ),
+);
+
 class SkyGround extends CustomPainter {
-  SkyGround(this.sky, this.t, {this.nightArt = false});
+  /// [clock] 이 있으면 움직이는 것이 있을 때만 그 시계에 맞춰 다시 그린다 (D-403).
+  SkyGround(this.sky, this.time, {this.nightArt = false, Listenable? clock})
+    : super(
+        repaint: sky == Sky.rain || (sky == Sky.night && !nightArt)
+            ? clock
+            : null,
+      );
   final Sky sky;
 
   /// 그림부터 밤인 정원 (별빛 언덕): 시간대 색 · 빛은 입히지 않는다.
   final bool nightArt;
 
   /// 0~1 을 도는 시간
-  final double t;
+  final double Function() time;
 
   late Rect _r;
 
+  // 불투명한 배경 위에서는 modulate 가 multiply 와 똑같은 색을 낸다. multiply · screen 은
+  // 화면을 되읽어야 하는 섞기라 느린 폰에서 비싸다 (D-403)
   void _grade(Canvas c, List<Color> colors) => c.drawRect(
     _r,
     Paint()
-      ..blendMode = BlendMode.multiply
+      ..blendMode = BlendMode.modulate
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
@@ -42,20 +87,32 @@ class SkyGround extends CustomPainter {
       ).createShader(_r),
   );
 
-  void _glow(Canvas c, Alignment at, double radius, Color color) => c.drawRect(
-    _r,
-    Paint()
-      ..blendMode = BlendMode.screen
-      ..shader = RadialGradient(
-        center: at,
-        radius: radius,
-        colors: [color, color.withValues(alpha: 0)],
-      ).createShader(_r),
-  );
+  /// 빛 (screen): 바탕 × (1 - 빛) + 빛. 두 번에 나눠 같은 색을 싸게 낸다.
+  void _glow(Canvas c, Alignment at, double radius, Color color) {
+    final keep = Color.from(
+      alpha: 1,
+      red: 1 - color.r * color.a,
+      green: 1 - color.g * color.a,
+      blue: 1 - color.b * color.a,
+    );
+    void pass(BlendMode mode, List<Color> colors) => c.drawRect(
+      _r,
+      Paint()
+        ..blendMode = mode
+        ..shader = RadialGradient(
+          center: at,
+          radius: radius,
+          colors: colors,
+        ).createShader(_r),
+    );
+    pass(BlendMode.modulate, [keep, const Color(0xFFFFFFFF)]);
+    pass(BlendMode.plus, [color, color.withValues(alpha: 0)]);
+  }
 
   @override
   void paint(Canvas c, Size s) {
     _r = Offset.zero & s;
+    final t = time();
     final rng = Random(11);
     if (nightArt && sky != Sky.rain && sky != Sky.snow) return;
     switch (sky) {
@@ -130,14 +187,19 @@ class SkyGround extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SkyGround o) =>
-      o.sky != sky || o.t != t || o.nightArt != nightArt;
+  bool shouldRepaint(SkyGround o) => o.sky != sky || o.nightArt != nightArt;
 }
 
 class SkyAir extends CustomPainter {
-  SkyAir(this.sky, this.t, {this.nightArt = false, this.season});
+  SkyAir(
+    this.sky,
+    this.time, {
+    this.nightArt = false,
+    this.season,
+    Listenable? clock,
+  }) : super(repaint: clock);
   final Sky sky;
-  final double t;
+  final double Function() time;
   final bool nightArt;
 
   /// 계절 효과가 보이는 중이면 그 계절: 같은 것을 두 번 그리지 않는다
@@ -147,6 +209,7 @@ class SkyAir extends CustomPainter {
 
   @override
   void paint(Canvas c, Size s) {
+    final t = time();
     final rng = Random(23);
     switch (sky) {
       case Sky.day:
@@ -194,13 +257,15 @@ class SkyAir extends CustomPainter {
             (by + cos((t * 1.3 + ph) * pi * 2) * 0.03) * s.height,
           );
           final a = (sin((t * 4 + ph) * pi * 2) + 1) / 2;
-          c.drawCircle(
-            o,
-            9,
+          final glow = _fireflyGlow;
+          c.drawImageRect(
+            glow,
+            Offset.zero & Size(glow.width * 1.0, glow.height * 1.0),
+            Rect.fromCircle(center: o, radius: 27),
             Paint()
               ..blendMode = BlendMode.plus
-              ..color = Color.fromRGBO(255, 214, 90, 0.35 * a)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+              ..filterQuality = FilterQuality.low
+              ..color = Color.fromRGBO(255, 255, 255, a),
           );
           c.drawCircle(
             o,
@@ -240,19 +305,21 @@ class SkyAir extends CustomPainter {
                 rng.nextDouble() * s.width +
                 sin((t * 2 + ph) * pi * 2) * (6 + layer * 4);
             final y = ((ph + t * speed) % 1) * (s.height + 20) - 10;
+            if (layer == 2) {
+              final im = _bigFlake;
+              c.drawImageRect(
+                im,
+                Offset.zero & Size(im.width * 1.0, im.height * 1.0),
+                Rect.fromCircle(center: Offset(x, y), radius: 11),
+                Paint()..filterQuality = FilterQuality.low,
+              );
+              continue;
+            }
             c.drawCircle(
               Offset(x, y),
               rad,
               Paint()
-                ..color = Color.fromRGBO(
-                  255,
-                  255,
-                  255,
-                  const [0.7, 0.9, 0.85][layer],
-                )
-                ..maskFilter = layer == 2
-                    ? const MaskFilter.blur(BlurStyle.normal, 2)
-                    : null,
+                ..color = Color.fromRGBO(255, 255, 255, layer == 0 ? 0.7 : 0.9),
             );
           }
         }
@@ -261,7 +328,7 @@ class SkyAir extends CustomPainter {
 
   @override
   bool shouldRepaint(SkyAir o) =>
-      o.sky != sky || o.t != t || o.nightArt != nightArt || o.season != season;
+      o.sky != sky || o.nightArt != nightArt || o.season != season;
 }
 
 void _sparkle(Canvas c, Offset o, double size, Color color) {
