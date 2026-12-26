@@ -23,14 +23,13 @@ void main() {
     expect(Achievements.totalGoals, greaterThan(150));
   });
 
-  test('업적 보상은 단계마다 커진다', () {
+  test('업적 보상은 앞 단계에서 커지고, 끝없는 단계에서도 늘 있다', () {
     final d = ach('merges');
     for (var t = 1; t <= 12; t++) {
       expect(d.rewardFor(t).coins, greaterThan(d.rewardFor(t - 1).coins));
     }
-    // 끝없는 단계 (D-064): 곱하기 줄은 수백 단계, 다이아 · 별은 상한
+    // 끝없는 단계 (D-064 · D-408): 수백 단계, 다이아 · 별은 상한
     expect(d.tiers.length, greaterThan(60));
-    expect(d.endless, isTrue);
     expect(ach('flowerLevel').tiers.last, 30);
     for (var t = 0; t < 400; t++) {
       expect(d.rewardFor(t).gems, lessThanOrEqualTo(7));

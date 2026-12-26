@@ -144,7 +144,8 @@ Map<String, dynamic> _rich() {
     'visitorNext': _ms(const Duration(minutes: 9)), 'merges': 4000,
     'stats': {'orders': 900, 'daysPlayed': 40, 'orderStars': 5000, 'trips': 3},
     'spSeen': [1, 2], 'spGemDay': _today, 'spStarDay': _today, 'spStarN': 2,
-    'spDay': _today, 'spToday': 3, 'ach': {'merges': 2},
+    'spDay': _today, 'spToday': 3, 'ach': {'merges': 2}, 'achV': 2,
+    'mornDay': _today,
     'mail': [
       {
         'id': 'fg-1',
@@ -222,7 +223,7 @@ field fTheme fSeen fPick badges diary storyIntro letterQ letterAt epF epS epDone
 letters evStory packs invitedBy invitedAt inviteRewarded shareDay landmarks landmarkSeen
 starterUntil starterShows hintMiss lmRule goal renewNoted passNoticeSeen bigNoticeDay gpPromos gpPromoAt
 ppPromo boostSeen effects effectOn bag seen clockFloor maxDay trustDay visitorNext merges
-spSeen spGemDay spStarDay spStarN spDay spToday ach updateSeen fgNext fgFrom playDay welcome fdr nThx
+spSeen spGemDay spStarDay spStarN spDay spToday ach achV mornDay updateSeen fgNext fgFrom playDay welcome fdr nThx
 seenHi lvOff savedAt tripRest tripGift tripWeek tripWeekCount tripBookGot postcards
 tripGemDay tripGemCount tripCards keeps
 '''

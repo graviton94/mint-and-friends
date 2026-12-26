@@ -6574,9 +6574,13 @@ class SheetFrame extends StatelessWidget {
     this.lead,
     this.help,
     this.eager = false,
+    this.fill = false,
   });
   final String title;
   final Widget child;
+
+  /// 내용이 짧아도 늘 같은 높이 (탭을 옮길 때 창이 줄었다 늘었다 하지 않게, D-408).
+  final bool fill;
 
   /// 열자마자 아래쪽 줄로 데려가는 창: 줄을 나눠 만들지 않는다 ([StagedColumn]).
   final bool eager;
@@ -6675,7 +6679,7 @@ class SheetFrame extends StatelessWidget {
             maxHeight: MediaQuery.of(context).size.height * 0.85,
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Center(

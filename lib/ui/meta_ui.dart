@@ -34,78 +34,205 @@ String rewardText(Reward r) => [
 
 // ---------------------------------------------------------------- 업적
 
-Future<void> showAchievementsSheet(
-  BuildContext context,
-  GameState game,
-) => showGameSheet(context, game, () {
-  bool over(AchievementDef d) =>
-      game.achievementClaimedTiers(d) >= d.tiers.length;
-  double near(AchievementDef d) => over(d)
-      ? 0
-      : game.achievementValue(d) / d.tiers[game.achievementClaimedTiers(d)];
-  int rank(AchievementDef d) => game.achievementClaimable(d)
-      ? 0
-      : over(d)
-      ? 2
-      : 1;
-  // 받을 수 있는 것 → 하는 중 (거의 다 한 것부터) → 다 끝난 것
-  final defs = [...Achievements.all]
-    ..sort((a, b) {
-      final r = rank(a).compareTo(rank(b));
-      return r != 0 ? r : near(b).compareTo(near(a));
-    });
-  final ready = game.claimableAchievements;
-  final total = [
-    for (final d in Achievements.all) game.achievementClaimedTiers(d),
-  ].fold(0, (a, b) => a + b);
-  return SheetFrame(
-    title: tr('ach.title'),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SheetHero(
-          bg: 'orchard',
-          big: ready > 0 ? tr('ach.ready', {'n': ready}) : tr('ach.cheer'),
-          note: tr('ach.total', {'n': total}),
-          art: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              ArtImage(Art.friend(Friends.byId('bori'), happy: true), size: 92),
-              ArtImage(Art.icon('trophy'), size: 58),
+/// 갈래 탭 (D-408): (글자 키, 그림). 맨 앞 '지금' 은 받을 것과 거의 다 한 것만.
+const _achTabs = <(AchGroup?, String)>[
+  (null, 'trophy'),
+  (AchGroup.merge, 'sparkle'),
+  (AchGroup.friend, 'heart'),
+  (AchGroup.garden, 'decorate'),
+  (AchGroup.trip, 'trip'),
+  (AchGroup.daily, 'calendar'),
+];
+
+Future<void> showAchievementsSheet(BuildContext context, GameState game) {
+  var tab = 0;
+  final pick = ValueNotifier(0);
+  return showGameSheet(context, Listenable.merge([game, pick]), () {
+    bool over(AchievementDef d) =>
+        game.achievementClaimedTiers(d) >= d.tiers.length;
+    double near(AchievementDef d) => over(d)
+        ? 0
+        : game.achievementValue(d) / d.tiers[game.achievementClaimedTiers(d)];
+    int rank(AchievementDef d) => game.achievementClaimable(d)
+        ? 0
+        : over(d)
+        ? 2
+        : 1;
+    // 받을 수 있는 것 → 하는 중 (거의 다 한 것부터) → 다 끝난 것
+    final sorted = [...Achievements.all]
+      ..sort((a, b) {
+        final r = rank(a).compareTo(rank(b));
+        return r != 0 ? r : near(b).compareTo(near(a));
+      });
+    final ready = game.claimableAchievements;
+    final group = _achTabs[tab].$1;
+    final defs = group == null
+        ? sorted.take(max(8, ready)).toList()
+        : [
+            for (final d in sorted)
+              if (d.group == group) d,
+          ];
+    final total = [
+      for (final d in Achievements.all) game.achievementClaimedTiers(d),
+    ].fold(0, (a, b) => a + b);
+    return SheetFrame(
+      title: tr('ach.title'),
+      pinned: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: Row(
+          children: [
+            for (var i = 0; i < _achTabs.length; i++) ...[
+              if (i > 0) const SizedBox(width: 5),
+              Expanded(
+                child: _AchTab(
+                  icon: _achTabs[i].$2,
+                  label: tr('ach.tab.${_achTabs[i].$1?.name ?? 'now'}'),
+                  on: i == tab,
+                  dot: Achievements.all.any(
+                    (d) =>
+                        (i == 0 || d.group == _achTabs[i].$1) &&
+                        game.achievementClaimable(d),
+                  ),
+                  onTap: () {
+                    if (i == tab) return;
+                    sfx(Sfx.tap);
+                    tab = i;
+                    pick.value++;
+                  },
+                ),
+              ),
             ],
-          ),
+          ],
         ),
-        if (ready > 0) ...[
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 54,
-            child: FilledButton(
-              style: framedButton(FilledButton.styleFrom(), 'button_green'),
-              onPressed: () {
-                sfx(Sfx.coin);
-                final r = game.claimAllAchievements();
-                RewardPopup.show(context, r, title: tr('reward.achievement'));
-              },
-              child: FitLine.oneLine(
-                tr('ach.claimAll', {'n': ready}),
-                style: const TextStyle(fontSize: 19, color: Colors.white),
+      ),
+      fill: true,
+      child: Column(
+        // 탭마다 새로: 앞 탭에서 내린 자리가 남지 않게
+        key: ValueKey(tab),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (tab == 0)
+            SheetHero(
+              bg: 'orchard',
+              big: ready > 0 ? tr('ach.ready', {'n': ready}) : tr('ach.cheer'),
+              note: tr('ach.total', {'n': total}),
+              art: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ArtImage(
+                    Art.friend(Friends.byId('bori'), happy: true),
+                    size: 92,
+                  ),
+                  ArtImage(Art.icon('trophy'), size: 58),
+                ],
               ),
             ),
-          ),
+          if (tab == 0 && ready > 0) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 54,
+              child: FilledButton(
+                style: framedButton(FilledButton.styleFrom(), 'button_green'),
+                onPressed: () {
+                  sfx(Sfx.coin);
+                  final r = game.claimAllAchievements();
+                  RewardPopup.show(context, r, title: tr('reward.achievement'));
+                },
+                child: FitLine.oneLine(
+                  tr('ach.claimAll', {'n': ready}),
+                  style: const TextStyle(fontSize: 19, color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+          if (tab == 0) const SizedBox(height: 10),
+          for (final d in defs) _AchRow(game: game, def: d),
         ],
-        const SizedBox(height: 10),
-        for (final d in defs) _AchRow(game: game, def: d),
-      ],
+      ),
+    );
+  });
+}
+
+class _AchTab extends StatelessWidget {
+  const _AchTab({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.dot,
+    required this.onTap,
+  });
+  final String icon, label;
+  final bool on, dot;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            height: 58,
+            padding: const EdgeInsets.fromLTRB(3, 5, 3, 4),
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFF8CC63F) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: on ? const Color(0xFF5E8F22) : const Color(0xFFE2D3B5),
+                width: 2,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ArtImage(Art.icon(icon), size: 25),
+                const SizedBox(height: 1),
+                SizedBox(
+                  width: double.infinity,
+                  child: FitLine.oneLine(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.15,
+                      color: on ? Colors.white : Palette.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (dot)
+            Positioned(
+              top: -3,
+              right: -3,
+              child: Container(
+                width: 13,
+                height: 13,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5483B),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
-});
+}
 
-/// 업적 한 줄 (D-401): '몇 단계' 대신 지금 몇 번 했고 몇 번이면 되는지를 숫자로.
+/// 업적 한 칸 (D-401 · D-408): 지금 몇 번 했고 몇 번이면 되는지, 받을 보상은 아래 한 줄에 크게.
 class _AchRow extends StatelessWidget {
   const _AchRow({required this.game, required this.def});
   final GameState game;
   final AchievementDef def;
+
+  static const _soft = Color(0xFF7A6650);
 
   @override
   Widget build(BuildContext context) {
@@ -114,12 +241,118 @@ class _AchRow extends StatelessWidget {
     final claimable = game.achievementClaimable(def);
     final target = def.tiers[done ? def.tiers.length - 1 : claimed];
     final value = done ? target : min(game.achievementValue(def), target);
-    final reward = rewardText(game.achievementReward(def, claimed));
-    const soft = Color(0xFF7A6650);
+    final r = game.achievementReward(def, claimed);
+    final gifts = [
+      if (r.coins > 0) ('coin', fmt(r.coins.toDouble())),
+      if (r.energy > 0) ('energy', '${r.energy}'),
+      if (r.stars > 0) ('star', fmt(r.stars.toDouble())),
+      if (r.gems > 0) ('diamond', '${r.gems}'),
+    ];
+    // 만 번 아래는 1.00K 대신 1,000 으로
+    String num(double v) => target < 10000 ? fmtInt(v.floor()) : fmt(v);
+    final count = '${num(value)} / ${num(target)}';
+    final button = SizedBox(
+      height: 42,
+      width: 92,
+      child: FilledButton(
+        style: framedButton(
+          FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+          ),
+          'button_green',
+        ),
+        onPressed: () {
+          sfx(Sfx.coin);
+          final r = game.claimAchievement(def);
+          if (r != null && rewardText(r).isNotEmpty) {
+            RewardPopup.show(context, r, title: tr('reward.achievement'));
+          }
+        },
+        child: FitLine.oneLine(
+          tr('ach.claim'),
+          style: const TextStyle(fontSize: 16, color: Colors.white),
+        ),
+      ),
+    );
+    Widget gift((String, String) g) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ArtImage(Art.icon(g.$1), size: 21),
+        const SizedBox(width: 2),
+        Text(g.$2, style: const TextStyle(fontSize: 16, height: 1.1)),
+      ],
+    );
+    final name = FitLine(
+      tr('ach.${def.id}'),
+      maxLines: 2,
+      style: const TextStyle(fontSize: 17, height: 1.2),
+    );
+    final desc = FitLine(
+      tr('ach.${def.id}.desc', {'n': num(target)}),
+      style: const TextStyle(fontSize: 14, height: 1.25, color: _soft),
+    );
+    final bar = LinearProgressIndicator(
+      value: done ? 1 : (value / target).clamp(0.0, 1.0),
+      minHeight: 9,
+      borderRadius: BorderRadius.circular(5),
+      backgroundColor: const Color(0xFFEDE3CC),
+      color: claimable ? const Color(0xFFF0B429) : Palette.primary,
+    );
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (claimable)
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [name, desc],
+                ),
+              ),
+              const SizedBox(width: 8),
+              button,
+            ],
+          )
+        else ...[
+          // 숫자는 이름 줄에: 설명이 카드 폭을 다 써서 한 줄에 들어간다
+          Row(
+            children: [
+              Expanded(child: name),
+              if (!done) ...[
+                const SizedBox(width: 8),
+                Text(count, style: const TextStyle(fontSize: 14, color: _soft)),
+              ],
+            ],
+          ),
+          desc,
+        ],
+        const SizedBox(height: 6),
+        bar,
+        const SizedBox(height: 7),
+        if (done)
+          FitLine.oneLine(
+            tr('ach.done'),
+            style: const TextStyle(fontSize: 15, color: Palette.primary),
+          )
+        else
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              children: [
+                for (final (i, g) in gifts.indexed) ...[
+                  if (i > 0) const SizedBox(width: 11),
+                  gift(g),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-      constraints: const BoxConstraints(minHeight: 92),
+      padding: const EdgeInsets.fromLTRB(11, 10, 12, 10),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -138,113 +371,10 @@ class _AchRow extends StatelessWidget {
         children: [
           Opacity(
             opacity: done ? 0.6 : 1,
-            child: ArtImage(IconText.resolve(def.icon), size: 44),
+            child: ArtImage(IconText.resolve(def.icon), size: 48),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FitLine(
-                  tr('ach.${def.id}'),
-                  maxLines: 2,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
-                ),
-                FitLine(
-                  tr('ach.${def.id}.desc', {'n': fmt(target.toDouble())}),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.25,
-                    color: soft,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                // 막대 끝에 '지금 / 목표'
-                Row(
-                  children: [
-                    Expanded(
-                      child: LinearProgressIndicator(
-                        value: done ? 1 : (value / target).clamp(0.0, 1.0),
-                        minHeight: 9,
-                        borderRadius: BorderRadius.circular(5),
-                        backgroundColor: const Color(0xFFEDE3CC),
-                        color: claimable
-                            ? const Color(0xFFF0B429)
-                            : Palette.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      '${fmt(value.toDouble())} / ${fmt(target.toDouble())}',
-                      style: const TextStyle(fontSize: 13, color: soft),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 9),
-          SizedBox(
-            width: 92,
-            child: done
-                ? FitLine.oneLine(
-                    tr('ach.done'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Palette.primary,
-                    ),
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FitLine.oneLine(
-                        reward,
-                        iconScale: 1.15,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15,
-                          color: claimable ? const Color(0xFFB0640A) : soft,
-                        ),
-                      ),
-                      if (claimable) ...[
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          height: 42,
-                          width: double.infinity,
-                          child: FilledButton(
-                            style: framedButton(
-                              FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                              ),
-                              'button_green',
-                            ),
-                            onPressed: () {
-                              sfx(Sfx.coin);
-                              final r = game.claimAchievement(def);
-                              if (r != null && rewardText(r).isNotEmpty) {
-                                RewardPopup.show(
-                                  context,
-                                  r,
-                                  title: tr('reward.achievement'),
-                                );
-                              }
-                            },
-                            child: FitLine.oneLine(
-                              tr('ach.claim'),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-          ),
+          const SizedBox(width: 11),
+          Expanded(child: body),
         ],
       ),
     );

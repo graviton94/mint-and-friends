@@ -83,6 +83,9 @@ class Order {
 
   /// 정리 부탁 (D-054): 바구니보다 낮은 아이템을 원한다. 하루 별 부탁 한도 · 단계 보상에 세지 않는다.
   final bool cleanup;
+
+  /// 에너지가 가득일 때 오는 더 큰 부탁 (업적이 센다, D-408).
+  final bool big;
   const Order(
     this.id,
     this.friendId,
@@ -90,10 +93,11 @@ class Order {
     this.level,
     this.stars, {
     this.cleanup = false,
+    this.big = false,
   });
 
   Order withStars(int s) =>
-      Order(id, friendId, chain, level, s, cleanup: cleanup);
+      Order(id, friendId, chain, level, s, cleanup: cleanup, big: big);
 
   ItemDef get item => Chains.item(chain, level);
 
@@ -104,6 +108,7 @@ class Order {
     'l': level,
     's': stars,
     if (cleanup) 'x': true,
+    if (big) 'b': true,
   };
   static Order fromJson(Map<String, dynamic> j) => Order(
     j['i'] as int,
@@ -112,6 +117,7 @@ class Order {
     j['l'] as int,
     j['s'] as int,
     cleanup: j['x'] == true,
+    big: j['b'] == true,
   );
 }
 
@@ -4120,6 +4126,7 @@ class GameState extends ChangeNotifier {
                   (orderStarsFor(chain, lvl) * Tuning.bigOrderStars).round(),
                 )
               : orderStarsFor(chain, lvl),
+          big: big > 0 && !easy,
         );
       }
     }
@@ -4252,6 +4259,7 @@ class GameState extends ChangeNotifier {
     stars += gained;
     _fillPiggy();
     _bump(Stat.orders);
+    if (o.big) _bump(Stat.bigOrders);
     _episodeAfterOrder(o.friendId);
     _bump(Stat.orderStars, gained);
     final c = orderCoins(o) * (special == 2 ? 2 : 1);
@@ -5804,22 +5812,57 @@ class GameState extends ChangeNotifier {
   }
 
   /// 업적이 세는 현재 값.
-  int achievementValue(AchievementDef d) => switch (d.kind) {
+  double achievementValue(AchievementDef d) => switch (d.kind) {
     AchKind.stat => stat(d.stat!),
+    // 정수 한계(9e18)를 넘어도 이어지게 소수로 센다
+    AchKind.coins => max(lifetimeCoins, stat(Stat.coinsEarned).toDouble()),
     AchKind.level => level,
     AchKind.flowerLevel => highest[Chain.flower] ?? 1,
     AchKind.snackLevel => highest[Chain.snack] ?? 1,
+    AchKind.teaLevel => highest[Chain.tea] ?? 0,
+    AchKind.dustLevel => highest[Chain.stardust] ?? 0,
     AchKind.friends => friends.length,
     AchKind.maxAffection => [
       for (final f in friends)
         if (affection(f) >= Friends.maxAffection) f,
     ].length,
-  };
+    AchKind.friendLevels => friendLevels.values.fold(0, (a, n) => a + n),
+    AchKind.episodes =>
+      episodesDone.length +
+          episodeParts2.values.where((n) => n >= episodeLevels2.length).length,
+    AchKind.outfits => ownedOutfits.length,
+    AchKind.landmarks => landmarks.values.fold(0, (a, n) => a + n),
+    AchKind.styles => ownedStyles.length,
+    AchKind.eventDecor => eventGardens.values.fold(0, (a, s) => a + s.length),
+    AchKind.renews => renewCount - 1,
+    AchKind.tripBook => {
+      for (final k in tripBook.map((x) => x.split('|'))) '${k.first}|${k.last}',
+    }.length,
+    AchKind.cards => cardCount,
+    AchKind.goldCards => cards.entries.fold(0, (a, e) {
+      final gold =
+          (PhotoCard.parse(e.key)?.grade.index ?? 0) >= CardGrade.gold.index;
+      return gold ? a + e.value : a;
+    }),
+  }.toDouble();
 
   /// 도달한 단계 수 (0 ~ tiers.length).
-  int achievementReached(AchievementDef d) {
-    final v = achievementValue(d);
-    return d.tiers.where((t) => v >= t).length;
+  int achievementReached(AchievementDef d) => d.reached(achievementValue(d));
+
+  /// 옛 저장(1.3.4 까지)의 받은 단계를 새 단계로 옮긴다 (D-408).
+  /// 이미 있던 업적은 안 받은 보상 수를 그대로 남기고, 새 업적은 마지막 한 단계만 받게 한다.
+  void _moveAchievements() {
+    for (final d in Achievements.all) {
+      final v = achievementValue(d);
+      final old = OldAchievements.reached(d.id, v);
+      final due = old == null ? 1 : max(0, old - achievementClaimedTiers(d));
+      final n = max(0, d.reached(v) - due);
+      if (n > 0) {
+        achClaimed[d.id] = n;
+      } else {
+        achClaimed.remove(d.id);
+      }
+    }
   }
 
   int achievementClaimedTiers(AchievementDef d) => achClaimed[d.id] ?? 0;
@@ -5828,19 +5871,17 @@ class GameState extends ChangeNotifier {
   int get claimableAchievements =>
       Achievements.all.where(achievementClaimable).length;
 
-  /// 업적 보상: 정해진 보상 + 뒤 단계는 지금 수입 몇 분치 코인 (인플레이션을 따라간다, D-064).
-  /// 업적 보상 (D-096): 지금 진행도에 맞춰 커진다.
-  /// 코인 = 지금 수입의 (4 + 2×단계)분치, 최대 25분치 (고정값보다 작아지지 않음).
-  /// 별 = 지금 구역 가장 싼 장식 값의 (5 + 1×단계)%, 최대 15% (별 보상이 있는 단계만).
+  /// 업적 보상 (D-096 · D-408): 지금 진행도에 맞춰 커진다.
+  /// 코인 = 지금 수입의 (3 + 단계)분치, 최대 12분치 (고정값보다 작아지지 않음).
+  /// 별 = 지금 구역 가장 싼 장식 값의 3% (정해진 수보다 작아지지 않음).
   /// 에너지 · 다이아는 그대로 (다이아는 유료 재화라 늘리지 않는다).
+  /// 단계가 고른 간격으로 끝없이 열리므로, 한 번에 주는 크기로 전체 양을 맞춘다 (시뮬).
   Reward achievementReward(AchievementDef d, int tier) {
     final r = d.rewardFor(tier);
-    final minutes = min(25, 4 + 2 * tier) * GameConfig.incomeRewardScale;
+    final minutes = min(12, 3 + tier) * GameConfig.incomeRewardScale;
     final c = max(r.coins.toDouble(), hourlyIncome * minutes / 60);
     final decor = Garden.decorCost(currentArea, 0).toDouble();
-    final st = r.stars <= 0
-        ? 0
-        : max(r.stars, (decor * min(0.15, 0.05 + 0.01 * tier)).round());
+    final st = r.stars <= 0 ? 0 : max(r.stars, (decor * 0.03).round());
     return Reward(
       coins: min(c, 9e18).round(),
       energy: r.energy,
@@ -5996,6 +6037,7 @@ class GameState extends ChangeNotifier {
       _trace('stampStars', '$stampStars');
     }
     _events.add(StampEvent(n));
+    if (n == CheckIn.days) _bump(Stat.stampBoards);
     if (n == CheckIn.stampBonusAt) {
       bonusSpecials += CheckIn.stampBonusSpecials;
       gems += CheckIn.stampBonusGems;
@@ -6238,6 +6280,7 @@ class GameState extends ChangeNotifier {
         o.level,
         o.stars,
         cleanup: o.cleanup,
+        big: o.big,
       );
     }
   }
@@ -6448,6 +6491,8 @@ class GameState extends ChangeNotifier {
       first: tripFirst(friend, dest),
       popular: tripPopular(dest),
     );
+    final away = tripSlotsList.where((t) => t != null).length;
+    if (away > stat(Stat.tripTogether)) stats[Stat.tripTogether] = away;
     _events.add(
       TrackEvent('trip_send', {
         'dest': dest,
@@ -7882,9 +7927,18 @@ class GameState extends ChangeNotifier {
     return d == 0 || (d == 1 && _playDay == _dayKey(now));
   }
 
+  /// '아침 인사' 업적 (D-408): 새벽 4시 ~ 아침 10시 전에 들른 날.
+  String _morningDay = '';
+  static const (int, int) morningHours = (4, 10);
+
   void _rollPlayDay() {
     // 하루 초기화와 같은 날짜 (시계를 앞뒤로 돌려 날 수를 쌓지 못하게)
     final k = _dayKey(now);
+    final h = now.hour;
+    if (h >= morningHours.$1 && h < morningHours.$2 && k != _morningDay) {
+      _morningDay = k;
+      _bump(Stat.mornings);
+    }
     if (k == _playDay) return;
     // 서버 시각을 못 받은 날은 넘어간다 (시계를 앞으로 돌려 환영 선물을 받지 못하게)
     if (_playDay.isNotEmpty &&
@@ -8930,6 +8984,8 @@ class GameState extends ChangeNotifier {
       if (_specialDay.isNotEmpty) 'spDay': _specialDay,
       if (specialsToday > 0) 'spToday': specialsToday,
       'ach': achClaimed,
+      'achV': OldAchievements.version,
+      if (_morningDay.isNotEmpty) 'mornDay': _morningDay,
       'mail': [for (final m in mail) m.toJson()],
       if (_updateSeen > 0) 'updateSeen': _updateSeen,
       'fgNext': nextFriendGiftAt?.millisecondsSinceEpoch,
@@ -9675,6 +9731,7 @@ class GameState extends ChangeNotifier {
     nextFriendGiftAt = ts('fgNext');
     nextFriendGiftFrom = j['fgFrom'] as String?;
     _playDay = j['playDay'] as String? ?? '';
+    _morningDay = j['mornDay'] as String? ?? '';
     _backDue = false;
     _welcomeSent = j['welcome'] as bool? ?? mail.isNotEmpty;
     firstDayRefills = (j['fdr'] as num?)?.toInt() ?? 0;
@@ -9687,6 +9744,8 @@ class GameState extends ChangeNotifier {
     for (final c in Chain.values) {
       seenHighest[c] = (sh[c.name] as num?)?.toInt() ?? (highest[c] ?? 1);
     }
+    if (((j['achV'] as num?) ?? 1) < OldAchievements.version)
+      _moveAchievements();
     savedAt = ts('savedAt');
     notifyListeners();
     // 한도 · 친구 레벨 · 패스를 다 읽은 뒤에 부탁을 채운다 (예전 저장의 막힌 낮은 부탁도 바꾼다)

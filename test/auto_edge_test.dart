@@ -98,7 +98,7 @@ void main() {
     g.achClaimed['merges'] = d.base.length; // 예전 마지막 단계까지 받음
     expect(g.achievementClaimable(d), isFalse);
     expect(d.tiers.length, greaterThan(d.base.length));
-    g.stats[Stat.merges] = d.tiers[d.base.length];
+    g.stats[Stat.merges] = d.tiers[d.base.length].round();
     expect(g.achievementClaimable(d), isTrue);
   });
 

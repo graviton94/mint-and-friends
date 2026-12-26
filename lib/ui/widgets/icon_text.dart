@@ -54,6 +54,10 @@ class IconText extends StatelessWidget {
           final f = Friends.all.where((f) => f.id == p[1]).firstOrNull;
           if (f != null) return Art.friend(f);
         }
+      case 'landmark':
+        if (p.length == 3) {
+          return Art.landmark(int.parse(p[1]), int.parse(p[2]));
+        }
       case 'decor':
         if (p.length == 2) {
           for (final a in Garden.areas) {

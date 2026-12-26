@@ -358,10 +358,29 @@ class Sim {
   void housekeeping() {
     track('checkIn', () => g.claimCheckIn());
     track('mail', () => g.claimAllMail());
-    track('achievement', () => g.claimAllAchievements());
+    // D-408: 업적이 날마다 몇 단계 · 무엇을 얼마나 주는지 (코인은 그때 수입 몇 분치)
+    int tiers() => g.achClaimed.values.fold(0, (a, n) => a + n);
+    final had = tiers();
+    late Reward ach;
+    track('achievement', () => ach = g.claimAllAchievements());
+    final w = achWeek.putIfAbsent(curDay ~/ 7, () => List.filled(5, 0.0));
+    w[0] += tiers() - had;
+    w[1] += ach.coins / max(1, g.hourlyIncome) * 60;
+    w[2] += ach.energy;
+    w[3] += ach.stars;
+    w[4] += ach.gems;
+    if (const [13, 29, 44, 59, 89].contains(curDay)) {
+      achStats[curDay + 1] = {
+        for (final d in Achievements.all)
+          d.id: g.achievementValue(d),
+      };
+    }
     g.claimAllBookRows(); // 도감 줄 보상 (D-158)
     trips();
   }
+
+  final Map<int, List<double>> achWeek = {};
+  final Map<int, Map<String, num>> achStats = {};
 
   // ---- 친구 여행 (D-298): 접속할 때마다 받고, 빈 자리에 보낸다
   int tripSends = 0, tripRecalls = 0;
@@ -825,6 +844,8 @@ class Sim {
       'renews(${renews.length}): ${renews.join(' ')}',
       'trips: sends=$tripSends cost=${tripCostSum.toStringAsExponential(2)} coinBack=${tripCoinBack.toStringAsExponential(2)} cards(${tripCards.length})=${tripCards.join(' ')}',
       'tripRatio(coins/cost, hourly): ${[for (final e in tripRatio.entries) 'D${e.key + 1}:${e.value.toStringAsFixed(2)}/${tripHourly[e.key]!.toStringAsExponential(1)}'].join(' ')}',
+      'achWeek(tiers/coinMin/energy/stars/gems): ${[for (final e in achWeek.entries) 'W${e.key + 1}:${e.value.map((v) => v.round()).join('/')}'].join(' ')}',
+      for (final e in achStats.entries) 'achStats D${e.key}: ${e.value}',
       'tripCostByDay: ${[for (final e in tripCostByDay.entries) 'D${e.key + 1}:${e.value.toStringAsExponential(1)}'].join(' ')}',
       'runs:',
       ...runLog,

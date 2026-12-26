@@ -35,6 +35,13 @@ enum Stat {
 
   /// 여행을 다 다녀온 횟수 (D-342).
   trips,
+
+  /// 더 큰 부탁을 들어준 횟수 · 한꺼번에 여행 보낸 친구가 가장 많았을 때 · 도장판을 다 채운 횟수 ·
+  /// 아침에 들른 날 (D-408).
+  bigOrders,
+  tripTogether,
+  stampBoards,
+  mornings,
 }
 
 // ------------------------------------------------------------------ 업적
@@ -71,8 +78,31 @@ class Reward {
         );
 }
 
-/// 무엇을 세는 업적인지.
-enum AchKind { stat, level, flowerLevel, snackLevel, friends, maxAffection }
+/// 무엇을 세는 업적인지. [stat] 말고는 지금 가진 것 · 해 둔 것을 그대로 센다 (D-408).
+enum AchKind {
+  stat,
+  coins,
+  level,
+  flowerLevel,
+  snackLevel,
+  teaLevel,
+  dustLevel,
+  friends,
+  maxAffection,
+  friendLevels,
+  episodes,
+  outfits,
+  landmarks,
+  styles,
+  eventDecor,
+  renews,
+  tripBook,
+  cards,
+  goldCards,
+}
+
+/// 업적 창의 탭 (저장하지 않는다).
+enum AchGroup { merge, friend, garden, trip, daily }
 
 /// 업적 한 줄 (여러 단계). id 는 i18n `ach.<id>` (이름) · `ach.<id>.desc` ({n} = 목표).
 class AchievementDef {
@@ -80,116 +110,134 @@ class AchievementDef {
   final String icon; // 아이콘 토큰 (예: 'sparkle', 'item:flower:5')
   final AchKind kind;
   final Stat? stat;
+  final AchGroup group;
 
-  /// 손으로 정한 앞 단계들. 실제 단계는 [tiers] (사이 단계를 채우고 뒤로 끝없이 늘린다, D-064).
+  /// 손으로 정한 앞 단계들. 실제 단계는 [tiers].
   final List<int> base;
 
-  /// 뒤로 늘리는 방법: 곱하기([grow]) 또는 더하기([step]), [cap] 까지. 둘 다 없으면 [base] 그대로.
+  /// 뒤 단계 간격 (D-408): 앞 단계 사이가 이보다 벌어지는 곳부터는 이 간격의 배수로 끝없이.
+  /// 보통 유저가 2~3주에 한 단계씩, 몇 달 뒤에도 같은 빠르기로 열리게 잡는다.
+  final int? every;
+
+  /// 스스로 불어나는 값(코인 · 부탁 별)은 곱하기로 끝없이.
   final double? grow;
-  final int? step;
-  final int cap;
+
+  /// 더 셀 것이 없는 업적의 끝.
+  final int? cap;
   const AchievementDef(
     this.id,
     this.icon,
     this.kind,
     this.base, {
     this.stat,
+    this.group = AchGroup.merge,
+    this.every,
     this.grow,
-    this.step,
-    this.cap = 9000000000000000000,
+    this.cap,
   });
 
-  static final Map<String, List<int>> _cache = {};
+  static final Map<String, List<double>> _cache = {};
 
-  /// 단계 목표: 손으로 정한 단계 뒤로 끝없이 (최대 [maxTiers]).
-  List<int> get tiers => _cache[id] ??= _build();
-  static const int maxTiers = 400;
+  /// 단계 목표 (작은 것부터).
+  List<double> get tiers => _cache[id] ??= _build();
+  static const int maxTiers = 1000;
 
   /// 보기 좋은 수 (앞 두 자리만 남김: 1234 → 1200).
-  static int nice(double v) {
-    if (v < 100) return v.round();
-    final p = pow(10, (log(v) / ln10).floor() - 1).toDouble();
-    return ((v / p).round() * p).round();
+  static double nice(double v) {
+    if (v < 100) return v.roundToDouble();
+    final p = pow(10.0, (log(v) / ln10).floor() - 1).toDouble();
+    return (v / p).round() * p;
   }
 
-  List<int> _build() {
-    // 앞 단계는 손으로 정한 그대로 (초반 속도 · 보상은 예전과 같게), 그 뒤로 끝없이
-    final out = [...base];
-    if (grow == null && step == null) return out;
-    while (out.length < maxTiers) {
+  List<double> _build() {
+    final out = <double>[];
+    for (final b in base) {
+      if (every != null && out.isNotEmpty && b - out.last > every!) break;
+      out.add(b.toDouble());
+    }
+    while ((every != null || grow != null) && out.length < maxTiers) {
       final last = out.last;
-      final next = grow != null ? nice(last * grow!) : last + step!;
-      if (next <= last || next > cap) break;
+      final next = every != null
+          ? ((last / every!).floor() + 1) * every!.toDouble()
+          : nice(last * grow!);
+      if (next > (cap ?? 1e300)) break;
       out.add(next);
     }
+    if (cap != null && out.last < cap!) out.add(cap!.toDouble());
     return out;
   }
 
-  /// 끝이 없는 업적인지 (화면에 '몇 / 몇' 대신 단계만).
-  bool get endless => grow != null || (step != null && cap > 1000000000);
+  /// [v] 로 도달한 단계 수.
+  int reached(double v) {
+    final t = tiers;
+    var lo = 0, hi = t.length;
+    while (lo < hi) {
+      final m = (lo + hi) >> 1;
+      t[m] <= v ? lo = m + 1 : hi = m;
+    }
+    return lo;
+  }
 
-  /// 단계별 보상 (코인은 game_state 가 지금 수입에 맞춰 더 준다, D-064).
-  /// 에너지 · 별 · 다이아는 상한을 둬서 끝없는 단계가 경제를 흔들지 않게.
+  /// 단계별 보상 (코인 · 별은 game_state 가 지금 수입 · 장식 값에 맞춰 더 준다, D-064).
+  /// 앞 단계는 조금씩 커지고, 아홉째 단계부터는 늘 같은 크기로 끝없이 (D-408).
   Reward rewardFor(int tier) => Reward(
     coins: (50 * pow(1.8, min(tier, 12))).round(),
-    energy: tier >= 1 ? 5 + 5 * min(tier, 6) : 0,
-    // 별: 9단계까지 1.5배씩 (D-208: 첫날 업적 별이 너무 많아 절반으로), 그 뒤는 5단계마다 20개
-    stars: tier < 2
-        ? 0
-        : tier < 10
-        ? (1.5 * pow(1.5, tier)).round()
-        : (tier % 5 == 0 ? 20 : 0),
-    // 다이아: 3~9단계는 1~7개, 그 뒤는 5단계마다 5개
-    gems: tier < 3
-        ? 0
-        : tier < 10
-        ? tier - 2
-        : (tier % 5 == 0 ? 5 : 0),
+    energy: tier < 1 ? 0 : min(25, 5 + 5 * (tier ~/ 2)),
+    stars: tier < 2 ? 0 : min(20, (1.5 * pow(1.4, min(tier, 9))).round()),
+    // 다섯 단계마다 셋, 나머지는 하나
+    gems: tier < 2 ? 0 : (tier % 5 == 4 ? 3 : 1),
   );
 }
 
 class Achievements {
   static const List<AchievementDef> all = [
-    // 합치기 · 생산
+    // ---- 합치기
     AchievementDef(
       'merges',
       'sparkle',
       AchKind.stat,
-      [10, 50, 200, 500, 1000, 2500, 5000, 10000, 25000, 50000],
+      [10, 50, 200, 500, 1000, 2500, 5000, 10000, 25000],
       stat: Stat.merges,
-      grow: 1.6,
+      every: 20000,
     ),
     AchievementDef(
       'maxMerges',
       'trophy',
       AchKind.stat,
-      [1, 3, 10, 25, 50, 100],
+      [1, 3, 10, 25, 50],
       stat: Stat.maxMerges,
-      grow: 1.6,
+      every: 25,
     ),
     AchievementDef(
       'spawns',
       'basket',
       AchKind.stat,
-      [50, 200, 1000, 3000, 8000, 20000, 50000, 100000],
+      [50, 200, 1000, 3000, 8000, 20000],
       stat: Stat.spawns,
-      grow: 1.6,
+      every: 20000,
     ),
     AchievementDef(
       'energySpent',
       'energy',
       AchKind.stat,
-      [100, 500, 2000, 6000, 15000, 40000, 100000],
+      [100, 500, 2000, 6000, 15000],
       stat: Stat.energySpent,
-      grow: 1.6,
+      every: 20000,
     ),
-    // 도감
+    AchievementDef(
+      'specials',
+      'free_gift',
+      AchKind.stat,
+      [5, 25, 100, 300, 800, 1500],
+      stat: Stat.specials,
+      every: 1500,
+    ),
     AchievementDef(
       'flowerLevel',
       'item:flower:8',
       AchKind.flowerLevel,
       [3, 5, 7, 9, 11, 13, 15],
-      step: 1,
+      every: 1,
       cap: 30,
     ),
     AchievementDef(
@@ -197,17 +245,50 @@ class Achievements {
       'item:snack:8',
       AchKind.snackLevel,
       [3, 5, 7, 9, 11, 13, 15],
-      step: 1,
+      every: 1,
       cap: 30,
     ),
-    // 부탁 · 친구
+    AchievementDef(
+      'teaLevel',
+      'item:tea:8',
+      AchKind.teaLevel,
+      [3, 5, 7, 9, 11, 13, 15],
+      every: 1,
+      cap: 30,
+    ),
+    AchievementDef(
+      'dustLevel',
+      'item:stardust:8',
+      AchKind.dustLevel,
+      [3, 5, 7, 9, 11, 13, 15],
+      every: 1,
+      cap: 30,
+    ),
+    AchievementDef(
+      'bubblesPopped',
+      'bubble',
+      AchKind.stat,
+      [1, 5, 20, 50, 100],
+      stat: Stat.bubblesPopped,
+      every: 100,
+    ),
+    AchievementDef(
+      'sells',
+      'coin',
+      AchKind.stat,
+      [5, 25, 100, 300],
+      stat: Stat.sells,
+      every: 250,
+    ),
+    // ---- 친구
     AchievementDef(
       'orders',
-      'letter',
+      'order_book',
       AchKind.stat,
-      [5, 25, 100, 250, 500, 1000, 2500, 5000, 10000],
+      [5, 25, 100, 250, 500, 1000],
       stat: Stat.orders,
-      grow: 1.6,
+      group: AchGroup.friend,
+      every: 1000,
     ),
     AchievementDef(
       'orderStars',
@@ -215,40 +296,97 @@ class Achievements {
       AchKind.stat,
       [10, 50, 150, 400, 1000, 2500, 6000],
       stat: Stat.orderStars,
-      grow: 1.6,
+      group: AchGroup.friend,
+      grow: 1.4,
     ),
-    AchievementDef('friends', 'heart', AchKind.friends, [2, 3, 4, 5, 6, 7, 8]),
+    AchievementDef(
+      'bigOrders',
+      'apple_crate',
+      AchKind.stat,
+      [1, 5, 20, 50],
+      stat: Stat.bigOrders,
+      group: AchGroup.friend,
+      every: 50,
+    ),
+    AchievementDef('friends', 'friends', AchKind.friends, [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      10,
+      12,
+      14,
+      16,
+    ], group: AchGroup.friend),
+    AchievementDef(
+      'friendLevels',
+      'heart_level',
+      AchKind.friendLevels,
+      [10, 30, 60, 100],
+      group: AchGroup.friend,
+      every: 50,
+      cap: 960,
+    ),
     AchievementDef('maxAffection', 'heart', AchKind.maxAffection, [
       1,
       2,
       4,
       6,
       8,
-    ]),
+      10,
+      13,
+      16,
+    ], group: AchGroup.friend),
+    AchievementDef('episodes', 'diary_page', AchKind.episodes, [
+      1,
+      3,
+      6,
+      9,
+      12,
+      16,
+      20,
+      24,
+      28,
+      32,
+    ], group: AchGroup.friend),
+    AchievementDef(
+      'outfits',
+      'outfit',
+      AchKind.outfits,
+      [2, 4, 7, 10],
+      group: AchGroup.friend,
+      every: 5,
+    ),
     AchievementDef(
       'friendTaps',
-      'heart',
+      'hand_press',
       AchKind.stat,
-      [10, 50, 200, 500, 1500, 4000],
+      [10, 50, 200, 500],
       stat: Stat.friendTaps,
-      grow: 1.6,
+      group: AchGroup.friend,
+      every: 500,
     ),
     AchievementDef(
-      'visitors',
+      'giftsSent',
       'gift',
       AchKind.stat,
-      [1, 5, 20, 50, 100, 250, 500],
-      stat: Stat.visitors,
-      grow: 1.6,
+      [1, 10, 50],
+      stat: Stat.giftsSent,
+      group: AchGroup.friend,
+      every: 50,
     ),
-    // 정원
+    // ---- 정원
     AchievementDef(
       'decor',
       'decorate',
       AchKind.stat,
       [1, 8, 16, 32, 48, 64, 96, 128],
       stat: Stat.decor,
-      step: 16,
+      group: AchGroup.garden,
+      every: 64,
     ),
     AchievementDef(
       'areas',
@@ -256,108 +394,256 @@ class Achievements {
       AchKind.stat,
       [1, 2, 3, 4, 6, 8, 12, 16],
       stat: Stat.areas,
-      step: 2,
+      group: AchGroup.garden,
+      every: 8,
     ),
-    // 성장
-    AchievementDef('level', 'upgrade', AchKind.level, [
-      5,
-      10,
-      15,
-      20,
-      25,
-      30,
-      40,
-      50,
-      60,
-      75,
-      100,
-    ], step: 5),
-    AchievementDef('cellsBought', 'lock', AchKind.stat, [
-      1,
-      3,
-      6,
-      10,
-      14,
-      18,
-    ], stat: Stat.cellsBought),
+    AchievementDef(
+      'landmarks',
+      'landmark:0:6',
+      AchKind.landmarks,
+      [1, 4, 10, 20, 30],
+      group: AchGroup.garden,
+      every: 15,
+    ),
+    AchievementDef(
+      'styles',
+      'edit',
+      AchKind.styles,
+      [1, 4, 8, 16],
+      group: AchGroup.garden,
+      every: 16,
+      cap: 192,
+    ),
+    AchievementDef(
+      'eventDecor',
+      'event_flag',
+      AchKind.eventDecor,
+      [1, 4, 8],
+      group: AchGroup.garden,
+      every: 8,
+    ),
+    AchievementDef(
+      'renews',
+      'renew',
+      AchKind.renews,
+      [1],
+      group: AchGroup.garden,
+      every: 1,
+    ),
+    AchievementDef(
+      'level',
+      'xp',
+      AchKind.level,
+      [5, 10, 15, 20, 25, 30],
+      group: AchGroup.garden,
+      every: 5,
+    ),
     AchievementDef(
       'upgradesBought',
       'upgrade',
       AchKind.stat,
-      [1, 10, 30, 60, 100, 150, 200],
+      [1, 10, 30, 60, 100, 200, 400, 800, 1500],
       stat: Stat.upgradesBought,
-      grow: 1.5,
+      group: AchGroup.garden,
+      every: 1500,
     ),
     AchievementDef(
       'coinsEarned',
       'coinbag',
-      AchKind.stat,
-      [1000, 5000, 20000, 75000, 250000, 1000000, 5000000],
-      stat: Stat.coinsEarned,
-      grow: 4,
+      AchKind.coins,
+      [1000, 5000, 20000, 75000, 250000, 1000000],
+      group: AchGroup.garden,
+      grow: 10,
     ),
-    // 정리
     AchievementDef(
-      'sells',
-      'coin',
+      'cellsBought',
+      'lock',
       AchKind.stat,
-      [5, 25, 100, 300, 1000],
-      stat: Stat.sells,
-      grow: 1.6,
+      [1, 3, 6, 10, 14, 18],
+      stat: Stat.cellsBought,
+      group: AchGroup.garden,
     ),
+    // ---- 추억
     AchievementDef(
       // '정리 정돈'(보관함에 맡기기)은 그 창이 없어져 절대 깰 수 없었다 (D-342)
       'trips',
       'trip',
       AchKind.stat,
-      [1, 5, 20, 60, 150],
+      [1, 5, 20, 60],
       stat: Stat.trips,
-      grow: 1.6,
+      group: AchGroup.trip,
+      every: 60,
     ),
     AchievementDef(
-      'bubblesPopped',
-      'bubble',
+      'tripTogether',
+      'trip_sign',
       AchKind.stat,
-      [1, 5, 20, 50, 150],
-      stat: Stat.bubblesPopped,
-      grow: 1.6,
+      [2, 3],
+      stat: Stat.tripTogether,
+      group: AchGroup.trip,
     ),
-    // 꾸준함 · 소셜
+    AchievementDef(
+      'tripBook',
+      'trip_book',
+      AchKind.tripBook,
+      [1, 5, 12, 24],
+      group: AchGroup.trip,
+      every: 16,
+      cap: 192,
+    ),
+    AchievementDef(
+      'cards',
+      'album',
+      AchKind.cards,
+      [1, 5, 10],
+      group: AchGroup.trip,
+      every: 10,
+    ),
+    AchievementDef(
+      'goldCards',
+      'postcard',
+      AchKind.goldCards,
+      [1, 3],
+      group: AchGroup.trip,
+      every: 3,
+    ),
+    // ---- 매일
     AchievementDef(
       'daysPlayed',
-      'moon',
+      'calendar',
       AchKind.stat,
-      [1, 3, 7, 14, 30, 60, 100, 200, 365, 500, 1000],
+      [1, 3, 7, 14],
       stat: Stat.daysPlayed,
-      step: 50,
+      group: AchGroup.daily,
+      every: 14,
+    ),
+    AchievementDef(
+      'stampBoards',
+      'stamp',
+      AchKind.stat,
+      [1, 2],
+      stat: Stat.stampBoards,
+      group: AchGroup.daily,
+      every: 2,
+    ),
+    AchievementDef(
+      'mornings',
+      'alarm',
+      AchKind.stat,
+      [3, 7, 14],
+      stat: Stat.mornings,
+      group: AchGroup.daily,
+      every: 10,
+    ),
+    AchievementDef(
+      'visitors',
+      'friend:visitor',
+      AchKind.stat,
+      [1, 5, 20, 50],
+      stat: Stat.visitors,
+      group: AchGroup.daily,
+      every: 50,
     ),
     AchievementDef(
       'mailClaimed',
       'letter',
       AchKind.stat,
-      [1, 10, 50, 150, 400, 1000],
+      [1, 10, 50],
       stat: Stat.mailClaimed,
-      grow: 1.6,
-    ),
-    AchievementDef(
-      'giftsSent',
-      'gift',
-      AchKind.stat,
-      [1, 10, 50, 150, 400, 1000],
-      stat: Stat.giftsSent,
-      grow: 1.6,
+      group: AchGroup.daily,
+      every: 50,
     ),
     AchievementDef(
       'adsWatched',
       'ad',
       AchKind.stat,
-      [5, 25, 100, 300, 1000],
+      [5, 25, 100, 200],
       stat: Stat.adsWatched,
-      grow: 1.6,
+      group: AchGroup.daily,
+      every: 200,
     ),
   ];
 
   static int get totalGoals => all.fold(0, (a, d) => a + d.tiers.length);
+}
+
+/// 1.3.4 까지의 단계 목표 (D-408): 옛 저장에서 '아직 안 받은 보상'이 몇 단계였는지 셀 때만 쓴다.
+class OldAchievements {
+  /// 이 번호보다 낮은 저장은 옛 단계로 세어 새 단계로 옮긴다.
+  static const int version = 2;
+
+  /// id → (앞 단계, 곱하기, 더하기, 끝).
+  static const Map<String, (List<int>, double?, int?, int?)> _defs = {
+    'merges': (
+      [10, 50, 200, 500, 1000, 2500, 5000, 10000, 25000, 50000],
+      1.6,
+      null,
+      null,
+    ),
+    'maxMerges': ([1, 3, 10, 25, 50, 100], 1.6, null, null),
+    'spawns': (
+      [50, 200, 1000, 3000, 8000, 20000, 50000, 100000],
+      1.6,
+      null,
+      null,
+    ),
+    'energySpent': (
+      [100, 500, 2000, 6000, 15000, 40000, 100000],
+      1.6,
+      null,
+      null,
+    ),
+    'flowerLevel': ([3, 5, 7, 9, 11, 13, 15], null, 1, 30),
+    'snackLevel': ([3, 5, 7, 9, 11, 13, 15], null, 1, 30),
+    'orders': (
+      [5, 25, 100, 250, 500, 1000, 2500, 5000, 10000],
+      1.6,
+      null,
+      null,
+    ),
+    'orderStars': ([10, 50, 150, 400, 1000, 2500, 6000], 1.6, null, null),
+    'friends': ([2, 3, 4, 5, 6, 7, 8], null, null, null),
+    'maxAffection': ([1, 2, 4, 6, 8], null, null, null),
+    'friendTaps': ([10, 50, 200, 500, 1500, 4000], 1.6, null, null),
+    'visitors': ([1, 5, 20, 50, 100, 250, 500], 1.6, null, null),
+    'decor': ([1, 8, 16, 32, 48, 64, 96, 128], null, 16, null),
+    'areas': ([1, 2, 3, 4, 6, 8, 12, 16], null, 2, null),
+    'level': ([5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100], null, 5, null),
+    'cellsBought': ([1, 3, 6, 10, 14, 18], null, null, null),
+    'upgradesBought': ([1, 10, 30, 60, 100, 150, 200], 1.5, null, null),
+    'coinsEarned': (
+      [1000, 5000, 20000, 75000, 250000, 1000000, 5000000],
+      4,
+      null,
+      null,
+    ),
+    'sells': ([5, 25, 100, 300, 1000], 1.6, null, null),
+    'trips': ([1, 5, 20, 60, 150], 1.6, null, null),
+    'bubblesPopped': ([1, 5, 20, 50, 150], 1.6, null, null),
+    'daysPlayed': (
+      [1, 3, 7, 14, 30, 60, 100, 200, 365, 500, 1000],
+      null,
+      50,
+      null,
+    ),
+    'mailClaimed': ([1, 10, 50, 150, 400, 1000], 1.6, null, null),
+    'giftsSent': ([1, 10, 50, 150, 400, 1000], 1.6, null, null),
+    'adsWatched': ([5, 25, 100, 300, 1000], 1.6, null, null),
+  };
+
+  /// 옛 단계로 [v] 까지 도달한 수 (옛날에 없던 업적은 null).
+  static int? reached(String id, double v) {
+    final d = _defs[id];
+    if (d == null) return null;
+    final (base, grow, step, cap) = d;
+    var n = base.where((t) => v >= t).length;
+    if (n < base.length || (grow == null && step == null)) return n;
+    for (var t = base.last.toDouble(); n < 400; n++) {
+      t = grow != null ? AchievementDef.nice(t * grow) : t + step!;
+      if (t > v || t > (cap ?? 9e18)) break;
+    }
+    return n;
+  }
 }
 
 // ------------------------------------------------------------------ 쪽지
