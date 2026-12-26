@@ -5,7 +5,7 @@
 섞인 색 C = t·외곽선 + (1-t)·흰색 에서 t 를 되찾아 투명도로 바꾸고 색은 외곽선 색으로 되돌린다.
 외곽선이 어두운 곳만 고친다. 외곽선이 없는 빛 · 눈 · 구름은 건드리지 않는다 (불티 · 김처럼 바탕이 비치면 --glow).
 
-  python3 tool/defringe.py [--from <커밋>] [--glow] <그림.webp ...>     # --from: 압축 전 그림이 그 커밋 앞에 있으면 거기서 다시 만든다
+  python3 tool/defringe.py [--from <커밋>] [--glow] [--specks] <그림.webp ...>     # --from: 압축 전 그림이 그 커밋 앞에 있으면 거기서 다시 만든다
 """
 import io
 import os
@@ -85,6 +85,27 @@ def glow(im: Image.Image) -> Image.Image:
     return Image.fromarray(np.dstack([col, new]).round().clip(0, 255).astype(np.uint8), 'RGBA')
 
 
+def specks(im: Image.Image) -> Image.Image:
+    """외곽선에 박힌 한두 화소짜리 흰 점 (--specks): 바깥 가까이, 둘레가 거의 외곽선인 점만 옆 외곽선처럼."""
+    a = np.array(im.convert('RGBA')).astype(np.float32)
+    al = a[..., 3]
+    k = (im.width / 384) ** 2
+    lab, n = nd.label((al > 40) & (a[..., :3].min(-1) > 120), np.ones((3, 3)))
+    out = nd.binary_dilation(al < 40, iterations=5)
+    for i, sl in enumerate(nd.find_objects(lab), 1):
+        if (lab[sl] == i).sum() > 20 * k:
+            continue
+        box = tuple(slice(max(0, q.start - 4), q.stop + 4) for q in sl)
+        z, p = lab[box] == i, a[box]
+        ring = nd.binary_dilation(z, iterations=2) & ~z
+        ink = ring & (p[..., :3].mean(-1) < INK) & (p[..., 3] > 40)
+        if not (out[box] & z).any() or not ink.any() or (ink | ring & (p[..., 3] < 40)).sum() < .8 * ring.sum():
+            continue
+        z = nd.binary_dilation(z) & (p[..., :3].mean(-1) >= 70)
+        p[z] = np.append(p[ink][:, :3].mean(0), 255 * ink.sum() / ring.sum())
+    return Image.fromarray(a.round().clip(0, 255).astype(np.uint8), 'RGBA')
+
+
 def source(p, base):
     """압축하기 전 그림 (그 뒤로 바뀌지 않았을 때만)."""
     if base:
@@ -100,7 +121,7 @@ def source(p, base):
 
 
 def run(arg):
-    p, base, dst, soft = arg
+    p, base, dst, soft, dots = arg
     before = os.path.getsize(p)
     im = source(p, base)
     if 'A' not in im.getbands() and 'transparency' not in im.info:
@@ -110,6 +131,8 @@ def run(arg):
     im = defringe(im)
     if soft:
         im = glow(im)
+    if dots:
+        im = specks(im)
     im.save(b, 'WEBP', quality=85 if fine else 80, method=6, alpha_quality=90)
     q = os.path.join(dst, p) if dst else p
     os.makedirs(os.path.dirname(q), exist_ok=True)
@@ -119,7 +142,7 @@ def run(arg):
 
 
 if __name__ == '__main__':
-    args, base, dst, soft = [x for x in sys.argv[1:] if x != '--glow'], None, None, '--glow' in sys.argv
+    args, base, dst, soft = [x for x in sys.argv[1:] if x not in ('--glow', '--specks')], None, None, '--glow' in sys.argv
     while args and args[0].startswith('--'):
         if args[0] == '--from':
             base = args[1]
@@ -127,5 +150,5 @@ if __name__ == '__main__':
             dst = args[1]
         args = args[2:]
     with Pool(3) as pool:
-        r = pool.map(run, [(p, base, dst, soft) for p in args], chunksize=8)
+        r = pool.map(run, [(p, base, dst, soft, '--specks' in sys.argv) for p in args], chunksize=8)
     print(f'{len(args)}장 {sum(a for a, _ in r) / 1e6:.2f}MB → {sum(b for _, b in r) / 1e6:.2f}MB')

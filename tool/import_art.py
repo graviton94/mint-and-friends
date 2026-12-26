@@ -124,6 +124,26 @@ def clear_thin(src, clear, box):
     return Image.fromarray(out, "RGBA")
 
 
+def clear_sand(src, clear, spec):
+    """외곽선 없이 흰 바탕으로 이어지는 옅은 모래 · 눈 끝: 그 색이 섞인 만큼만 남겨 울퉁불퉁하지 않게.
+    spec = 칸 [x0, y0, x1, y1] + 모래색 · 눈색 [r, g, b]."""
+    import numpy as np
+    from scipy import ndimage as nd
+    x0, y0, x1, y1, *sand = spec
+    c = np.asarray(src.convert("RGB").crop((x0, y0, x1, y1))).astype(float)
+    out = np.asarray(clear.convert("RGBA")).copy()
+    part = out[y0:y1, x0:x1]
+    f = np.array(sand, float)
+    w = 253 - f
+    t = nd.gaussian_filter(np.clip(((253 - c) * w).sum(-1) / (w * w).sum(), 0, 1), .7)
+    pale = c.min(-1) >= f.min() - 6  # 외곽선 · 풀 · 나무는 그대로
+    # 외곽선에 닿은 흰 테는 defringe 가 맡는다
+    pale &= ~nd.binary_dilation(c.min(-1) < 150, iterations=2)
+    part[pale] = np.dstack([np.broadcast_to(f, c.shape), t * t * (3 - 2 * t) * 255])[pale].round().astype("uint8")
+    out[y0:y1, x0:x1] = part
+    return Image.fromarray(out, "RGBA")
+
+
 def import_sheet(sid, src, spec):
     img = Image.open(src)
     if spec.get("bg"):
@@ -154,11 +174,15 @@ def import_sheet(sid, src, spec):
             sq.resize((px, px), Image.LANCZOS).save(out(f"android/app/src/main/res/mipmap-{d}/ic_launcher.png"), optimize=True)
         return [spec["files"][0], "docs/store/icon_512.png", "mipmap-*/ic_launcher.png"]
     clear = remove_white_bg(img, holes=spec.get("holes", ()), crumbs=spec.get("crumbs", ()))
-    for key, fix in (("water", clear_water), ("fade", clear_fade), ("thin", clear_thin), ("wipe", clear_wipe)):
+    for key, fix in (("water", clear_water), ("fade", clear_fade), ("thin", clear_thin), ("wipe", clear_wipe), ("sand", clear_sand)):
         for box in spec.get(key, ()):
             clear = fix(img, clear, box)
     if spec.get("frame"):
         return import_frames(clear, spec)
+    if spec.get("same"):
+        return import_same(clear, spec)
+    if spec.get("ring"):
+        return import_ring(clear, spec)
     cols, rows, size = spec["cols"], spec["rows"], spec["size"]
     cells = cells_by_blobs(clear, cols, rows)
     done = []
@@ -167,6 +191,56 @@ def import_sheet(sid, src, spec):
             continue
         save(fit_square(cell, size, clean=False), f)
         done.append(f)
+    return done
+
+
+def import_same(clear, spec):
+    """같은 자리에 번갈아 서는 그림(달마다 바뀌는 등불): 모두 같은 배율로, 받침 가운데와 바닥을 맞춘다."""
+    import numpy as np
+    size = spec["size"]
+    cells = cells_by_blobs(clear, spec["cols"], spec["rows"])
+    foot = []
+    for c in cells:
+        a = np.asarray(c)[..., 3] > 8
+        xs = np.nonzero(a[-max(1, c.height // 12):].any(0))[0]
+        foot.append((xs.min() + xs.max() + 1) / 2)
+    pad = int(size * .06)
+    half = max(max(f, c.width - f) for f, c in zip(foot, cells))
+    k = min((size - 2 * pad) / max(c.height for c in cells), (size / 2 - pad / 2) / half)
+    for f, c, fx in zip(spec["files"], cells, foot):
+        im = c.resize((round(c.width * k), round(c.height * k)), Image.LANCZOS)
+        o = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        o.paste(im, (round(size / 2 - fx * k), size - pad - im.height), im)
+        save(o, f)
+    return list(spec["files"])
+
+
+def import_ring(clear, spec):
+    """장식 발밑을 감싸는 고리: 가운데 빈 타원에 맞춰 모두 같은 크기로 놓고, 뒤쪽 반과 앞쪽 반으로 가른다.
+    두 장은 크기가 같아 그대로 겹치면 원래 고리가 된다. 이음매가 뜨지 않게 뒤쪽을 2px 더 남긴다."""
+    import numpy as np
+    from scipy import ndimage as nd
+    from defringe import defringe  # 가른 뒤에 하면 자른 선까지 흰 테로 본다
+    w, h = spec["size"]
+    cells = cells_by_blobs(clear, 1, spec["rows"])
+    done = []
+    for f, c in zip(spec["files"], cells):
+        a = np.asarray(c)[..., 3] > 8
+        hole = nd.binary_fill_holes(nd.binary_closing(a, iterations=3)) & ~a
+        lab, n = nd.label(hole)
+        ys, xs = np.nonzero(lab == 1 + int(np.argmax(nd.sum(hole, lab, range(1, n + 1)))))
+        cx, cy = (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2
+        k = w * spec["hole"] / (xs.max() - xs.min() + 1)
+        im = c.resize((round(c.width * k), round(c.height * k)), Image.LANCZOS)
+        o = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        o.paste(im, (round(w / 2 - cx * k), round(h * spec["mid"] - cy * k)), im)
+        o = defringe(o)
+        cut = round(h * spec["mid"])
+        for side, box in (("back", (0, 0, w, cut + 2)), ("front", (0, cut, w, h))):
+            half = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            half.paste(o.crop(box), box[:2])
+            save(half, f.replace("{back,front}", side))
+            done.append(f.replace("{back,front}", side))
     return done
 
 

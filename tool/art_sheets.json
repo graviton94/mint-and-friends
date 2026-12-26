@@ -2410,5 +2410,614 @@
   "files": [
    "assets/art/events/rainbow_banner.webp"
   ]
+ },
+ "event_garden_beach_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    670,
+    217
+   ],
+   [
+    207,
+    194
+   ],
+   [
+    109,
+    156
+   ],
+   [
+    549,
+    312
+   ],
+   [
+    768,
+    314
+   ],
+   [
+    1481,
+    709
+   ],
+   [
+    1612,
+    709
+   ],
+   [
+    105,
+    179
+   ],
+   [
+    108,
+    201
+   ],
+   [
+    343,
+    156
+   ],
+   [
+    343,
+    184
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_beach_juicebar.webp",
+   "assets/art/decor/ev_beach_hammock.webp",
+   "assets/art/decor/ev_beach_pool.webp",
+   "assets/art/decor/ev_beach_chest.webp",
+   "assets/art/decor/ev_beach_bottle.webp",
+   "assets/art/decor/ev_beach_melon.webp",
+   "assets/art/decor/ev_beach_tidepool.webp",
+   "assets/art/decor/ev_beach_shipbell.webp"
+  ],
+  "sand": [
+   [
+    540,
+    316,
+    606,
+    331,
+    254,
+    245,
+    229
+   ],
+   [
+    754,
+    314,
+    802,
+    330,
+    254,
+    243,
+    229
+   ]
+  ]
+ },
+ "event_garden_meteor_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    754,
+    249
+   ],
+   [
+    1509,
+    730
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_meteor_dome.webp",
+   "assets/art/decor/ev_meteor_globe.webp",
+   "assets/art/decor/ev_meteor_orrery.webp",
+   "assets/art/decor/ev_meteor_blanket.webp",
+   "assets/art/decor/ev_meteor_starstone.webp",
+   "assets/art/decor/ev_meteor_firefly.webp",
+   "assets/art/decor/ev_meteor_books.webp",
+   "assets/art/decor/ev_meteor_wishtree.webp"
+  ],
+  "crumbs": [
+   [
+    726,
+    280
+   ],
+   [
+    748,
+    100
+   ],
+   [
+    680,
+    305
+   ]
+  ]
+ },
+ "event_garden_moon_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1562,
+    547
+   ],
+   [
+    711,
+    761
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_moon_pavilion.webp",
+   "assets/art/decor/ev_moon_songpyeon.webp",
+   "assets/art/decor/ev_moon_pampas.webp",
+   "assets/art/decor/ev_moon_mortar.webp",
+   "assets/art/decor/ev_moon_screen.webp",
+   "assets/art/decor/ev_moon_persimmon.webp",
+   "assets/art/decor/ev_moon_jars.webp",
+   "assets/art/decor/ev_moon_brazier.webp"
+  ],
+  "thin": [
+   [
+    1345,
+    465,
+    1452,
+    590
+   ]
+  ]
+ },
+ "event_garden_harvest_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1071,
+    719
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_harvest_wagon.webp",
+   "assets/art/decor/ev_harvest_trophy.webp",
+   "assets/art/decor/ev_harvest_pumpkins.webp",
+   "assets/art/decor/ev_harvest_hay.webp",
+   "assets/art/decor/ev_harvest_oven.webp",
+   "assets/art/decor/ev_harvest_jam.webp",
+   "assets/art/decor/ev_harvest_bunting.webp",
+   "assets/art/decor/ev_harvest_bobbing.webp"
+  ]
+ },
+ "outfit_beach_bogeul": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/friends/bogeul_beach_idle.webp",
+   "assets/art/friends/bogeul_beach_happy.webp",
+   "assets/art/friends/bogeul_beach_sleep.webp",
+   "assets/art/friends/bogeul_beach_wave.webp"
+  ],
+  "thin": [
+   [
+    945,
+    82,
+    1040,
+    184
+   ],
+   [
+    1645,
+    186,
+    1735,
+    300
+   ]
+  ]
+ },
+ "event_garden_beach_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_beach_bg.webp"
+  ]
+ },
+ "banner_beach": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/beach_banner.webp"
+  ]
+ },
+ "outfit_meteor_porong": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "holes": [
+   [
+    2013,
+    196
+   ]
+  ],
+  "files": [
+   "assets/art/friends/porong_meteor_idle.webp",
+   "assets/art/friends/porong_meteor_happy.webp",
+   "assets/art/friends/porong_meteor_sleep.webp",
+   "assets/art/friends/porong_meteor_wave.webp"
+  ]
+ },
+ "event_garden_meteor_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_meteor_bg.webp"
+  ]
+ },
+ "banner_meteor": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/meteor_banner.webp"
+  ]
+ },
+ "outfit_moon_mochi": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/friends/mochi_moon_idle.webp",
+   "assets/art/friends/mochi_moon_happy.webp",
+   "assets/art/friends/mochi_moon_sleep.webp",
+   "assets/art/friends/mochi_moon_wave.webp"
+  ],
+  "thin": [
+   [
+    1675,
+    190,
+    1768,
+    276
+   ]
+  ]
+ },
+ "event_garden_moon_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_moon_bg.webp"
+  ]
+ },
+ "banner_moon": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/moon_banner.webp"
+  ]
+ },
+ "outfit_harvest_dotori": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "files": [
+   "assets/art/friends/dotori_harvest_idle.webp",
+   "assets/art/friends/dotori_harvest_happy.webp",
+   "assets/art/friends/dotori_harvest_sleep.webp",
+   "assets/art/friends/dotori_harvest_wave.webp"
+  ],
+  "thin": [
+   [
+    1628,
+    202,
+    1724,
+    280
+   ]
+  ]
+ },
+ "event_garden_harvest_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_harvest_bg.webp"
+  ]
+ },
+ "banner_harvest": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/harvest_banner.webp"
+  ]
+ },
+ "event_garden_camp_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "files": [
+   "assets/art/decor/ev_camp_camper.webp",
+   "assets/art/decor/ev_camp_stove.webp",
+   "assets/art/decor/ev_camp_sweetpotato.webp",
+   "assets/art/decor/ev_camp_firewood.webp",
+   "assets/art/decor/ev_camp_lamps.webp",
+   "assets/art/decor/ev_camp_quilt.webp",
+   "assets/art/decor/ev_camp_leaves.webp",
+   "assets/art/decor/ev_camp_backpack.webp"
+  ]
+ },
+ "event_garden_snowfest_decor": {
+  "cols": 4,
+  "rows": 2,
+  "size": 384,
+  "holes": [
+   [
+    1090,
+    205
+   ],
+   [
+    1193,
+    209
+   ],
+   [
+    218,
+    271
+   ],
+   [
+    657,
+    645
+   ],
+   [
+    979,
+    619
+   ],
+   [
+    1052,
+    653
+   ],
+   [
+    1150,
+    653
+   ],
+   [
+    1222,
+    620
+   ],
+   [
+    156,
+    734
+   ],
+   [
+    290,
+    734
+   ],
+   [
+    1054,
+    765
+   ]
+  ],
+  "files": [
+   "assets/art/decor/ev_snowfest_arch.webp",
+   "assets/art/decor/ev_snowfest_gifts.webp",
+   "assets/art/decor/ev_snowfest_train.webp",
+   "assets/art/decor/ev_snowfest_fireplace.webp",
+   "assets/art/decor/ev_snowfest_icestar.webp",
+   "assets/art/decor/ev_snowfest_wreath.webp",
+   "assets/art/decor/ev_snowfest_bells.webp",
+   "assets/art/decor/ev_snowfest_punch.webp"
+  ],
+  "sand": [
+   [
+    188,
+    350,
+    254,
+    374,
+    189,
+    221,
+    250
+   ]
+  ]
+ },
+ "outfit_camp_danpung": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "thin": [
+   [
+    1675,
+    208,
+    1768,
+    292
+   ]
+  ],
+  "files": [
+   "assets/art/friends/danpung_camp_idle.webp",
+   "assets/art/friends/danpung_camp_happy.webp",
+   "assets/art/friends/danpung_camp_sleep.webp",
+   "assets/art/friends/danpung_camp_wave.webp"
+  ]
+ },
+ "outfit_snowfest_pposong": {
+  "cols": 4,
+  "rows": 1,
+  "size": 512,
+  "holes": [
+   [
+    419,
+    201
+   ],
+   [
+    2073,
+    219
+   ],
+   [
+    949,
+    242
+   ],
+   [
+    1192,
+    268
+   ],
+   [
+    1183,
+    307
+   ]
+  ],
+  "thin": [
+   [
+    942,
+    118,
+    1054,
+    228
+   ],
+   [
+    1656,
+    160,
+    1760,
+    260
+   ]
+  ],
+  "files": [
+   "assets/art/friends/pposong_snowfest_idle.webp",
+   "assets/art/friends/pposong_snowfest_happy.webp",
+   "assets/art/friends/pposong_snowfest_sleep.webp",
+   "assets/art/friends/pposong_snowfest_wave.webp"
+  ]
+ },
+ "event_garden_camp_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_camp_bg.webp"
+  ]
+ },
+ "banner_camp": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/camp_banner.webp"
+  ]
+ },
+ "event_garden_snowfest_bg": {
+  "bg": true,
+  "bgSize": [
+   1536,
+   1024
+  ],
+  "files": [
+   "assets/art/areas/ev_snowfest_bg.webp"
+  ]
+ },
+ "banner_snowfest": {
+  "bg": true,
+  "bgSize": [
+   1200,
+   600
+  ],
+  "files": [
+   "assets/art/events/snowfest_banner.webp"
+  ]
+ },
+ "pass_lamps_12": {
+  "same": true,
+  "cols": 4,
+  "rows": 3,
+  "size": 384,
+  "holes": [
+   [
+    642,
+    127
+   ]
+  ],
+  "files": [
+   "assets/art/decor/pass_lamp_01.webp",
+   "assets/art/decor/pass_lamp_02.webp",
+   "assets/art/decor/pass_lamp_03.webp",
+   "assets/art/decor/pass_lamp_04.webp",
+   "assets/art/decor/pass_lamp_05.webp",
+   "assets/art/decor/pass_lamp_06.webp",
+   "assets/art/decor/pass_lamp_07.webp",
+   "assets/art/decor/pass_lamp_08.webp",
+   "assets/art/decor/pass_lamp_09.webp",
+   "assets/art/decor/pass_lamp_10.webp",
+   "assets/art/decor/pass_lamp_11.webp",
+   "assets/art/decor/pass_lamp_12.webp"
+  ]
+ },
+ "grow_rings": {
+  "ring": true,
+  "cols": 1,
+  "rows": 3,
+  "size": [
+   640,
+   320
+  ],
+  "hole": 0.73,
+  "mid": 0.54,
+  "holes": [
+   [
+    421,
+    417
+   ],
+   [
+    308,
+    1140
+   ],
+   [
+    304,
+    1863
+   ]
+  ],
+  "files": [
+   "assets/art/ui/grow_ring_1_{back,front}.webp",
+   "assets/art/ui/grow_ring_2_{back,front}.webp",
+   "assets/art/ui/grow_ring_3_{back,front}.webp"
+  ],
+  "thin": [
+   [
+    238,
+    1690,
+    284,
+    1732
+   ],
+   [
+    442,
+    1690,
+    490,
+    1732
+   ],
+   [
+    245,
+    1932,
+    292,
+    1966
+   ],
+   [
+    462,
+    1928,
+    484,
+    1958
+   ]
+  ]
  }
 }
