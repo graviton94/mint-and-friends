@@ -6325,7 +6325,9 @@ Future<void> showSettingsSheet(
                     a.setMergeHint,
                     note: tr('settings.mergeHintNote'),
                   ),
-                  if (game != null && game.effects.contains(Starter.effect))
+                  if (game != null &&
+                      game.effects.length == 1 &&
+                      game.effects.contains(Starter.effect))
                     sw(
                       tr('settings.effect'),
                       game.effectOn == Starter.effect,
@@ -6337,6 +6339,46 @@ Future<void> showSettingsSheet(
             },
           ),
         ),
+        if (game != null && game.effects.any((e) => e != Starter.effect))
+          SetSection(
+            title: tr('settings.fx'),
+            child: StatefulBuilder(
+              builder: (context, set) => LayoutBuilder(
+                builder: (context, c) {
+                  final choices = [
+                    (null, tr('settings.fx.off')),
+                    if (game.effects.contains(Starter.effect))
+                      (Starter.effect, tr('settings.fx.season')),
+                    for (final e in game.effects)
+                      if (e != Starter.effect) (e, tr('event.free.$e')),
+                  ];
+                  final size = setUniformSize(context, [
+                    for (final (_, label) in choices) label,
+                  ], (c.maxWidth - kSetGap) / 2 - 40);
+                  Widget button((String?, String) x) => SetButton(
+                    x.$2,
+                    fontSize: size,
+                    kind: game.effectOn == x.$1
+                        ? SetKind.primary
+                        : SetKind.secondary,
+                    onPressed: () => set(() => game.setEffect(x.$1)),
+                  );
+                  // 홀수면 마지막 것은 한 줄 가득 (빈칸 없이)
+                  final even = choices.length ~/ 2 * 2;
+                  return SetColumn(
+                    children: [
+                      SetGrid(
+                        children: [
+                          for (final x in choices.take(even)) button(x),
+                        ],
+                      ),
+                      for (final x in choices.skip(even)) button(x),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
         SetSection(
           title: tr('settings.language'),
           child: LayoutBuilder(

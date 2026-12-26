@@ -38,14 +38,22 @@ void main() {
     expect(g.mail.where((m) => m.id.startsWith('event-left')).length, 1);
   });
 
-  test('마지막 이벤트가 끝난 뒤에도 남은 보상을 받는다', () {
+  test('다음 달 이벤트로 넘어가도, 마지막 이벤트가 끝난 뒤에도 남은 보상을 받는다', () {
     now = DateTime(2027, 3, 10, 12);
     final g = make();
     expect(g.currentEvent?.id, 'bloom');
     g.eventStep = 3;
     now = DateTime(2027, 4, 2, 12);
-    expect(g.currentEvent, isNull);
+    expect(g.currentEvent?.id, 'rain');
+    expect(g.eventStep, 0);
     expect(g.mail.any((m) => m.id == 'event-left-bloom'), isTrue);
+
+    now = DateTime(2027, 12, 10, 12);
+    expect(g.currentEvent?.id, 'snowfest');
+    g.eventStep = 3;
+    now = DateTime(2028, 1, 2, 12);
+    expect(g.currentEvent, isNull);
+    expect(g.mail.any((m) => m.id == 'event-left-snowfest'), isTrue);
   });
 
   test('이벤트 패스 환불: 패스와 받은 프리미엄 다이아를 되돌린다', () {

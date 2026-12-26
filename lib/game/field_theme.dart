@@ -38,7 +38,10 @@ class FieldThemes {
         'ferris_wheel', 'camp_tent',
         'lighthouse', 'snow_lantern', 'acorn_lamp', 'stone_lantern', //
         'paper_lanterns', 'candy_lamp', 'onsen_lantern',
-        'ev_onsen_lantern', 'ev_cocoa_lamp', 'ev_bloom_lamp',
+        'ev_onsen_lantern', 'ev_cocoa_lamp', 'ev_bloom_lamp', //
+        'ev_rain_horn', 'ev_meteor_dome', 'ev_meteor_firefly',
+        'ev_meteor_globe', 'ev_moon_brazier', 'ev_camp_lamps', //
+        'ev_snowfest_fireplace', 'ev_beach_shipbell',
       },
     ),
     FieldTheme(
@@ -51,7 +54,11 @@ class FieldThemes {
         'mushroom_bed', 'bird_feeder', 'hut', 'cactus',
         'apple_crates', 'beehive', 'apple_tree', 'cider_press', 'scarecrow', //
         'wheelbarrow', 'berry_bush', 'tea_bushes', 'yuzu_basket',
-        'ev_onsen_yuzu', 'ev_bloom_buds', 'ev_bloom_honey',
+        'ev_onsen_yuzu', 'ev_bloom_buds', 'ev_bloom_honey', //
+        'ev_rain_barrel', 'ev_leafy_potting', 'ev_leafy_seedbox',
+        'ev_leafy_sprinkler', 'ev_leafy_peas', 'ev_leafy_basket', //
+        'ev_moon_jars', 'ev_moon_persimmon', 'ev_harvest_wagon',
+        'ev_harvest_pumpkins', 'ev_harvest_hay', 'ev_harvest_jam',
       },
     ),
     FieldTheme(
@@ -64,7 +71,10 @@ class FieldThemes {
         'rowboat', 'reeds', 'wooden_bridge',
         'shell_fountain', 'surf_rack', 'lighthouse', 'leaf_well', //
         'cloud_fountain', 'bamboo_fountain', 'choco_fountain',
-        'hot_spring_pool', 'ev_onsen_pool',
+        'hot_spring_pool', 'ev_onsen_pool', //
+        'ev_rain_stage', 'ev_rain_barrel', 'ev_leafy_sprinkler', //
+        'ev_rainbow_puddle', 'ev_beach_pool', 'ev_beach_tidepool',
+        'ev_beach_bottle', 'ev_harvest_bobbing',
       },
     ),
     FieldTheme(
@@ -77,7 +87,11 @@ class FieldThemes {
         'tent', 'rowboat', 'fountain',
         'swing', 'sled', 'ice_rink', 'kite_pole', 'rainbow_arch', //
         'balloon_cart', 'donut_swing', 'ice_cream_cart', 'cupcakes',
-        'lollipop', 'macaron_tower', 'sandcastle', 'ev_bloom_pinwheel',
+        'lollipop', 'macaron_tower', 'sandcastle', 'ev_bloom_pinwheel', //
+        'ev_rain_xylo', 'ev_rainbow_balloon', 'ev_rainbow_slide', //
+        'ev_rainbow_bubbles', 'ev_beach_pool', 'ev_beach_chest',
+        'ev_harvest_bobbing', 'ev_harvest_bunting', 'ev_snowfest_train', //
+        'ev_snowfest_gifts',
       },
     ),
     FieldTheme(
@@ -91,7 +105,10 @@ class FieldThemes {
         'winter_tree', 'apple_tree', 'giant_mushroom', 'berry_bush', //
         'mossy_log', 'fairy_ring', 'bonsai', 'tea_bushes',
         'ev_onsen_bamboo', 'ev_onsen_camellia', 'ev_bloom_tree', //
-        'ev_bloom_buds',
+        'ev_bloom_buds', 'ev_rain_boots', 'ev_rain_bells',
+        'ev_leafy_fern', 'ev_leafy_topiary', 'ev_leafy_seedbox', //
+        'ev_leafy_peas', 'ev_rainbow_hydrangea', 'ev_moon_pampas',
+        'ev_moon_persimmon', 'ev_snowfest_wreath', 'ev_meteor_wishtree',
       },
     ),
     FieldTheme(
@@ -104,7 +121,10 @@ class FieldThemes {
         'telescope', 'fishing_spot',
         'deck_chair', 'surf_rack', 'igloo', 'sled', 'cocoa_stand', //
         'acorn_lamp', 'mossy_log', 'stump_table', 'ev_cocoa_marsh', //
-        'ev_bloom_mat',
+        'ev_bloom_mat', 'ev_rain_umbrella', 'ev_beach_hammock', //
+        'ev_meteor_blanket', 'ev_meteor_firefly', 'ev_camp_camper',
+        'ev_camp_stove', 'ev_camp_sweetpotato', 'ev_camp_backpack', //
+        'ev_camp_lamps', 'ev_camp_quilt', 'ev_camp_firewood',
       },
     ),
     FieldTheme(
@@ -118,7 +138,11 @@ class FieldThemes {
         'snowman', 'igloo', 'giant_mushroom', 'fairy_ring', //
         'mushroom_stools', 'leaf_well', 'acorn_lamp', 'cloud_sheep',
         'rainbow_arch', 'gingerbread_house', 'macaron_tower', 'lollipop',
-        'ev_onsen_snowbunny', 'ev_cocoa_snowman', 'ev_bloom_arch',
+        'ev_onsen_snowbunny', 'ev_cocoa_snowman', 'ev_bloom_arch', //
+        'ev_rain_frog', 'ev_leafy_topiary', 'ev_rainbow_harp',
+        'ev_rainbow_steps', 'ev_beach_bottle', 'ev_beach_chest', //
+        'ev_meteor_wishtree', 'ev_harvest_trophy', 'ev_camp_camper',
+        'ev_snowfest_arch', 'ev_snowfest_icestar',
       },
     ),
     FieldTheme(
@@ -132,7 +156,10 @@ class FieldThemes {
         'parasol', 'deck_chair', 'swing', 'stump_table', //
         'mushroom_stools', 'cloud_bench', 'bamboo_bench', 'tea_set',
         'hot_spring_pool', 'steam_rocks', 'donut_swing', 'pie_table',
-        'ev_onsen_bench', 'ev_onsen_pool', 'ev_cocoa_bench', 'ev_bloom_mat',
+        'ev_onsen_bench', 'ev_onsen_pool', 'ev_cocoa_bench', //
+        'ev_bloom_mat', 'ev_rainbow_cushions', 'ev_beach_juicebar',
+        'ev_beach_hammock', 'ev_beach_melon', 'ev_meteor_blanket', //
+        'ev_moon_pavilion', 'ev_harvest_hay', 'ev_camp_quilt',
       },
     ),
     FieldTheme(
@@ -145,7 +172,10 @@ class FieldThemes {
         'big_tree', 'bird_feeder', 'sunflower_field',
         'lighthouse', 'seagull_post', 'weather_vane', 'cloud_bench', //
         'cloud_sheep', 'sundial', 'cloud_fountain', 'kite_pole',
-        'rainbow_arch', 'balloon_cart', 'ev_bloom_pinwheel',
+        'rainbow_arch', 'balloon_cart', 'ev_bloom_pinwheel', //
+        'ev_rainbow_balloon', 'ev_rainbow_steps', 'ev_rainbow_puddle', //
+        'ev_meteor_dome', 'ev_meteor_globe', 'ev_meteor_orrery',
+        'ev_meteor_starstone', 'ev_moon_screen', 'ev_snowfest_icestar',
       },
     ),
     FieldTheme(
@@ -158,7 +188,10 @@ class FieldThemes {
         'fishing_spot', 'bird_feeder', 'tea_table',
         'sled', 'apple_crates', 'cider_press', 'wheelbarrow', 'swing', //
         'mossy_log', 'stump_table', 'seagull_post', 'bamboo_bench',
-        'wash_buckets', 'milk_cart', 'ev_onsen_bench',
+        'wash_buckets', 'milk_cart', 'ev_onsen_bench', //
+        'ev_leafy_ladder', 'ev_leafy_potting', 'ev_leafy_basket', //
+        'ev_moon_mortar', 'ev_moon_pavilion', 'ev_harvest_wagon',
+        'ev_camp_firewood', 'ev_meteor_books', 'ev_camp_leaves',
       },
     ),
     FieldTheme(
@@ -172,8 +205,11 @@ class FieldThemes {
         'chimney_cottage', 'cocoa_stand', 'pie_table', 'tea_set', //
         'gingerbread_house', 'onsen_lantern', 'steam_rocks',
         'hot_spring_pool', 'bathhouse_hut', 'milk_cart',
-        'ev_onsen_pool', 'ev_onsen_tea', 'ev_cocoa_stand', 'ev_cocoa_table', //
-        'ev_bloom_tea', 'ev_bloom_lamp',
+        'ev_onsen_pool', 'ev_onsen_tea', 'ev_cocoa_stand', //
+        'ev_cocoa_table', 'ev_bloom_tea', 'ev_bloom_lamp',
+        'ev_moon_brazier', 'ev_harvest_oven', 'ev_camp_stove', //
+        'ev_camp_sweetpotato', 'ev_camp_leaves', 'ev_snowfest_fireplace',
+        'ev_snowfest_punch', 'ev_harvest_jam',
       },
     ),
     FieldTheme(
@@ -188,7 +224,12 @@ class FieldThemes {
         'tea_set', 'paper_lanterns', 'parasols', 'cupcakes',
         'ice_cream_cart', 'rainbow_arch', 'milk_cart',
         'ev_onsen_tea', 'ev_cocoa_table', 'ev_cocoa_cookies', //
-        'ev_bloom_tea', 'ev_bloom_arch',
+        'ev_cocoa_heart',
+        'ev_bloom_tea', 'ev_bloom_arch', 'ev_rain_umbrella',
+        'ev_rain_xylo', 'ev_beach_juicebar', 'ev_beach_melon', //
+        'ev_moon_songpyeon', 'ev_moon_screen', 'ev_harvest_bunting',
+        'ev_harvest_oven', 'ev_snowfest_punch', 'ev_snowfest_gifts', //
+        'ev_snowfest_wreath', 'ev_snowfest_bells',
       },
     ),
   ];

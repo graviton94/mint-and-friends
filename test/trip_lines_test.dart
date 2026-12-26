@@ -47,7 +47,7 @@ void main() {
       }
     }
     final koKeys = ko.keys.where(line).toSet();
-    expect(koKeys.length, 548);
+    expect(koKeys.length, 557); // D-412: 4 ~ 12월 이벤트 옷 9벌
     for (final l in langs) {
       final d = load(l);
       final keys = d.keys.where(line).toSet();

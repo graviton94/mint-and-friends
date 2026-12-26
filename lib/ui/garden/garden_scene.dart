@@ -19,6 +19,7 @@ import '../widgets/icon_text.dart';
 import '../widgets/prose_text.dart';
 import '../../game/sky.dart';
 import '../tutorial.dart' show CoachGlove;
+import '../story_fx.dart' show paintMeteors;
 import 'sky_layer.dart';
 
 /// 위쪽 정원 씬.
@@ -690,6 +691,10 @@ class _GardenSceneState extends State<GardenScene>
     final inWater =
         w != null && area.water.any((z) => z.contains(w.pos.dx, w.pos.dy));
     final r = _rng.nextDouble();
+    if (eventBubble(_def.id, id, game.eventStorySeen) case final said?
+        when _rng.nextBool()) {
+      return said;
+    }
     if (inWater && r < 0.5) return pick(id, 'water', 2);
     if (r < 0.25) {
       final h = DateTime.now().hour;
@@ -956,6 +961,60 @@ class _GardenSceneState extends State<GardenScene>
                       Positioned.fill(
                         child: Stack(children: _markerHits(area, canvas, seen)),
                       ),
+                    // 말풍선 아래에 (빗방울 · 별똥별이 글자를 가리지 않게)
+                    // 정원 효과: 계절 세트 풍경(그 구역, 진하게)이 우선, 아니면 새싹 정원 패키지의 옅은 계절 효과
+                    if (game.landscapeOf(widget.area) != null ||
+                        game.effectOn != null)
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter:
+                                  const {
+                                    'rain',
+                                    'rainbow',
+                                    'meteor',
+                                  }.contains(game.effectOn)
+                                  ? EventFxPainter(
+                                      _clock,
+                                      () => _clock.t,
+                                      game.effectOn!,
+                                    )
+                                  : switch (game.landscapeOf(widget.area)) {
+                                      final st? => _SeasonPainter(
+                                        clock: _clock,
+                                        season: Garden.seasonIndexOf(st),
+                                        intense: true,
+                                        night:
+                                            Color(area.sky).computeLuminance() <
+                                            0.2,
+                                        particles: _seasonParticles(
+                                          Garden.seasonIndexOf(st),
+                                        ),
+                                      ),
+                                      null when game.effectOn == 'camp' =>
+                                        _SeasonPainter(
+                                          clock: _clock,
+                                          season: 2,
+                                          intense: true,
+                                          particles: _seasonParticles(2),
+                                        ),
+                                      null => _SeasonPainter(
+                                        clock: _clock,
+                                        season: _SeasonPainter.seasonOfMonth(
+                                          Season.month,
+                                        ),
+                                        particles: _seasonParticles(
+                                          _SeasonPainter.seasonOfMonth(
+                                            Season.month,
+                                          ),
+                                        ),
+                                      ),
+                                    },
+                            ),
+                          ),
+                        ),
+                      ),
                     Positioned.fill(
                       child: RepaintBoundary(
                         child: IgnorePointer(
@@ -971,38 +1030,6 @@ class _GardenSceneState extends State<GardenScene>
                         ),
                       ),
                     ),
-                    // 정원 효과: 계절 세트 풍경(그 구역, 진하게)이 우선, 아니면 새싹 정원 패키지의 옅은 계절 효과
-                    if (game.landscapeOf(widget.area) != null ||
-                        game.effectOn != null)
-                      Positioned.fill(
-                        child: RepaintBoundary(
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: switch (game.landscapeOf(widget.area)) {
-                                final st? => _SeasonPainter(
-                                  clock: _clock,
-                                  season: Garden.seasonIndexOf(st),
-                                  intense: true,
-                                  night:
-                                      Color(area.sky).computeLuminance() < 0.2,
-                                  particles: _seasonParticles(
-                                    Garden.seasonIndexOf(st),
-                                  ),
-                                ),
-                                null => _SeasonPainter(
-                                  clock: _clock,
-                                  season: _SeasonPainter.seasonOfMonth(
-                                    Season.month,
-                                  ),
-                                  particles: _seasonParticles(
-                                    _SeasonPainter.seasonOfMonth(Season.month),
-                                  ),
-                                ),
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
                     if (widget.onOrderTap != null)
                       moving(() => _orderLayer(canvas, seen), clip: Clip.none),
                   ],
@@ -1033,10 +1060,11 @@ class _GardenSceneState extends State<GardenScene>
     if (game.landscapeOf(widget.area) case final st?) {
       return Garden.seasonIndexOf(st);
     }
-    if (game.effectOn != null) {
-      return _SeasonPainter.seasonOfMonth(Season.month);
-    }
-    return null;
+    return switch (game.effectOn) {
+      Starter.effect => _SeasonPainter.seasonOfMonth(Season.month),
+      'camp' => 2, // 단풍잎
+      _ => null, // 비 · 비눗방울 · 별똥별은 계절과 상관없다
+    };
   }
 
   /// 비 · 눈이 오는 동안 계절 효과의 날리는 것은 쉰다 (배경은 그대로).
@@ -2825,4 +2853,211 @@ class _TripGift extends StatelessWidget {
     ),
     child: ArtTint(color: null, child: ArtImage(Art.gift, size: size * 0.76)),
   );
+}
+
+/// 이벤트 정원 [areaId] 에서 이달 이야기를 두고 하는 말 (D-412): 첫 장면을 본 뒤와 세 번째 장면을 본 뒤가
+/// 다르고, 수수께끼가 풀린 마지막 장면 뒤에는 하지 않는다.
+String? eventBubble(String areaId, String friend, Set<String> seen) {
+  if (!areaId.startsWith('ev_')) return null;
+  final ev = areaId.substring(3);
+  if (!seen.contains('$ev:0') || seen.contains('$ev:2')) return null;
+  final key = 'evb.$ev.$friend.${seen.contains('$ev:1') ? 1 : 0}';
+  final t = tr(key);
+  return t == key ? null : t;
+}
+
+/// 이벤트로 받는 정원 효과: 봄비 물방울(rain) · 무지개 비눗방울(rainbow). 코드로만 그린다.
+class EventFxPainter extends CustomPainter {
+  EventFxPainter(Listenable clock, this.now, this.kind) : super(repaint: clock);
+  final double Function() now;
+  final String kind;
+
+  @override
+  void paint(Canvas canvas, Size size) => switch (kind) {
+    'rain' => _drops(canvas, size),
+    'meteor' => paintMeteors(canvas, now(), size, .75, band: .9),
+    _ => _bubbles(canvas, size),
+  };
+
+  void _drops(Canvas c, Size s) {
+    final u = s.width / 60, t = now();
+    for (var i = 0; i < 14; i++) {
+      final a = (i * 0.618034 + 0.07) % 1.0, b = (i * 0.414214 + 0.3) % 1.0;
+      final p = (t / (3.2 + b) + a) % 1.0;
+      final n = (t / (3.2 + b) + a).floor();
+      final x = ((b + n * 0.37) % 1.0) * s.width;
+      final ground = (0.52 + 0.44 * ((a * 3 + n * 0.29) % 1.0)) * s.height;
+      if (p < .6) {
+        final q = p / .6,
+            y = -u * 3 + (ground + u * 3) * q * (0.55 + 0.45 * q),
+            r = u * (0.75 + 0.35 * b);
+        final path = Path()
+          ..moveTo(x, y - r * 2.1)
+          ..cubicTo(x + r * .35, y - r * 1.2, x + r, y - r * .6, x + r, y)
+          ..arcToPoint(Offset(x - r, y), radius: Radius.circular(r))
+          ..cubicTo(
+            x - r,
+            y - r * .6,
+            x - r * .35,
+            y - r * 1.2,
+            x,
+            y - r * 2.1,
+          );
+        c.drawPath(path, Paint()..color = const Color(0xE68FD3F5));
+        c.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = u * .16
+            ..color = const Color(0xCC4C9CCB),
+        );
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset(x - r * .35, y - r * .05),
+            width: r * .45,
+            height: r * .8,
+          ),
+          Paint()..color = const Color(0xF2FFFFFF),
+        );
+      } else {
+        final q = (p - .6) / .4;
+        for (final (k, d) in const [(1.0, 0.0), (0.62, 0.25)]) {
+          final v = ((q - d) / (1 - d)).clamp(0.0, 1.0);
+          if (v <= 0) continue;
+          c.drawOval(
+            Rect.fromCenter(
+              center: Offset(x, ground),
+              width: u * 9 * v * k,
+              height: u * 3.4 * v * k,
+            ),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = u * .32
+              ..color = Color.fromRGBO(255, 255, 255, .85 * (1 - v)),
+          );
+        }
+        if (q < .3) {
+          final v = q / .3;
+          for (final dx in const [-1.0, 0.0, 1.0]) {
+            c.drawCircle(
+              Offset(
+                x + dx * u * 1.8 * v,
+                ground - u * (dx == 0 ? 2.6 : 1.8) * sin(v * pi),
+              ),
+              u * .34,
+              Paint()..color = const Color(0xE6A9DDF7),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  void _bubbles(Canvas c, Size s) {
+    final u = s.width / 60, t = now();
+    for (var i = 0; i < 11; i++) {
+      final a = (i * 0.618034 + 0.11) % 1.0, b = (i * 0.414214 + 0.3) % 1.0;
+      final life = 7.0 + 4 * b, p = (t / life + a) % 1.0;
+      final n = (t / life + a).floor();
+      final x =
+          ((b + n * 0.41) % 1.0) * s.width + sin(t * .9 + i * 1.7) * u * 2;
+      final y = s.height * (1.05 - .95 * p),
+          r = u * (1.5 + 1.7 * a) * (.5 + .5 * min(1, p * 5));
+      final o = Offset(x, y);
+      if (p > .96) {
+        final v = (p - .96) / .04;
+        for (var k = 0; k < 6; k++) {
+          final d = Offset(cos(k * pi / 3), sin(k * pi / 3));
+          c.drawLine(
+            o + d * r * (.9 + .3 * v),
+            o + d * r * (1.1 + .5 * v),
+            Paint()
+              ..strokeWidth = u * .22
+              ..strokeCap = StrokeCap.round
+              ..color = Color.fromRGBO(255, 255, 255, 1 - v),
+          );
+        }
+        continue;
+      }
+      final film = _film ??= _makeFilm();
+      c.save();
+      c.translate(x, y);
+      c.rotate(t * .5 + i);
+      c.drawImageRect(
+        film,
+        const Rect.fromLTWH(0, 0, _filmPx, _filmPx),
+        Rect.fromCircle(center: Offset.zero, radius: r * _filmPx / 2 / _filmR),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      c.restore();
+      c.drawCircle(
+        o,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = u * .14
+          ..color = const Color(0xCCFFFFFF),
+      );
+      c.drawArc(
+        Rect.fromCircle(center: o, radius: r * .66),
+        -2.7,
+        .9,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = r * .17
+          ..color = const Color(0xF2FFFFFF),
+      );
+      c.drawCircle(
+        o + Offset(r * .42, r * .42),
+        r * .09,
+        Paint()..color = const Color(0xE6FFFFFF),
+      );
+    }
+  }
+
+  /// 비눗방울의 무지개 막: 한 장만 그려 두고 돌리고 줄여 쓴다 (매 프레임 색 번짐을 새로 계산하지 않게).
+  static ui.Image? _film;
+  static const double _filmPx = 128, _filmR = 60;
+
+  static ui.Image _makeFilm() {
+    const o = Offset(_filmPx / 2, _filmPx / 2), r = _filmR;
+    final box = Rect.fromCircle(center: o, radius: r);
+    final rec = ui.PictureRecorder();
+    Canvas(rec)
+      ..drawCircle(
+        o,
+        r,
+        Paint()
+          ..shader = const RadialGradient(
+            colors: [Color(0x10FFFFFF), Color(0x26FFFFFF), Color(0x73FFFFFF)],
+            stops: [0, .7, 1],
+          ).createShader(box),
+      )
+      ..drawCircle(
+        o,
+        r * .93,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .17
+          ..shader = const SweepGradient(
+            colors: [
+              Color(0xB3FF9EC4),
+              Color(0xB3FFE08A),
+              Color(0xB39BE7A6),
+              Color(0xB38CCBFF),
+              Color(0xB3C9A2FF),
+              Color(0xB3FF9EC4),
+            ],
+          ).createShader(box),
+      );
+    final pic = rec.endRecording();
+    final img = pic.toImageSync(_filmPx.toInt(), _filmPx.toInt());
+    pic.dispose();
+    return img;
+  }
+
+  @override
+  bool shouldRepaint(EventFxPainter old) => old.kind != kind;
 }

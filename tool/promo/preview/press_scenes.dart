@@ -164,7 +164,8 @@ void _stand(GameState g, List<(double, double)> decor, (double, double)? lm) {
       }
     }
     put.add(best!);
-    at[f] = (Offset(best.$1, best.$2), '');
+    final sk = 'evb.${_q['ev']}.$f.${_q['say']}', st = tr(sk);
+    at[f] = (Offset(best.$1, best.$2), st == sk ? '' : st);
   }
   GardenScene.debugSpeech = at;
 }
@@ -195,6 +196,10 @@ void pressState(GameState g) {
     ..addAll(_q['fr']?.split(',') ?? friendsUpTo(a));
   final season = switch (st) { 3 => 'winter', 4 => 'spring', 5 => 'summer', 6 => 'autumn', _ => _q['season'] };
   if (season != null) Season.debug = season;
+  if (_q['fx'] case final fx?) {
+    g.effects.addAll({'seasons', 'rain', 'rainbow', 'meteor', 'camp'});
+    g.effectOn = fx;
+  }
   final k = _q['sky'];
   if (k != null) GardenScene.debugSky = Sky.values.firstWhere((x) => x.name == k);
   // of=autumn 모두 같은 옷, of=bori:picnic,dubu:pajama 처럼 친구마다
@@ -306,6 +311,13 @@ void pressOpen(BuildContext ctx, GameState g, BillingService billing) {
     case 'studio':
       showPhotoStudio(ctx, g, area: _int('at', a));
     case 'talk':
+      // hold=1: window.__talk() 을 부를 때 연다 (녹화용)
+      if (_q['hold'] == '1') {
+        globalContext['__talk'] = (() {
+          showTalkScene(ctx, TalkScene.byKey(_q['k']!)!);
+        }).toJS;
+        return;
+      }
       final sc = TalkScene.byKey(_q['k'] ?? 'meet:2');
       if (sc != null) showTalkScene(ctx, sc);
     case 'diary':
@@ -348,8 +360,24 @@ void pressOpen(BuildContext ctx, GameState g, BillingService billing) {
       _event(g);
       showEventNotice(ctx, EventPass.debugEvent!, onGo: () {});
     case 'evquest':
-      _event(g);
+      final q0 = _event(g);
+      g.eventId = q0.id;
+      g.eventStep = _int('step', 0);
+      if (_q['pass'] == '1') g.eventPasses.add(q0.id);
       showEventSheet(ctx, billing, g);
+    case 'evhome':
+      final e = _event(g);
+      g.eventGardens[e.id] = {for (final x in (_q['on'] ?? '0,1,2').split(',')) int.parse(x)};
+      g.stars = 640;
+      g.showEventGarden(e.id);
+    case 'evdecor':
+      final e = _event(g);
+      g.eventGardens[e.id] = {for (final x in (_q['on'] ?? '0,1,2').split(',')) int.parse(x)};
+      g.stars = 640;
+      g.showEventGarden(e.id);
+      showDecorSheet(ctx, g);
+    case 'settings':
+      showSettingsSheet(ctx, listen: g, accountSection: () => const SizedBox(), game: g);
     case 'evgarden':
       final e = _event(g);
       g.eventGardens[e.id] = {0, 1, 2, 3, 4, 5, 6, 7};

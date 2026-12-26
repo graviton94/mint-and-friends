@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +23,14 @@ import 'widgets/prose_text.dart';
 import 'widgets/typed_text.dart';
 
 export 'story_fx.dart'
-    show StageCue, StageEase, StageKey, StageLight, StagePiece, StageSet;
+    show
+        StageCue,
+        StageEase,
+        StageKey,
+        StageLight,
+        StagePiece,
+        StageSteam,
+        StageSet;
 export 'story_stage.dart'
     show StageArt, StageBeat, StageEnter, StageItem, StageMove;
 
@@ -48,7 +56,19 @@ class TalkScene {
     this.sounds = const {},
     this.set,
     this.cues = const {},
+    this.choiceAt,
+    this.drops = const {},
+    this.around = const [],
   });
+
+  /// 줄마다 깔리는 둘레 소리 (모자라면 마지막 값).
+  final List<Around?> around;
+
+  /// 이 줄에서 유저가 대답을 고른다 ('$prefix.c0' · 'c1'). 다음 줄(마지막)은 고른 대답에 맞는 말 ('r0' · 'r1').
+  final int? choiceAt;
+
+  /// 줄마다 떨어지는 물방울: (줄이 시작된 뒤의 초, 가로, 세로).
+  final Map<int, List<(double, double, double)>> drops;
 
   /// 본 표시 키 (eventStorySeen).
   final String key;
@@ -575,6 +595,11 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   TalkScene get s => widget.scene;
   int get _n => s.speakers.length;
   bool get _last => _i == _n - 1;
+  int? _pick;
+  bool get _asking => _i == s.choiceAt && _pick == null;
+  String get _textKey => _last && s.choiceAt != null
+      ? '${s.prefix}.r${_pick ?? 0}'
+      : '${s.prefix}.$_i';
   String get _who => s.speakers[_i];
   String get _picture => s.pictures?[_i] ?? s.picture;
   static final RegExp _past = RegExp(r'^ch[1-6]$');
@@ -583,6 +608,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   @override
   void dispose() {
     StoryVoice.instance.stop();
+    AudioService.instance.endAround(this);
     _drift.dispose();
     _bob.dispose();
     super.dispose();
@@ -591,30 +617,39 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   StageSet get _set => s.set ?? StageSet.of(s.area);
 
   /// 말하는 친구가 무대에서 입은 옷 (얼굴 그림도 같은 옷).
-  String? _lookOf(int i) =>
-      s.stage?[i].where((it) => it.id == s.speakers[i]).firstOrNull?.look;
+  String? _lookOf(int i) => [
+    ...?s.stage?[i],
+    for (final x in s.stage ?? const <List<StageItem>>[]) ...x,
+  ].where((it) => it.id == s.speakers[i]).firstOrNull?.look;
 
   void _next() {
-    if (_last) return;
+    if (_last || _asking) return;
     sfx(Sfx.tap);
     setState(() => _i++);
     _sound();
     _voice();
   }
 
+  void _answer(int k) {
+    sfx(Sfx.tap);
+    setState(() {
+      _pick = k;
+      _i++;
+    });
+    _sound();
+    _voice();
+  }
+
   void _skip() {
-    if (_last) return;
-    setState(() => _i = _n - 1);
+    if (_last || _asking) return;
+    setState(() => _i = s.choiceAt ?? _n - 1);
     _voice();
   }
 
   /// 대사가 한 글자씩 나오는 동안 나는 소리.
   void _voice() {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
-    StoryVoice.instance.say(
-      _who,
-      TypedText.time(keepBreaks(tr('${s.prefix}.$_i'))),
-    );
+    StoryVoice.instance.say(_who, TypedText.time(keepBreaks(tr(_textKey))));
   }
 
   /// 정원 배경의 가로 자리. 한 장면 안에서는 조금씩만 옮긴다
@@ -638,6 +673,12 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    unawaited(
+      AudioService.instance.prepare([
+        for (final cues in s.cues.values)
+          for (final (_, sound) in cues) sound,
+      ]),
+    );
     _sound();
   }
 
@@ -678,6 +719,12 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
 
   /// 깜짝 놀라면 '뽁', 따로 정한 소리가 있으면 그것.
   void _sound() {
+    if (s.around.isNotEmpty) {
+      AudioService.instance.around(
+        this,
+        s.around[min(_i, s.around.length - 1)],
+      );
+    }
     final set = s.sounds[_i];
     if (set != null) return sfx(set);
     final items = s.stage?[_i] ?? const <StageItem>[];
@@ -806,6 +853,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                       pan: bare && pic.available ? _panOf(_i) : null,
                       set: _set,
                       cues: s.cues[_i] ?? const [],
+                      drops: s.drops[_i] ?? const [],
                       air: s.key.startsWith('ending')
                           ? StageAir.petal
                           : StageAir.of(s.area),
@@ -900,7 +948,11 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                     key: ValueKey(_i),
                     who: _who,
                     look: _lookOf(_i),
-                    text: tr('${s.prefix}.$_i'),
+                    text: tr(_textKey),
+                    choices: _asking
+                        ? [tr('${s.prefix}.c0'), tr('${s.prefix}.c1')]
+                        : null,
+                    onChoice: _answer,
                     happy: !s.calm.contains(_i),
                     index: _i,
                     count: _n,
@@ -944,7 +996,7 @@ class _CastLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final cast = <String>[];
     for (final id in scene.speakers) {
-      if (!cast.contains(id)) cast.add(id);
+      if (id.isNotEmpty && !cast.contains(id)) cast.add(id); // '' = 해설
     }
     cast.sort((a, b) => (scene.focus[a] ?? .5).compareTo(scene.focus[b] ?? .5));
     final bg = Art.areaBackground(_areaOf(scene.area));
@@ -1210,7 +1262,11 @@ class _TalkBox extends StatelessWidget {
     required this.onSkip,
     required this.button,
     required this.onButton,
+    this.choices,
+    this.onChoice,
   });
+  final List<String>? choices;
+  final ValueChanged<int>? onChoice;
   final String who;
   final String text;
   final String? look;
@@ -1269,7 +1325,37 @@ class _TalkBox extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              if (button == null)
+              if (choices case final c?)
+                Row(
+                  children: [
+                    for (final (k, label) in c.indexed) ...[
+                      if (k > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          style: framedButton(
+                            FilledButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                            ),
+                            'button_green',
+                          ),
+                          onPressed: () => onChoice!(k),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                )
+              else if (button == null)
                 Row(
                   children: [
                     for (var k = 0; k < count; k++)

@@ -393,6 +393,21 @@ void main() {
           version: '1.0.21 (1040)',
           accountSection: () => const SizedBox(),
         ),
+        // 정원 효과를 여러 개 받은 뒤의 설정 (D-412)
+        'settingsFx': (c, g, b) {
+          g.effects.addAll([
+            Starter.effect,
+            for (final e in EventPass.events) ?e.effect,
+          ]);
+          g.effectOn = 'rain';
+          showSettingsSheet(
+            c,
+            listen: g,
+            game: g,
+            version: '1.0.21 (1040)',
+            accountSection: () => const SizedBox(),
+          );
+        },
         'notifyAsk': (c, g, b) => showNotifyAsk(c, reward: true),
         'settingsUpdate': (c, g, b) {
           UpdateService.instance.phase = UpdatePhase.available;

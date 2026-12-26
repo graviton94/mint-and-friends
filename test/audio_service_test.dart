@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/services/audio_service.dart';
@@ -85,7 +87,15 @@ void main() {
 
   test('효과음 파일 이름', () {
     expect(Sfx.mergeBig.asset, 'audio/merge_big.ogg');
-    expect(Sfx.values.length, 23);
+    expect(Sfx.values.length, 38);
+    // 월간 이야기 소리 15가지는 앱을 켤 때 말고 장면이 열릴 때 준비한다 (D-412)
+    expect(Sfx.values.where((s) => s.story).length, 15);
+    for (final a in [
+      for (final s in Sfx.values) ...s.assets,
+      for (final a in Around.values) a.asset,
+    ]) {
+      expect(File('assets/$a').existsSync(), isTrue, reason: a);
+    }
     // 합치기 소리 6계층 (D-076)
     expect(mergeSfx(5), Sfx.merge);
     expect(mergeSfx(6), Sfx.merge2);

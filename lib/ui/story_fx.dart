@@ -143,7 +143,25 @@ class StageSet {
     this.motes = const [0],
     this.sun = false,
     this.frost = false,
+    this.rain = const [0],
+    this.meteors = const [0],
   });
+
+  /// 줄마다 떨어지는 별똥별의 세기.
+  final List<double> meteors;
+  double meteorAt(int cut) => meteors[min(cut, meteors.length - 1)];
+
+  /// 한밤의 빛깔.
+  static const Color night = Color(0xFF5662B8);
+
+  /// 노을 빛깔 · 저녁 숲의 빛깔.
+  static const Color sunset = Color(0xFFFFB890);
+  static const Color deep = Color(0xFF434A92);
+  static const Color moonlight = Color(0xFFFFEDB0);
+
+  /// 줄마다 내리는 비의 세기 (0 ~ 1). 모자라면 마지막 값.
+  final List<double> rain;
+  double rainAt(int cut) => rain[min(cut, rain.length - 1)];
   final List<StageLight> lights;
   final List<StageSteam> steam;
   final List<StagePiece> pieces;
@@ -188,7 +206,16 @@ class StageSet {
     'pond' ||
     'greenhouse' ||
     'orchard' ||
+    'ev_leafy' ||
     'ev_bloom' => const StageSet(front: 'berry_bush', sun: true),
+    'ev_rain' => const StageSet(front: 'ev_rain_bells', sun: true),
+    'ev_rainbow' => const StageSet(front: 'ev_rainbow_hydrangea'),
+    'ev_beach' => const StageSet(front: 'ev_beach_hammock', sun: true),
+    'ev_meteor' => const StageSet(front: 'ev_meteor_wishtree'),
+    'ev_moon' => const StageSet(front: 'ev_moon_pampas'),
+    'ev_harvest' => const StageSet(front: 'ev_harvest_hay', sun: true),
+    'ev_camp' => const StageSet(front: 'ev_camp_leaves'),
+    'ev_snowfest' => const StageSet(front: 'ev_snowfest_wreath', frost: true),
     'bamboo_garden' => const StageSet(front: 'tea_bushes', sun: true),
     'mushroom_forest' || 'starry_hill' => const StageSet(front: 'berry_bush'),
     _ => const StageSet(sun: true),
@@ -428,4 +455,148 @@ class StagePaint extends CustomPainter {
 
   @override
   bool? hitTest(Offset position) => false;
+}
+
+/// 내리는 비와 땅에 번지는 동그란 물결.
+void paintRain(Canvas c, double t, Size s, double power) {
+  final line = Paint()..strokeCap = StrokeCap.round;
+  for (var i = 0; i < 96; i++) {
+    if (stageRnd(i, 31) > power) continue;
+    final near = i % 4 == 0;
+    final len = near ? 20.0 : 12.0, speed = near ? 620.0 : 470.0;
+    final h = s.height + 80;
+    final y = (stageRnd(i, 32) * h + t * speed) % h - 40;
+    final x =
+        (stageRnd(i, 33) * (s.width + 90) - y * .10) % (s.width + 60) - 30;
+    line
+      ..strokeWidth = near ? 2.6 : 1.7
+      ..color = Color.fromRGBO(214, 240, 255, near ? .8 : .55);
+    c.drawLine(Offset(x, y), Offset(x - len * .10, y + len), line);
+  }
+  final ring = Paint()..style = PaintingStyle.stroke;
+  for (var i = 0; i < 16; i++) {
+    if (stageRnd(i, 34) > power) continue;
+    final life = 1.1 + .5 * stageRnd(i, 35), q = t / life + stageRnd(i, 36);
+    final n = q.floorToDouble().toInt(), u = q % 1;
+    final o = Offset(
+      s.width * stageRnd(i + n * 7, 37),
+      s.height * (.62 + .34 * stageRnd(i + n * 5, 38)),
+    );
+    ring
+      ..strokeWidth = 1.8
+      ..color = Color.fromRGBO(255, 255, 255, .6 * (1 - u) * power);
+    c.drawOval(
+      Rect.fromCenter(center: o, width: 34 * u + 3, height: 13 * u + 1),
+      ring,
+    );
+  }
+}
+
+/// 물방울 하나가 [o] 에 떨어져 빛나는 고리로 번진다. [since] 는 닿은 뒤의 초 (떨어지는 동안은 음수).
+void paintDrop(Canvas c, double since, Offset o, double w) {
+  if (since < -.45 || since > .9) return;
+  if (since < 0) {
+    final q = (since + .45) / .45, r = w * .018;
+    final p = o - Offset(0, w * .62 * (1 - q * q));
+    final path = Path()
+      ..moveTo(p.dx, p.dy - r * 2.3)
+      ..cubicTo(
+        p.dx + r * .4,
+        p.dy - r * 1.2,
+        p.dx + r,
+        p.dy - r * .6,
+        p.dx + r,
+        p.dy,
+      )
+      ..arcToPoint(Offset(p.dx - r, p.dy), radius: Radius.circular(r))
+      ..cubicTo(
+        p.dx - r,
+        p.dy - r * .6,
+        p.dx - r * .4,
+        p.dy - r * 1.2,
+        p.dx,
+        p.dy - r * 2.3,
+      );
+    c.drawPath(path, Paint()..color = const Color(0xF2A6DEFA));
+    return;
+  }
+  final u = since / .9, e = 1 - pow(1 - u, 3).toDouble();
+  SoftDot.draw(
+    c,
+    o,
+    w * .16,
+    w * .16,
+    const Color(0xFFFFF0B0),
+    .8 * (1 - u),
+    light: true,
+  );
+  final ring = Paint()..style = PaintingStyle.stroke;
+  for (final k in const [1.0, .6]) {
+    ring
+      ..strokeWidth = w * .008 * (1 - u) + 1
+      ..color = Color.fromRGBO(255, 255, 255, .95 * (1 - u));
+    c.drawOval(
+      Rect.fromCenter(
+        center: o,
+        width: w * .34 * e * k,
+        height: w * .15 * e * k,
+      ),
+      ring,
+    );
+  }
+  for (var i = 0; i < 5; i++) {
+    final d = (i - 2) * w * .036 * (.4 + e);
+    c.drawCircle(
+      o +
+          Offset(
+            d,
+            -w * .10 * sin(min(1, u * 1.5) * pi) * (1 - .18 * (i - 2).abs()),
+          ),
+      w * .009 * (1 - u) + .4,
+      Paint()..color = Color.fromRGBO(190, 232, 255, 1 - u),
+    );
+  }
+}
+
+/// 황금빛 별똥별: 오른쪽 위에서 왼쪽 아래로 꼬리를 끌며 떨어진다. [power] 0 ~ 1.
+void paintMeteors(
+  Canvas c,
+  double t,
+  Size s,
+  double power, {
+  double band = .52,
+}) {
+  for (var i = 0; i < 16; i++) {
+    if (i / 16 >= power) continue;
+    final gap = 1.5 + 1.9 * stageRnd(i, 41), q = t / gap + stageRnd(i, 42);
+    final n = q.floor(), go = (q - n) * gap / 1.05;
+    if (go > 1) continue;
+    final near = i % 3 == 0;
+    final x0 = s.width * (.25 + 1.0 * stageRnd(i + n * 13, 43));
+    final y0 = s.height * band * (-.10 + .62 * stageRnd(i + n * 7, 44));
+    final far = s.width * (near ? .62 : .42);
+    final head = Offset(x0 - far * go, y0 + far * .52 * go);
+    final tail = s.width * (near ? .32 : .20) * sin(min(1, go * 1.6) * pi / 2);
+    final a = (sin(go * pi) * 1.35).clamp(0.0, 1.0);
+    final end = head + const Offset(.887, -.461) * tail;
+    for (final (wide, color) in [
+      (near ? 7.0 : 4.6, Color.fromRGBO(255, 168, 46, .55 * a)),
+      (near ? 3.6 : 2.4, Color.fromRGBO(255, 222, 110, a)),
+    ]) {
+      c.drawLine(
+        head,
+        end,
+        Paint()
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = wide
+          ..shader = ui.Gradient.linear(head, end, [
+            color,
+            const Color(0x00FFB23E),
+          ]),
+      );
+    }
+    final r = near ? 15.0 : 10.0;
+    SoftDot.draw(c, head, r, r, const Color(0xFFFFB636), .9 * a);
+    SoftDot.draw(c, head, r * .42, r * .42, const Color(0xFFFFFBE0), a);
+  }
 }

@@ -67,6 +67,15 @@ class EventPass {
     EventDef('onsen', 2027, 1, 'bori', 'onsen', souvenir: 'onsen'),
     EventDef('cocoa', 2027, 2, 'dubu', 'cocoa', souvenir: 'cocoa'),
     EventDef('bloom', 2027, 3, 'kongtteok', 'bloom', souvenir: 'bloom'),
+    EventDef('rain', 2027, 4, 'kwak', 'rain', effect: 'rain'),
+    EventDef('leafy', 2027, 5, 'bangul', 'leafy', souvenir: 'leafy'),
+    EventDef('rainbow', 2027, 6, 'nabi', 'rainbow', effect: 'rainbow'),
+    EventDef('beach', 2027, 7, 'bogeul', 'beach', souvenir: 'beach'),
+    EventDef('meteor', 2027, 8, 'porong', 'meteor', effect: 'meteor'),
+    EventDef('moon', 2027, 9, 'mochi', 'moon', souvenir: 'moon'),
+    EventDef('harvest', 2027, 10, 'dotori', 'harvest', souvenir: 'harvest'),
+    EventDef('camp', 2027, 11, 'danpung', 'camp', effect: 'camp'),
+    EventDef('snowfest', 2027, 12, 'pposong', 'snowfest', souvenir: 'snowfest'),
   ];
 
   static EventDef? at(int year, int month) =>

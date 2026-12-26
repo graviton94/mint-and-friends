@@ -35,9 +35,28 @@ enum Sfx {
   open(['open']),
   cardShine(['card_shine']), // 반짝 이상 사진 카드가 앞면으로 (D-338)
   upgrade(['upgrade'], throttleMs: 60), // 강화 한 번 (D-342: 레벨업 팡파르와 나눔)
-  area(['area']); // 정원 완성 (D-342)
+  area(['area']), // 정원 완성 (D-342)
+  // 월간 이야기 장면에서만 나는 소리 (D-412, tool/make_story_sounds.py). 장면이 열릴 때 준비한다
+  toot(['st_toot'], story: true), // 바질의 나팔 삑
+  fanfare(['st_fanfare'], story: true),
+  drip(['st_drip'], story: true), // 통
+  ding(['st_ding'], story: true),
+  dong(['st_dong'], story: true),
+  dang(['st_dang'], story: true),
+  xylo(['st_xylo'], story: true),
+  bell(['st_bell'], story: true), // 라벤더의 방울
+  thunder(['st_thunder'], story: true),
+  twinkle(['st_twinkle'], story: true), // 별똥별
+  pound(['st_pound'], story: true), // 떡방아
+  rustle(['st_rustle'], story: true),
+  drum(['st_drum'], story: true),
+  hic(['st_hic'], story: true),
+  clap(['st_clap'], story: true);
 
-  const Sfx(this.files, {this.throttleMs = 40});
+  const Sfx(this.files, {this.throttleMs = 40, this.story = false});
+
+  /// 이야기 장면 전용: 앱을 켤 때 말고 그 장면이 열릴 때 준비한다 ([AudioService.prepare]).
+  final bool story;
 
   /// 파일 이름(확장자 제외) 목록. 여러 개면 재생할 때 하나를 무작위로 고른다.
   final List<String> files;
@@ -58,6 +77,18 @@ enum Bgm {
   story;
 
   String get asset => 'audio/bgm_$name.ogg';
+}
+
+/// 이야기 장면의 둘레 소리 (D-412): 장면이 보이는 동안 낮게 이어진다. 효과음 크기를 따른다.
+enum Around {
+  rain,
+  waves,
+  crickets,
+  simmer,
+  fire,
+  birds;
+
+  String get asset => 'audio/air_$name.ogg';
 }
 
 /// BGM 과 효과음 재생. 앱 전체에서 하나만 쓴다([AudioService.instance]).
@@ -160,31 +191,26 @@ class AudioService extends ChangeNotifier {
       }
     }
 
-    AudioContext? sfxCtx;
     try {
       // 효과음 · 배경 음악 모두 다른 앱(유튜브 · 음악)의 소리를 끊지 않고 겹쳐 난다 (오디오 포커스를 뺏지 않음).
-      sfxCtx = AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
-          .build();
+      _context = AudioContextConfig(
+        focus: AudioContextConfigFocus.mixWithOthers,
+      ).build();
     } catch (e) {
       errors.add('ctx:$e');
     }
-    for (final asset in {for (final s in Sfx.values) ...s.assets}) {
-      final p = AudioPlayer(playerId: 'sfx_${asset.split('/').last}');
-      await step('mode', () => p.setPlayerMode(PlayerMode.lowLatency));
-      await step('release', () => p.setReleaseMode(ReleaseMode.stop));
-      if (sfxCtx != null) {
-        await step('context', () => p.setAudioContext(sfxCtx!));
-      }
-      await step('source', () => p.setSource(AssetSource(asset)));
-      await step('volume', () => p.setVolume(_sfxLevel));
-      _players[asset] = p;
+    for (final asset in {
+      for (final s in Sfx.values)
+        if (!s.story) ...s.assets,
+    }) {
+      _players[asset] = await _sfxPlayer(asset, step);
     }
     Future<AudioPlayer> bgm(String id) async {
       final m = AudioPlayer(playerId: id);
       await step('bgmLoop', () => m.setReleaseMode(ReleaseMode.loop));
       await step('bgmVolume', () => m.setVolume(_musicLevel));
-      if (sfxCtx != null) {
-        await step('bgmContext', () => m.setAudioContext(sfxCtx!));
+      if (_context case final c?) {
+        await step('bgmContext', () => m.setAudioContext(c));
       }
       return m;
     }
@@ -198,13 +224,103 @@ class AudioService extends ChangeNotifier {
       () => Future.wait([
         for (final b in Bgm.values) AudioCache.instance.load(b.asset),
         for (final s in Sfx.values)
-          for (final a in s.assets) AudioCache.instance.load(a),
+          if (!s.story)
+            for (final a in s.assets) AudioCache.instance.load(a),
       ]),
     );
     status =
         'ready=$_ready players=${_players.length} music=$_musicLevel sfx=$_sfxLevel'
         '${errors.isEmpty ? '' : ' errors=${errors.take(3).join(' | ')}'}';
     notifyListeners();
+  }
+
+  AudioContext? _context;
+
+  Future<AudioPlayer> _sfxPlayer(
+    String asset,
+    Future<void> Function(String name, Future<void> Function() f) step,
+  ) async {
+    final p = AudioPlayer(playerId: 'sfx_${asset.split('/').last}');
+    await step('mode', () => p.setPlayerMode(PlayerMode.lowLatency));
+    await step('release', () => p.setReleaseMode(ReleaseMode.stop));
+    if (_context case final c?) {
+      await step('context', () => p.setAudioContext(c));
+    }
+    await step('source', () => p.setSource(AssetSource(asset)));
+    await step('volume', () => p.setVolume(_sfxLevel));
+    return p;
+  }
+
+  final Set<String> _preparing = {};
+
+  /// 이야기 장면에서만 쓰는 소리를 준비한다 (장면이 열릴 때 한 번. 이미 있으면 그대로).
+  Future<void> prepare(Iterable<Sfx> sounds) async {
+    if (!enabled || !_ready) return;
+    for (final asset in {
+      for (final s in sounds)
+        if (s.story) ...s.assets,
+    }) {
+      if (_players.containsKey(asset) || !_preparing.add(asset)) continue;
+      _players[asset] = await _sfxPlayer(asset, (name, f) async {
+        try {
+          await f();
+        } catch (e) {
+          lastError = 'story:$name:$e';
+        }
+      });
+    }
+  }
+
+  // ---- 둘레 소리
+  AudioPlayer? _air;
+  Around? _around; // 나야 하는 소리
+  Around? _aroundOn; // 나고 있는 소리
+  Object? _aroundOwner;
+  int _airTurn = 0;
+
+  /// [owner](이야기 창)가 보이는 동안 [a] 를 낮게 튼다. null 이면 잦아든다.
+  void around(Object owner, Around? a) {
+    _aroundOwner = owner;
+    if (_around == a) return;
+    _around = a;
+    unawaited(_playAround());
+  }
+
+  /// 창이 닫힐 때. 그새 다음 이야기 창이 열렸으면 그 창의 소리는 그대로 둔다.
+  void endAround(Object owner) {
+    if (!identical(_aroundOwner, owner)) return;
+    _aroundOwner = null;
+    if (_around == null) return;
+    _around = null;
+    unawaited(_playAround());
+  }
+
+  Future<void> _playAround() async {
+    if (!enabled || !_ready) return;
+    final my = ++_airTurn;
+    bool stale() => my != _airTurn;
+    final want = _quiet || !sfxOn ? null : _around;
+    if (want == null && _air == null) return;
+    try {
+      final p = _air ??= AudioPlayer(playerId: 'story_around');
+      if (_aroundOn != want && p.state == PlayerState.playing) {
+        if (!await _fade(p, 0, stale)) return;
+        await p.stop();
+        _aroundOn = null;
+      }
+      if (want == null || stale()) return;
+      if (_aroundOn != want) {
+        await p.setReleaseMode(ReleaseMode.loop);
+        if (_context case final c?) await p.setAudioContext(c);
+        if (stale()) return;
+        _volume[p] = 0;
+        await p.play(AssetSource(want.asset), volume: 0);
+        _aroundOn = want;
+      }
+      await _fade(p, _sfxLevel, stale);
+    } catch (e) {
+      lastError = 'around:$e';
+    }
   }
 
   /// 마지막 초기화 결과 (성장 로그에 남긴다).
@@ -436,6 +552,7 @@ class AudioService extends ChangeNotifier {
     _adTimer?.cancel();
     if (!_adOpen) return;
     _adOpen = false;
+    unawaited(_playAround());
     if (!enabled || !_musicStarted) return;
     await startMusic();
   }
@@ -449,16 +566,22 @@ class AudioService extends ChangeNotifier {
 
   Future<void> _pauseAll() async {
     _switch++;
+    _airTurn++;
+    _aroundOn = null;
     for (final p in [_music, _storyMusic]) {
       try {
         if (p?.state == PlayerState.playing) await p?.pause();
       } catch (_) {}
     }
+    try {
+      await _air?.stop();
+    } catch (_) {}
   }
 
   /// 앱이 다시 앞으로 올 때.
   Future<void> resumeMusic() async {
     _lifecyclePaused = false;
+    unawaited(_playAround());
     if (!enabled || !_musicStarted) return;
     await startMusic();
   }

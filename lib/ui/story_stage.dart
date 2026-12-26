@@ -65,8 +65,12 @@ class StageItem {
     this.keys = const [],
     this.loop = 0,
     this.steam = 0,
+    this.glow = 0,
     this.shadow,
   });
+
+  /// 스스로 내는 빛 (밤에도 어두워지지 않는다).
+  final double glow;
 
   /// 물건이 나오는 모양 · 줄이 시작되고 나서 나올 때까지의 초 (친구에게도).
   final StageEnter enter;
@@ -124,6 +128,7 @@ class StageItem {
         'd' => 'decor',
         'i' => 'items',
         'k' => 'icons',
+        's' => 'souvenirs',
         _ => 'ui',
       }}/${id.substring(2)}.webp',
       '',
@@ -143,7 +148,8 @@ enum StageAir {
   snow('snowflake'),
   glow('firefly'),
   sparkle('sun_sparkle'),
-  butterfly('butterfly_open');
+  butterfly('butterfly_open'),
+  leaf('maple_leaf');
 
   const StageAir(this.art);
   final String art;
@@ -154,8 +160,14 @@ enum StageAir {
     'candy_village' ||
     'bamboo_garden' ||
     'ev_bloom' => petal,
-    'greenhouse' => butterfly,
-    'snow_village' || 'hot_spring' || 'ev_onsen' || 'ev_cocoa' => snow,
+    'greenhouse' || 'ev_leafy' => butterfly,
+    'ev_camp' || 'ev_harvest' => leaf,
+    'ev_meteor' => none,
+    'ev_snowfest' ||
+    'snow_village' ||
+    'hot_spring' ||
+    'ev_onsen' ||
+    'ev_cocoa' => snow,
     'starry_hill' || 'mushroom_forest' => glow,
     _ => sparkle,
   };
@@ -176,7 +188,9 @@ class StoryStage extends StatefulWidget {
     this.pan,
     this.set = const StageSet(),
     this.cues = const [],
+    this.drops = const [],
   });
+  final List<(double, double, double)> drops;
 
   /// 배경 (그림이 바뀌면 새 key 로 준다: 서로 녹아들며 바뀐다).
   final Widget back;
@@ -329,6 +343,7 @@ class StoryStageState extends State<StoryStage>
     _open = true;
     final now = _clock.value;
     final z = _zoom(now), pan = _panAt(now), dusk = _duskAt(now);
+    final rain = _rainAt(now);
     final items = widget.items;
     final friends = items.where((i) => i.isFriend).toList();
     _cast.removeWhere((a) => a.leaving && now > a.arrive);
@@ -501,6 +516,8 @@ class StoryStageState extends State<StoryStage>
     _zoomT = first ? 1.7 : 1.15;
     _pan0 = pan;
     _pan1 = widget.pan ?? pan;
+    _rain0 = rain;
+    _rain1 = widget.set.rainAt(widget.cut);
     _dusk0 = dusk;
     _dusk1 = widget.set.duskAt(widget.cut);
     _cued = 0;
@@ -637,6 +654,8 @@ class StoryStageState extends State<StoryStage>
       ? Curves.easeInOutCubic.transform(((t - _cutAt) / sec).clamp(0, 1))
       : 1;
   double _panAt(double t) => _pan0 + (_pan1 - _pan0) * _slow(t, 1.4);
+  double _rain0 = 0, _rain1 = 0;
+  double _rainAt(double t) => _rain0 + (_rain1 - _rain0) * _slow(t, 1.2);
   double _duskAt(double t) => _dusk0 + (_dusk1 - _dusk0) * _slow(t, 3);
 
   /// 배경 그림이 놓이는 자리 (무대 [w] × [h] 를 덮는다).
@@ -748,6 +767,7 @@ class StoryStageState extends State<StoryStage>
         final t = still ? _cutAt + 60 : _clock.value;
         _shadows.clear();
         _fx.clear();
+        _glows.clear();
         final cast = [for (final a in _cast) ..._actor(a, art[a]!, t, w, h)];
         return Stack(
           clipBehavior: Clip.none,
@@ -817,6 +837,25 @@ class StoryStageState extends State<StoryStage>
                   );
                 }
                 _paintLights(c, still ? 0 : t, t, w, h, dusk);
+                c.save();
+                c.transform(_layer(t, 1).storage);
+                for (final f in _glows) {
+                  f(c);
+                }
+                c.restore();
+                if (still) return;
+                final rain = _rainAt(t);
+                if (rain > 0) paintRain(c, t, Size(w, h), rain);
+                if (widget.set.meteorAt(widget.cut) case final m when m > 0)
+                  paintMeteors(c, t, Size(w, h), m);
+                if (widget.drops.isNotEmpty) {
+                  c.save();
+                  c.transform(_layer(t, 1).storage);
+                  for (final (at, x, y) in widget.drops) {
+                    paintDrop(c, t - _cutAt - at, Offset(w * x, h * y), w);
+                  }
+                  c.restore();
+                }
               }),
           ],
         );
@@ -835,7 +874,7 @@ class StoryStageState extends State<StoryStage>
   bool _still = false;
 
   /// 이번 프레임에 그릴 그림자 · 눈가루 · 입김 · 김.
-  final List<void Function(Canvas)> _shadows = [], _fx = [];
+  final List<void Function(Canvas)> _shadows = [], _fx = [], _glows = [];
 
   static Widget _paint(void Function(Canvas c, Size s) draw) => Positioned.fill(
     child: IgnorePointer(child: CustomPaint(painter: StagePaint(draw))),
@@ -1221,6 +1260,31 @@ class StoryStageState extends State<StoryStage>
       final a = .55 * it.steam * op * (go / .8).clamp(0, 1);
       _fx.add((c) => paintSteam(c, t, o.dx, o.dy, size * .34, a));
     }
+    if (it.glow > 0) {
+      final o = Offset(w * px + dx, h * py + dy - size * .06);
+      final r = size * sx.abs(), on = op * (go / .3).clamp(0.0, 1.0);
+      final a = it.glow * on * (_still ? 1 : flicker(t));
+      _glows.add((c) {
+        SoftDot.draw(
+          c,
+          o,
+          r * .95,
+          r * .95,
+          const Color(0xFFFFB347),
+          .34 * a,
+          light: true,
+        );
+        SoftDot.draw(
+          c,
+          o,
+          r * .42,
+          r * .42,
+          const Color(0xFFFFE7A0),
+          .55 * a,
+          light: true,
+        );
+      });
+    }
     if (it.grounded) {
       // 뛰어오르면 그림자가 작아진다
       final up = (1 + min(0, dy) / (130 * k)).clamp(.4, 1.0);
@@ -1499,6 +1563,7 @@ class StoryStageState extends State<StoryStage>
   double _airSize(int i) => switch (widget.air) {
     StageAir.butterfly => 34,
     StageAir.petal => 13 + 8 * _r(i, 1),
+    StageAir.leaf => 17 + 11 * _r(i, 1),
     _ => 14 + 12 * _r(i, 1),
   };
 
@@ -1513,7 +1578,7 @@ class StoryStageState extends State<StoryStage>
     final a = _r(i, 2), b = _r(i, 3), c = _r(i, 4);
     double x, y, rot = 0, op = 1, sx = 1;
     switch (widget.air) {
-      case StageAir.petal:
+      case StageAir.petal || StageAir.leaf:
         final p = (t / (7 + 4 * b) + a) % 1;
         x = (c + .16 * p + .035 * sin(t * 1.3 + i)) * w;
         y = (-.06 + .92 * p) * h;

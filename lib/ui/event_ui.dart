@@ -158,6 +158,60 @@ class EventTheme {
       Color(0xFFFFF7FA),
       Color(0xFFD9708F),
     ),
+    'rain' => const EventTheme(
+      Color(0xFFD5EBF6),
+      Color(0xFFDFF3E4),
+      Color(0xFFF3FAFC),
+      Color(0xFF3F8FB0),
+    ),
+    'leafy' => const EventTheme(
+      Color(0xFFDDEFCB),
+      Color(0xFFFBF5DE),
+      Color(0xFFF9FCF1),
+      Color(0xFF5C9440),
+    ),
+    'beach' => const EventTheme(
+      Color(0xFFCDEBF7),
+      Color(0xFFFFF0CF),
+      Color(0xFFF4FBFE),
+      Color(0xFF2F92B8),
+    ),
+    'meteor' => const EventTheme(
+      Color(0xFFD6D6F5),
+      Color(0xFFE9E2FA),
+      Color(0xFFF6F5FE),
+      Color(0xFF5A5FB4),
+    ),
+    'moon' => const EventTheme(
+      Color(0xFFF7E7B8),
+      Color(0xFFE3EDD3),
+      Color(0xFFFDFAEE),
+      Color(0xFF8A7A35),
+    ),
+    'harvest' => const EventTheme(
+      Color(0xFFFBDDB2),
+      Color(0xFFFFF1C9),
+      Color(0xFFFFFAEE),
+      Color(0xFFC1702A),
+    ),
+    'camp' => const EventTheme(
+      Color(0xFFF3D3B4),
+      Color(0xFFE7E6C2),
+      Color(0xFFFDF7EC),
+      Color(0xFFB4592F),
+    ),
+    'snowfest' => const EventTheme(
+      Color(0xFFD3E6F8),
+      Color(0xFFFBDDE0),
+      Color(0xFFF5FAFE),
+      Color(0xFFC24A55),
+    ),
+    'rainbow' => const EventTheme(
+      Color(0xFFFBD9E6),
+      Color(0xFFE4DCFB),
+      Color(0xFFFBF7FF),
+      Color(0xFF9A6CC8),
+    ),
     _ => const EventTheme(
       Color(0xFFE6F2DC),
       Color(0xFFFFF6E2),
@@ -1239,7 +1293,25 @@ class _Finale extends StatelessWidget {
               def.souvenir != null &&
                       Art.has('assets/art/souvenirs/${def.souvenir}.webp')
                   ? ArtRef('assets/art/souvenirs/${def.souvenir}.webp', '')
-                  : Art.icon('event_souvenir_shelf'),
+                  : switch (def.effect) {
+                      'rain' => const ArtRef(
+                        'assets/art/decor/ev_rain_umbrella.webp',
+                        '',
+                      ),
+                      'meteor' => const ArtRef(
+                        'assets/art/items/stardust_12.webp',
+                        '',
+                      ),
+                      'camp' => const ArtRef(
+                        'assets/art/fx/maple_leaf_badge.webp',
+                        '',
+                      ),
+                      'rainbow' => const ArtRef(
+                        'assets/art/decor/ev_rainbow_bubbles.webp',
+                        '',
+                      ),
+                      _ => Art.icon('event_souvenir_shelf'),
+                    },
               tr('event.free.${def.id}'),
             ),
   };

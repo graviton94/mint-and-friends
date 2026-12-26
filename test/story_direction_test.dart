@@ -15,20 +15,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   final directed = [
     for (final s in smallScenes)
-      if (s.key.startsWith('ev:onsen:')) s,
+      if (s.key.startsWith('ev:')) s,
   ];
 
-  test('온천 네 장면: 물건은 화면 안에 멈추고, 연기는 늦지 않게 시작해 4초 안에 끝난다', () {
-    expect(directed.length, 4);
+  test('열두 달 네 장면씩: 물건은 화면 안에 있고, 연기는 늦지 않게 시작한다', () {
+    expect(directed.length, 48);
     for (final s in directed) {
       for (final (i, cut) in s.stage!.indexed) {
         for (final it in cut) {
           final why = '${s.key} $i ${it.id}';
           if (it.keys.isNotEmpty) {
             final end = stageSpot(it.keys, 99);
-            expect(it.x + end.dx, inInclusiveRange(.04, .97), reason: why);
-            expect(it.y + end.dy, inInclusiveRange(.3, .97), reason: why);
-            expect(end.op, 1, reason: why);
+            // 빼는 물건은 화면 밖으로 아주 나가거나(대화창 뒤로 내려가거나) 사라진다
+            final gone =
+                end.op == 0 ||
+                (it.x + end.dx - .5).abs() > .7 ||
+                it.y + end.dy > 1;
+            if (!gone) {
+              expect(it.x + end.dx, inInclusiveRange(.04, .97), reason: why);
+              expect(it.y + end.dy, inInclusiveRange(.3, .97), reason: why);
+              expect(end.op, 1, reason: why);
+            }
             for (var n = 1; n < it.keys.length; n++) {
               expect(
                 it.keys[n].at,
@@ -36,8 +43,17 @@ void main() {
                 reason: why,
               );
             }
+            // 4초 안에 다 나와 있다 (그 뒤로 천천히 흔들리는 것은 9초까지)
             if (it.loop == 0) {
-              expect(it.delay + it.keys.last.at, lessThan(4), reason: why);
+              expect(
+                it.delay +
+                    it.keys
+                        .firstWhere((k) => k.op > 0, orElse: () => it.keys.last)
+                        .at,
+                lessThan(4),
+                reason: why,
+              );
+              expect(it.keys.last.at, lessThanOrEqualTo(9), reason: why);
             }
           }
           // 말하는 친구는 서자마자 움직이거나, 늦어도 1.8초에 첫 연기를 한다
@@ -62,17 +78,15 @@ void main() {
   });
 
   test('무대에는 원래 게임에 있던 그림만 선다 (장면용으로 새로 그린 물건 없음)', () {
-    const known = {
-      'd:ev_onsen_pool',
-      'd:ev_onsen_tea',
-      'd:ev_onsen_yuzu',
-      'd:ev_onsen_snowbunny',
-      'k:invite',
-      'k:heart',
-    };
     for (final s in directed) {
       for (final it in s.stage!.expand((c) => c)) {
-        if (!it.isFriend) expect(known, contains(it.id), reason: s.key);
+        if (it.isFriend) continue;
+        // 장식 · 아이콘 · 아이템 폴더에 있는 그림
+        expect(
+          it.artOf('').path,
+          matches(r'^assets/art/(decor|icons|items|souvenirs|badges)/'),
+          reason: s.key,
+        );
       }
     }
     final drawn = Directory('assets/art/story')
@@ -144,11 +158,19 @@ void main() {
 
   for (final still in [false, true]) {
     testWidgets('연기 도중에 눌러도 바로 넘어가고 닫힌다 (움직임 줄이기: $still)', (t) async {
+      var picked = 0;
       for (final s in directed) {
         final closed = await open(t, s, still: still);
         for (var i = 0; i < s.speakers.length - 1; i++) {
           expect(find.byType(TypedText), findsWidgets, reason: s.key);
-          await t.tapAt(const Offset(180, 700));
+          if (i == s.choiceAt) {
+            // 말이 다 나온 뒤에 대답을 고른다: 달마다 번갈아 첫째 · 둘째
+            await t.tapAt(const Offset(180, 500));
+            await t.pump(const Duration(milliseconds: 1800));
+            await t.tap(find.text(tr('${s.prefix}.c${picked++ % 2}')).first);
+          } else {
+            await t.tapAt(const Offset(180, 700));
+          }
           await t.pump(const Duration(milliseconds: 120));
           expect(t.takeException(), isNull, reason: '${s.key} $i');
         }

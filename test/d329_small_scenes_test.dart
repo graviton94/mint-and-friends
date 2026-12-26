@@ -54,10 +54,17 @@ void main() {
     expect(keys.toSet().length, keys.length);
   });
 
+  // 로즈메리가 들려주는 해적 이야기는 이야기 속 모습을 보여 준다 (말하는 친구는 화면 밖)
+  const toldOffStage = {
+    'ev:beach:0': {2, 4},
+    'ev:beach:1a': {3},
+    'ev:beach:1': {0},
+  };
+
   test('줄 수가 맞고, 그림 · 옷 · 배경이 모두 있다', () {
     for (final s in smallScenes) {
       final n = s.speakers.length;
-      expect(n, inInclusiveRange(2, 4), reason: s.key);
+      expect(n, inInclusiveRange(2, 7), reason: s.key);
       expect(s.camera!.length, n, reason: s.key);
       expect(s.stage!.length, n, reason: s.key);
       final event = EventGardens.all.where((g) => g.id == s.area).firstOrNull;
@@ -74,7 +81,10 @@ void main() {
           continue;
         }
         expect(
-          cut.any((it) => it.id == s.speakers[i]),
+          // '' = 해설: 아무도 없는 무대일 수 있다. toldOffStage = 들려주는 이야기 속 장면
+          s.speakers[i].isEmpty ||
+              toldOffStage[s.key]?.contains(i) == true ||
+              cut.any((it) => it.id == s.speakers[i]),
           isTrue,
           reason: '${s.key} $i: 말하는 친구가 무대에 없다',
         );
