@@ -398,7 +398,19 @@ class Sim {
       if (fs.isEmpty) return;
       // D-306: 게임 안 추천(친구 × 여행지)을 그대로 따른다
       // 추천이 없으면 이번 주 처음인 아무 짝
+      final coin = Platform.environment['SIM_TRIP_COIN'] == '1'
+          ? [
+              for (final f in fs)
+                for (final a in g.tripDests)
+                  if (g.tripPreview(f, a.id).coins > 0)
+                    (friend: f, dest: a.id, c: g.tripPreview(f, a.id).coins),
+            ]
+          : const <({String friend, String dest, double c})>[];
+      final top = coin.isEmpty
+          ? null
+          : coin.reduce((a, b) => b.c > a.c ? b : a);
       final rec =
+          (top == null ? null : (friend: top.friend, dest: top.dest)) ??
           g.tripRecommend() ??
           [
             for (final f in fs)
@@ -896,6 +908,9 @@ void main() {
     // D-305: SIM_TRIP_COST 여행 비용(시간당 수입 × 시간)
     final tc = double.tryParse(Platform.environment['SIM_TRIP_COST'] ?? '');
     if (tc != null) Tuning.tripCostHours = tc;
+    // D-407: SIM_TRIP_RETURN 코인 선물 배율(비용의 몇 배), SIM_TRIP_COIN=1 이면 코인을 챙겨 올 곳만 골라 보낸다
+    final tr = double.tryParse(Platform.environment['SIM_TRIP_RETURN'] ?? '');
+    if (tr != null) Tuning.tripCoinReturn = tr;
     // D-306: SIM_PC_EVERY · SIM_PC_POP · SIM_CARD_WEEK · SIM_PC_PER
     int? ei(String k) => int.tryParse(Platform.environment[k] ?? '');
     if (ei('SIM_PC_EVERY') case final v?) Tuning.tripPostcardEvery = v;

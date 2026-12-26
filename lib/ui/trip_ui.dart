@@ -820,6 +820,8 @@ Future<void> confirmTripSend(
             _GiftRow(
               label: tr('trip.gifts'),
               reward: game.tripPreview(friend, dest),
+              // 어디를 가든 끝까지 다녀오면 늘 받는 하트 (D-407)
+              extra: ['[[heart]]+${Trips.hearts}'],
             ),
             if (game.tripPreview(friend, dest).postcards > 0)
               _InfoRow(
@@ -1396,7 +1398,10 @@ class _Chips extends StatelessWidget {
     final r = reward;
     final items = [
       if (r.postcards > 0)
-        '[[$postcardIcon]]${tr('trip.postcard')} +${r.postcards}',
+        // 작은 칩은 다른 선물처럼 그림 + 수 (독 · 튀 · 베 360 폭에서 두 줄이 되지 않게, D-407)
+        small
+            ? '[[$postcardIcon]]+${r.postcards}'
+            : '[[$postcardIcon]]${tr('trip.postcard')} +${r.postcards}',
       if (r.coins > 0) '[[coin]]${fmt(r.coins)}',
       if (r.stars > 0) '[[star]]${r.stars}',
       if (r.xp > 0) '[[xp]]${r.xp}',

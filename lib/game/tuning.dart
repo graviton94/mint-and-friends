@@ -121,7 +121,10 @@ class Tuning {
 
   /// 바구니 등급 12 뒤 등급마다 가격 배율 (기본 5).
   static double basketLateGrowth = 5.0;
-  static double tripCoinReturn = 1.0;
+
+  /// 코인 선물은 비용의 몇 배인가 (D-407). 1배면 낸 만큼만 돌아와 보낼 까닭이 없다.
+  /// 이번 주에 또 가서 절반이 되어도 비용보다 많아야 하니 2 보다 크게 둔다.
+  static double tripCoinReturn = 3.0;
   static int tripPopularMask = 0;
   static int tripPopularShift = 0;
 
@@ -221,7 +224,7 @@ class Tuning {
     'area_hot_spring_invite': 0,
     'trip_open': 1,
     'trip_cost_hours': 0.2,
-    'trip_coin_return': 1.0,
+    'trip_coin_return': 3.0,
     'trip_popular_mask': 0,
     'trip_popular_shift': 0,
     'trip_postcard_every': 2,
