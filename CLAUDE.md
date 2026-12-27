@@ -6,6 +6,7 @@
 | 볼 것 | 어디 |
 |---|---|
 | 지금 상태 · 남은 일 · 함정 | `docs/HANDOFF.md` |
+| 자동으로 도는 일 · 예약 | `docs/AUTOMATION.md` |
 | 기획과 모든 결정 (D-001 ~) | `docs/BIBLE.md` · 숫자는 `docs/BALANCE.md` |
 | 출시 · 서버 · 비밀 값 이름 | `docs/RELEASE.md` |
 | 친구 성격 · 말버릇 (정본) | `docs/plan/personas.md` |
