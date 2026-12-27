@@ -280,7 +280,7 @@ Future<void> main() async {
     return;
   }
   final lmLv = int.tryParse(Uri.base.queryParameters['lm'] ?? '');
-  if (lmLv != null) { for (var a = 0; a < 6; a++) { game.landmarks[a] = lmLv; } }
+  if (lmLv != null) { for (var a = 0; a < 12; a++) { game.landmarks[a] = lmLv; } }
   // 기사 · 홍보 원본 캡처: 이번 구역 장식을 모두 놓고(full=1) 한 디자인으로(dst=0 기본 · 1 고급 · 2 특별) 맞춘다
   final qp = Uri.base.queryParameters;
   if (qp['full'] == '1') game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -292,10 +292,14 @@ Future<void> main() async {
   if (qp['fr'] != null) game.friends.addAll(qp['fr']!.split(','));
   if (scenario == 'scene') {
     game.placed = {0,1,2,3,4,5,6,7};
+    // sv= 다른 정원(이벤트는 1001~), solo=1 친구는 민트만
+    final sv = int.tryParse(qp['sv'] ?? '') ?? game.currentArea;
+    if (qp['solo'] == '1') game.friends.removeWhere((f) => f != 'bori');
+    for (final e in EventPass.events) { game.eventGardens[e.id] = {0, 1, 2, 3, 4, 5, 6, 7}; }
     game.effects.clear(); game.effectOn = null; game.visitorUntil = null;
     final st = int.tryParse(Uri.base.queryParameters['st'] ?? '') ?? 0;
     if (st > 0) { for (var i = 0; i < 8; i++) { game.decorStyle['${game.currentArea}:$i'] = st; game.ownedStyles.add('${game.currentArea}:$i:$st'); } }
-    runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Scaffold(backgroundColor: Colors.white, body: Align(alignment: Alignment.topLeft, child: SizedBox(width: 600, height: 400, child: GardenScene(game: game, area: game.currentArea, radius: 0, onSlotTap: (_) {}, onVisitorTap: () {}))))));
+    runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Scaffold(backgroundColor: Colors.white, body: Align(alignment: Alignment.topLeft, child: SizedBox(width: 600, height: 400, child: GardenScene(game: game, area: sv, radius: 0, onSlotTap: (_) {}, onVisitorTap: () {}))))));
     return;
   }
   if (scenario == 'share') {

@@ -1306,8 +1306,8 @@ class GameState extends ChangeNotifier {
     return true;
   }
 
-  /// 정원 앞자락에 켜진 등불의 달 (정원 패스를 쓰는 동안만). 없으면 null.
-  int? get lampMonth => passActive ? now.month : null;
+  /// 정원마다 어울리는 등불 (D-414): 정원 패스를 쓰는 동안만.
+  bool get lampOn => passActive;
   Set<String> ownedStyles = {};
   Set<String> friends = {Friends.starter};
   final Map<String, int> deliveries = {};

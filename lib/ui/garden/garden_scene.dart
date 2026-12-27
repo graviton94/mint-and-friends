@@ -1153,14 +1153,14 @@ class _GardenSceneState extends State<GardenScene>
       ));
     }
 
-    // 이달의 등불 (D-414): 정원 패스를 쓰는 동안 앞자락에
-    if (game.lampMonth case final month? when !_field) {
-      final (lx, ly) = PassLamp.spot(area.id);
+    // 정원 등불 (D-414): 정원 패스를 쓰는 동안. 장식보다 작게 · 가장자리에
+    if (game.lampOn && !_field) {
+      final (lamp, lx, ly) = PassLamp.of(area.id);
       final p = px(lx, ly);
-      final h = unit * GardenScene.decorK * 0.98;
+      final h = unit * GardenScene.decorK * 0.58;
       layers.add((
         y: p.dy,
-        child: _cache('lamp', (month, area.id, p, h), () => _lamp(month, p, h)),
+        child: _cache('lamp', (lamp, area.id, p, h), () => _lamp(lamp, p, h)),
       ));
     }
 
@@ -1401,7 +1401,7 @@ class _GardenSceneState extends State<GardenScene>
         ),
       );
 
-  Widget _lamp(int month, Offset p, double h) => Positioned(
+  Widget _lamp(int lamp, Offset p, double h) => Positioned(
     key: const ValueKey('pass-lamp'),
     left: p.dx - h,
     top: p.dy - h * 1.32,
@@ -1421,8 +1421,8 @@ class _GardenSceneState extends State<GardenScene>
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   colors: [
-                    Color(0x88FFF0A8),
-                    Color(0x33FFE58A),
+                    Color(0x55FFF0A8),
+                    Color(0x22FFE58A),
                     Color(0x00FFE58A),
                   ],
                   stops: [0, 0.45, 1],
@@ -1431,7 +1431,7 @@ class _GardenSceneState extends State<GardenScene>
             ),
           ),
           Image.asset(
-            PassLamp.art(month),
+            PassLamp.art(lamp),
             height: h * 1.12,
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),

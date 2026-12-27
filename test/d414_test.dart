@@ -87,20 +87,28 @@ void main() {
     });
   });
 
-  test('이달의 등불: 패스를 쓰는 동안만, 그달의 그림', () {
+  test('정원 등불: 패스를 쓰는 동안만, 열두 정원과 열두 달이 하나씩 짝', () {
     final g = make();
-    expect(g.lampMonth, isNull);
+    expect(g.lampOn, isFalse);
     g.passUntil = now.add(const Duration(days: 3));
-    expect(g.lampMonth, 3);
-    for (var m = 1; m <= 12; m++) {
-      expect(File(PassLamp.art(m)).existsSync(), isTrue);
+    expect(g.lampOn, isTrue);
+    for (var n = 1; n <= 12; n++) {
+      expect(File(PassLamp.art(n)).existsSync(), isTrue);
     }
-    for (final a in Garden.areas) {
-      expect(
-        PassLamp.spot(a.id),
-        isNot(PassLamp.spot('ev_onsen')),
-        reason: a.id,
-      );
+    Set<int> lamps(Iterable<String> ids) => {
+      for (final id in ids) PassLamp.of(id).$1,
+    };
+    expect(lamps(Garden.areas.map((a) => a.id)).length, 12);
+    expect(PassLamp.of('ev_onsen').$1, 1);
+    expect(PassLamp.of('ev_snowfest').$1, 12);
+    expect(lamps(EventGardens.all.map((e) => e.id)).length, 12);
+    // 장식 자리와 겹치지 않는다 (장식 폭 0.15 · 등불 폭 0.08)
+    for (final a in [...Garden.areas, ...EventGardens.all.map((e) => e.area)]) {
+      final (_, x, y) = PassLamp.of(a.id);
+      for (final d in a.decor) {
+        final far = (d.x - x).abs() > 0.09 || (d.y + 0.1 - y).abs() > 0.1;
+        expect(far, isTrue, reason: '${a.id} ${d.id}');
+      }
     }
   });
 

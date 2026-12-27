@@ -6913,9 +6913,9 @@ Future<void> showPassSheet(
             ],
           ),
         ),
-        if (game.lampMonth case final month?) ...[
+        if (game.lampOn) ...[
           const SizedBox(height: 12),
-          _LampRow(month: month),
+          _LampRow(area: Garden.areaAt(game.homeArea).id),
         ],
         const SizedBox(height: 12),
         IconText(tr('pass.total'), style: const TextStyle(fontSize: 17)),
@@ -6977,64 +6977,57 @@ Future<void> showPassSheet(
   );
 });
 
-/// 이달의 등불 (D-414): 패스를 쓰는 동안 정원을 밝히는 등불과 다음 달 등불.
+/// 정원 등불 (D-414): 패스를 쓰는 동안 정원마다 어울리는 등불. 지금 첫 화면 정원의 것을 보여 준다.
 class _LampRow extends StatelessWidget {
-  const _LampRow({required this.month});
-  final int month;
-
-  Widget _lamp(int m, double h, {bool dim = false}) => Image.asset(
-    PassLamp.art(m),
-    height: h,
-    color: dim ? const Color(0x99FFF3C4) : null,
-    colorBlendMode: BlendMode.srcATop,
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-  );
+  const _LampRow({required this.area});
+  final String area;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF3C4),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFE0A93A), width: 1.5),
-    ),
-    child: Row(
-      children: [
-        _lamp(month, 54),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FitLine(
-                tr('lamp.$month'),
-                maxLines: 2,
-                style: const TextStyle(fontSize: 17, color: Color(0xFF5A3A1E)),
-              ),
-              const SizedBox(height: 2),
-              FitLine(
-                tr('pass.lampOn'),
-                maxLines: 2,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF8A5A1E)),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final (n, _, _) = PassLamp.of(area);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3C4),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE0A93A), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Image.asset(
+            PassLamp.art(n),
+            height: 54,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
-        ),
-        const SizedBox(width: 8),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _lamp(month % 12 + 1, 36, dim: true),
-            const SizedBox(height: 2),
-            Text(
-              tr('pass.lampNext'),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF8A6A2A)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FitLine(
+                  tr('lamp.$n'),
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    color: Color(0xFF5A3A1E),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FitLine(
+                  tr('pass.lampOn'),
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF8A5A1E),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ],
-    ),
-  );
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 정원 패스 가치표 (D-081): 광고처럼 한눈에. 큰 배율 + 작은 칸 4개 + 한 줄 각주.

@@ -422,39 +422,54 @@ class _GardenScreenState extends State<GardenScreen> {
                                         Expanded(
                                           child: LayoutBuilder(
                                             builder: (context, c) {
-                                              // 좁은 폰: 이름이 먼저. 그림을 빼고, 두 줄에도 안 들어가면 몇 바퀴째인지도 뺀다
-                                              final icon = c.maxWidth >= 130;
+                                              // 좁은 폰: 이름이 먼저. 두 줄에 안 들어가면 그림을 빼고, 그래도 안 되면 몇 바퀴째인지도 뺀다
                                               const style = TextStyle(
                                                 fontSize: 16,
                                                 height: 1.1,
                                               );
-                                              // FitLine 이 나누는 그대로 나눠 본다
-                                              bool fits(String t) =>
-                                                  proseLayout(
-                                                    t,
-                                                    DefaultTextStyle.of(context)
-                                                        .style
-                                                        .merge(style),
-                                                    c.maxWidth -
-                                                        (icon ? 28 : 0),
+                                              // FitLine 이 나누는 그대로 나눈 뒤 두 줄에 그려 본다 (글꼴 오차 여유, 일본어는 더)
+                                              bool fits(String t, double w) {
+                                                final st = DefaultTextStyle.of(
+                                                  context,
+                                                ).style.merge(style);
+                                                final scaler =
                                                     MediaQuery.textScalerOf(
                                                       context,
-                                                    ),
-                                                    compact: true,
-                                                    margin: 0.9,
-                                                  ).split('\n').length <=
-                                                  2;
-                                              final full = areaName(a);
-                                              final name = field
+                                                    );
+                                                return !(TextPainter(
+                                                      text: TextSpan(
+                                                        text: proseLayout(
+                                                          t,
+                                                          st,
+                                                          w,
+                                                          scaler,
+                                                          compact: true,
+                                                          margin: 0.9,
+                                                        ),
+                                                        style: st,
+                                                      ),
+                                                      textDirection:
+                                                          TextDirection.ltr,
+                                                      textScaler: scaler,
+                                                      maxLines: 2,
+                                                    )..layout(
+                                                      maxWidth:
+                                                          w *
+                                                          (t.contains('\u2060')
+                                                              ? 0.8
+                                                              : 0.95),
+                                                    ))
+                                                    .didExceedMaxLines;
+                                              }
+
+                                              final full = field
                                                   ? tr('field.title')
                                                   : ev != null ||
                                                         _done ||
                                                         (_area ==
                                                                 game.currentArea &&
                                                             !game.areaLocked)
-                                                  ? (fits(full)
-                                                        ? full
-                                                        : tr(a.key))
+                                                  ? areaName(a)
                                                   : areaLabel(
                                                       game,
                                                       _area,
@@ -462,6 +477,16 @@ class _GardenScreenState extends State<GardenScreen> {
                                                       '[[area_${a.id}]] ',
                                                       '',
                                                     );
+                                              final icon = fits(
+                                                full,
+                                                c.maxWidth - 28,
+                                              );
+                                              final name =
+                                                  icon ||
+                                                      !_done ||
+                                                      fits(full, c.maxWidth)
+                                                  ? full
+                                                  : tr(a.key);
                                               return Row(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment.center,
