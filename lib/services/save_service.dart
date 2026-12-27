@@ -498,14 +498,17 @@ class SaveService extends ChangeNotifier {
     if (uid != id) return; // 묻는 동안 로그아웃 등
     _stamp = f.stamp;
     if (useCloud) {
+      final beds = {...game.beds};
       if (!game.loadJson(cloudJson)) {
         throw StateError('cloud save could not be loaded');
       }
       final paid = _restorePaid(game, id);
+      // 화단을 모르는 옛 버전(1.3.5까지)이 올린 저장에는 화단이 빠져 있다 (D-421)
+      final grown = game.mergeBeds(beds);
       _prefs.setString(_key, game.encode());
       _prefs.setString(_ownerKey, id);
       onCloudLoaded?.call();
-      if (paid) await _writeCloud(id, game.encode(), game);
+      if (paid || grown) await _writeCloud(id, game.encode(), game);
     } else {
       await _writeCloud(id, game.encode(), game);
     }
@@ -558,6 +561,8 @@ class SaveService extends ChangeNotifier {
             : SyncDecision.uploadLocal;
       }
       if (decision == SyncDecision.useCloud && cloudJson != null) {
+        // 이 기기의 화단은 같은 계정 것일 때만 잇는다 (D-421)
+        final beds = owner == newUid ? {...game.beds} : const <String, int>{};
         // 불러오지 못한 클라우드 저장(버전 · 손상)은 오류: 올리지도, 동기화됐다고 하지도 않는다
         if (!game.loadJson(cloudJson)) {
           throw StateError('cloud save could not be loaded');
@@ -565,12 +570,13 @@ class SaveService extends ChangeNotifier {
         _pendingUid = null;
         uid = newUid;
         final paid = _restorePaid(game, newUid);
+        final grown = game.mergeBeds(beds);
         saveLocal(game);
         status = SyncStatus.synced;
         lastCloudSave = DateTime.now();
         _markSynced(game);
         onCloudLoaded?.call();
-        if (paid) unawaited(upload(game));
+        if (paid || grown) unawaited(upload(game));
       } else {
         _pendingUid = null;
         uid = newUid;

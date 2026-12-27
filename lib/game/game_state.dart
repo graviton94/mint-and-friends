@@ -1258,6 +1258,19 @@ class GameState extends ChangeNotifier {
   Map<String, int> beds = {};
   int bedOf(int area, int slot) => beds['$area:$slot'] ?? 0;
 
+  /// 같은 계정의 다른 저장에 있던 화단과 합친다: 자리마다 더 높은 단계 (D-421).
+  /// 달라진 것이 있으면 true.
+  bool mergeBeds(Map<String, int> other) {
+    var changed = false;
+    for (final MapEntry(:key, :value) in other.entries) {
+      if (value <= (beds[key] ?? 0)) continue;
+      beds[key] = min(value, FlowerBeds.maxStage);
+      changed = true;
+    }
+    if (changed) notifyListeners();
+    return changed;
+  }
+
   /// 화단을 가꿀 수 있는 정원: 이번 회차에 다 꾸미고 지나온 곳.
   bool bedsOpen(int area) =>
       Tuning.bedShare > 0 &&

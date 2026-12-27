@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -112,5 +113,90 @@ void main() {
     }
     expect(asked, isEmpty);
     expect(store.writes, greaterThanOrEqualTo(5));
+  });
+
+  group('화단을 모르는 옛 버전과 함께 쓸 때 (D-421)', () {
+    /// 옛 버전이 이어받아 올린 셈: 화단이 빠지고 표가 바뀐다.
+    void oldWrites(FakeStore store, {Map<String, int>? beds}) {
+      final doc = store.docs[uid]!;
+      final j = jsonDecode(doc['data'] as String) as Map<String, dynamic>;
+      j.remove('beds');
+      if (beds != null) j['beds'] = beds;
+      j['stars'] = 77;
+      store.docs[uid] = {...doc, 'data': jsonEncode(j), 'stamp': 'old'};
+    }
+
+    Map<String, int> cloudBeds(FakeStore store) =>
+        (GameState()..load(store.docs[uid]!['data'] as String)).beds;
+
+    /// 화단을 가꿔 올린 기기.
+    Future<(SaveService, GameState)> grown(FakeStore store) async {
+      final (s, g) = await device(store);
+      g.level = 30;
+      g.currentArea = 5;
+      await attach(s, g);
+      g.beds = {'1:0': 3, '2:1': 2};
+      expect(await s.upload(g), isTrue);
+      return (s, g);
+    }
+
+    /// 앱을 껐다 켬: 기기에 남은 것만으로 다시.
+    Future<(SaveService, GameState)> reopen(FakeStore store) async {
+      final s = SaveService(
+        await SharedPreferences.getInstance(),
+        store: store,
+      );
+      final g = GameState(random: Random(1), clock: () => now);
+      expect(s.loadLocal(g), isTrue);
+      return (s, g);
+    }
+
+    test('다시 켜면 진행은 클라우드, 화단은 남고 서버에도 되살아난다', () async {
+      final store = FakeStore();
+      await grown(store);
+      oldWrites(store);
+      final (s, g) = await reopen(store);
+      final asked = <String>[];
+      expect(await attach(s, g, asked: asked), isTrue);
+      await s.upload(g); // 뒤에서 올리던 것이 끝나길 기다린다
+      expect(asked, isEmpty);
+      expect(g.stars, 77);
+      expect(g.beds, {'1:0': 3, '2:1': 2});
+      expect(cloudBeds(store), {'1:0': 3, '2:1': 2});
+    });
+
+    test('자리마다 높은 단계를 남긴다', () async {
+      final store = FakeStore();
+      await grown(store);
+      oldWrites(store, beds: {'1:0': 1, '2:1': 3, '3:4': 1});
+      final (s, g) = await reopen(store);
+      await attach(s, g);
+      expect(g.beds, {'1:0': 3, '2:1': 3, '3:4': 1});
+    });
+
+    test('켜 둔 채 올리다 만나도 (물음에서 클라우드를 골라도) 남는다', () async {
+      for (final played in [false, true]) {
+        final store = FakeStore();
+        final (s, g) = await grown(store);
+        oldWrites(store);
+        if (played) g.level = 31;
+        expect(await s.upload(g), isTrue);
+        expect(g.stars, 77, reason: '$played');
+        expect(g.beds, {'1:0': 3, '2:1': 2}, reason: '$played');
+        expect(cloudBeds(store), {'1:0': 3, '2:1': 2}, reason: '$played');
+      }
+    });
+
+    test('다른 계정의 저장에는 섞지 않는다', () async {
+      final store = FakeStore();
+      await grown(store);
+      oldWrites(store);
+      store.docs['u2'] = store.docs[uid]!;
+      final (s, g) = await reopen(store);
+      final ok = await s.attach('u2', g, askUser: (l, c) async => true);
+      expect(ok, isTrue);
+      expect(g.stars, 77);
+      expect(g.beds, isEmpty);
+    });
   });
 }

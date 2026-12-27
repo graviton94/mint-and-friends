@@ -187,6 +187,31 @@ void main() {
     expect(await RestAdCount.left(now.add(const Duration(days: 1))), isTrue);
   });
 
+  test('전면 광고 10분 간격은 앱을 껐다 켜도 이어진다 (D-420)', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await RestAdCount.rested(now), isTrue);
+    await RestAdCount.add(now);
+    // 앱을 다시 켠 셈: 메모리는 비우고 기기에 적힌 것만 남긴다
+    final p = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({
+      for (final k in p.getKeys()) k: p.get(k)!,
+    });
+    Future<bool> after(Duration d) => RestAdCount.rested(now.add(d));
+    expect(await after(const Duration(minutes: 3)), isFalse);
+    expect(await after(const Duration(minutes: 9, seconds: 59)), isFalse);
+    expect(await after(const Duration(minutes: 10)), isTrue);
+    // 시계를 하루 뒤로 돌려도 영영 막히지 않는다
+    expect(await after(const Duration(days: -1)), isTrue);
+    // 보상형 광고를 봐도 여기서부터 다시 센다. 하루 횟수에는 넣지 않는다
+    final later = now.add(const Duration(minutes: 20));
+    await RestAdCount.seen(later);
+    expect(
+      await RestAdCount.rested(later.add(const Duration(minutes: 5))),
+      isFalse,
+    );
+    expect(await RestAdCount.left(later), isTrue);
+  });
+
   test('저장 고르기: 재단장 횟수', () {
     expect(SaveSummary.of({'level': 9, 'renew': 3}).renews, 2);
     expect(SaveSummary.of({'level': 9}).renews, 0);
