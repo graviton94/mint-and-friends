@@ -184,7 +184,8 @@ while((e.scrollWidth>e.clientWidth+1||e.scrollHeight>mh)&&s>24){s-=2;e.style.fon
     b = head('8', f'{T["8"]["t"]}<br>{evname}', ev['dates'][lang]).replace('<div class=t ', '<div class=t style="font-size:92px" ')
     b += f'<div class=phone style="top:560px"><img src="file://{C}/{lang}_ev_{ev["id"]}.png"></div><div class=ribbon>{ev["ribbon"][lang]}</div>'
     b += st(f'{A}/friends/{ev["sticker"]}.webp', -10, 1390, 470, 6, 45, right=True)
-    b += f'<div class=badge style="right:40px;top:1300px;z-index:46;transform:rotate(-6deg)">{ev["badge"][lang]}</div>'
+    # 딱지는 왼쪽 아래: 이벤트 창의 버튼 글자를 가리지 않는 자리
+    b += f'<div class=badge style="left:36px;top:1492px;z-index:46;transform:rotate(-5deg)">{ev["badge"][lang]}</div>'
     b += st(icon(f'area_ev_{ev["id"]}'), 340, 1690, 190, -6, 40) + st(icon('sparkle'), 560, 1760, 110, 0, 40)
     b += friends_bottom(right=False)
     cards['8'] = page(b)

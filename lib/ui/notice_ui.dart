@@ -187,7 +187,7 @@ class _RewardTile extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+    padding: const EdgeInsets.fromLTRB(1, 8, 1, 4),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
         begin: Alignment.topCenter,
@@ -210,23 +210,85 @@ class _RewardTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        SizedBox(
-          height: 34,
-          child: Center(
-            child: FitLine(
-              label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.15,
-                color: Color(0xFF4E3B29),
-              ),
-            ),
-          ),
-        ),
+        SizedBox(height: 38, child: Center(child: _RewardName(label))),
       ],
     ),
+  );
+}
+
+/// 보상 이름: 자르지 않는다 (D-423). 14 에서 10 까지 줄이며 한 줄 → 두 줄 → 세 줄 차례로 다 들어가는 크기를 고른다.
+class _RewardName extends StatelessWidget {
+  _RewardName(String label) : label = IconText.keepWords(label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      const base = TextStyle(height: 1.15, color: Color(0xFF4E3B29));
+      final font = DefaultTextStyle.of(context).style.merge(base);
+      final scaler = MediaQuery.textScalerOf(context);
+      TextPainter lay(String t, double size, int lines, [double? w]) =>
+          TextPainter(
+            text: TextSpan(
+              text: t,
+              style: font.copyWith(fontSize: size),
+            ),
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            textScaler: scaler,
+            maxLines: lines,
+          )..layout(maxWidth: lines == 1 ? double.infinity : w ?? c.maxWidth);
+      // 붙임표 뒤에서는 줄을 바꿀 수 있다 (Frühlings-Kleid)
+      final words = [
+        for (final w in unbreakable(label)) ...w.split(RegExp('(?<=-)')),
+      ];
+      final widest = words.fold(
+        0.0,
+        (a, w) => max(a, lay(w, 10, 1).width / 10),
+      );
+      // 줄 길이를 고르게: 줄 수가 늘지 않는 가장 좁은 폭에서 나눈다
+      Widget show(double size, int lines) {
+        var room = c.maxWidth;
+        if (lines > 1) {
+          final height = lay(label, size, lines).height;
+          for (var w = room - 2; w > widest * size; w -= 2) {
+            final p = lay(label, size, lines, w);
+            if (p.didExceedMaxLines || p.height > height) break;
+            room = w;
+          }
+        }
+        return SizedBox(
+          width: room,
+          child: Text(
+            label,
+            maxLines: lines,
+            textAlign: TextAlign.center,
+            style: base.copyWith(fontSize: size),
+          ),
+        );
+      }
+
+      bool fits(double size, int lines) {
+        if (widest * size > c.maxWidth) return false;
+        final p = lay(label, size, lines);
+        return !p.didExceedMaxLines &&
+            p.width <= c.maxWidth &&
+            p.height <= c.maxHeight;
+      }
+
+      // 띄어쓰기 없는 이름(ピクニックの庭)은 조금 줄여서라도 한 줄에: 한 글자만 넘어가지 않게
+      final oneLine = label.contains(RegExp(r'\s')) ? 12.0 : 11.0;
+      for (final (lines, least) in [(1, oneLine), (2, 10.0), (3, 10.0)]) {
+        for (var size = 14.0; size >= least; size -= 0.5) {
+          if (fits(size, lines)) return show(size, lines);
+        }
+      }
+      // 낱말 하나가 칸보다 길거나 글자를 아주 크게 쓰는 기기: 다 들어갈 때까지 줄인다
+      var size = 10.0;
+      while (size > 4 && !fits(size, 3)) {
+        size -= 0.25;
+      }
+      return show(size, 3);
+    },
   );
 }
 
