@@ -86,7 +86,7 @@ Map<String, dynamic> _rich() {
     'area': 9, 'areaBest': 10, 'showcase': 2, 'placed': [0, 1, 2, 3],
     'areaIds': Garden.sequence(10).take(11).toList(),
     'bSeen': [0, 1, 2], 'basket': 2, 'bCharge': [0.0, 1.0, 1.0, 0.0, 0.0],
-    'styles': {'0:1': 2}, 'ownedStyles': ['0:1:2'],
+    'styles': {'0:1': 2}, 'beds': {'0:1': 2}, 'ownedStyles': ['0:1:2'],
     'outfits': {'bori': 'sprout'}, 'ownedOutfits': ['bori:sprout'],
     'seenGoods': ['o:bori:sprout'],
     'friends': [for (final f in Friends.all.take(6)) f.id],
@@ -216,7 +216,7 @@ v epoch checkIn checkInDay stamps stampStars decorAt album starDays evBase evGar
 bonusSp bookRows offersDay shopSeen designSeen revoked paid evPassOrd evPassDeal passMonths evPassSt
 gemRefills econ life tut fob tips ordDay ordToday stOrdToday seedV perks level xp cells store
 upg2 lv312 am2 aso abo ep adsDay ads hi areaBest areaIds bSeen bCharge
-styles outfits ownedOutfits ownedStyles seenGoods friends bTrial quotaDay quotaBonus rerolls vault
+styles beds outfits ownedOutfits ownedStyles seenGoods friends bTrial quotaDay quotaBonus rerolls vault
 passDay passAds passGems friendLv passUntil starter starterMore piggy buys piggyN eBundleDay
 msKey msUntil msSeen evId evStep evDay qDay lastVisit qCounts evFree evPrem evPass souvenirs
 field fTheme fSeen fPick badges diary storyIntro letterQ letterAt epF epS epDone epParts epParts2 epAt

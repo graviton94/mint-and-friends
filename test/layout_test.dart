@@ -16,6 +16,8 @@ import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/ui/area_done_ui.dart';
 import 'package:mint_and_friends/ui/welcome_back_ui.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
+import 'package:mint_and_friends/services/save_service.dart';
+import 'package:mint_and_friends/ui/account_ui.dart';
 import 'package:mint_and_friends/ui/garden/garden_screen.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
 import 'package:mint_and_friends/ui/meta_ui.dart';
@@ -299,6 +301,37 @@ void main() {
             _themed(g, 3, week: FieldThemes.all.indexOf(t));
             showFieldTheme(c, g, t);
           },
+        // D-414: 화단 가꾸기(지나온 정원) · 등불 줄이 있는 패스 창 · 저장 선택
+        'bedGarden': (c, g, b) {
+          g
+            ..currentArea = 9
+            ..stars = 5000
+            ..passUntil = g.now.add(const Duration(days: 9));
+          for (var i = 0; i < Garden.slotsPerArea; i++) {
+            if (i % 4 > 0) g.beds['8:$i'] = i % 4;
+          }
+          Navigator.of(c).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  GardenScreen(game: g, area: 8, onVisitorTap: () {}),
+            ),
+          );
+        },
+        'passLamp': (c, g, b) {
+          g.passUntil = g.now.add(const Duration(days: 9));
+          showPassSheet(c, g);
+        },
+        'saveConflict': (c, g, b) => showSaveConflict(
+          c,
+          SaveSummary(18, 9, 1, g.now.subtract(const Duration(minutes: 3))),
+          SaveSummary(
+            142,
+            8,
+            1,
+            g.now.subtract(const Duration(days: 2)),
+            renews: 12,
+          ),
+        ),
         'fieldBig': (c, g, b) {
           _themed(g, 3);
           Navigator.of(c).push(

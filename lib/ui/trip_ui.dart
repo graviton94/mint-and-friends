@@ -61,6 +61,17 @@ Future<void> _tripSheet(BuildContext context, GameState game) =>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _Head(tr('trip.traveling')),
+            Row(
+              children: [
+                for (var i = 0; i < Trips.maxSlots; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _Slot(game: game, slot: i),
+                  ),
+                ],
+              ],
+            ),
             _Head(
               tr('trip.popular'),
               hint: tr('hint.popular'),
@@ -95,17 +106,7 @@ Future<void> _tripSheet(BuildContext context, GameState game) =>
                   ],
                 ],
               ),
-            _Head(tr('trip.traveling')),
-            Row(
-              children: [
-                for (var i = 0; i < Trips.maxSlots; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _Slot(game: game, slot: i),
-                  ),
-                ],
-              ],
-            ),
+            const SizedBox(height: 10),
             TripBookButton(game: game),
             _Head(
               tr('trip.postcards', {'n': Trips.postcardsPerCard}),
@@ -304,31 +305,7 @@ class _PopularTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (onTap != null) ...[
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 124,
-                        height: 48,
-                        child: FilledButton(
-                          style: framedButton(
-                            FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                            ),
-                            'button_green',
-                          ),
-                          onPressed: onTap,
-                          child: FitLine.oneLine(
-                            tr('trip.send'),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    if (onTap != null) ArtImage(Art.icon('chevron'), size: 34),
                   ],
                 ),
               )
@@ -415,7 +392,7 @@ class _Slot extends StatelessWidget {
               ArtImage(Art.icon('plus'), size: 40),
               const SizedBox(height: 4),
               FitLine(
-                tr('trip.send'),
+                tr('trip.sendFriend'),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 style: const TextStyle(fontSize: 14, color: Color(0xFFA06A22)),
@@ -852,9 +829,19 @@ Future<void> confirmTripSend(
           onPressed: () => Navigator.pop(ctx, true),
           child: IconText(tr('trip.go', {'cost': fmt(game.tripCost)})),
         ),
-        TextButton(
+        FilledButton(
+          style: framedButton(
+            FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 56),
+              foregroundColor: const Color(0xFF5A4630),
+            ),
+            'button_white',
+          ),
           onPressed: () => Navigator.pop(ctx, false),
-          child: IconText(tr('trip.other')),
+          child: IconText(
+            tr('trip.other'),
+            style: const TextStyle(fontSize: 18),
+          ),
         ),
       ],
     ),
@@ -1095,6 +1082,23 @@ class _DestPick extends StatelessWidget {
             ),
           ),
           if (recommended) Positioned(top: 6, right: 6, child: _RecTag()),
+          // 그곳 엽서를 몇 장 모았는지 (D-414)
+          Positioned(
+            right: 6,
+            bottom: 32,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
+              decoration: BoxDecoration(
+                color: const Color(0xF2FFFAF0),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFD9B77A), width: 1.5),
+              ),
+              child: IconText(
+                '[[$postcardIcon]] ${game.postcards[area.id]?.length ?? 0}/${Trips.postcardsPerCard}',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF6B4A1E)),
+              ),
+            ),
+          ),
         ],
       ),
     );

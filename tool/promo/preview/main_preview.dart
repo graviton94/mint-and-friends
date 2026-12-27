@@ -14,6 +14,7 @@ import 'game/config.dart';
 import 'game/tuning.dart';
 import 'game/game_state.dart';
 import 'i18n/l10n.dart';
+import 'services/save_service.dart';
 import 'services/ads_service.dart';
 import 'services/auth_service.dart';
 import 'services/billing_service.dart';
@@ -283,6 +284,9 @@ Future<void> main() async {
   // 기사 · 홍보 원본 캡처: 이번 구역 장식을 모두 놓고(full=1) 한 디자인으로(dst=0 기본 · 1 고급 · 2 특별) 맞춘다
   final qp = Uri.base.queryParameters;
   if (qp['full'] == '1') game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
+  // D-414: beds=0~3 (모두 그 단계) · beds=mix (자리마다 다르게), lamp=1 (패스 쓰는 중: 이달의 등불)
+  if (qp['beds'] != null) { for (var a = 0; a < 12; a++) { for (var i = 0; i < 8; i++) { final st = int.tryParse(qp['beds']!) ?? (i % 4); if (st > 0) game.beds['$a:$i'] = st; } } }
+  if (qp['lamp'] == '1') game.passUntil = game.now.add(const Duration(days: 20));
   final dst = int.tryParse(qp['dst'] ?? '');
   if (dst != null) { for (var i = 0; i < 8; i++) { game.decorStyle['${game.currentArea}:$i'] = dst; game.ownedStyles.add('${game.currentArea}:$i:$dst'); } }
   if (qp['fr'] != null) game.friends.addAll(qp['fr']!.split(','));
@@ -512,6 +516,8 @@ Future<void> main() async {
         if (scenario == 'mailg') { final q = Uri.base.queryParameters; final f = q['f'] ?? 'dubu'; game.friends.add(f); final r = switch (q['r']) { 'c' => const Reward(coins: 1280000), 's' => const Reward(stars: 42), 'm' => const Reward(coins: 128000, energy: 30, gems: 20), _ => const Reward(energy: 15) }; final m = Mail(id: 'fg-1', kind: MailKind.friendGift, from: f, titleKey: 'mail.friendGift.${q['n'] ?? '2'}', reward: r, at: game.now.subtract(const Duration(hours: 1)), claimed: q['done'] == '1'); game.mail.add(m); showMailDetail(ctx, game, m); }
         if (scenario == 'mailo') { final w = Uri.base.queryParameters['w'] ?? 'social'; final m = switch (w) { 'welcome' => Mail(id: 'welcome', kind: MailKind.notice, from: 'team', titleKey: 'mail.welcome', reward: const Reward(energy: 30, gems: 20), at: game.now), 'gardener' => Mail(id: 'story-teaser', kind: MailKind.notice, from: 'gardener', titleKey: 'story.teaserTitle', bodyKey: 'story.teaser', at: game.now.subtract(const Duration(days: 1))), _ => Mail(id: 'gift-1', kind: MailKind.social, from: '하늘', titleKey: 'social.mail.gift', reward: const Reward(energy: 5), at: game.now.subtract(const Duration(hours: 9))) }; if (w == 'gardener' && Uri.base.queryParameters['met'] != '1') game.friends.remove('monggeul'); game.mail.add(m); showMailDetail(ctx, game, m); }
         if (scenario == 'stamp') { game.stampDays..clear()..addAll(['1','2','3','4','5']); showCheckInSheet(ctx, game, stampAt: 4); }
+        if (scenario == 'conflict') askSaveConflict(ctx, SaveSummary(18, 4, 120, game.now.subtract(const Duration(minutes: 3))), SaveSummary(24, 5, 200, game.now.subtract(const Duration(days: 2)), renews: 2));
+        if (scenario == 'stampday') { game.stampDays..clear()..addAll(['1','2','3']); showCheckInSheet(ctx, game); }
         if (scenario == 'fieldintro') { game.renewCount = 2; showFieldIntro(ctx, game); }
         if (scenario == 'meet9') { Tuning.orchardOpen = true; Tuning.forestOpen = true; Tuning.cloudOpen = true; game.currentArea = 8; game.eventStorySeen.remove('meet:9'); showReunionScene(ctx, game); }
         if (scenario == 'talk') { final ks = (Uri.base.queryParameters['k'] ?? 'meet:1').split(','); () async { for (final k in ks) { final sc = TalkScene.byKey(k); if (sc != null && ctx.mounted) await showTalkScene(ctx, sc); } }(); }

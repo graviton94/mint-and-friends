@@ -12,6 +12,7 @@ import '../game/config.dart';
 import '../game/event_garden.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
+import '../game/pass_lamp.dart';
 import '../game/photo_cards.dart';
 import '../game/tuning.dart';
 import '../i18n/l10n.dart';
@@ -526,7 +527,7 @@ Future<void> showShowcaseSheet(
           _ShowcaseCard(
             game: game,
             area: a,
-            picked: a == game.homeArea,
+            picked: a == game.showcaseNow,
             onPick: () {
               sfx(Sfx.tap);
               game.setShowcase(a);
@@ -4913,7 +4914,7 @@ Future<void> _shopSheet(
             ),
           if (!billing.adFree && !game.passActive) ...[
             const SizedBox(height: 10),
-            const PassValueTable(hero: false),
+            const PassValueTable(),
           ],
           const SizedBox(height: 16),
           // 오늘의 시장: 코인 4칸 + 다이아 1칸 + 광고 1칸 (3열 카드)
@@ -6912,6 +6913,10 @@ Future<void> showPassSheet(
             ],
           ),
         ),
+        if (game.lampMonth case final month?) ...[
+          const SizedBox(height: 12),
+          _LampRow(month: month),
+        ],
         const SizedBox(height: 12),
         IconText(tr('pass.total'), style: const TextStyle(fontSize: 17)),
         const SizedBox(height: 6),
@@ -6967,21 +6972,74 @@ Future<void> showPassSheet(
             done: true,
           ),
         ]),
-        const SizedBox(height: 12),
-        IconText(tr('pass.value'), style: const TextStyle(fontSize: 17)),
-        const SizedBox(height: 6),
-        const PassValueTable(),
       ],
     ),
   );
 });
 
+/// 이달의 등불 (D-414): 패스를 쓰는 동안 정원을 밝히는 등불과 다음 달 등불.
+class _LampRow extends StatelessWidget {
+  const _LampRow({required this.month});
+  final int month;
+
+  Widget _lamp(int m, double h, {bool dim = false}) => Image.asset(
+    PassLamp.art(m),
+    height: h,
+    color: dim ? const Color(0x99FFF3C4) : null,
+    colorBlendMode: BlendMode.srcATop,
+    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+  );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF3C4),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFE0A93A), width: 1.5),
+    ),
+    child: Row(
+      children: [
+        _lamp(month, 54),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitLine(
+                tr('lamp.$month'),
+                maxLines: 2,
+                style: const TextStyle(fontSize: 17, color: Color(0xFF5A3A1E)),
+              ),
+              const SizedBox(height: 2),
+              FitLine(
+                tr('pass.lampOn'),
+                maxLines: 2,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8A5A1E)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _lamp(month % 12 + 1, 36, dim: true),
+            const SizedBox(height: 2),
+            Text(
+              tr('pass.lampNext'),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF8A6A2A)),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
 /// 정원 패스 가치표 (D-081): 광고처럼 한눈에. 큰 배율 + 작은 칸 4개 + 한 줄 각주.
 class PassValueTable extends StatelessWidget {
-  const PassValueTable({super.key, this.hero = true});
-
-  /// 큰 배율 배너. 상점에서는 바로 위 패스 카드 도장에 같은 말이 있어 뺀다 (D-357).
-  final bool hero;
+  const PassValueTable({super.key});
 
   static String _comma(int n) => n.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
@@ -6990,13 +7048,6 @@ class PassValueTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const brown = Color(0xFF7A5230);
-    const outline = [
-      Shadow(color: brown, offset: Offset(2, 0)),
-      Shadow(color: brown, offset: Offset(-2, 0)),
-      Shadow(color: brown, offset: Offset(0, 2)),
-      Shadow(color: brown, offset: Offset(0, -2)),
-    ];
     final tiles = [
       for (final (k, n, g) in PassValue.perDay())
         (
@@ -7052,61 +7103,6 @@ class PassValueTable extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 큰 배율 배너
-        if (hero) ...[
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFE58A), Color(0xFFFFC94A)],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: brown, width: 2),
-            ),
-            child: Shine(
-              child: Column(
-                children: [
-                  IconText(
-                    tr('pass.value.hero1'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, color: brown),
-                  ),
-                  Text(
-                    tr('pass.value.hero2', {'x': PassValue.timesPack}),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 34,
-                      height: 1.15,
-                      color: Colors.white,
-                      shadows: outline,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBF0),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: brown, width: 1.5),
-                    ),
-                    child: IconText(
-                      tr('pass.value.month', {
-                        'month': _comma(PassValue.monthTotal),
-                      }),
-                      style: const TextStyle(fontSize: 15, color: brown),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
         // 좁은 폰(320dp)에서는 2 × 2 로 (한 줄 4칸이면 글씨가 너무 작아졌다, D-139)
         LayoutBuilder(
           builder: (context, c) => c.maxWidth < 330

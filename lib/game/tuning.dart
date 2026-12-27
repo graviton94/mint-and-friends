@@ -93,10 +93,11 @@ class Tuning {
 
   /// 친구 여행 (D-298): 켜기 · 비용(시간당 수입 × 시간) · 코인 선물 배율 · 인기 여행지 덮어쓰기.
   /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298).
-  /// 0.35(21분치)는 지갑에 1.5~2번치밖에 없어 너무 비쌌다 (가벼운 유저는 한 번도 못 보내는 날도) → 0.2(12분치), D-305.
+  /// 0.35(21분치)는 지갑에 1.5~2번치밖에 없어 너무 비쌌다 (가벼운 유저는 한 번도 못 보내는 날도) → 0.2(12분치), D-305
+  /// → 0.1(6분치), D-417. 선물 배율을 함께 올려 돌아오는 코인은 그대로다.
   /// [tripPopularMask] 0 = 자동 (1·5·9 / 2·6·10 / 3·7·11 / 4·8·12 주마다), 아니면 스테이지 비트.
   static bool tripOpen = true;
-  static double tripCostHours = 0.2;
+  static double tripCostHours = 0.1;
 
   /// 친구 레벨 한 단계마다 가격 배율 (D-312: 한도 60).
   static double friendCostGrowth = 1.15;
@@ -124,7 +125,10 @@ class Tuning {
 
   /// 코인 선물은 비용의 몇 배인가 (D-407). 1배면 낸 만큼만 돌아와 보낼 까닭이 없다.
   /// 이번 주에 또 가서 절반이 되어도 비용보다 많아야 하니 2 보다 크게 둔다.
-  static double tripCoinReturn = 3.0;
+  static double tripCoinReturn = 5.0;
+
+  /// 화단 (D-414): 정원 하나를 모두 금빛으로 만드는 별 = 그 정원을 꾸민 별 × 이 값. 0 이면 닫힌다.
+  static double bedShare = 0.3;
 
   /// 부탁을 바꾸면 별이 전보다 적어도 이만큼 배로 (D-409). 광고까지 보고 별 적은 부탁이 오지 않게.
   static double rerollStars = 1.3;
@@ -176,6 +180,7 @@ class Tuning {
     'area_candy_village_invite': (0, 1, (v) => candyInvite = v >= 1),
     'area_hot_spring_open': (0, 1, (v) => springOpen = v >= 1),
     'area_hot_spring_invite': (0, 1, (v) => springInvite = v >= 1),
+    'bed_share': (0, 3, (v) => bedShare = v.toDouble()),
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
     'trip_coin_return': (0, 5, (v) => tripCoinReturn = v.toDouble()),
@@ -226,9 +231,10 @@ class Tuning {
     'area_candy_village_invite': 0,
     'area_hot_spring_open': 0,
     'area_hot_spring_invite': 0,
+    'bed_share': 0.3,
     'trip_open': 1,
-    'trip_cost_hours': 0.2,
-    'trip_coin_return': 3.0,
+    'trip_cost_hours': 0.1,
+    'trip_coin_return': 5.0,
     'reroll_stars': 1.3,
     'trip_popular_mask': 0,
     'trip_popular_shift': 0,

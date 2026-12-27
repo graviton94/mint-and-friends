@@ -7,13 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import '../art/art.dart';
 import '../game/config.dart';
 import '../i18n/l10n.dart';
+import '../i18n/names.dart' show areaName;
 import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import '../services/auth_service.dart';
 import '../services/crash_service.dart';
 import '../services/save_service.dart';
+import 'mail_ui.dart' show mailAgo;
 import 'start_screens.dart' show TitleLogo;
 import 'theme.dart';
+import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/settings_kit.dart';
@@ -563,12 +566,12 @@ Future<bool> askSaveConflict(
   // 뒤로 가기로 닫히면 고를 때까지 다시 묻는다 (D-140: 예전에는 클라우드로 정해져 기기 진행이 사라졌다)
   bool? r;
   while (r == null && context.mounted) {
-    r = await _askSaveConflictOnce(context, local, cloud);
+    r = await showSaveConflict(context, local, cloud);
   }
   return r ?? true;
 }
 
-Future<bool?> _askSaveConflictOnce(
+Future<bool?> showSaveConflict(
   BuildContext context,
   SaveSummary local,
   SaveSummary cloud,
@@ -581,29 +584,110 @@ Future<bool?> _askSaveConflictOnce(
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (Art.hero('save_choice_hero') case final h?) ...[
-            ArtImage(h, size: 120),
-            const SizedBox(height: 8),
-          ],
-          IconText(tr('conflict.body'), textAlign: TextAlign.center),
+          if (Art.hero('save_choice_hero') case final h?) ArtImage(h, size: 96),
+          const SizedBox(height: 6),
+          IconText(
+            tr('conflict.body'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: Color(0xFF7A6242)),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _SaveCard(
+                  name: tr('conflict.local'),
+                  save: local,
+                  onTap: () => Navigator.pop(ctx, false),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SaveCard(
+                  name: tr('conflict.cloud'),
+                  save: cloud,
+                  onTap: () => Navigator.pop(ctx, true),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
-      actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: IconText(
-            tr('conflict.local', {'lv': local.level, 'area': local.area + 1}),
-          ),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: IconText(
-            tr('conflict.cloud', {'lv': cloud.level, 'area': cloud.area + 1}),
-          ),
-        ),
-      ],
+      actions: const [],
     ),
   );
+}
+
+/// 저장 하나 (D-414): 언제 · 레벨 · 정원 · 재단장. 고르는 버튼은 카드 안에.
+class _SaveCard extends StatelessWidget {
+  const _SaveCard({
+    required this.name,
+    required this.save,
+    required this.onTap,
+  });
+  final String name;
+  final SaveSummary save;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const soft = TextStyle(fontSize: 14, color: Color(0xFF6B5638));
+    final at = save.savedAt;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          FitLine.oneLine(
+            name,
+            style: const TextStyle(fontSize: 16, color: Color(0xFF4E3B29)),
+          ),
+          FitLine.oneLine(
+            at == null ? '-' : mailAgo(at, DateTime.now()),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF9A7A3A)),
+          ),
+          const SizedBox(height: 8),
+          FitLine.oneLine(
+            lvText(save.level),
+            style: const TextStyle(
+              fontSize: 26,
+              height: 1.1,
+              color: Color(0xFF3F8F4F),
+            ),
+          ),
+          FitLine.oneLine(areaName(Garden.areaAt(save.area)), style: soft),
+          FitLine.oneLine(
+            save.renews > 0
+                ? tr('conflict.renew', {'n': save.renews})
+                : tr('conflict.noRenew'),
+            style: soft,
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton(
+              style: framedButton(
+                FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                'button_green',
+              ),
+              onPressed: onTap,
+              child: FitLine.oneLine(
+                tr('conflict.go'),
+                style: const TextStyle(fontSize: 16, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 로그인 실패: 짧은 안내 창 + 우리에게 기록 (어느 로그인 · 어떤 오류 · 진단). 확인을 누른 것도 남긴다.

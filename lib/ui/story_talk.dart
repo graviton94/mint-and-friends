@@ -566,6 +566,7 @@ Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {
       transitionBuilder: (ctx, a, _, child) =>
           FadeTransition(opacity: a, child: child),
     ),
+    place: scene.area,
   );
   return done ?? false;
 }

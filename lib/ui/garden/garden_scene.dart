@@ -11,6 +11,7 @@ import '../../art/art.dart';
 import '../../game/config.dart';
 import '../../game/event_garden.dart';
 import '../../game/format.dart';
+import '../../game/pass_lamp.dart';
 import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
@@ -20,6 +21,7 @@ import '../widgets/prose_text.dart';
 import '../../game/sky.dart';
 import '../tutorial.dart' show CoachGlove;
 import '../story_fx.dart' show paintMeteors;
+import 'bed_ring.dart';
 import 'sky_layer.dart';
 
 /// 위쪽 정원 씬.
@@ -1151,6 +1153,17 @@ class _GardenSceneState extends State<GardenScene>
       ));
     }
 
+    // 이달의 등불 (D-414): 정원 패스를 쓰는 동안 앞자락에
+    if (game.lampMonth case final month? when !_field) {
+      final (lx, ly) = PassLamp.spot(area.id);
+      final p = px(lx, ly);
+      final h = unit * GardenScene.decorK * 0.98;
+      layers.add((
+        y: p.dy,
+        child: _cache('lamp', (month, area.id, p, h), () => _lamp(month, p, h)),
+      ));
+    }
+
     for (var i = 0; i < area.decor.length; i++) {
       final d = area.decor[i];
       final sz = unit * GardenScene.decorK * d.scale;
@@ -1161,6 +1174,7 @@ class _GardenSceneState extends State<GardenScene>
       if (!game.isPlaced(widget.area, i) || !_bloomed(i)) continue;
       final style = game.styleOf(widget.area, i);
       final tappable = widget.area == game.currentArea || _field;
+      final bed = game.bedOf(widget.area, i);
       layers.add((
         // 정렬 기준 = 바닥에 닿는 높이 (그림 아래 여백 6% 반영)
         y: p.dy + sz * 0.44,
@@ -1170,7 +1184,8 @@ class _GardenSceneState extends State<GardenScene>
           sz,
           p,
           tappable,
-        ), () => _decor(i, d, style, sz, p, tappable)),
+          bed,
+        ), () => _decor(i, d, style, sz, p, tappable, bed)),
       ));
     }
 
@@ -1350,6 +1365,7 @@ class _GardenSceneState extends State<GardenScene>
     double sz,
     Offset p,
     bool tappable,
+    int bed,
   ) =>
       // 고정 키: 친구가 앞뒤로 지나가 그리는 순서가 바뀌어도 장식이 새로 '퐁' 튀어나오지 않게
       Positioned(
@@ -1359,25 +1375,71 @@ class _GardenSceneState extends State<GardenScene>
         width: sz * 1.2,
         height: sz * 1.2,
         // 놓은 장식을 누르면 디자인 화면 (D-063). 앞에 선 친구가 먼저 눌린다 (깊이 순서)
-        child: GestureDetector(
-          behavior: HitTestBehavior.deferToChild,
-          onTap: tappable ? () => widget.onSlotTap(i) : null,
-          child: Center(
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey('decor-${widget.area}-$i'),
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.elasticOut,
-              builder: (_, v, ch) => Transform.scale(
-                scale: v,
-                alignment: Alignment.bottomCenter,
-                child: ch,
+        child: BedRing(
+          stage: bed,
+          width: sz * 1.12,
+          left: sz * 0.04,
+          top: sz * 0.6528,
+          child: GestureDetector(
+            behavior: HitTestBehavior.deferToChild,
+            onTap: tappable ? () => widget.onSlotTap(i) : null,
+            child: Center(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('decor-${widget.area}-$i'),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.elasticOut,
+                builder: (_, v, ch) => Transform.scale(
+                  scale: v,
+                  alignment: Alignment.bottomCenter,
+                  child: ch,
+                ),
+                child: ArtImage(Art.decor(d, style: style), size: sz),
               ),
-              child: ArtImage(Art.decor(d, style: style), size: sz),
             ),
           ),
         ),
       );
+
+  Widget _lamp(int month, Offset p, double h) => Positioned(
+    key: const ValueKey('pass-lamp'),
+    left: p.dx - h,
+    top: p.dy - h * 1.32,
+    width: h * 2,
+    height: h * 1.4,
+    child: IgnorePointer(
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -h * 0.3,
+            height: h * 1.4,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    Color(0x88FFF0A8),
+                    Color(0x33FFE58A),
+                    Color(0x00FFE58A),
+                  ],
+                  stops: [0, 0.45, 1],
+                ),
+              ),
+            ),
+          ),
+          Image.asset(
+            PassLamp.art(month),
+            height: h * 1.12,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// 수면 물결: 뒤쪽 반은 캐릭터 뒤, 앞쪽 반은 캐릭터 앞에 그려 물속에 선 것처럼 보이게 한다.
   Widget _splash(double sz, _Walker wk, bool walking, {required bool front}) =>

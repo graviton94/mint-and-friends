@@ -70,13 +70,62 @@ enum Sfx {
   String get asset => assets.first;
 }
 
-/// 배경 음악 (D-349): 낮 정원 · 밤 정원 · 이야기 장면(느린 오르골).
+/// 배경 음악 (D-349, D-415). 화면에 보이는 정원의 곡이 나온다.
+/// 기본 정원은 분위기가 닮은 세 곳씩 한 곡 + 그 곡의 밤 편곡, 이벤트 정원은 달마다 한 곡 (tool/bgm).
 enum Bgm {
+  /// 햇살: 앞마당 · 온실 · 과수원. 졸업 정원의 작업실 배경도.
   garden,
-  night,
-  story;
 
-  String get asset => 'audio/bgm_$name.ogg';
+  /// 햇살의 밤.
+  night,
+
+  /// 이야기 장면 (느린 오르골).
+  story,
+
+  /// 물가: 연못 · 바닷가 · 온천.
+  water({'pond', 'seaside', 'hot_spring'}),
+  waterNight,
+
+  /// 신비한 밤: 별 언덕 · 버섯 숲 · 구름 정원. 원래 밤 분위기라 낮밤이 같다.
+  starlight({'starry_hill', 'mushroom_forest', 'cloud_garden'}),
+
+  /// 동화 마을: 눈 마을 · 사탕 마을 · 대나무 정원.
+  village({'snow_village', 'candy_village', 'bamboo_garden'}),
+  villageNight,
+
+  // 1월 ~ 12월 이벤트 정원
+  onsen({'ev_onsen'}),
+  cocoa({'ev_cocoa'}),
+  bloom({'ev_bloom'}),
+  rain({'ev_rain'}),
+  leafy({'ev_leafy'}),
+  rainbow({'ev_rainbow'}),
+  beach({'ev_beach'}),
+  meteor({'ev_meteor'}),
+  moon({'ev_moon'}),
+  harvest({'ev_harvest'}),
+  camp({'ev_camp'}),
+  snowfest({'ev_snowfest'});
+
+  const Bgm([this.places = const {}]);
+
+  /// 이 곡이 나오는 정원 (AreaDef.id).
+  final Set<String> places;
+
+  /// 하늘이 밤일 때의 편곡. 없으면 낮밤이 같다.
+  Bgm get atNight => switch (this) {
+    garden => night,
+    water => waterNight,
+    village => villageNight,
+    _ => this,
+  };
+
+  bool get isEvent => index >= onsen.index;
+
+  String get asset => 'audio/bgm_${name.replaceAll('Night', '_night')}.ogg';
+
+  static Bgm of(String place) =>
+      values.firstWhere((b) => b.places.contains(place), orElse: () => garden);
 }
 
 /// 이야기 장면의 둘레 소리 (D-412): 장면이 보이는 동안 낮게 이어진다. 효과음 크기를 따른다.
@@ -147,8 +196,12 @@ class AudioService extends ChangeNotifier {
   final Map<AudioPlayer, double> _volume = {};
   Bgm? _loaded; // 정원 플레이어에 넣은 곡
   bool _night = false;
+  final Map<Object, String> _places = {}; // 화면에 보이는 정원들 (뒤가 위)
+  Bgm _place = Bgm.garden; // 그 정원의 낮 곡
+  Timer? _placeTimer;
   int _story = 0; // 지금 열려 있는 이야기 창 수
-  bool _storyMode = false;
+  Bgm? _storySong; // 이야기를 보는 동안의 곡
+  bool get _storyMode => _storySong != null;
   int _switch = 0; // 마지막 곡 바꾸기 번호 (더 새 요청이 오면 앞의 것은 멈춘다)
   bool _musicStarted = false; // startMusic 이 불렸고 아직 끄지 않음
   bool _lifecyclePaused = false;
@@ -222,7 +275,8 @@ class AudioService extends ChangeNotifier {
     await step(
       'preload',
       () => Future.wait([
-        for (final b in Bgm.values) AudioCache.instance.load(b.asset),
+        // 곡이 많아져 지금 쓸 것만 (나머지는 처음 나올 때)
+        for (final b in {Bgm.story, track}) AudioCache.instance.load(b.asset),
         for (final s in Sfx.values)
           if (!s.story)
             for (final a in s.assets) AudioCache.instance.load(a),
@@ -431,11 +485,7 @@ class AudioService extends ChangeNotifier {
   String? lastError;
 
   /// 지금 들려야 하는 곡.
-  Bgm get track => _storyMode
-      ? Bgm.story
-      : _night
-      ? Bgm.night
-      : Bgm.garden;
+  Bgm get track => _storySong ?? (_night ? _place.atNight : _place);
 
   /// 정원 하늘이 밤인지 (홈 화면이 알려 준다).
   set night(bool v) {
@@ -444,27 +494,62 @@ class AudioService extends ChangeNotifier {
     if (_musicStarted) unawaited(startMusic());
   }
 
+  /// 정원을 휙휙 넘기는 동안에는 곡을 바꾸지 않는다: 이만큼 머문 뒤에.
+  static const Duration placeStay = Duration(milliseconds: 1200);
+
+  /// [owner] 화면에 정원 [id](AreaDef.id)가 보인다. 여러 화면이 겹치면 맨 위 것의 곡 (MusicPlace).
+  void place(Object owner, String id) {
+    if (_places[owner] == id) return;
+    _places[owner] = id;
+    _placed();
+  }
+
+  /// [owner] 화면이 닫혔다: 아래에 있던 정원의 곡으로.
+  void leave(Object owner) {
+    if (_places.remove(owner) != null) _placed();
+  }
+
+  void _placed() {
+    _placeTimer?.cancel();
+    if (_places.isEmpty) return;
+    final b = Bgm.of(_places.values.last);
+    if (_place == b) return;
+    if (!_musicStarted) {
+      _place = b;
+      return;
+    }
+    _placeTimer = Timer(placeStay, () {
+      _place = b;
+      unawaited(startMusic());
+    });
+  }
+
   /// 이야기 창이 열려 있는 동안 [show] 이야기 곡. 창이 잇달아 열리면 끊지 않고 이어진다.
-  Future<T> duringStory<T>(Future<T> Function() show) async {
+  /// [place] 가 이벤트 정원이면 그 달의 곡 그대로 (D-415).
+  Future<T> duringStory<T>(Future<T> Function() show, {String? place}) async {
+    final was = _story > 0 ? _storySong : null;
+    final song = place == null ? Bgm.story : Bgm.of(place);
     _story++;
-    _setStory(true);
+    _setStory(song.isEvent ? song : Bgm.story);
     try {
       return await show();
     } finally {
       _story--;
-      if (!enabled) {
-        _storyMode = _story > 0;
+      if (_story > 0) {
+        if (was != null) _setStory(was);
+      } else if (!enabled) {
+        _setStory(null);
       } else {
         Timer(const Duration(milliseconds: 700), () {
-          if (_story == 0) _setStory(false);
+          if (_story == 0) _setStory(null);
         });
       }
     }
   }
 
-  void _setStory(bool on) {
-    if (_storyMode == on) return;
-    _storyMode = on;
+  void _setStory(Bgm? song) {
+    if (_storySong == song) return;
+    _storySong = song;
     if (_musicStarted) unawaited(startMusic());
   }
 
@@ -491,7 +576,7 @@ class AudioService extends ChangeNotifier {
       }
       if (stale()) return;
       if (change || (on == story && on.state != PlayerState.playing)) {
-        // 이야기 곡은 늘 처음부터, 정원 곡은 낮밤이 바뀔 때만 처음부터
+        // 이야기 곡은 늘 처음부터, 정원 곡은 다른 곡으로 바뀔 때만 처음부터
         final first = change && _loaded == null;
         if (on == garden) _loaded = want;
         _volume[on] = first ? _musicLevel : 0;

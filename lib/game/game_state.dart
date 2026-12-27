@@ -12,6 +12,7 @@ import 'field_theme.dart';
 import 'photo_cards.dart';
 import 'trips.dart';
 import 'tuning.dart';
+import 'beds.dart';
 import 'meta.dart';
 
 export 'meta.dart';
@@ -1250,6 +1251,63 @@ class GameState extends ChangeNotifier {
 
   /// 장식 디자인: 'area:slot' → 고른 디자인(0 기본 · 1 고급 · 2 특별), 산 디자인 'area:slot:v'.
   Map<String, int> decorStyle = {};
+
+  // ---------------------------------------------------------------- 화단 (D-414)
+
+  /// '구역:자리' → 화단 단계 (1 ~ [FlowerBeds.maxStage]). 재단장해도 남는다.
+  Map<String, int> beds = {};
+  int bedOf(int area, int slot) => beds['$area:$slot'] ?? 0;
+
+  /// 화단을 가꿀 수 있는 정원: 이번 회차에 다 꾸미고 지나온 곳.
+  bool bedsOpen(int area) =>
+      Tuning.bedShare > 0 &&
+      area >= 0 &&
+      area < currentArea &&
+      (renewCount > 1 || currentArea >= FlowerBeds.openAt);
+
+  /// 그 정원의 화단을 키운 걸음 수 (모두 금빛이면 [FlowerBeds.perArea]).
+  int bedSteps(int area) {
+    var n = 0;
+    for (var i = 0; i < Garden.slotsPerArea; i++) {
+      n += bedOf(area, i);
+    }
+    return n;
+  }
+
+  /// 다음 단계로 키우는 별. 이미 금빛이면 null.
+  int? bedCost(int area, int slot) {
+    final s = bedOf(area, slot);
+    return s >= FlowerBeds.maxStage ? null : FlowerBeds.cost(area, s);
+  }
+
+  bool growBed(int area, int slot) {
+    if (!bedsOpen(area) || slot < 0 || slot >= Garden.slotsPerArea) {
+      return false;
+    }
+    final cost = bedCost(area, slot);
+    if (cost == null || stars < cost) return false;
+    stars -= cost;
+    final stage = bedOf(area, slot) + 1;
+    beds['$area:$slot'] = stage;
+    _trace('bed', '$area:$slot:$stage');
+    final steps = bedSteps(area);
+    // 한 걸음마다 보내면 너무 많다: 처음과 다 채웠을 때만
+    if (steps == 1 || steps == FlowerBeds.perArea) {
+      _events.add(
+        TrackEvent('bed_grow', {
+          'area': area + 1,
+          'steps': steps,
+          'run': renewCount,
+          'level': level,
+        }),
+      );
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// 정원 앞자락에 켜진 등불의 달 (정원 패스를 쓰는 동안만). 없으면 null.
+  int? get lampMonth => passActive ? now.month : null;
   Set<String> ownedStyles = {};
   Set<String> friends = {Friends.starter};
   final Map<String, int> deliveries = {};
@@ -4509,6 +4567,12 @@ class GameState extends ChangeNotifier {
     final ev = eventGardenActive;
     if (ev != null) return ev.view;
     return a != null && a >= 0 && a <= currentArea ? a : currentArea;
+  }
+
+  /// 고른 대표 정원 (친구에게 보이는 정원). 이달 이벤트 정원이 먼저 열려 있어도 고른 그대로 (D-414).
+  int get showcaseNow {
+    final a = showcaseArea;
+    return a != null && showcaseAllowed(a) ? a : currentArea;
   }
 
   /// 대표 정원이 될 수 있는 곳: 이번 회차에 닿은 구역 · 열린 졸업 정원 · 한 번이라도 꾸민 이벤트 정원.
@@ -8896,6 +8960,7 @@ class GameState extends ChangeNotifier {
       'placed': placed.toList(),
       'basket': basket,
       if (decorStyle.isNotEmpty) 'styles': decorStyle,
+      if (beds.isNotEmpty) 'beds': beds,
       if (outfits.isNotEmpty) 'outfits': outfits,
       if (ownedOutfits.isNotEmpty) 'ownedOutfits': ownedOutfits.toList(),
       if (ownedStyles.isNotEmpty) 'ownedStyles': ownedStyles.toList(),
@@ -9392,6 +9457,11 @@ class GameState extends ChangeNotifier {
     decorStyle = ((j['styles'] as Map?) ?? {}).map(
       (k, v) => MapEntry('$k', (v as num).toInt()),
     );
+    beds = {
+      for (final MapEntry(:key, :value) in ((j['beds'] as Map?) ?? {}).entries)
+        if (value is num && value >= 1)
+          '$key': min(value.toInt(), FlowerBeds.maxStage),
+    };
     ownedStyles = {for (final s in (j['ownedStyles'] as List? ?? [])) '$s'};
     // 새로 산 것 점 (D-231): 예전 저장본은 이미 가진 것을 모두 본 것으로 (업데이트하자마자 점이 쏟아지지 않게)
     seenGoods = j['seenGoods'] is List

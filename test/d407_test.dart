@@ -7,7 +7,7 @@ import 'package:mint_and_friends/game/trips.dart';
 import 'package:mint_and_friends/game/tuning.dart';
 
 void main() {
-  test('코인 여행: 처음 3배, 이번 주에 또 가도 비용보다 많다', () {
+  test('코인 여행: 처음 5배, 이번 주에 또 가도 비용보다 많다', () {
     var now = DateTime(2027, 1, 5, 12);
     final g = GameState(random: Random(3), clock: () => now)
       ..level = 40
@@ -23,7 +23,7 @@ void main() {
     for (final a in g.tripDests) {
       coinTurn(a.id);
       final k = g.tripPopular(a.id) ? 2 : 1;
-      expect(g.tripPreview(f, a.id).coins, closeTo(g.tripCost * 3 * k, 1));
+      expect(g.tripPreview(f, a.id).coins, closeTo(g.tripCost * 5 * k, 1));
       seen++;
     }
     expect(seen, greaterThan(3));
@@ -34,18 +34,18 @@ void main() {
     final before = g.coins, cost = g.tripCost;
     expect(g.sendTrip(0, f, d), isTrue);
     now = now.add(Trips.length);
-    expect(g.claimTrip(0)!.got.coins, greaterThan(cost * 2.9));
-    expect(g.coins, greaterThan(before + cost * 1.9));
+    expect(g.claimTrip(0)!.got.coins, greaterThan(cost * 4.9));
+    expect(g.coins, greaterThan(before + cost * 3.9));
 
     // 같은 친구가 이번 주에 또 가면 절반이지만 그래도 남는다
     now = now.add(Trips.rest);
     coinTurn(d);
     expect(g.tripRepeat(f, d), TripRepeat.half);
-    expect(g.tripPreview(f, d).coins, greaterThan(g.tripCost * 1.4));
+    expect(g.tripPreview(f, d).coins, greaterThan(g.tripCost * 2.4));
   });
 
   test('앱 기본값과 원격 기본값이 같다', () {
-    expect(Tuning.tripCoinReturn, 3.0);
+    expect(Tuning.tripCoinReturn, 5.0);
     expect(Tuning.defaults['trip_coin_return'], Tuning.tripCoinReturn);
   });
 }

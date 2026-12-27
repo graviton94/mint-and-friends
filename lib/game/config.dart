@@ -143,8 +143,9 @@ class GameConfig {
       20.0 + 8 * playerLevel + incomePerSec * 1200;
   static const Duration coinBagCooldown = Duration(minutes: 30);
 
-  /// 전면 광고 최소 간격, 앱 시작 후 유예.
-  static const Duration interstitialGap = Duration(minutes: 3);
+  /// 전면 광고 최소 간격 · 하루 횟수 (D-416), 앱 시작 후 유예.
+  static const Duration interstitialGap = Duration(minutes: 10);
+  static const int interstitialPerDay = 2;
   static const Duration interstitialGrace = Duration(minutes: 2);
 
   /// 동시에 떠 있는 부탁 수.

@@ -151,7 +151,12 @@ void main() {
           )
           .evaluate()
           .map((x) => (x.widget as RichText).text.toPlainText())
-          .where((s) => RegExp(r'\d').hasMatch(s) && !s.contains('×'));
+          .where(
+            (s) =>
+                RegExp(r'\d').hasMatch(s) &&
+                !s.contains('×') &&
+                !s.contains('/'),
+          );
       for (final s in texts) {
         expect(s, contains('+'), reason: s);
       }

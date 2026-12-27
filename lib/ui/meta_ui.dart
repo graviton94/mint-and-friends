@@ -614,8 +614,9 @@ class _StampCard extends StatelessWidget {
     final n = game.stamps;
     final left = game.stampOrdersLeft;
     final due = game.stampStarsDue;
+    final done = CheckIn.stampOrders - left;
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 9, 8, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF1EC),
         borderRadius: BorderRadius.circular(16),
@@ -624,20 +625,43 @@ class _StampCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: HintLabel(
-              hint: tr('hint.stamp', {
-                'o': CheckIn.stampOrders,
-                'a': CheckIn.stampBonusAt,
-                'n': CheckIn.stampBonusSpecials,
-                'gems': CheckIn.stampBonusGems,
-                'b': CheckIn.stampAlbumAt,
-              }),
-              child: IconText(
-                tr('stamp.title', {'n': n, 'max': CheckIn.days}),
-                style: const TextStyle(fontSize: 16, color: Color(0xFF6B5638)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: HintLabel(
+                  hint: tr('hint.stamp', {
+                    'o': CheckIn.stampOrders,
+                    'a': CheckIn.stampBonusAt,
+                    'n': CheckIn.stampBonusSpecials,
+                    'gems': CheckIn.stampBonusGems,
+                    'b': CheckIn.stampAlbumAt,
+                  }),
+                  child: FitLine.oneLine(
+                    tr('stamp.name'),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      color: Color(0xFF6B3A2C),
+                    ),
+                  ),
+                ),
               ),
-            ),
+              if (n < CheckIn.stampAlbumAt) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FitLine.oneLine(
+                    n < CheckIn.stampBonusAt
+                        ? tr('stamp.toGift', {'n': CheckIn.stampBonusAt - n})
+                        : tr('stamp.toCard', {'n': CheckIn.stampAlbumAt - n}),
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFFB2452F),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 8),
           Row(
@@ -671,21 +695,82 @@ class _StampCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
           ],
-          IconText(
-            // 장식을 이틀 못 놓았으면 도장에 별이 같이 온다 (D-351)
-            left > 0
-                ? due > 0
-                      ? tr('stamp.leftStars', {
-                          'n': left,
-                          's': fmt(due.toDouble()),
-                        })
-                      : tr('stamp.left', {'n': left})
-                : game.stampStars > 0
-                ? tr('stamp.gotStars', {'s': fmt(game.stampStars.toDouble())})
-                : tr('stamp.got'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14),
-          ),
+          if (left <= 0)
+            // 오늘 도장은 받았다: 막대 대신 한 줄
+            Center(
+              child: FitLine(
+                tr('stamp.got'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF6B5638)),
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, c) => Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: c.maxWidth * 0.52),
+                    child: FitLine.oneLine(
+                      tr('stamp.today'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF6B5638),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 4,
+                    child: Container(
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3E3D6),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: const Color(0xFFD9A08C),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5.5),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            heightFactor: 1,
+                            widthFactor: (done / CheckIn.stampOrders).clamp(
+                              0,
+                              1,
+                            ),
+                            child: const ColoredBox(color: Color(0xFFE88A78)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '$done/${CheckIn.stampOrders}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: Color(0xFF6B3A2C),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          // 장식을 이틀 못 놓았으면 도장에 별이 같이 온다 (D-351)
+          if (left > 0 ? due > 0 : game.stampStars > 0) ...[
+            const SizedBox(height: 8),
+            IconText(
+              left > 0
+                  ? tr('stamp.leftStars', {'n': left, 's': fmt(due.toDouble())})
+                  : tr('stamp.gotStars', {
+                      's': fmt(game.stampStars.toDouble()),
+                    }),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14),
+            ),
+          ],
         ],
       ),
     );

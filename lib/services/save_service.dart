@@ -21,6 +21,9 @@ class SaveSummary {
   /// 결제 · 다이아 (막 시작했어도 결제했으면 덮어쓰면 안 된다, D-140).
   final int purchases;
   final int gems;
+
+  /// 재단장한 횟수 (고르는 창에 보인다).
+  final int renews;
   const SaveSummary(
     this.level,
     this.area,
@@ -28,6 +31,7 @@ class SaveSummary {
     this.savedAt, {
     this.purchases = 0,
     this.gems = 0,
+    this.renews = 0,
   });
 
   static SaveSummary of(Map<String, dynamic> j) {
@@ -45,6 +49,7 @@ class SaveSummary {
       saved == null ? null : DateTime.fromMillisecondsSinceEpoch(saved),
       purchases: (j['buys'] as num?)?.toInt() ?? 0,
       gems: (j['gems'] as num?)?.toInt() ?? 0,
+      renews: max(0, renews - 1),
     );
   }
 

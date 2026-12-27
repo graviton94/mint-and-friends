@@ -358,6 +358,26 @@ class Sim {
     }
   }
 
+  // D-414: SIM_BEDS=some(다음 장식을 못 놓을 때, 그 값의 5% 안쪽이면) · all(별이 있을 때마다)
+  static final String _beds = Platform.environment['SIM_BEDS'] ?? '';
+  int bedStars = 0, bedSteps = 0;
+
+  void growBeds() {
+    if (_beds.isEmpty) return;
+    final next = g.nextDecorCost;
+    for (var a = 0; a < g.currentArea; a++) {
+      if (!g.bedsOpen(a)) continue;
+      for (var s = 0; s < Garden.slotsPerArea; s++) {
+        final c = g.bedCost(a, s);
+        if (c == null) continue;
+        if (_beds == 'some' && (next == null || c > next * 0.05)) continue;
+        if (!g.growBed(a, s)) continue;
+        bedStars += c;
+        bedSteps++;
+      }
+    }
+  }
+
   void placeDecor() {
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       if (g.canPlace(s)) {
@@ -365,6 +385,7 @@ class Sim {
         return placeDecor();
       }
     }
+    growBeds();
     // 장식 다음은 랜드마크 (D-394)
     if (g.landmarkDue) {
       track('decor', () => g.buildLandmark(g.currentArea));
@@ -867,6 +888,7 @@ class Sim {
       'pathWaitMin: $pathWaits',
       'maxDay: ${maxDay.map((k, v) => MapEntry(k.name, v))}',
       'renews(${renews.length}): ${renews.join(' ')}',
+      'beds: steps=$bedSteps stars=$bedStars',
       'trips: sends=$tripSends cost=${tripCostSum.toStringAsExponential(2)} coinBack=${tripCoinBack.toStringAsExponential(2)} cards(${tripCards.length})=${tripCards.join(' ')}',
       'tripRatio(coins/cost, hourly): ${[for (final e in tripRatio.entries) 'D${e.key + 1}:${e.value.toStringAsFixed(2)}/${tripHourly[e.key]!.toStringAsExponential(1)}'].join(' ')}',
       if (_reroll.isNotEmpty) 'rerolled: $rerolled',
@@ -958,6 +980,11 @@ void main() {
     // D-407: SIM_TRIP_RETURN 코인 선물 배율(비용의 몇 배), SIM_TRIP_COIN=1 이면 코인을 챙겨 올 곳만 골라 보낸다
     final tr = double.tryParse(Platform.environment['SIM_TRIP_RETURN'] ?? '');
     if (tr != null) Tuning.tripCoinReturn = tr;
+    // D-414: SIM_BED_SHARE 정원 화단 전체의 별 (정원을 꾸민 별의 몇 배)
+    if (double.tryParse(Platform.environment['SIM_BED_SHARE'] ?? '')
+        case final v?) {
+      Tuning.bedShare = v;
+    }
     // D-306: SIM_PC_EVERY · SIM_PC_POP · SIM_CARD_WEEK · SIM_PC_PER
     int? ei(String k) => int.tryParse(Platform.environment[k] ?? '');
     if (ei('SIM_PC_EVERY') case final v?) Tuning.tripPostcardEvery = v;

@@ -7,6 +7,7 @@ import '../game/config.dart';
 import 'ad_ids.dart';
 import 'analytics_service.dart';
 import 'audio_service.dart';
+import 'rest_ad_count.dart';
 
 /// 광고 로딩/표시 담당. adFree 이면 전면·배너는 띄우지 않고 보상형은 즉시 보상.
 class AdsService extends ChangeNotifier {
@@ -133,10 +134,12 @@ class AdsService extends ChangeNotifier {
         now.difference(_lastInterstitial!) < GameConfig.interstitialGap) {
       return;
     }
+    if (_interstitial == null || !await RestAdCount.left(now)) return;
     final ad = _interstitial;
     if (ad == null) return;
     _interstitial = null;
     _lastInterstitial = now;
+    unawaited(RestAdCount.add(now));
     final done = Completer<void>();
     void end(InterstitialAd a) {
       _closed();
