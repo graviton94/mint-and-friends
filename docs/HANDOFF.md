@@ -36,7 +36,7 @@
    - 전면 광고 10분 간격을 앱을 다시 켜도 지키기 (D-420)
    - 옛 버전 기기와 같은 계정을 쓸 때 화단 기록이 사라지지 않게 합치기 (D-421)
    - 이벤트 안내 창에서 보상 이름이 잘리지 않게 (D-423)
-6. 3월 스토어 그림(첫 꽃봉오리 소풍): 시안 8개 언어를 보여 주었고 확인을 기다린다. 설정은 `tool/promo/store/event_2027-03.json`. 확인받으면 `docs/store/event/2027-03/` 에 넣는다 (3월 1일 전).
+6. 스토어 이달의 그림은 3월(첫 꽃봉오리 소풍)까지 `docs/store/event/` 에 있다. 3월 것은 3월 1일 Season release 가 봄 그림과 함께 올린다. 다음은 4월 (3월 말 전).
 
 ## 코드 길잡이
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).
