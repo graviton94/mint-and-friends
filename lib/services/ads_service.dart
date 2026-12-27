@@ -20,7 +20,6 @@ class AdsService extends ChangeNotifier {
   RewardedAd? _rewarded;
   bool _loadingRewarded = false;
   DateTime _startedAt = DateTime.now();
-  DateTime? _lastInterstitial;
 
   /// 지금 광고가 화면을 덮고 있다 (앱이 뒤로 간 까닭이 광고인지 가르는 데, D-386).
   static bool get covering => _covering;
@@ -130,15 +129,14 @@ class AdsService extends ChangeNotifier {
     if (isAdFree()) return;
     final now = DateTime.now();
     if (now.difference(_startedAt) < GameConfig.interstitialGrace) return;
-    if (_lastInterstitial != null &&
-        now.difference(_lastInterstitial!) < GameConfig.interstitialGap) {
+    if (_interstitial == null ||
+        !await RestAdCount.rested(now) ||
+        !await RestAdCount.left(now)) {
       return;
     }
-    if (_interstitial == null || !await RestAdCount.left(now)) return;
     final ad = _interstitial;
     if (ad == null) return;
     _interstitial = null;
-    _lastInterstitial = now;
     unawaited(RestAdCount.add(now));
     final done = Completer<void>();
     void end(InterstitialAd a) {
@@ -204,7 +202,7 @@ class AdsService extends ChangeNotifier {
       onAdDismissedFullScreenContent: (a) {
         _closed();
         // 방금 광고를 봤다: 전면 광고도 그만큼 쉰다 (D-404)
-        _lastInterstitial = DateTime.now();
+        unawaited(RestAdCount.seen(DateTime.now()));
         a.dispose();
         Future.delayed(reloadDelay, _loadRewarded);
         onClosed?.call();
