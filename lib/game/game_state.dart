@@ -2053,9 +2053,13 @@ class GameState extends ChangeNotifier {
       completedSeasonSets * Garden.seasonCompleteBonus +
       decorScore * DecorSets.incomePerPoint +
       landmarkCharm +
-      souvenirs.length * EventPass.souvenirCharm +
+      eventGiftCount * EventPass.souvenirCharm +
       cardFx(CardEffect.coins) +
       eventGardenCharm;
+
+  /// 이벤트 무료 최종 선물 수: 기념품 + 정원 효과. 어느 달이든 매력이 같다 (D-413).
+  int get eventGiftCount =>
+      souvenirs.length + effects.where(EventPass.giftEffects.contains).length;
 
   /// 친구 앨범 사진 효과 (D-237).
   double get albumCharm => album.length * CheckIn.albumCharm;

@@ -141,6 +141,12 @@ class EventPass {
   /// 들르기 퀘스트: 앞 방문과 이만큼 떨어져야 한 번으로 센다.
   static const Duration visitGap = Duration(hours: 2);
 
-  /// 기념품 하나마다 정원 매력.
+  /// 무료 최종 선물(기념품 · 정원 효과) 하나마다 정원 매력.
   static const double souvenirCharm = 0.005;
+
+  /// 무료 최종 선물로 받는 정원 효과들 (상점에서 산 계절 효과는 들어가지 않는다).
+  static final Set<String> giftEffects = {
+    for (final e in events)
+      if (e.effect != null) e.effect!,
+  };
 }

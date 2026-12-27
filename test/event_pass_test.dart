@@ -79,6 +79,32 @@ void main() {
     expect(g.ownsOutfit(def.friend, def.outfit), isTrue);
   });
 
+  test('무료 최종 선물이 정원 효과인 달도 기념품과 매력이 같다 (D-413)', () {
+    for (final def in EventPass.events) {
+      now = DateTime(def.year, def.month, 3, 9);
+      final g = make();
+      expect(g.currentEvent?.id, def.id);
+      expect((def.souvenir == null) != (def.effect == null), isTrue);
+      g.eventStep = 20;
+      final m0 = g.gardenMultiplier;
+      g.claimEventStep(19, premium: false);
+      expect(
+        g.gardenMultiplier,
+        closeTo(m0 + EventPass.souvenirCharm, 1e-9),
+        reason: def.id,
+      );
+      expect(
+        (make()..loadJson(g.toJson())).gardenMultiplier,
+        g.gardenMultiplier,
+      );
+    }
+    // 상점에서 산 계절 효과는 매력이 없다
+    final g = make();
+    final m0 = g.gardenMultiplier;
+    g.effects.add(Starter.effect);
+    expect(g.gardenMultiplier, m0);
+  });
+
   test('달이 바뀌면 새 이벤트로 처음부터, 저장해도 남는다', () {
     final g = make();
     g.currentEvent;

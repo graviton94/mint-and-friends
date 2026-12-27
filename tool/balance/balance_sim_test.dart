@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/trips.dart';
@@ -127,6 +128,10 @@ class Sim {
     now = start.add(Duration(hours: p.sessionHours.first.floor()));
     g = GameState(random: Random(p.seed), clock: () => now)
       ..tutorial = 99; // 튜토리얼 끝난 플레이어 (튜토리얼 중엔 행운 없음, D-101)
+    // D-413: SIM_FX=1 첫날부터 이벤트 정원 효과 네 가지를 모두 가진 가장 센 경우
+    if (Platform.environment['SIM_FX'] == '1') {
+      g.effects.addAll(EventPass.giftEffects);
+    }
     if (p.starterGems > 0) g.grantGems(p.starterGems);
     // 과금 유저 (D-181): 1년 내내 정원 패스
     if (p.spendGems) g.passUntil = start.add(const Duration(days: 400));
