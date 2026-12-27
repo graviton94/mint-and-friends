@@ -15,7 +15,7 @@ async function shoot(browser, shot) {
   const dir = path.join(outDir, lang, shot.id);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 });
+  const ctx = await browser.newContext({ viewport: { width: 432, height: 768 }, deviceScaleFactor: +(process.env.PROMO_DPR || 2.5) });
   const p = await ctx.newPage();
   await p.addInitScript({ path: path.join(__dirname, 'virt.js') });
   p.on('pageerror', (e) => console.log(shot.id, 'ERR', e.message));
