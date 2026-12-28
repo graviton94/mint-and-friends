@@ -1,0 +1,990 @@
+diff --git a/lib/game/config.dart b/lib/game/config.dart
+index dc7f428..a2ac758 100644
+--- a/lib/game/config.dart
++++ b/lib/game/config.dart
+@@ -1,3 +1,4 @@
++import 'dart:io' as io;
+ import 'dart:math';
+ 
+ import 'event_garden.dart';
+@@ -44,11 +45,15 @@ class GameConfig {
+     Chain.stardust: 5,
+     // 7장 사과 (D-170): 과수원에서 열린다. 8 · 4 는 재단장이 7% 넘게 빨라져 3 (시뮬, 찻잎과 같은 값)
+     Chain.fruit: 3,
++    Chain.mochi: 3,
+   };
+ 
++  static final List<double>? _cv = Chains.listEnv('S_CV');
++  static double chainValueOf(Chain c) => Sx.on && _cv != null ? _cv![c.index] : chainValue[c]!;
++
+   /// [bonus]: 바구니 등급이 그 체인의 상한([Chains.spawnCap])을 넘은 만큼 (D-176, [GameState.rankBonus]).
+   static double valueOf(Chain c, int level, [int bonus = 0]) =>
+-      chainValue[c]! *
++      chainValueOf(c) *
+       pow(valueGrowth, level + Chains.levelOffset(c) + bonus - 1) *
+       Tuning.coinScale;
+ 
+@@ -524,7 +529,7 @@ class Storage {
+ 
+ // ------------------------------------------------------------------ 아이템
+ 
+-enum Chain { flower, snack, tea, stardust, fruit }
++enum Chain { flower, snack, tea, stardust, fruit, mochi }
+ 
+ class ItemDef {
+   final Chain chain;
+@@ -576,6 +581,7 @@ class Chains {
+     Chain.tea: [],
+     Chain.stardust: [],
+     Chain.fruit: [],
++    Chain.mochi: [],
+   };
+ 
+   /// 늦게 열리는 체인은 1단계부터 시작한다 (증분 성장, D-053): 바구니 등급에서 이만큼 뺀 단계가 나오고,
+@@ -586,6 +592,7 @@ class Chains {
+     Chain.stardust => 5,
+     // 과수원에 닿을 때 보통의 바구니 등급 (시뮬, D-170)
+     Chain.fruit => fruitOffset,
++    Chain.mochi => Sx.mo,
+     _ => 0,
+   };
+ 
+@@ -596,7 +603,7 @@ class Chains {
+   static int baseArtLevels(Chain c) => switch (c) {
+     Chain.tea || Chain.stardust => 10,
+     // 사과는 30단계를 한 번에 연다 (D-170)
+-    Chain.fruit => 30,
++    Chain.fruit || Chain.mochi => 30,
+     _ => 15,
+   };
+ 
+@@ -609,6 +616,35 @@ class Chains {
+   static const int spawnHeadroom = 5;
+   static int spawnCap(Chain c) => maxLevel(c) - spawnHeadroom;
+ 
++  static List<double>? listEnv(String k) {
++    final e = io.Platform.environment[k];
++    return e == null ? null : [for (final x in e.split(',')) double.parse(x)];
++  }
++
++  /// 바구니 등급 → 바구니마다 나오는 단계 (여섯 바구니 기준). 값은 [rankBonus] 가 맞춘다.
++  static const curveT = [0, 10, 16, 24, 32, 40, 52];
++  static final Map<Chain, List<num>> curve = () {
++    final e = io.Platform.environment['S_CURVE'] ?? '';
++    final m = <Chain, List<num>>{};
++    for (final x in e.split(RegExp('[;%]'))) {
++      if (x.isEmpty) continue;
++      final kv = x.split(':');
++      m[Chain.values.byName(kv[0])] = [for (final v in kv[1].split(',')) num.parse(v)];
++    }
++    return m;
++  }();
++  static int? curveAt(Chain c, int tier) {
++    final v = curve[c];
++    if (v == null || !Sx.on) return null;
++    for (var i = 1; i < curveT.length; i++) {
++      if (tier <= curveT[i]) {
++        final t = (tier - curveT[i - 1]) / (curveT[i] - curveT[i - 1]);
++        return min((v[i - 1] + (v[i] - v[i - 1]) * t + 1e-9).floor(), 1 + tier - levelOffset(c)).clamp(1, maxLevel(c));
++      }
++    }
++    return v.last.toInt();
++  }
++
+   static ItemDef item(Chain c, int level) {
+     final l = level.clamp(1, maxLevel(c));
+     final e = _emoji[c]!;
+@@ -626,6 +662,7 @@ class Chains {
+     [Chain.stardust],
+     [Chain.fruit],
+     [Chain.tea, Chain.stardust],
++    [Chain.mochi],
+   ];
+ 
+   /// 합친 바구니 (D-178): 화면의 바구니가 셋을 넘지 않게, 새 바구니가 열리면 앞의 둘을 하나로.
+@@ -640,20 +677,21 @@ class Chains {
+ 
+   /// 바구니가 열리는 구역 자리. 사과 상자(3)는 자리 대신 과수원(이야기 구역, 저장본마다 자리가 다름)에
+   /// 닿았을 때 연다 ([basketAreaId]).
+-  static const List<int> basketArea = [0, 2, 3, 0, 0];
+-  static const List<String?> basketAreaId = [null, null, null, 'orchard', null];
++  static const List<int> basketArea = [0, 2, 3, 0, 0, 0];
++  static const List<String?> basketAreaId = [null, null, null, 'orchard', null, 'bamboo_garden'];
+ 
+   /// 구역 바구니(찻잎 · 별가루)는 충전식: 최대 횟수 · 1회 충전 초 (0 = 에너지만).
+   /// 짧은 체인(Lv10 = 1단계 512개)이 하루 만에 끝나지 않게 (밸런스 시뮬레이션: 최고 단계 2~3주).
+   /// D-031: 체인이 30단계가 되고 부탁이 바구니 등급을 따라가면서 충전식은 고단계 부탁을 막아 없앴다 (0 = 에너지만).
+-  static const List<int> basketCharges = [0, 0, 0, 0, 0];
+-  static const List<int> basketRechargeSec = [0, 360, 450, 0, 0];
++  static const List<int> basketCharges = [0, 0, 0, 0, 0, 0];
++  static const List<int> basketRechargeSec = [0, 360, 450, 0, 0, 0];
+   static const List<String> basketIcon = [
+     'basket',
+     'tea_basket',
+     'star_jar',
+     'apple_crate',
+     'tea_star_basket',
++    'mochi_box',
+   ];
+ }
+ 
+@@ -679,6 +717,56 @@ enum UpgradeType {
+   // 7장 사과 (D-170): 사과 상자가 열려야 보인다. 저장은 이름으로 하므로 끝에 붙인다
+   fruitPower,
+   fruitSpark,
++  mochiPower,
++  mochiSpark,
++}
++
++class Sx {
++  static bool on = true; // 꺼 두면 지금 게임 그대로
++  static final Map<String, double?> _m = {};
++  static double e(String k, double d) => !on ? d : (_m.putIfAbsent(k, () => double.tryParse(io.Platform.environment[k] ?? '')) ?? d);
++  static double get p1 => e('P1', 0);
++  static double get tier => e('P1_TIER', 0);
++  static double get star => e('P2', 0);
++  static double get starBase => e('P2_BASE', 2000);
++  static double get starG => e('P2_G', 1.35);
++  static double get startPct => e('S_START', 0.01);
++  static double get rup => e('S_RUP', 1);
++  static double get rupFrom => e('S_RUPF', 1);
++  static double get rstar => e('S_RSTAR', -1);
++  static double get styH => e('S_STYH', 0);
++  static double get frH => e('S_FRH', 0);
++  // 고정 값 (절대 수입): 정원 · 친구마다 처음 만날 무렵의 하루 수입이 기준
++  static double get lmG => e('S_LMG', 0);
++  static double get frG => e('S_FRG', 0);
++  static double get lmA => e('S_LMA', .02);
++  static double get frA => e('S_FRA', .01);
++  static double get styA => e('S_STYA', 0);
++  static const first = [1e7, 5e7, 5e8, 2e9, 1e10, 5e10, 5e12, 5e13, 7e14, 1e16, 1e17, 5e17];
++  static double firstOf(num i) => i < first.length ? first[i.floor()] : first.last * pow(5, i - first.length + 1).toDouble();
++  static double starAt(int l) => e('P2E', 0) > 0 ? e('P2E', 0) * min(l, 30) + e('P2L', .004) * max(0, l - 30) : star * l;
++  static double get pc => e('S_PC', .01);
++  static double get ttG => e('S_TTG', 3);
++  static double get tgG => e('S_TGG', 1.9);
++  static int get mo => e('S_MO', 23).round();
++  static double get giftStar => e('S_GIFT', 0.02);
++  static double get areaG => e('S_AREAG', 1.7);
++  static double get lateCap => e('S_CAPN', 1);
++  static double get capFrom => e('S_CAPF', 5);
++  static double get capAll => e('S_CAPMAX', 99);
++  static double get cap2 => e('S_CAP2', 0);
++  static double get tierStar => e('P3', 0);
++  static double get pw => e('P1_POW', 1);
++  static const pts = [(3, 2e4), (6, 1e5), (10, 8e5), (13, 8e6), (15, 4e7), (17, 1.6e8), (19, 4e8), (21, 1.5e9), (24, 5e9), (27, 7e9), (30, 2e10), (36, 1e11), (40, 2.5e11), (45, 3e12), (53, 3e13), (60, 1.5e14), (66, 4e14), (72, 8e15), (80, 1e17), (90, 1.5e18), (100, 1.5e19), (110, 6e19), (120, 1e21), (130, 1e23), (150, 1e27)];
++  static double day(double l) {
++    if (l <= pts.first.$1) return pts.first.$2;
++    for (var i = 1; i < pts.length; i++) {
++      if (l <= pts[i].$1) { final a = pts[i - 1], b = pts[i]; final t = (l - a.$1) / (b.$1 - a.$1);
++        return exp(log(a.$2) * (1 - t) + log(b.$2) * t); }
++    }
++    return pts.last.$2;
++  }
++  static final Map<UpgradeType, double> share = {UpgradeType.energyRegen: double.parse(io.Platform.environment['S_ESH'] ?? '0.05'), UpgradeType.offlineCap: 0.01};
+ }
+ 
+ class UpgradeDef {
+@@ -690,7 +778,10 @@ class UpgradeDef {
+   int get maxLevel => Upgrades.sparkLines.contains(type)
+       ? _maxLevel * Tuning.sparkSplit
+       : _maxLevel;
+-  final double baseCost;
++  final double _base;
++  static final List<double>? _pb = Chains.listEnv('S_PB');
++  static const _lines = [UpgradeType.flowerPower, UpgradeType.snackPower, UpgradeType.teaPower, UpgradeType.stardustPower, UpgradeType.fruitPower, UpgradeType.mochiPower];
++  double get baseCost => _pb != null && Sx.on && _lines.contains(type) ? _pb![_lines.indexOf(type)] : _base;
+   final double costGrowth;
+   final Feature? feature; // 이 기능이 해금돼야 살 수 있음
+ 
+@@ -708,7 +799,7 @@ class UpgradeDef {
+     this.type,
+     this.icon,
+     this._maxLevel,
+-    this.baseCost,
++    this._base,
+     this.costGrowth, {
+     this.feature,
+     this.unlockCost = 0,
+@@ -731,6 +822,17 @@ class UpgradeDef {
+   final double endGrowth;
+ 
+   double costAt(int level) {
++    if (type == UpgradeType.spawnLevel) return Sx.starBase * pow(Sx.starG, level).toDouble();
++    if (Sx.p1 > 0) {
++      final sh = Sx.share[type] ?? (Upgrades.sparkLines.contains(type) ? Sx.e('S_SPK', 0.02) : null);
++      final st = Upgrades.sparkLines.contains(type) ? Tuning.sparkGateStep / Tuning.sparkSplit : gateStep;
++      if (sh != null) return max(_old(level), Sx.p1 * sh * Sx.day(gateStart + st * min(level, gateLateFrom) + gateLateStep * max(0, level - gateLateFrom)));
++      if (type == UpgradeType.basketTier && Sx.tier > 0) return Sx.tier * Sx.day(levelFor(level).toDouble());
++    }
++    return _old(level);
++  }
++
++  double _old(int level) {
+     if (Upgrades.powerLines.contains(type) &&
+         (Tuning.powerSplit > 1 || Tuning.costSteep != 1)) {
+       final k = Tuning.powerSplit;
+@@ -796,7 +898,7 @@ class UpgradeDef {
+ class Upgrades {
+   /// 바구니 등급 최고 단계 (D-176: 24 → 40). 25부터는 꽃 · 간식이 단계 대신 가치가 오른다
+   /// ([Chains.spawnCap]), 사과(보정 17)는 40에서 24단계까지 나와 30단계에 닿는다.
+-  static const int basketTierMax = 40;
++  static const int basketTierMax = 52;
+   static const List<UpgradeDef> all = [
+     // 바구니 등급: 바구니에서 나오는 기본 단계 +1 (부탁 · 수입이 한 단계씩 올라간다). 단계마다 가격 ×2.75
+     // (수입은 단계당 ×2.2 → 갈수록 오래 모아야 한다). Lv 3 · 6 · 9 … (최고 단계 도달 약 6~9개월, 1년 시뮬)
+@@ -878,13 +980,10 @@ class Upgrades {
+     UpgradeDef(
+       UpgradeType.spawnLevel,
+       'quality',
+-      0,
++      Upgrades.endless,
+       1500,
+       1.3,
+-      feature: Feature.spawnLevel,
+-      unlockCost: 8000,
+-      gateStart: 10,
+-      gateStep: 2,
++      gateStart: 5,
+     ),
+     // 오프라인 한도 (D-151): 2시간 → 12시간을 15분씩 40단계 (예전 10단계 × 4), 8단계(2시간)마다 계단
+     UpgradeDef(
+@@ -990,6 +1089,8 @@ class Upgrades {
+       gateStart: 32,
+       gateStep: 1.5,
+     ),
++    UpgradeDef(UpgradeType.mochiPower, 'item:mochi:6', Upgrades.endless, 1000000, 1.22, unlockCost: 100000000, gateStart: 45),
++    UpgradeDef(UpgradeType.mochiSpark, 'item:mochi:6', 50, 20000000, 1.45, unlockCost: 200000000, gateStart: 47, gateStep: 1.5),
+   ];
+ 
+   /// 사과 상자가 열려야 보이는 강화 (D-170).
+@@ -999,6 +1100,7 @@ class Upgrades {
+     UpgradeType.teaSpark,
+     UpgradeType.stardustSpark,
+     UpgradeType.fruitSpark,
++    UpgradeType.mochiSpark,
+   };
+ 
+   /// 끝없는 생산력 · 수익 줄 (D-312 쪼개기).
+@@ -1008,6 +1110,7 @@ class Upgrades {
+     UpgradeType.teaPower,
+     UpgradeType.stardustPower,
+     UpgradeType.fruitPower,
++    UpgradeType.mochiPower,
+     UpgradeType.income,
+   };
+ 
+@@ -1048,6 +1151,7 @@ class Upgrades {
+     Chain.tea => UpgradeType.teaSpark,
+     Chain.stardust => UpgradeType.stardustSpark,
+     Chain.fruit => UpgradeType.fruitSpark,
++    Chain.mochi => UpgradeType.mochiSpark,
+   };
+   static double sparkGift(int lv) => 0.0004 * lv / Tuning.sparkSplit;
+   static double sparkRainbow(int lv) => 0.0002 * lv / Tuning.sparkSplit;
+@@ -1071,10 +1175,10 @@ class Upgrades {
+       1.8 * pow(min(levelSum, 3 * autoMax) / (3 * autoMax), 1.5).toDouble();
+ 
+   /// 회차별 바구니 등급 상한 (D-178): 1회차 13(꽃 14단계) · 회차마다 +[Tuning.runCapStep].
+-  static int basketTierCap(int run) => min(
++  static int basketTierCap(int run) => min<int>(
+     basketTierMax,
+     // 회차마다 꼭 1 이상 (D-181: 0.75 로 시험했더니 상한이 그대로인 회차가 생겨 재단장 직후 또 막혔다)
+-    Tuning.runCapBase + Tuning.runCapStep * max(0, run - 1),
++    Tuning.runCapBase + Tuning.runCapStep * max<int>(0, run - 1) + (Sx.cap2 * max<int>(0, run - Sx.capFrom.round())).round().toInt(),
+   );
+ 
+   /// 자동 장치 기억 (씨앗 강화): 재단장 뒤 자동 줄을 Lv.1 + 단계 × 이만큼에서 시작 (D-262).
+@@ -1088,13 +1192,13 @@ class Upgrades {
+     UpgradeType.snackPower ||
+     UpgradeType.teaPower ||
+     UpgradeType.stardustPower ||
+-    UpgradeType.fruitPower => 10,
++    UpgradeType.fruitPower || UpgradeType.mochiPower => 10,
+     // 반짝은 쪼갠 만큼 계단 간격도 (D-312)
+     UpgradeType.flowerSpark ||
+     UpgradeType.snackSpark ||
+     UpgradeType.teaSpark ||
+     UpgradeType.stardustSpark ||
+-    UpgradeType.fruitSpark => 10 * Tuning.sparkSplit,
++    UpgradeType.fruitSpark || UpgradeType.mochiSpark => 10 * Tuning.sparkSplit,
+     UpgradeType.offlineCap => 8,
+     _ => null,
+   };
+@@ -1111,6 +1215,7 @@ class Upgrades {
+     Chain.tea => UpgradeType.teaPower,
+     Chain.stardust => UpgradeType.stardustPower,
+     Chain.fruit => UpgradeType.fruitPower,
++    Chain.mochi => UpgradeType.mochiPower,
+   };
+ 
+   static double energyRegenSeconds(int lv) {
+@@ -1266,8 +1371,8 @@ class Renewal {
+ 
+   /// 앞 회차에 이미 올려 본 강화 단계의 값 (D-404). 재단장 직후 수입을 앞 회차 수입으로 잘못 재던 탓에
+   /// 업적 코인이 수천 배로 들어와 초반을 건너뛰던 것을 고치면, 그만큼 느려진 회차를 고르게 돌려준다.
+-  static const double reclimbCost = 0.2;
+-  static int needArea(int run) => min(needAreaMax, needAreaBase + run - 1);
++  static double get reclimbCost => Sx.e('S_RECL', 0.2);
++  static int needArea(int run) => min(needAreaMax, needAreaBase + run - 1) + (Sx.e('S_N10', 0) > 0 ? (run >= Sx.e('S_N10', 0) ? 1 : 0) + (run >= Sx.e('S_N11', 0) ? 1 : 0) + (run >= Sx.e('S_N12', 0) ? 1 : 0) : 0);
+ 
+   /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 없음 — 편의 줄까지 모두 처음 단계로.
+   /// (랜드마크 · 친구 레벨 · 다이아로 연 보관 칸은 강화가 아니라 남는다)
+@@ -1970,8 +2075,17 @@ class Garden {
+   /// 지루해지던 것을 줄이고, 7구역은 그대로, 8구역부터는 조금 더 가파르게([_areaGrowth] 1.6 → 1.7).
+   /// 원격 area_star_scale 이 여기에 곱해진다.
+   static const List<int> _areaStars = [24, 160, 480, 1000, 2200, 7000, 12800];
+-  static const double _areaGrowth = 1.7;
+-  static int areaStars(int area) =>
++  static double get _areaGrowth => Sx.areaG;
++  static const canon = ['yard','pond','greenhouse','starry_hill','seaside','snow_village','orchard','mushroom_forest','cloud_garden','bamboo_garden','candy_village','hot_spring'];
++  static int areaStars(int area) {
++    if (Sx.e('S_CANON', 0) <= 0 || area < 7 || area > 500) return _posStars(area);
++    final seq = sequence(area);
++    final id = seq[area], k = canon.indexOf(id);
++    final again = seq.take(area).contains(id);
++    if (again) return (_posStars(min(area, 11)) * .5).round();
++    return _posStars(k < 0 ? area : k);
++  }
++  static int _posStars(int area) =>
+       ((area < _areaStars.length
+                   ? _areaStars[area]
+                   : _areaStars.last *
+diff --git a/lib/game/game_state.dart b/lib/game/game_state.dart
+index 11c587e..8782fe8 100644
+--- a/lib/game/game_state.dart
++++ b/lib/game/game_state.dart
+@@ -852,7 +852,9 @@ class GameState extends ChangeNotifier {
+   /// 이번 회차에 재단장하려면 완성해야 하는 정원 수 (D-403: 전에는 그다음 정원에 들어서야 했다.
+   /// 이제 마지막 정원의 엔딩을 보면 재단장과 다음 정원 가운데 고른다).
+   int get renewNeedArea => Renewal.needArea(renewCount);
+-  bool get renewAreaReady => areasDone >= renewNeedArea;
++  bool get renewAreaReady => Sx.e('S_CANON', 0) > 0
++      ? Garden.sequence(max(0, areasDone - 1)).take(areasDone).toSet().length >= min(renewNeedArea, Garden.live.length)
++      : areasDone >= renewNeedArea;
+ 
+   /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
+   double get coinsToRenew => max(
+@@ -1109,7 +1111,7 @@ class GameState extends ChangeNotifier {
+     bareArea = null;
+     basket = 0;
+     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
+-    coins = lastRun * 0.01 * perkLv(SeedPerk.startCoins);
++    coins = lastRun * Sx.startPct * perkLv(SeedPerk.startCoins);
+     runGift = coins;
+     runStartCoins = lifetimeCoins;
+     _featured = null;
+@@ -1999,10 +2001,10 @@ class GameState extends ChangeNotifier {
+   /// 고정 가격 소모처(친구 레벨 · 칸 · 고급 장식)는 바구니 등급만큼 물가가 오른다 (수입 인플레이션을 따라감).
+   double get inflation =>
+       pow(GameConfig.valueGrowth, spawnLevel - 1).toDouble();
+-  double friendLevelCost(String id) =>
+-      Friends.levelCost(friendLevel(id)) * inflation;
+-  double styleCost(int area, int slot) =>
+-      Garden.styleCoins(area, slot) * inflation;
++  double friendLevelCost(String id) => Sx.frG > 0 ? Sx.frA * Sx.firstOf(Friends.all.indexWhere((f) => f.id == id) * .7) * (pow(Sx.e('S_FRE', Sx.frG), min(friendLevel(id), Sx.e('S_FRK', 0))) * pow(Sx.frG, max(0, friendLevel(id) - Sx.e('S_FRK', 0)))) :
++      max(Friends.levelCost(friendLevel(id)) * inflation, _landmarkIncome * Sx.frH * pow(1.06, friendLevel(id)));
++  double styleCost(int area, int slot) => Sx.styA > 0 ? Sx.styA * Sx.firstOf(area) * (1 + slot / 2) :
++      max(Garden.styleCoins(area, slot) * inflation, _landmarkIncome * Sx.styH * (1 + slot / 2));
+ 
+   bool levelFriend(String id) {
+     if (!canLevelFriend(id)) return false;
+@@ -2062,11 +2064,14 @@ class GameState extends ChangeNotifier {
+   /// 그 체인 바구니에서 나오는 단계 (늦게 열리는 체인은 1단계부터, D-053).
+   /// 상한([Chains.spawnCap])을 넘지 않는다 (D-176).
+   int spawnLevelOf(Chain c) =>
++      Chains.curveAt(c, lv(UpgradeType.basketTier)) ??
+       (spawnLevel - Chains.levelOffset(c)).clamp(1, Chains.spawnCap(c));
+ 
+   /// 바구니 등급이 그 체인의 상한을 넘은 만큼: 그 체인 아이템 가치가 이만큼 높은 등급으로 셈 (D-176).
+   int rankBonus(Chain c) =>
+-      max(0, spawnLevel - Chains.levelOffset(c) - Chains.spawnCap(c));
++      Chains.curve.containsKey(c) && Sx.on
++          ? max(0, spawnLevel - Chains.levelOffset(c) - spawnLevelOf(c))
++          : max(0, spawnLevel - Chains.levelOffset(c) - Chains.spawnCap(c));
+ 
+   /// 이 아이템의 가치 · 초당 수익 (등급 보너스 포함).
+   double valueOf(Chain c, int level) =>
+@@ -2091,7 +2096,7 @@ class GameState extends ChangeNotifier {
+   /// 바구니에서 2단계가 나올 확률 (기본 + 품질 강화 + 친구 버프).
+   double get luckyChance =>
+       GameConfig.luckySpawnChance +
+-      Upgrades.qualityChance(lv(UpgradeType.spawnLevel)) +
++
+       basketStep * Upgrades.tierStepLucky +
+       buff(FriendBuff.lucky) +
+       fx(SetEffect.lucky) +
+@@ -2170,7 +2175,7 @@ class GameState extends ChangeNotifier {
+ 
+   /// 다음 레벨 가격: 지금 시간당 수입 × 시간 (부스트 제외 기본 수입).
+   /// 구름 정원 세트 (D-282): 그만큼 싸다.
+-  double landmarkCost(int area) =>
++  double landmarkCost(int area) => Sx.lmG > 0 ? Sx.lmA * Sx.firstOf(Landmarks.byArea.keys.toList().indexOf(Garden.areaAt(area).id)) * pow(Sx.lmG, landmarkLevel(area)) * (1 - fx(SetEffect.landmarkCost)) :
+       _landmarkIncome *
+       Landmarks.hoursAt(landmarkLevel(area)) *
+       (1 - fx(SetEffect.landmarkCost));
+@@ -3106,7 +3111,9 @@ class GameState extends ChangeNotifier {
+     return Duration(seconds: a + _rng.nextInt(b - a + 1));
+   }
+ 
++  static double simGain = 1;
+   void _earn(double v, {bool live = true}) {
++    v *= simGain;
+     coins += v;
+     lifetimeCoins += v;
+     _bump(Stat.coinsEarned, v.round());
+@@ -3443,7 +3450,7 @@ class GameState extends ChangeNotifier {
+     }
+     if (r < 0.15 && _takeGiftStar()) {
+       final cost = nextDecorCost ?? Garden.decorCost(currentArea, 0);
+-      return Reward(stars: max(1, (cost * 0.02).round()));
++      return Reward(stars: max(1, (cost * Sx.giftStar).round()));
+     }
+     if (r >= 0.15 && r < 0.15 + GameConfig.specialJackpotChance) {
+       return Reward(
+@@ -4305,7 +4312,9 @@ class GameState extends ChangeNotifier {
+     if (renewCount > 1) s *= 1 + GameConfig.roundStarBonus(renewCount);
+     final sb = fx(SetEffect.orderStars);
+     if (sb > 0) s *= 1 + sb;
+-    return s.round();
++    s *= 1 + Sx.starAt(lv(UpgradeType.spawnLevel)) + Sx.tierStar * max(0, lv(UpgradeType.basketTier));
++    // 소수 별은 확률로 (시뮬)
++    final fl = s.floor(); return fl + (Sx.star + Sx.tierStar > 0 ? (_rng.nextDouble() < s - fl ? 1 : 0) : (s - fl >= .5 ? 1 : 0));
+   }
+ 
+   bool deliver(int orderIndex) {
+@@ -6325,6 +6334,17 @@ class GameState extends ChangeNotifier {
+ 
+   /// 보내는 값: 지금 시간당 수입 × [Tuning.tripCostHours].
+   /// 재단장한 회차에서는 이번 회차에 번 코인의 4분의 1까지 (D-404: 갓 시작한 지갑으로도 보낼 수 있게).
++  // 여행 강화 (재단장해도 남고, 만렙이 있고, 고정 값)
++  int tripTimeLv = 0, tripGiftLv = 0;
++  double gemAcc = 0, pcAcc = 0;
++  static const int tripTimeMax = 30, tripGiftMax = 50;
++  double get tripTimeCost => 4e7 * pow(Sx.ttG, tripTimeLv).toDouble();
++  double get tripGiftCost => 2e7 * pow(Sx.tgG, tripGiftLv).toDouble();
++  bool get canTripTime => tripsOpen && tripTimeLv < tripTimeMax && coins >= tripTimeCost;
++  bool get canTripGift => tripsOpen && tripGiftLv < tripGiftMax && coins >= tripGiftCost;
++  bool upTripTime() { if (!canTripTime) return false; coins -= tripTimeCost; tripTimeLv++; Trips.length = Duration(minutes: 360 - 4 * tripTimeLv); notifyListeners(); return true; }
++  bool upTripGift() { if (!canTripGift) return false; coins -= tripGiftCost; tripGiftLv++; notifyListeners(); return true; }
++
+   double get tripCost {
+     final c = hourlyIncome * Tuning.tripCostHours;
+     if (renewCount <= 1) return c;
+@@ -6480,18 +6500,18 @@ class GameState extends ChangeNotifier {
+         return half
+             ? TripReward(stars: _tripStars ~/ 2 * k, xp: _tripXp ~/ 2 * k)
+             : TripReward(
+-                postcards: tripPopular(dest) ? Tuning.tripPopularPostcards : 1,
++                postcards: (tripPopular(dest) ? Tuning.tripPopularPostcards : 1) + (pcAcc + Sx.pc * tripGiftLv).floor(),
+               );
+       case TripGift.coins:
+-        return TripReward(coins: tripCoinGift * m);
++        return TripReward(coins: tripCoinGift * m * (1 + .01 * tripGiftLv));
+       case TripGift.stars:
+-        return TripReward(stars: (_tripStars * m).round());
++        return TripReward(stars: (_tripStars * m * (1 + .01 * tripGiftLv)).round());
+       case TripGift.energy:
+-        return TripReward(energy: (Trips.energyGift * m).round());
++        return TripReward(energy: (Trips.energyGift * m * (1 + .01 * tripGiftLv)).round());
+       case TripGift.gems:
+-        return TripReward(gems: (Trips.gemGift * m).round());
++        return TripReward(gems: (Trips.gemGift * m).round() + (gemAcc + Trips.gemGift * m * .004 * tripGiftLv).floor());
+       case TripGift.xp:
+-        return TripReward(xp: (_tripXp * m).round());
++        return TripReward(xp: (_tripXp * m * (1 + .01 * tripGiftLv)).round());
+     }
+   }
+ 
+@@ -6581,7 +6601,9 @@ class GameState extends ChangeNotifier {
+     final cost = tripCost;
+     final reward = tripPreview(friend, dest);
+     coins -= cost;
++    if (reward.postcards > 0) { pcAcc += Sx.pc * tripGiftLv; pcAcc -= pcAcc.floor(); }
+     if (reward.gems > 0) {
++      gemAcc += Trips.gemGift * (tripRepeat(friend, dest) == TripRepeat.half ? .5 : 1) * (tripPopular(dest) ? 2 : 1) * .004 * tripGiftLv; gemAcc -= gemAcc.floor();
+       final d = _dayKey(now);
+       if (tripGemDay != d) {
+         tripGemDay = d;
+@@ -8197,7 +8219,8 @@ class GameState extends ChangeNotifier {
+     final d = Upgrades.of(t);
+     return d.costAt(l) *
+         (l < (upgradeBest[t] ?? 0) ? Renewal.reclimbCost : 1) *
+-        (d.maxLevel == Upgrades.endless ? _endlessInflationAt(l) : 1);
++        (Sx.share.containsKey(t) || Upgrades.sparkLines.contains(t) ? 1 : pow(Sx.rup, max(0, renewCount - 1))) *
++        (d.maxLevel == Upgrades.endless && t != UpgradeType.spawnLevel ? _endlessInflationAt(l) : 1);
+   }
+ 
+   /// 끝없는 강화의 물가 (D-160): 바구니 등급을 따라가되, 그 강화 단계의 절반 등급까지만.
+@@ -8213,7 +8236,7 @@ class GameState extends ChangeNotifier {
+ 
+   /// 사과 강화는 사과 상자가 열려야 보인다 (D-170).
+   bool upgradeHidden(UpgradeType t) =>
+-      Upgrades.fruitLines.contains(t) && !basketOpen(3);
++      (Upgrades.fruitLines.contains(t) && !basketOpen(3)) || ((t == UpgradeType.mochiPower || t == UpgradeType.mochiSpark) && !basketOpen(5));
+ 
+   /// 그 사슬의 바구니가 아직 안 열렸다 (D-262: 재단장 뒤 구역은 처음인데 레벨은 높아,
+   /// 별가루 바구니가 없는데 별가루 강화를 살 수 있었다. 자동 강화 도우미도 코인을 썼다).
+@@ -8227,6 +8250,7 @@ class GameState extends ChangeNotifier {
+   }
+ 
+   bool upgradeFeatureLocked(UpgradeType t) {
++    if (t == UpgradeType.spawnLevel && Sx.star <= 0) return true;
+     if (upgradeHidden(t) || upgradeBasketLocked(t)) return true;
+     final f = Upgrades.of(t).feature;
+     return !isUnlocked(Feature.upgrades) || (f != null && !isUnlocked(f));
+diff --git a/lib/game/trips.dart b/lib/game/trips.dart
+index 6389ae1..38142ae 100644
+--- a/lib/game/trips.dart
++++ b/lib/game/trips.dart
+@@ -10,7 +10,7 @@ enum TripGift { postcard, coins, stars, energy, gems, xp }
+ 
+ class Trips {
+   /// 여행 시간 · 다녀온 친구가 쉬는 시간.
+-  static const Duration length = Duration(hours: 6);
++  static Duration length = const Duration(hours: 6);
+   static const Duration rest = Duration(hours: 6);
+ 
+   /// 끝까지 다녀오면 하트 (D-312).
+diff --git a/lib/i18n/names.dart b/lib/i18n/names.dart
+index 28087ab..e6bef79 100644
+--- a/lib/i18n/names.dart
++++ b/lib/i18n/names.dart
+@@ -49,6 +49,7 @@ String upgradeValue(UpgradeType t, int lv) {
+     case UpgradeType.teaPower:
+     case UpgradeType.stardustPower:
+     case UpgradeType.fruitPower:
++    case UpgradeType.mochiPower:
+       return '×${Upgrades.chainPower(lv).toStringAsFixed(2)}';
+     case UpgradeType.basketTier:
+       return lvText(1 + lv);
+@@ -57,6 +58,7 @@ String upgradeValue(UpgradeType t, int lv) {
+     case UpgradeType.teaSpark:
+     case UpgradeType.stardustSpark:
+     case UpgradeType.fruitSpark:
++    case UpgradeType.mochiSpark:
+       return tr('upgrade.spark.value', {
+         'g': ((GameConfig.specialGiftChance + Upgrades.sparkGift(lv)) * 100)
+             .toStringAsFixed(2),
+diff --git a/lib/ui/sheets.dart b/lib/ui/sheets.dart
+index 8e24248..f68402d 100644
+--- a/lib/ui/sheets.dart
++++ b/lib/ui/sheets.dart
+@@ -4847,6 +4847,7 @@ String _chainBg(Chain c) => switch (c) {
+   Chain.tea => 'renew_meadow',
+   Chain.stardust => 'starry_hill',
+   Chain.fruit => 'yard',
++  Chain.mochi => 'yard',
+ };
+ 
+ /// 도감 아이템 한 칸을 누르면: 그림 · 이름 · 단계 · 시간당 수입 · 어디서 나오는지 (D-080).
+diff --git a/tool/balance/balance_sim_test.dart b/tool/balance/balance_sim_test.dart
+index d084b4e..b42a17b 100644
+--- a/tool/balance/balance_sim_test.dart
++++ b/tool/balance/balance_sim_test.dart
+@@ -1,12 +1,14 @@
+ // 밸런스 시뮬레이션 (14일, 플레이어 3유형). 실행: cp 후 flutter test, 또는 BALANCE_OUT=경로 BALANCE_DAYS=21
+ // ignore_for_file: avoid_print
+ // 밸런스 감사용 임시 시뮬레이션 (감사 후 삭제).
++import 'dart:convert';
+ import 'dart:io';
+ import 'dart:math';
+ 
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:mint_and_friends/game/config.dart';
+ import 'package:mint_and_friends/game/event_pass.dart';
++import 'package:mint_and_friends/game/event_garden.dart';
+ import 'package:mint_and_friends/game/game_state.dart';
+ import 'package:mint_and_friends/game/photo_cards.dart';
+ import 'package:mint_and_friends/game/trips.dart';
+@@ -64,7 +66,7 @@ class Sim {
+   final Profile p;
+   late GameState g;
+   late DateTime now;
+-  final DateTime start = DateTime(2026, 3, 2); // 월요일
++  final DateTime start = DateTime.parse(Platform.environment['SIM_START'] ?? '2026-12-28'); // 월요일
+   final energyIn = Acc(); // 에너지 공급원
+   final coinsIn = Acc(); // 코인 수입원
+   final coinsOut = Acc(); // 코인 소비처
+@@ -73,6 +75,7 @@ class Sim {
+   final Map<Chain, int> maxDay = {};
+   final Map<Chain, int> spawnsBy = {for (final c in Chain.values) c: 0};
+   final List<String> rows = [];
++  final Map<String, String> firstAt = {};
+   final List<String> areaDay = []; // 구역 i+2 에 들어간 날.세션
+   final List<int> pathWaits = []; // 구역마다 길을 놓기까지 기다린 플레이 분 (D-223)
+   var pathWait = 0;
+@@ -249,13 +252,25 @@ class Sim {
+   }
+ 
+   /// 최고 단계: 하트가 덜 찬 친구에게 선물 (코인 · 하트), 모두 찼으면 별 30.
++  final Map<int, Map<String, int>> max30 = {};
++  final Map<int, List<double>> brd = {}; // 달 → [표본, 찬 칸 합, 꽉 참, 값 차이 합, 값 차이 최대, 새 바구니 떨어진 정도]
++  void boardProbe() {
++    final m = brd.putIfAbsent(curDay ~/ 30, () => List.filled(5, 0.0));
++    m[0]++;
++    m[1] += g.board.where((e) => e != null).length;
++    if (g.boardFull) m[2]++;
++    final rk = [for (final c in g.availableChains) if (g.basketOpen(Chains.baskets.indexWhere((b) => b.contains(c)))) g.rankOf(c, g.spawnLevelOf(c))];
++    if (rk.length > 1) { final d = (rk.reduce(max) - rk.reduce(min)).toDouble(); m[3] += d; m[4] = max(m[4], d); }
++  }
++
+   void handleMax() {
+     for (var i = 0; i < g.board.length; i++) {
+       final it = g.board[i];
+       if (it == null || !g.isMaxItem(it)) continue;
+       final gf = g.giftableFriends;
+       final to = gf.isNotEmpty ? gf.first : g.friends.first;
+-      if (track('gift', () => g.giftMaxItem(i, to))) gifts++;
++      final ch = it.chain;
++      if (track('gift', () => g.giftMaxItem(i, to))) { gifts++; (max30[curDay ~/ 30] ??= {}).update(ch.name, (v) => v + 1, ifAbsent: () => 1); }
+     }
+   }
+ 
+@@ -273,11 +288,38 @@ class Sim {
+     if (low >= 0 && track('sell', () => g.sell(low)) != null) sells++;
+   }
+ 
++  static final _ban = (Platform.environment['SIM_BAN'] ?? '').split(',').toSet();
++  static String pb(int d) => d < 7 ? 'W1' : d < 30 ? 'M1' : d < 60 ? 'M2' : 'M4';
++  final Map<String, Map<String, double>> flowBy = {};
++  void flow(String cat, double v) { final m = flowBy.putIfAbsent(pb(curDay), () => {}); m[cat] = (m[cat] ?? 0) + v; }
++  final Map<String, List<int>> gate = {}; // period|type -> [분, 레벨막힘, 막힘중 이미 살 돈 있음, 돈 모자람]
++  final Map<String, List<double>> openCost = {}; // 레벨이 열린 순간 값 / 하루 수입
++  final Map<String, bool> was = {};
++  double dayInc = 1;
++  void diag() {
++    if (_earnLog.length < 60) return;
++    final day = earnPerHour * 24;
++    for (final t in UpgradeType.values) {
++      if (g.upgradeFeatureLocked(t) || g.upgradeMaxed(t)) continue;
++      final k = '${pb(curDay)}|${t.name}';
++      final r = gate.putIfAbsent(k, () => [0, 0, 0, 0, 0]);
++      r[0]++;
++      final c = g.upgradeCost(t);
++      if (g.upgradeRunCapped(t)) { r[4]++; continue; }
++      final blocked = g.level < g.upgradeLevelNeeded(t);
++      if (blocked) { r[1]++; if (g.coins >= c) r[2]++; }
++      else if (g.coins < c) r[3]++;
++    }
++  }
++  void noteBuy(String cat, double cost) {
++    if (cat.startsWith('up:')) { final t = UpgradeType.values.byName(cat.substring(3)); if (g.lv(t) < (g.upgradeBest[t] ?? 0)) return; }
++    openCost.putIfAbsent('${pb(curDay)}|$cat', () => []).add(cost / (earnPerHour * 24));
++  }
+   void buyStuff() {
+     for (var guard = 0; guard < 50; guard++) {
+       final cands = <(double, String, void Function())>[];
+       for (final t in UpgradeType.values) {
+-        if (g.canBuyUpgrade(t)) {
++        if (!_ban.contains(t.name) && g.canBuyUpgrade(t)) {
+           cands.add((g.upgradeCost(t), 'up:${t.name}', () => g.buyUpgrade(t)));
+         }
+       }
+@@ -314,7 +356,7 @@ class Sim {
+         }
+       }
+       // 랜드마크 (D-048): 별이 남으면 세우고, 레벨업은 코인
+-      for (var a = 0; a < Landmarks.ids.length; a++) {
++      for (var a = 0; a < g.areaBest + 1; a++) {
+         if (g.placed.length == Garden.slotsPerArea || a < g.currentArea) {
+           g.buildLandmark(a);
+         }
+@@ -326,6 +368,10 @@ class Sim {
+           ));
+         }
+       }
++      if (Sx.on && Platform.environment['SIM_TRIPUP'] == '1') {
++        if (g.canTripTime) cands.add((g.tripTimeCost, 'tripup', g.upTripTime));
++        if (g.canTripGift) cands.add((g.tripGiftCost, 'tripup', g.upTripGift));
++      }
+       if (cands.isEmpty) return;
+       cands.sort((a, b) => a.$1.compareTo(b.$1));
+       final (cost, cat, fn) = cands.first;
+@@ -335,13 +381,16 @@ class Sim {
+       final grp = cat.startsWith('up:') ? 'upgrade' : cat;
+       buysBy[grp] = (buysBy[grp] ?? 0) + 1;
+       audit(cat, cost);
++      noteBuy(cat, cost);
+       if (cat == 'up:basketTier') {
+         tierLog.add(
+           'R${g.renewCount}:T${g.lv(UpgradeType.basketTier) + 1}@D${curDay + 1} ${(earnPerHour).toStringAsExponential(1)}/h cost ${cost.toStringAsExponential(1)}',
+         );
+       }
+       fn();
++      act();
+       spend(grp, before);
++      flow(cat, before - g.coins);
+     }
+   }
+ 
+@@ -378,10 +427,61 @@ class Sim {
+     }
+   }
+ 
++  // 매달 이벤트: 정원 장식을 먼저 놓고, 칸 보상도 받는다
++  static final bool _ev = Platform.environment['SIM_EV'] == '1';
++  double evStars = 0;
++  final Map<String, List<double>> evDays = {}; // 이벤트 → 장식 놓은 날
++  final Map<String, int> evSteps = {};
++  void eventDecor() {
++    if (!_ev) return;
++    final ev = g.currentEvent;
++    if (ev == null) return;
++    evSteps[ev.id] = g.eventStep;
++    for (var i = 0; i < g.eventStep; i++) {
++      track('event', () => g.claimEventStep(i, premium: false));
++      if (g.hasEventPass) track('event', () => g.claimEventStep(i, premium: true));
++    }
++    for (var i = 0; i < 8; i++) {
++      if (!g.canPlaceEvent(ev.id, i)) continue;
++      final c = g.eventDecorCost(ev.id);
++      if (g.placeEventDecor(ev.id, i)) { evStars += c; (evDays[ev.id] ??= []).add(dayF + 1); act(); fresh('이벤트'); }
++    }
++  }
++
++  // ---- 막힘 재기: act = 무언가 했다(사기 · 놓기 · 재단장), fresh = 처음 보는 것
++  double lastAct = 0, lastFresh = 0, lastSpawn = 0;
++  final List<(double, double)> actGaps = [], freshGaps = [];
++  final Map<String, double> firsts = {};
++  final Map<int, List<int>> month = {}; // 달 → [분, 에너지 없음, 별 부탁 끝, 아무것도 못함, 접속, 빈 접속]
++  int actsNow = 0;
++  void act() { if (dayF - lastAct > .5) actGaps.add((lastAct + 1, dayF - lastAct)); lastAct = dayF; actsNow++; }
++  void fresh(String k) { if (dayF - lastFresh > .5) freshGaps.add((lastFresh + 1, dayF - lastFresh)); lastFresh = dayF; }
++  void first(String k, bool ok) { if (ok && !firsts.containsKey(k)) { firsts[k] = dayF + 1; } }
++  final Map<Chain, int> _hi = {}; final Set<String> _seenDecor = {}; final Map<int, int> _lmSt = {}; int _fr = 0;
++  void probe() {
++    for (final c in Chain.values) { final h = g.highest[c]!; if (h > (_hi[c] ?? 0)) { _hi[c] = h; fresh('아이템'); } first('${c.name}30', h >= 30); }
++    final id = Garden.areaAt(g.currentArea).id;
++    for (final s in g.placed) { if (_seenDecor.add('$id:$s')) fresh('장식'); }
++    if (g.placed.length == 8) first('done:$id', true);
++    first('in:$id', true);
++    for (final e in g.landmarks.entries) { final st = Landmarks.stageOf(e.value); if (st > (_lmSt[e.key] ?? 0)) { _lmSt[e.key] = st; fresh('랜드마크'); } }
++    if (g.friends.length > _fr) { _fr = g.friends.length; fresh('친구'); }
++    first('친구 첫 만렙', g.friends.any((f) => g.friendLevel(f) >= 60));
++    first('친구 모두 만렙', g.friends.length >= 16 && g.friends.every((f) => g.friendLevel(f) >= 60));
++    first('랜드마크 첫 만렙', g.landmarks.values.any((v) => v >= 100));
++    first('랜드마크 12개 만렙', g.landmarks.values.where((v) => v >= 100).length >= 12);
++    first('여행시간 만렙', g.tripTimeLv >= 30); first('여행선물 만렙', g.tripGiftLv >= 50);
++    first('바구니 끝', g.lv(UpgradeType.basketTier) >= 52);
++    first('고급디자인 96', g.ownedStyles.length >= 96);
++  }
++
+   void placeDecor() {
++    final open = _ev && g.currentEvent != null && !g.eventDone(g.currentEvent!.id);
++    if (open && g.areaTop >= 1 && g.stars < (g.nextDecorCost ?? 0) + g.eventDecorCost(g.currentEvent!.id)) return;
+     for (var s = 0; s < Garden.slotsPerArea; s++) {
+       if (g.canPlace(s)) {
+         track('decor', () => g.placeDecor(s));
++        act();
+         return placeDecor();
+       }
+     }
+@@ -553,6 +653,23 @@ class Sim {
+     }
+   }
+ 
++  /// 사람처럼: 가장 빨리 끝낼 수 있는 부탁의 바구니를 누른다. 부탁이 없으면 새 바구니.
++  int wantBasket(List<int> open) {
++    var best = -1; var cost = double.infinity;
++    for (final o in g.orders) {
++      final b = open.where((b) => Chains.baskets[b].contains(o.chain));
++      if (b.isEmpty) continue;
++      final sp = g.spawnLevelOf(o.chain);
++      double need = pow(2.0, o.level - sp).toDouble();
++      for (final it in g.board) {
++        if (it != null && !it.isBubble && it.chain == o.chain && it.level >= sp && it.level < o.level) need -= pow(2.0, it.level - sp).toDouble();
++      }
++      need = max(1.0, need) * Chains.baskets[b.first].length;
++      if (need < cost) { cost = need; best = b.first; }
++    }
++    return best < 0 ? open.last : best;
++  }
++
+   void tap() {
+     g.noteInput(); // 손으로 하는 중: 자동 정원 보너스 없음
+     final open = g.openBaskets.where(basketReady).toList();
+@@ -560,7 +677,7 @@ class Sim {
+     if (p.focusZone) {
+       g.selectBasket(open.last);
+     } else {
+-      g.selectBasket(open[basketIdx % open.length]);
++      g.selectBasket(wantBasket(open));
+     }
+     final sp0 = g.stat(Stat.energySpent);
+     final r = track('tap', () => g.tapSpawner());
+@@ -587,6 +704,12 @@ class Sim {
+   int session(int day, double hour) {
+     now = start.add(Duration(days: day, minutes: (hour * 60).round()));
+     curDay = day;
++    final sw = Platform.environment['SIM_SWITCH'];
++    Sx.on = sw == null || !now.isBefore(DateTime.parse(sw));
++    if (Platform.environment['SIM_CAL'] == '1') {
++      bool at(int m, int d) => !now.isBefore(DateTime(2027, m, d));
++      Tuning.forestOpen = at(1, 15); Tuning.cloudOpen = at(2, 15); Tuning.bambooOpen = at(3, 15); Tuning.candyOpen = at(4, 21); Tuning.springOpen = at(5, 28);
++    }
+     // BALANCE_OFFMAX=1: 오프라인 한도 강화를 그 레벨 최대까지 산 사람 기준 (D-212)
+     if (Platform.environment['BALANCE_OFFMAX'] == '1' && g.level >= 8) {
+       final d = Upgrades.of(UpgradeType.offlineCap);
+@@ -604,7 +727,21 @@ class Sim {
+     final b0 = buys;
+     final secs = p.sessionMin * 60;
+     var acc = 0.0;
++    final mo = month.putIfAbsent(day ~/ 30, () => List.filled(6, 0));
++    actsNow = 0;
++    var a0 = 0, sp1 = freeSpawns + paidSpawns;
+     for (var s = 0; s < secs; s++) {
++      if (s % 60 == 59) {
++        mo[0]++;
++        final spn = freeSpawns + paidSpawns;
++        final noE = spn - sp1 < 8;
++        if (noE) mo[1]++;
++        if (g.quotaActive && g.starOrdersLeftToday <= 0) mo[2]++;
++        if (noE && actsNow == a0) mo[3]++;
++        a0 = actsNow; sp1 = spn;
++        probe();
++        boardProbe();
++      }
+       now = now.add(const Duration(seconds: 1));
+       track('regen', () => g.tick(1));
+       dayF = day + (hour * 3600 + s) / 86400;
+@@ -627,11 +764,13 @@ class Sim {
+         acc -= 1;
+         tap();
+       }
+-      if (s % 60 == 0) _earnLog.add((now, g.lifetimeCoins));
++      if (s % 60 == 0) rcTick();
++      if (s % 60 == 0) { _earnLog.add((now, g.lifetimeCoins)); diag(); }
+       if (s % 5 == 0) {
+         mergeAll();
+         deliverAll();
+         handleMax();
++        eventDecor();
+         placeDecor();
+         maybeRenew(day);
+         buyStuff();
+@@ -640,9 +779,11 @@ class Sim {
+         housekeeping();
+       }
+     }
++    mo[4]++; if (actsNow == 0) mo[5]++;
+     runSessions++;
+     if (buys > b0) runBuySessions++;
+     dryStreak = buys > b0 ? 0 : dryStreak + 1;
++    firstAt.putIfAbsent(Garden.areaAt(g.currentArea).id, () => '${day + 1}@${g.currentArea + 1}');
+     while (areaDay.length < g.currentArea) {
+       areaDay.add('${day + 1}.${p.sessionHours.indexOf(hour) + 1}');
+     }
+@@ -660,6 +801,7 @@ class Sim {
+         session(d, h);
+       }
+       rows.add(dayRow(d + 1));
++      cday.add('${d + 1} R${g.renewCount} Lv${g.level} area${g.currentArea + 1}.${g.placed.length} stars${starsIn.m.values.fold(0.0, (a, v) => a + v).round()} life${g.lifetimeCoins.toStringAsExponential(2)} day${(earnPerHour * 24).toStringAsExponential(2)} bal/day${(g.coins / (earnPerHour * 24)).toStringAsFixed(2)} T${g.lv(UpgradeType.basketTier)}.${g.basketStep} SL${g.lv(UpgradeType.spawnLevel)} E${g.lv(UpgradeType.energyRegen)} ord${g.stat(Stat.orders)} sp${g.stat(Stat.spawns)} max${g.highest[Chain.flower]} fr${[for (final f in g.friends) g.friendLevel(f)].join('/')} lm${[for (var a = 0; a <= g.areaBest; a++) g.landmarkLevel(a)].join('/')} tt${g.tripTimeLv}/${g.tripGiftLv} sty${g.ownedStyles.length} inc${g.hourlyIncome.toStringAsExponential(1)} ch${[for (final c in Chain.values) g.highest[c]].join('/')} bon${g.gems} seeds${g.seedsTotal}');
+       if (const [
+         3,
+         7,
+@@ -731,7 +873,8 @@ class Sim {
+     if (!g.canRenew) return;
+     final n = g.renewSeedsPreview;
+     // 게임의 '추천' 표시를 그대로 따른다: 씨앗이 절반 이상 · 30분 못 삼 · 회차 상한 (D-178/D-180)
+-    if (Platform.environment['SIM_RENEW'] == 'rec') {
++    if (Platform.environment['SIM_RENEW'] == 'asap') {
++    } else if (Platform.environment['SIM_RENEW'] == 'rec') {
+       if (!g.renewRecommended) return;
+     } else if (Platform.environment['SIM_RENEW'] == 'smart') {
+       // 똑똑한 플레이어 (D-181): 추천이거나, 세 번 연속 살 게 없고 씨앗이 10% 이상 늘면
+@@ -758,7 +901,11 @@ class Sim {
+       '못삼이유${stallWhy.entries.map((e) => '${e.key}=${e.value}').join(',')}',
+     );
+     stallWhy.clear();
++    final preInc = _peak, preT = g.lv(UpgradeType.basketTier) + g.basketStep / 10, preRun = g.runCoins, preArea = g.areasDone;
+     final got = g.renew(withAd: true);
++    act();
++    _peak = 0; rc = [preInc, preT, preRun, preArea.toDouble()]; hit.clear(); cin0 = Map.of(coinsIn.m);
++    rcLog.add('RC R${g.renewCount} day${(dayF + 1).toStringAsFixed(1)} Lv${g.level} seeds$got x${g.seedMultiplier.toStringAsFixed(1)} startCoinPct${g.perkLv(SeedPerk.startCoins)} startTier${g.perkLv(SeedPerk.startBasket)} gift/${(g.runGift / max(1, preRun) * 100).toStringAsFixed(1)}% preT$preT');
+     renews.add('D${day + 1}:+$got');
+     runStart = day;
+     capAt = renewableAt = null;
+@@ -876,6 +1023,47 @@ class Sim {
+         ' | board: ${chainShare()}';
+   }
+ 
++  String diagOut() {
++    final b = StringBuffer('@@ ${p.name} seed${p.seed}\n');
++    for (final e in gate.entries) { b.writeln('GATE ${e.key} ${e.value.join(' ')}'); }
++    for (final e in openCost.entries) { final l = e.value..sort(); double q(double p) => l[((l.length - 1) * p).round()];
++      b.writeln('COST ${e.key} n${l.length} med ${(100*q(.5)).toStringAsFixed(3)}% p90 ${(100*q(.9)).toStringAsFixed(3)}% max ${(100*l.last).toStringAsFixed(2)}%'); }
++    for (final e in flowBy.entries) { final t = e.value.values.fold(0.0, (a, c) => a + c); final l = e.value.entries.toList()..sort((a, c) => c.value.compareTo(a.value));
++      b.writeln('FLOW ${e.key} ${l.map((x) => '${x.key}=${(100 * x.value / t).toStringAsFixed(1)}%').join(' ')}'); }
++    b.writeln('STARS ${starsIn.m.map((k, v) => MapEntry(k, v.round()))}');
++    b.writeln('JSON ${jsonEncode({
++      'max30': {for (final e in max30.entries) '${e.key}': e.value}, 'brd': {for (final e in brd.entries) '${e.key}': e.value},
++      'first': firsts, 'ev': evDays, 'evSteps': evSteps,
++      'act': ([...actGaps]..sort((a, b) => b.$2.compareTo(a.$2))).take(8).map((e) => [e.$1, e.$2]).toList(),
++      'fresh': ([...freshGaps, (lastFresh + 1, dayF - lastFresh)]..sort((a, b) => b.$2.compareTo(a.$2))).take(10).map((e) => [e.$1, e.$2]).toList(),
++      'month': {for (final e in month.entries) '${e.key}': e.value},
++    })}');
++    b.writeln('TRIPS $tripSends cards ${tripCards.length}');
++    b.writeln('EVSTARS ${evStars.round()}');
++    b.writeln('RENEW ${renews.join(' ')}');
++    for (final r in rcLog) { b.writeln(r); }
++    b.writeln('AREA $areaDay');
++    b.writeln('FIRST $firstAt');
++    for (final r in cday) { b.writeln('DAY $r'); }
++    return b.toString();
++  }
++  final List<String> cday = [];
++  final List<String> rcLog = []; Map<String, double> cin0 = {};
++  double _peak = 0; List<double> rc = []; final Set<String> hit = {};
++  void rcTick() {
++    final inc = g.baseIncomePerSec; _peak = max(_peak, inc);
++    if (rc.isEmpty) return;
++    if (runPlay >= 3600 && hit.add('src')) {
++      final d = {for (final e in coinsIn.m.entries) e.key: e.value - (cin0[e.key] ?? 0)}; final tot = d.values.fold(0.0, (a, b) => a + b);
++      final l = d.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
++      rcLog[rcLog.length - 1] += ' [1h: gift/${(g.runGift / tot * 100).round()}% of earned; ${l.take(4).map((e) => '${e.key}${(100 * e.value / tot).round()}%').join(' ')}]';
++    }
++    void h(String k, bool c) { if (c && hit.add(k)) rcLog[rcLog.length - 1] += ' $k=${(runPlay / 60).round()}m'; }
++    h('i10', inc >= rc[0] * .1); h('i50', inc >= rc[0] * .5); h('i100', inc >= rc[0]); h('i10x', inc >= rc[0] * 10);
++    h('T', g.lv(UpgradeType.basketTier) + g.basketStep / 10 >= rc[1]);
++    for (var a = 1; a <= rc[3]; a++) { h('g$a', g.areasDone >= a); }
++    h('new', g.areasDone > rc[3]);
++  }
+   String summary() {
+     String fmt(Acc a) =>
+         (a.m.entries.toList()..sort((x, y) => y.value.compareTo(x.value)))
+@@ -933,6 +1121,9 @@ const profW = Profile('W whale-collector (A + all special designs)', [
+   18,
+   22,
+ ], ownSpecial: true);
++const profM = Profile('M once a day', [20.5], sessionMin: 10);
++const profK = Profile('K 업데이트 전부터', [8, 11, 14, 17, 20, 22.5], sessionMin: 13, starterGems: 100);
++const profF = Profile('F front runner', [8, 11, 14, 17, 20, 22.5], sessionMin: 13, starterGems: 100);
+ const profB = Profile(
+   'B heavy',
+   [7, 9, 11, 13, 15, 17, 19, 22],
+@@ -948,6 +1139,7 @@ void main() {
+   setUp(() {
+     Chains.ready = (_) => true; // 찻잎 · 별가루 그림은 assets 에 모두 있다
+     Garden.ready = (_) => true;
++    GameState.simGain = double.tryParse(Platform.environment['SIM_GAIN'] ?? '') ?? 1;
+     // D-170: SIM_ORCHARD 0 = 과수원 닫힘(지금), 1 = 과수원만 열림, 2 = 과수원 + 사과 상자
+     final orchard =
+         int.tryParse(Platform.environment['SIM_ORCHARD'] ?? '') ?? 0;
+@@ -1013,14 +1205,14 @@ void main() {
+         : only == null
+         ? [1, 2, 3]
+         : [1];
+-    for (final p in [profA, profB, profC, profN, profS, profW, profL]) {
++    for (final p in [profM, profK, profF, profA, profB, profC, profN, profS, profW, profL]) {
+       if (only != null && !only.split(',').contains(p.name.split(' ').first))
+         continue;
+       for (final seed in seeds) {
+         final s = Sim(p.withSeed(seed));
+         s.runDays(days);
+         buf.writeln('seed $seed');
+-        buf.writeln(s.summary());
++        buf.writeln(Platform.environment['SIM_DIAG'] == '1' ? s.diagOut() : s.summary());
+       }
+     }
+     File(out).writeAsStringSync(buf.toString());
