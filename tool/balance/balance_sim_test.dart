@@ -845,7 +845,11 @@ class Sim {
 
   void runDays(int days, {void Function(int day)? afterDay}) {
     for (var d = 0; d < days; d++) {
+      // SIM_SKIP: weekend = 주말만 접속 · gap = 46 ~ 60일째 두 주 쉼
+      final wd = start.add(Duration(days: d)).weekday, sk = Platform.environment['SIM_SKIP'];
+      final off = sk == 'weekend' ? wd < 6 : sk == 'gap' && d >= 45 && d < 60;
       for (final h in p.sessionHours) {
+        if (off) break;
         session(d, h);
       }
       dayRows2.add('DC ${d + 1} st=${g.stars} gm=${g.gems} lv=${g.level} ren=${g.renewCount} area=${g.currentArea + 1} inc=${(earnPerHour*24).toStringAsExponential(2)} ${dayc.entries.map((e) => '${e.key}=${e.value.round()}').join(' ')}'); dayc.clear();
