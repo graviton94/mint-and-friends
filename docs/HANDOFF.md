@@ -41,6 +41,7 @@
 7. 1월 1일 온천: 새 그림 · 발주 · 일정 변경 없이 이미 잡힌 대로 점검만 한다 (12-27 사용자 결정). 12-30 10:23 스토어 그림 교체가 됐는지 본다.
 
 ## 코드 길잡이
+- **첫 정원 시안 3가지, 답 기다리는 중** (12-28, M-1228-CD2, 게임 코드는 아직 그대로): 새 저장으로 직접 해 보니 네 번째 장식부터 느리다. ① 첫 앞마당 부탁 별을 최소 2개로 (`orderStarsFor`, 완성까지 바구니 107 → 67번, 저장 40개 계산) ② 강화 안내(`_guideDue`)를 앞마당 완성 뒤로 ③ 장식 창 칸 수 8 → 9, 풍차 포함 (`decor_ui.dart` `_slots`)
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).
 - 화면 `lib/ui/` : 첫 화면 `home_screen.dart`, 정원 `garden/garden_screen.dart` · `garden_scene.dart`, 큰 창 모음 `sheets.dart`, 이야기 `story_*.dart` · `later_scenes.dart`.
 - 1.3.6 에서 새로 생긴 것: `beds.dart` · `bed_panel.dart`(화단), `pass_lamp.dart`(정원 → 등불 번호와 자리), `music_place.dart`(지금 보이는 정원의 곡), `rest_ad_count.dart`(하루 전면 광고 수).
