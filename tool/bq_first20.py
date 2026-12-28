@@ -215,7 +215,17 @@ USE = [('강화', 'upgrade_buy'), ('상점', 'shop_open'), ('광고 보상', 'ad
        ('여행', 'trip_send'), ('이벤트', 'event_step'), ('이벤트 정원', 'event_decor'), ('공유 열기', 'share_open'),
        ('공유 끝', 'share_done'), ('초대 적용', 'invite_applied'), ('재단장', 'renew'), ('광고 없음', 'ad_unavailable'),
        ('에너지 바닥', 'energy_empty'), ('로그인 실패', 'login_fail'), ('앱 삭제', 'app_remove')]
-for name, grp in (('전체', humans), ('한국', [u for u in humans if u['kr']]), ('그 외', [u for u in humans if not u['kr']])):
+# 첫 5분을 고친 1.2.2 (D-315, D-323) 부터 처음 시작한 사람은 따로 센다: 옛 버전 사람이 섞이면 이미 고친 문제가 또 보인다
+def fixed(u):
+    try:
+        return tuple(int(x) for x in str(u['ver']).split('.')) >= (1, 2, 2)
+    except ValueError:
+        return False
+
+
+for name, grp in (('전체', humans), ('한국', [u for u in humans if u['kr']]), ('그 외', [u for u in humans if not u['kr']]),
+                  ('한국 · 1.2.2 부터', [u for u in humans if u['kr'] and fixed(u)]),
+                  ('그 외 · 1.2.2 부터', [u for u in humans if not u['kr'] and fixed(u)])):
     sets = [{e['e'] for e in u['evs']} for u in grp]
     line = lambda xs: ' · '.join(f'{k} {sum(ev in s for s in sets)}' for k, ev in xs)
     print(f'  -- {name} {len(grp)}\n    {line(STEPS)}\n    플레이: {line(PLAY)}\n    기능: {line(USE)}')
