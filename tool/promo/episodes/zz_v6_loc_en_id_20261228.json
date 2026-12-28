@@ -1,0 +1,75 @@
+{
+ "note": "MINT V6 EN/ID localization narration (M-1228-V6-LOCALIZE). Same voice Aoede (Chirp 3 HD). main m1-m5 / onsen e1-e5. ID onsen e1,e3,e4 adjusted for slot length / official item name (Jubah Spa Lembut).",
+ "shots": [
+  {
+   "id": "m1",
+   "vo": {
+    "en": "Make a garden of your own with little friends.",
+    "id": "Yuk, tata tamanmu bersama teman-teman hewan!"
+   }
+  },
+  {
+   "id": "m2",
+   "vo": {
+    "en": "Merge matching items to make flowers and treats.",
+    "id": "Gabungkan item yang sama untuk membuat bunga dan camilan."
+   }
+  },
+  {
+   "id": "m3",
+   "vo": {
+    "en": "Help your animal friends and collect stars.",
+    "id": "Penuhi permintaan teman dan kumpulkan bintang."
+   }
+  },
+  {
+   "id": "m4",
+   "vo": {
+    "en": "Spend stars on decorations. Watch your garden bloom through the seasons.",
+    "id": "Tukar bintang dengan dekorasi. Lihat tamanmu berubah selama empat musim."
+   }
+  },
+  {
+   "id": "m5",
+   "vo": {
+    "en": "Come grow your own garden in Mint & Friends!",
+    "id": "Ayo, bangun taman impianmu di Mint & Friends!"
+   }
+  },
+  {
+   "id": "e1",
+   "vo": {
+    "en": "Snow is falling! Join your friends at the hot springs.",
+    "id": "Salju turun! Yuk, ke onsen bersama teman-teman!"
+   }
+  },
+  {
+   "id": "e2",
+   "vo": {
+    "en": "Light lanterns and decorate your own winter garden.",
+    "id": "Hiasi taman musim dingin dengan lentera dan dekorasi."
+   }
+  },
+  {
+   "id": "e3",
+   "vo": {
+    "en": "Meet Mint in a fluffy spa robe.",
+    "id": "Temui Mint dengan Jubah Spa Lembut."
+   }
+  },
+  {
+   "id": "e4",
+   "vo": {
+    "en": "Discover January's special story and collect check-in rewards.",
+    "id": "Ikuti cerita spesial Januari dan raih hadiah kehadiran."
+   }
+  },
+  {
+   "id": "e5",
+   "vo": {
+    "en": "Join us at the hot springs this January!",
+    "id": "Sampai jumpa di onsen bulan Januari!"
+   }
+  }
+ ]
+}
