@@ -1,0 +1,105 @@
+{
+ "note": "MINT V6 2·3차 JA/VI/ES/DE/TR localization narration (M-1228-V6-TTS, JY approved total $0.20 cap). Same voice Aoede (Chirp 3 HD). main m1-m5 / onsen e1-e5. Official localized names used (event/outfit/area).",
+ "shots": [
+  {
+   "id": "m1",
+   "vo": {
+    "ja": "小さな友だちと、あなただけのお庭を作ろう！",
+    "vi": "Cùng những bạn nhỏ, tạo nên khu vườn của riêng bạn!",
+    "es": "Crea tu propio jardín con tus pequeños amigos.",
+    "de": "Gestalte deinen eigenen Garten mit kleinen Freunden.",
+    "tr": "Küçük dostlarınla kendi bahçeni oluştur."
+   }
+  },
+  {
+   "id": "m2",
+   "vo": {
+    "ja": "同じアイテムを合体させて、お花とおやつを作ろう。",
+    "vi": "Ghép các vật phẩm giống nhau để làm ra hoa và đồ ăn vặt.",
+    "es": "Combina objetos iguales para crear flores y dulces.",
+    "de": "Füge gleiche Dinge zusammen und mache Blumen und Leckereien daraus.",
+    "tr": "Aynı eşyaları birleştirerek çiçekler ve atıştırmalıklar yap."
+   }
+  },
+  {
+   "id": "m3",
+   "vo": {
+    "ja": "友だちのお願いを叶えると、星が集まるよ。",
+    "vi": "Giúp bạn bè hoàn thành yêu cầu và nhận sao nhé!",
+    "es": "Ayuda a tus amigos y recoge muchas estrellas.",
+    "de": "Hilf deinen Tierfreunden und sammle Sterne.",
+    "tr": "Hayvan dostlarına yardım et ve yıldız topla."
+   }
+  },
+  {
+   "id": "m4",
+   "vo": {
+    "ja": "星で飾りを置いていくと、お庭が完成するよ。季節ごとに景色も変わるよ。",
+    "vi": "Dùng sao trang trí khu vườn của bạn. Ngắm khu vườn đổi sắc theo bốn mùa nhé!",
+    "es": "Decora con tus estrellas. Mira tu jardín cambiar en cada estación.",
+    "de": "Gib deine Sterne für Deko aus. Sieh deinen Garten in allen Jahreszeiten erblühen.",
+    "tr": "Yıldızlarını süslemelere harca. Bahçenin mevsimlerle nasıl değiştiğini izle."
+   }
+  },
+  {
+   "id": "m5",
+   "vo": {
+    "ja": "ミント＆フレンズで、お庭を作ろう！",
+    "vi": "Tạo khu vườn của riêng bạn trong Mint & Friends!",
+    "es": "¡Crea tu propio jardín en Mint & Friends!",
+    "de": "Komm und gestalte deinen Garten in Mint & Friends!",
+    "tr": "Mint & Friends'te kendi bahçeni büyütmeye gel!"
+   }
+  },
+  {
+   "id": "e1",
+   "vo": {
+    "ja": "雪の日は、なかまたちと温泉へ出かけよう！",
+    "vi": "Tuyết rơi rồi! Cùng các bạn đến suối nước nóng thôi!",
+    "es": "¡Está nevando! Ven a las termas con tus amigos.",
+    "de": "Es schneit! Komm mit deinen Freunden zum Onsen.",
+    "tr": "Kar yağıyor! Dostlarınla kaplıcaya gel."
+   }
+  },
+  {
+   "id": "e2",
+   "vo": {
+    "ja": "ランタンと冬の飾りで、わたしだけの温泉の庭を作ろう。",
+    "vi": "Thắp đèn lồng và trang trí khu vườn mùa đông của riêng bạn.",
+    "es": "Enciende farolillos y decora tu jardín de invierno.",
+    "de": "Entzünde Laternen und gestalte deinen eigenen Wintergarten.",
+    "tr": "Fenerler ve kış süsleriyle kendi kaplıca bahçeni oluştur."
+   }
+  },
+  {
+   "id": "e3",
+   "vo": {
+    "ja": "ミントのふわふわ温泉ガウンにも会えるよ。",
+    "vi": "Gặp Mint trong chiếc Áo choàng suối nóng bông mềm nhé.",
+    "es": "Conoce a Mint con su Bata termal esponjosa.",
+    "de": "Triff Mint in einer kuscheligen Onsen-Robe.",
+    "tr": "Mint'in yumuşacık Kaplıca Bornozu ile tanış."
+   }
+  },
+  {
+   "id": "e4",
+   "vo": {
+    "ja": "1月の特別なお話や、ログイン報酬も待ってるよ。",
+    "vi": "Câu chuyện đặc biệt tháng 1 và quà điểm danh đang chờ bạn!",
+    "es": "Descubre la historia de enero y recibe regalos diarios.",
+    "de": "Entdecke die Januar-Geschichte und hol dir Tagesgeschenke.",
+    "tr": "Ocağın özel hikâyesini keşfet ve günlük hediye kazan."
+   }
+  },
+  {
+   "id": "e5",
+   "vo": {
+    "ja": "1月いっぱい、みんなで温泉に来てね！",
+    "vi": "Hẹn gặp bạn tại suối nước nóng trong tháng 1 nhé!",
+    "es": "¡Te esperamos en las termas todo enero!",
+    "de": "Komm im Januar zu uns ins Onsen!",
+    "tr": "Ocak boyunca kaplıcada seni bekliyoruz!"
+   }
+  }
+ ]
+}
