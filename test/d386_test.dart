@@ -164,7 +164,8 @@ void main() {
     expect(thanks, findsOneWidget);
     final d = Garden.areaAt(0).decor[2];
     expect(says(decorName(d)), findsWidgets);
-    expect(says('3/8'), findsWidgets);
+    // 정원 이름표처럼 랜드마크까지 센다 (D-426)
+    expect(says('3/9'), findsWidgets);
     await t.tap(says(tr('common.ok')).hitTestable().first);
     await live(t, 400);
     expect(thanks, findsNothing);

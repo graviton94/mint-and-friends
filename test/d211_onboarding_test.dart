@@ -93,7 +93,11 @@ void main() {
     after.fillOrdersForTest();
     for (final o in after.orders) {
       expect(o.stars, lessThan(GameState.tutorialOrderStars + 1));
-      expect(o.stars, Garden.orderStars(after.relLevel(o.chain, o.level)));
+      // 첫 앞마당에서는 적어도 2개 (D-426)
+      expect(
+        o.stars,
+        max(2, Garden.orderStars(after.relLevel(o.chain, o.level))),
+      );
     }
   });
 

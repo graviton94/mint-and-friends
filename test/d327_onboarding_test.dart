@@ -116,9 +116,44 @@ void main() {
         w.text.toPlainText().replaceAll('\u2060', '').contains(s),
   );
 
+  /// 첫 앞마당을 다 꾸민 뒤: 강화 안내는 이때부터 나온다 (D-426).
+  void finishYard(GameState g) => g
+    ..placed = {0, 1, 2, 3, 4, 5, 6, 7}
+    ..landmarks[0] = 1;
+
+  testWidgets('첫 앞마당을 꾸미는 동안은 강화 안내가 덮지 않는다 (D-426)', (t) async {
+    final g = lv1()
+      ..level = 2
+      ..coins = 200;
+    expect(g.inFirstYard, isTrue);
+    await boot(t, g);
+    await breathe(t);
+    await settle(t, 12);
+    expect(find.byType(CoachOverlay), findsNothing);
+    expect(g.tipsSeen, isNot(contains('upGuide')));
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 60));
+  });
+
+  test('첫 앞마당 부탁은 별을 적어도 2개 준다 (D-426)', () {
+    final g = lv1();
+    expect(g.inFirstYard, isTrue);
+    for (var l = 1; l <= 6; l++) {
+      expect(g.orderStarsFor(Chain.flower, l), greaterThanOrEqualTo(2));
+    }
+    finishYard(g);
+    expect(g.orderStarsFor(Chain.flower, 1), 1);
+  });
+
   testWidgets('Lv2: 레벨업 창 → 꽃 누르기 → 강화 버튼 → 한 단계 → 끝, 한 번만', (t) async {
     final g = lv1()..coins = 0;
+    finishYard(g);
     await boot(t, g);
+    await settle(t);
+    // 앞마당을 마치면 찢어진 종이 이야기가 먼저 나온다
+    await t.tap(text('건너뛰기').last);
+    await settle(t);
+    await t.tap(text('마저 찾아보자').last);
     await settle(t);
     g.debugGainXp(Leveling.xpToNext(1));
     await settle(t);
@@ -133,7 +168,15 @@ void main() {
     g
       ..coins = 200
       ..tick(0.1);
-    await settle(t);
+    // 앞마당을 마친 뒤의 다른 안내 카드가 먼저 지나간다
+    for (
+      var i = 0;
+      i < 8 && t.widgetList(find.byType(CoachOverlay)).isEmpty;
+      i++
+    ) {
+      await breathe(t);
+      await settle(t);
+    }
     expect(coach(t).text, contains('씨앗'));
     await t.tapAt(coach(t).pointAt!);
     await settle(t, 3);
@@ -160,6 +203,7 @@ void main() {
     final g = lv1()
       ..level = 2
       ..coins = 200;
+    finishYard(g);
     await boot(t, g);
     await breathe(t);
     await settle(t, 12);

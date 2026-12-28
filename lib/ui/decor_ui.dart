@@ -507,7 +507,7 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
               ),
               const SizedBox(width: 8),
               Text(
-                '$done/$n',
+                '$done/${game.areaTotal(widget.area)}',
                 style: const TextStyle(fontSize: 17, color: Color(0xFF3E8E4E)),
               ),
             ],
@@ -521,6 +521,10 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(child: _slot(i)),
                 ],
+                if (game.areaTotal(widget.area) > n) ...[
+                  const SizedBox(width: 4),
+                  Expanded(child: _slot(n)),
+                ],
               ],
             ),
           ),
@@ -531,7 +535,8 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
 
   Widget _slot(int i) {
     final fresh = widget.slots.contains(i);
-    final placed = game.isPlaced(widget.area, i);
+    final land = i >= def.decor.length;
+    final placed = !land && game.isPlaced(widget.area, i);
     final p = fresh && !widget.ask ? _seg(_t, _fillAt, _fillLen) : 1.0;
     final lit = placed && p > 0;
     // 묻는 창에서는 살 수 있는 칸이 숨 쉬듯 깜빡인다
@@ -540,7 +545,12 @@ class _DecorStageState extends State<DecorStage> with TickerProviderStateMixin {
         : 0.0;
     final gold = fresh && (widget.ask || p > 0);
     final art = ArtImage(
-      Art.decor(def.decor[i], style: placed ? game.styleOf(widget.area, i) : 0),
+      land
+          ? Art.landmark(widget.area, 1)
+          : Art.decor(
+              def.decor[i],
+              style: placed ? game.styleOf(widget.area, i) : 0,
+            ),
       size: 30,
     );
     return AspectRatio(

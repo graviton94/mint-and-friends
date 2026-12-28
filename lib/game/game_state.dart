@@ -4063,7 +4063,9 @@ class GameState extends ChangeNotifier {
       1,
       (Leveling.orderLevelCenter(level) + Tuning.orderLevelShift).round() + 5,
     );
-    return Garden.orderStars(min(relLevel(chain, lvl), top));
+    final v = Garden.orderStars(min(relLevel(chain, lvl), top));
+    // 첫 앞마당은 별 1개짜리 부탁이 없다: 네 번째 장식부터 늘어지던 것 (D-426)
+    return inFirstYard ? max(2, v) : v;
   }
 
   /// 부탁 단계의 중심: 바구니 기본 단계 + 레벨에 따른 폭 (Lv1 ≈ +1.5, Lv20 이상 +6.5).

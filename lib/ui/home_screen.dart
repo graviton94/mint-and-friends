@@ -1974,6 +1974,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       game.renewCount <= 1 &&
       game.level >= 2 &&
       game.level <= 6 &&
+      // 첫 앞마당을 꾸미는 동안은 화면을 덮지 않는다 (D-426)
+      !game.inFirstYard &&
       !(_tipsSeen ?? const {}).contains('upGuide') &&
       Upgrades.all.every((u) => game.lv(u.type) == 0) &&
       game.canBuyUpgrade(UpgradeType.flowerPower) &&
