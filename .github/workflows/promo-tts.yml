@@ -1,45 +1,61 @@
 name: Promo TTS
-
-# 홍보 영상 나레이션 wav 만들기 (Google Cloud TTS · Chirp 3 HD). 결과 ogg 는 tool/promo/tts/<목소리>/<언어>/ 에 커밋.
+# Scoped copy on the isolated ad-audio branch; default branch workflow stays unchanged.
 on:
   workflow_dispatch:
     inputs:
       langs:
-        description: "언어 (쉼표로)"
-        default: "ko,en,ja,es"
+        description: "Approved Korean only"
+        default: "ko"
       voice:
-        description: "Chirp 3 HD 목소리 이름 (쉼표로 여럿)"
+        description: "Approved Aoede only"
         default: "Aoede"
       sample:
-        description: "샘플만 (sample 표시한 줄만)"
+        description: "All 10 approved lines (false)"
         type: boolean
         default: false
-
 permissions:
   contents: write
-
 jobs:
   tts:
+    if: github.ref == 'refs/heads/promo-aoede-ko-v4-20261228' && inputs.langs == 'ko' && inputs.voice == 'Aoede' && inputs.sample == false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+      - name: Validate exact scoped input
+        run: |
+          python3 - <<'PY'
+          import json
+          p='tool/promo/dots-v4-ko-20261228.json'
+          shots=json.load(open(p))['shots']
+          assert [s['id'] for s in shots]==['m1','m2','m3','m4','m5','e1','e2','e3','e4','e5']
+          assert all(list(s['vo'])==['ko'] for s in shots)
+          assert sum(len(s['vo']['ko']) for s in shots)==242
+          print('Validated 10 KO lines, 242 characters; no other episodes')
+          PY
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Enable TTS API
+      - name: Read existing project
         run: |
           P=$(gcloud config get-value project)
           echo "GCP_PROJECT=$P" >> "$GITHUB_ENV"
-          gcloud services enable texttospeech.googleapis.com --project "$P" || echo "::warning::could not enable API"
       - run: pip install google-auth requests
-      - run: PROMO_VOICE="${{ inputs.voice }}" PROMO_SAMPLE="${{ inputs.sample && '1' || '0' }}" python3 tool/promo/tts.py tool/promo/tts "${{ inputs.langs }}" tool/promo/episodes/*.json
-      - name: Commit voices
+      - name: Synthesize only approved 10 Korean lines with Aoede
+        run: PROMO_VOICE=Aoede PROMO_SAMPLE=0 python3 tool/promo/tts.py tool/promo/tts ko tool/promo/dots-v4-ko-20261228.json
+      - name: Verify and commit only requested audio
         run: |
+          python3 - <<'PY'
+          import json,hashlib,subprocess,pathlib
+          for s in json.load(open('tool/promo/dots-v4-ko-20261228.json'))['shots']:
+              f=pathlib.Path('tool/promo/tts/Aoede/ko')/(hashlib.sha1(s['vo']['ko'].encode()).hexdigest()[:10]+'.ogg')
+              assert f.is_file() and f.stat().st_size>1000
+              subprocess.run(['git','add',str(f)],check=True)
+              print(s['id'], f, f.stat().st_size)
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tool/promo/tts
           git diff --cached --quiet && exit 0
-          git commit -m "promo: TTS voices [skip ci]"
-          git pull --rebase origin "${GITHUB_REF_NAME}" && git push
+          git commit -m "promo: approved 10 KO Aoede ad narration lines [skip ci]"
+          git push origin HEAD:promo-aoede-ko-v4-20261228
