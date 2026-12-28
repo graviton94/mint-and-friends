@@ -278,6 +278,7 @@ List<(String, String)> get passPerks => [
   ('diamond', tr('pass.gems', {'n': OrderQuota.passDailyGems})),
   ('energy', tr('pass.energy', {'n': OrderQuota.passEnergyCap})),
   ('storage', tr('pass.vault', {'n': GameConfig.passVault.length})),
+  ('lamp', tr('pass.lamp')),
   ('xp', tr('pass.xp', {'p': OrderQuota.passXpPct})),
   ('star', tr('pass.quota', {'n': OrderQuota.passShown})),
 ];

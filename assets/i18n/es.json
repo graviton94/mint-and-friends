@@ -1314,7 +1314,7 @@
   "pass.inMail": "En tu buzón",
   "pass.quota": "Pedidos de estrellas al día +{n}",
   "pass.on": "Activo",
-  "pass.lampOn": "Cada jardín tiene su propio farol",
+  "pass.lampOn": "Un farol en cada jardín",
   "pass.vault": "Baúl de diamantes: {n} casillas gratis",
   "pass.vaultUsed": "{n}/{max} usadas",
   "pass.total": "Ventajas hasta ahora",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "¡Para los nervios, un buen bu!",
   "evb.snowfest.danpung.1": "¿Qué habrá en ese sobre?",
   "evb.snowfest.bori.0": "¿Quién ganará un premio?",
-  "evb.snowfest.bori.1": "¡Vamos a aplaudir muy fuerte!"
+  "evb.snowfest.bori.1": "¡Vamos a aplaudir muy fuerte!",
+  "bed.plant": "Plantar",
+  "bed.gold": "Macizo dorado",
+  "bed.lead": "Planta flores con estrellas",
+  "pass.lamp": "Faroles de jardín",
+  "tipTitle.beds": "Macizos de flores",
+  "tip.beds": "Planta flores en Decorar,\nen jardines terminados."
 }

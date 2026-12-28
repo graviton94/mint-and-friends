@@ -1314,7 +1314,7 @@
   "pass.inMail": "Trong hộp thư",
   "pass.quota": "Thêm {n} yêu cầu tặng sao mỗi ngày",
   "pass.on": "Đang dùng",
-  "pass.lampOn": "Mỗi khu vườn có một chiếc đèn riêng",
+  "pass.lampOn": "Mỗi vườn một chiếc đèn",
   "pass.vault": "Kho bảo vật: {n} ô miễn phí",
   "pass.vaultUsed": "Đã dùng {n}/{max}",
   "pass.total": "Quyền lợi đã nhận",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "Run thì cứ “Òa” là nhất!",
   "evb.snowfest.danpung.1": "Tò mò phong bì quá!",
   "evb.snowfest.bori.0": "Ai sẽ nhận giải nhỉ?",
-  "evb.snowfest.bori.1": "Cùng vỗ tay thật to nhé!"
+  "evb.snowfest.bori.1": "Cùng vỗ tay thật to nhé!",
+  "bed.plant": "Trồng hoa",
+  "bed.gold": "Bồn hoa vàng",
+  "bed.lead": "Dùng sao để trồng hoa",
+  "pass.lamp": "Đèn vườn",
+  "tipTitle.beds": "Chăm bồn hoa",
+  "tip.beds": "Trồng hoa ở Trang trí\ntrong vườn đã xong."
 }

@@ -1315,7 +1315,7 @@
   "pass.inMail": "쪽지로 와 있어요",
   "pass.quota": "하루 별 부탁 +{n}",
   "pass.on": "적용 중",
-  "pass.lampOn": "정원마다 어울리는 등불이 켜져요",
+  "pass.lampOn": "정원마다 등불이 달라요",
   "pass.vault": "다이아 보관함 {n}칸 무료",
   "pass.vaultUsed": "{n}/{max} 사용",
   "pass.total": "지금까지 받은 혜택",
@@ -4554,5 +4554,11 @@
   "evb.bloom.dubu.0": "샌드위치도… 보물이야…",
   "evb.bloom.dubu.1": "여기… 폭신폭신해…",
   "evb.bloom.bori.0": "마지막 쪽지는 어디 있을까?",
-  "evb.bloom.bori.1": "쏟은 꽃씨, 잘 자라고 있을까?"
+  "evb.bloom.bori.1": "쏟은 꽃씨, 잘 자라고 있을까?",
+  "bed.plant": "꽃 심기",
+  "bed.gold": "금빛 화단",
+  "bed.lead": "별로 장식 둘레에 꽃을 심어요",
+  "pass.lamp": "정원 등불",
+  "tipTitle.beds": "화단 가꾸기",
+  "tip.beds": "다 꾸민 정원의 꾸미기에서\n장식 둘레에 꽃을 심어 보세요."
 }

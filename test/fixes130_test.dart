@@ -176,7 +176,7 @@ void main() {
   test('정원 패스 혜택: 바로 느끼는 것부터, 하루 부탁 수는 마지막', () {
     expect(
       [for (final (icon, _) in passPerks) icon],
-      ['no_ads', 'diamond', 'energy', 'storage', 'xp', 'star'],
+      ['no_ads', 'diamond', 'energy', 'storage', 'lamp', 'xp', 'star'],
     );
   });
 

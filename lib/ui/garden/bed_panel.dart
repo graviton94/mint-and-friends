@@ -98,7 +98,15 @@ class BedPanel extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          if (steps == 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: FitLine.oneLine(
+                tr('bed.lead'),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8A5A1E)),
+              ),
+            ),
+          SizedBox(height: steps == 0 ? 6 : 10),
           GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,

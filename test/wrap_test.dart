@@ -336,6 +336,17 @@ void main() {
             ),
           );
         },
+        // D-427: 다 꾸민 정원의 꾸미기 창에서 꽃 심기 (처음 · 가꾸는 중 · 다 금빛)
+        for (final st in const [0, 2, 3])
+          'bedDecor $st': (c, g, b) {
+            g
+              ..currentArea = 9
+              ..stars = 5000;
+            for (var i = 0; i < Garden.slotsPerArea; i++) {
+              if (st > 0) g.beds['8:$i'] = st;
+            }
+            showDecorSheet(c, g, view: 8);
+          },
         'passLamp': (c, g, b) {
           g.passUntil = g.now.add(const Duration(days: 9));
           showPassSheet(c, g);

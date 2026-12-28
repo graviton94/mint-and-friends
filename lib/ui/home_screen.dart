@@ -1794,6 +1794,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     'friends': 'friends',
     'design': 'decorate',
     'wardrobe': 'outfit',
+    'beds': 'bed', // 화단이 처음 열리면 한 번 (D-427)
   };
   static const _tipsPref = 'feature_tips_seen';
   final List<String> _tips = [];
@@ -1808,6 +1809,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     'design',
     'basket',
     'wardrobe',
+    'beds',
   ];
 
   /// 본 안내는 계정 저장(game.tipsSeen)에 둔다. 예전 저장이면 기기 값을 옮겨 온다.
@@ -1854,6 +1856,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (game.openBaskets.length > 1) 'basket',
     if (_hasDesignChoice) 'design',
     if (_hasWardrobe) 'wardrobe',
+    if (game.currentArea > 0 && game.bedsOpen(game.currentArea - 1)) 'beds',
     if (widget.openFriends != null && (game.areaTop > 0 || game.areaFull))
       'friends',
   ];

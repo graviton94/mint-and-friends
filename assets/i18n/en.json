@@ -1314,7 +1314,7 @@
   "pass.inMail": "In your Inbox",
   "pass.quota": "Daily star requests +{n}",
   "pass.on": "Active",
-  "pass.lampOn": "Every garden gets its own lantern",
+  "pass.lampOn": "A new lantern in each garden",
   "pass.vault": "{n} diamond vault cells free",
   "pass.vaultUsed": "{n}/{max} used",
   "pass.total": "Perks so far",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "Nervous? A good boo helps!",
   "evb.snowfest.danpung.1": "What's inside the envelope?",
   "evb.snowfest.bori.0": "Who will win an award?",
-  "evb.snowfest.bori.1": "Let's clap really loud together!"
+  "evb.snowfest.bori.1": "Let's clap really loud together!",
+  "bed.plant": "Plant",
+  "bed.gold": "Golden bed",
+  "bed.lead": "Use stars to plant flowers",
+  "pass.lamp": "Garden lanterns",
+  "tipTitle.beds": "Flower beds",
+  "tip.beds": "Plant flowers in Decorate,\nin finished gardens."
 }

@@ -1314,7 +1314,7 @@
   "pass.inMail": "Gelen kutunda",
   "pass.quota": "Günlük yıldız istekleri +{n}",
   "pass.on": "Etkin",
-  "pass.lampOn": "Her bahçenin kendi feneri var",
+  "pass.lampOn": "Her bahçede ayrı fener",
   "pass.vault": "Kasa: {n} alan ücretsiz",
   "pass.vaultUsed": "{n}/{max} dolu",
   "pass.total": "Şimdiye dek aldıkların",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "Heyecana en iyisi: böö!",
   "evb.snowfest.danpung.1": "Zarfın içini merak ediyorum!",
   "evb.snowfest.bori.0": "Ödülü kim alacak acaba?",
-  "evb.snowfest.bori.1": "Birlikte kocaman alkışlayalım!"
+  "evb.snowfest.bori.1": "Birlikte kocaman alkışlayalım!",
+  "bed.plant": "Çiçek dik",
+  "bed.gold": "Altın tarh",
+  "bed.lead": "Yıldızlarla çiçek dik",
+  "pass.lamp": "Bahçe fenerleri",
+  "tipTitle.beds": "Çiçek tarhları",
+  "tip.beds": "Biten bahçelerde\nSüsle'den çiçek dik."
 }

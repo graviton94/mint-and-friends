@@ -1314,7 +1314,7 @@
   "pass.inMail": "手紙へ",
   "pass.quota": "1日の星のお願い +{n}",
   "pass.on": "適用中",
-  "pass.lampOn": "庭ごとに似合うランタンがともります",
+  "pass.lampOn": "庭ごとにランタンが変わります",
   "pass.vault": "ダイヤ保管マス {n}マス無料",
   "pass.vaultUsed": "{n}/{max} 使用",
   "pass.total": "これまでの特典",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "どきどきには「わっ！」が一番！",
   "evb.snowfest.danpung.1": "ふうとうの中が気になるなあ！",
   "evb.snowfest.bori.0": "だれが賞をもらうのかな？",
-  "evb.snowfest.bori.1": "いっしょに大きくはくしゅしよう！"
+  "evb.snowfest.bori.1": "いっしょに大きくはくしゅしよう！",
+  "bed.plant": "花を植える",
+  "bed.gold": "金色の花だん",
+  "bed.lead": "星で飾りのまわりに花を植えます",
+  "pass.lamp": "庭のランタン",
+  "tipTitle.beds": "花だんのお手入れ",
+  "tip.beds": "完成した庭の「飾る」で\n花を植えられます。"
 }

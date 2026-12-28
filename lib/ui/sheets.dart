@@ -8,6 +8,7 @@ import 'widgets/why_tap.dart';
 import 'field_ui.dart';
 
 import '../art/art.dart';
+import '../game/beds.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
 import '../game/format.dart';
@@ -30,6 +31,7 @@ import '../game/deal.dart';
 import 'outfit_shop_ui.dart';
 import 'explain_ui.dart';
 import 'renew_ui.dart';
+import 'garden/bed_ring.dart';
 import 'garden/garden_scene.dart';
 import 'meta_ui.dart' show showCheckInSheet;
 import 'theme.dart';
@@ -2409,6 +2411,7 @@ Future<void> showDecorSheet(
           ),
           const SizedBox(height: 10),
           if (at == game.currentArea) _DecorBulkButton(game: game),
+          if (game.bedsOpen(at)) _BedBar(game: game, at: at),
           if (due) ?landmark,
           _DecorGrid(
             game: game,
@@ -2428,6 +2431,114 @@ Future<void> showDecorSheet(
       child: frame,
     );
   }).whenComplete(sel.dispose);
+}
+
+/// 다 꾸민 정원의 꾸미기 창: 화단을 얼마나 가꿨는지 한 줄. 심는 버튼은 장식 카드마다 (D-427).
+class _BedBar extends StatelessWidget {
+  const _BedBar({required this.game, required this.at});
+  final GameState game;
+  final int at;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = game.bedSteps(at);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, c) => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: c.maxWidth * 0.55),
+                  child: HintLabel(
+                    hint: tr('hint.bed'),
+                    child: FitLine.oneLine(
+                      tr('bed.title'),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        color: Color(0xFF5A3A1E),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: steps / FlowerBeds.perArea,
+                    minHeight: 10,
+                    color: const Color(0xFFF2B93A),
+                    backgroundColor: const Color(0xFFE6DCC4),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$steps/${FlowerBeds.perArea}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF5A3A1E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (steps == 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: FitLine.oneLine(
+                tr('bed.lead'),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8A5A1E)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 장식 카드의 심기 버튼. 창을 닫지 않고 그 자리에서 꽃이 핀다.
+class _BedButton extends StatelessWidget {
+  const _BedButton({required this.game, required this.at, required this.slot});
+  final GameState game;
+  final int at, slot;
+
+  @override
+  Widget build(BuildContext context) {
+    final cost = game.bedCost(at, slot);
+    if (cost == null) {
+      return Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF0BE),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE0A93A), width: 1.5),
+        ),
+        child: FitLine.oneLine(
+          tr('bed.gold'),
+          style: const TextStyle(fontSize: 15, color: Color(0xFF8A5A10)),
+        ),
+      );
+    }
+    final can = game.stars >= cost;
+    return CostButton(
+      width: double.infinity,
+      height: 42,
+      frame: 'button_gold',
+      label: '${tr('bed.plant')} [[star]]${fmt(cost.toDouble())}',
+      why: whyStars(game, cost),
+      onPressed: can
+          ? () {
+              if (!game.growBed(at, slot)) return;
+              sfx(Sfx.place);
+              haptic(game.bedCost(at, slot) == null ? Haptic.big : Haptic.tap);
+              if (game.bedSteps(at) == FlowerBeds.perArea) sfx(Sfx.area);
+            }
+          : null,
+    );
+  }
 }
 
 /// 꾸미기 한 번에 (D-287): 싼 것부터 별이 되는 만큼. 놓을 수 있는 장식이 2개 이상일 때만.
@@ -2816,10 +2927,18 @@ class _DecorCard extends StatelessWidget {
                       cacheWidth: 500,
                     ),
                   ),
-                Center(
-                  child: ArtImage(
-                    Art.decor(d, style: game.styleOf(at, slot)),
-                    size: 82,
+                LayoutBuilder(
+                  builder: (_, c) => BedRing(
+                    stage: game.bedsOpen(at) ? game.bedOf(at, slot) : 0,
+                    width: 104,
+                    left: (c.maxWidth - 104) / 2,
+                    top: 42,
+                    child: Center(
+                      child: ArtImage(
+                        Art.decor(d, style: game.styleOf(at, slot)),
+                        size: 82,
+                      ),
+                    ),
                   ),
                 ),
                 if (newFriend)
@@ -2870,6 +2989,10 @@ class _DecorCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 5),
+                if (game.bedsOpen(at)) ...[
+                  _BedButton(game: game, at: at, slot: slot),
+                  const SizedBox(height: 5),
+                ],
                 if (placed)
                   Art.decorStyles(d).length > 1
                       ? Stack(

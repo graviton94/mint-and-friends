@@ -1314,7 +1314,7 @@
   "pass.inMail": "Im Posteingang",
   "pass.quota": "Sternwünsche/Tag +{n}",
   "pass.on": "Aktiv",
-  "pass.lampOn": "Jeder Garten hat seine eigene Laterne",
+  "pass.lampOn": "Jeder Garten hat eine eigene",
   "pass.vault": "{n} Diamant-Schließfächer gratis",
   "pass.vaultUsed": "{n}/{max} belegt",
   "pass.total": "Bisherige Vorteile",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "Nervös? Da hilft ein Buh!",
   "evb.snowfest.danpung.1": "Was steckt in dem Umschlag?",
   "evb.snowfest.bori.0": "Wer kriegt wohl einen Preis?",
-  "evb.snowfest.bori.1": "Klatschen wir zusammen ganz laut!"
+  "evb.snowfest.bori.1": "Klatschen wir zusammen ganz laut!",
+  "bed.plant": "Pflanzen",
+  "bed.gold": "Goldenes Beet",
+  "bed.lead": "Pflanze Blumen mit Sternen",
+  "pass.lamp": "Gartenlaternen",
+  "tipTitle.beds": "Blumenbeete",
+  "tip.beds": "Pflanze Blumen über\nDekorieren in fertigen Gärten."
 }

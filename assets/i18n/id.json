@@ -1314,7 +1314,7 @@
   "pass.inMail": "Lihat surat",
   "pass.quota": "Bintang harian +{n}",
   "pass.on": "Aktif",
-  "pass.lampOn": "Tiap taman punya lentera sendiri",
+  "pass.lampOn": "Tiap taman beda lentera",
   "pass.vault": "Gudang berlian: {n} petak gratis",
   "pass.vaultUsed": "{n}/{max} terpakai",
   "pass.total": "Manfaat sejauh ini",
@@ -4553,5 +4553,11 @@
   "evb.snowfest.danpung.0": "Kalau gugup, obatnya dor!",
   "evb.snowfest.danpung.1": "Isi amplopnya apa, ya?",
   "evb.snowfest.bori.0": "Siapa yang dapat penghargaan, ya?",
-  "evb.snowfest.bori.1": "Ayo tepuk tangan yang keras!"
+  "evb.snowfest.bori.1": "Ayo tepuk tangan yang keras!",
+  "bed.plant": "Tanam",
+  "bed.gold": "Petak emas",
+  "bed.lead": "Tanam bunga dengan bintang",
+  "pass.lamp": "Lentera taman",
+  "tipTitle.beds": "Petak bunga",
+  "tip.beds": "Tanam bunga lewat Hias\ndi taman yang selesai."
 }

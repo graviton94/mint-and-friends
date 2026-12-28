@@ -315,6 +315,11 @@ class Art {
   static ArtRef icon(String id) {
     final ui = _uiIcons[id];
     if (ui != null) return ui;
+    // 정원 패스의 등불 · 화단 안내 카드 (D-427)
+    if (id == 'lamp') {
+      return const ArtRef('assets/art/decor/pass_lamp_03.webp', '');
+    }
+    if (id == 'bed') return item(Chain.flower, 6);
     if (id == 'visitor') return visitor();
     if (id == 'sprout') return item(Chain.flower, 2);
     // 로그인 회사 로고: 공식 리소스에서 뽑은 그림 (design/login/official)
