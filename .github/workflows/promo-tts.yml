@@ -10,7 +10,7 @@ on:
         description: "Approved Aoede only"
         default: "Aoede"
       sample:
-        description: "All 10 approved lines (false)"
+        description: "Two approved QA retakes (false)"
         type: boolean
         default: false
 permissions:
@@ -26,12 +26,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          p='tool/promo/dots-v4-ko-20261228.json'
+          p='tool/promo/dots-v4-ko-retake-20261228.json'
           shots=json.load(open(p))['shots']
-          assert [s['id'] for s in shots]==['m1','m2','m3','m4','m5','e1','e2','e3','e4','e5']
+          assert [s['id'] for s in shots]==['m1r','e2r']
           assert all(list(s['vo'])==['ko'] for s in shots)
-          assert sum(len(s['vo']['ko']) for s in shots)==242
-          print('Validated 10 KO lines, 242 characters; no other episodes')
+          assert sum(len(s['vo']['ko']) for s in shots)==53
+          print('Validated 2 KO retakes, 53 characters (cumulative 295); no other episodes')
           PY
       - uses: google-github-actions/auth@v2
         with:
@@ -42,13 +42,13 @@ jobs:
           P=$(gcloud config get-value project)
           echo "GCP_PROJECT=$P" >> "$GITHUB_ENV"
       - run: pip install google-auth requests
-      - name: Synthesize only approved 10 Korean lines with Aoede
-        run: PROMO_VOICE=Aoede PROMO_SAMPLE=0 python3 tool/promo/tts.py tool/promo/tts ko tool/promo/dots-v4-ko-20261228.json
+      - name: Synthesize only two approved Korean retake lines with Aoede
+        run: PROMO_VOICE=Aoede PROMO_SAMPLE=0 python3 tool/promo/tts.py tool/promo/tts ko tool/promo/dots-v4-ko-retake-20261228.json
       - name: Verify and commit only requested audio
         run: |
           python3 - <<'PY'
           import json,hashlib,subprocess,pathlib
-          for s in json.load(open('tool/promo/dots-v4-ko-20261228.json'))['shots']:
+          for s in json.load(open('tool/promo/dots-v4-ko-retake-20261228.json'))['shots']:
               f=pathlib.Path('tool/promo/tts/Aoede/ko')/(hashlib.sha1(s['vo']['ko'].encode()).hexdigest()[:10]+'.ogg')
               assert f.is_file() and f.stat().st_size>1000
               subprocess.run(['git','add',str(f)],check=True)
@@ -57,5 +57,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git diff --cached --quiet && exit 0
-          git commit -m "promo: approved 10 KO Aoede ad narration lines [skip ci]"
+          git commit -m "promo: two KO Aoede ad narration retakes [skip ci]"
           git push origin HEAD:promo-aoede-ko-v4-20261228
