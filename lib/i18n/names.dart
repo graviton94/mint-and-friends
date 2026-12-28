@@ -1,4 +1,5 @@
 import '../game/config.dart';
+import '../game/econ.dart';
 import 'l10n.dart';
 
 /// 게임 콘텐츠(id) → 현재 언어 이름. 화면 코드는 이 함수들만 쓰고 직접 키를 만들지 않는다.
@@ -20,6 +21,10 @@ String featureName(Feature f) => tr('feature.${f.name}');
 
 String upgradeTitle(UpgradeType t) => tr('upgrade.${t.name}');
 
+/// 0.012 → '1.2' · 0.03 → '3'.
+String pct1(double v) =>
+    (v * 100).toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+
 /// 강화 효과 값만 (짧게): '150초', '×1.10', '8%' …
 String upgradeValue(UpgradeType t, int lv) {
   switch (t) {
@@ -39,6 +44,8 @@ String upgradeValue(UpgradeType t, int lv) {
           : tr('unit.secF', {'n': i.toStringAsFixed(1)});
     case UpgradeType.spawnLevel:
       return '${((GameConfig.luckySpawnChance + Upgrades.qualityChance(lv)) * 100).toStringAsFixed(1)}%';
+    case UpgradeType.orderStars:
+      return '+${pct1(Econ.orderStars(lv))}%';
     case UpgradeType.offlineCap:
       final d = Upgrades.offlineCap(lv);
       return d.inMinutes % 60 == 0

@@ -687,8 +687,8 @@ void main() {
     expect(Landmarks.charm(100), closeTo(0.35 + 0.1 + 0.075, 1e-9));
     expect(Landmarks.maxLevel, 100);
     expect(Upgrades.offlineCap(56), const Duration(hours: 16));
-    // 40 뒤 오프라인 단계는 아주 비싸다
+    // 40 뒤 오프라인 단계는 아주 비싸다. 그 레벨 하루 수입의 1% 보다 싸지는 않다 (D-431)
     final d = Upgrades.of(UpgradeType.offlineCap);
-    expect(d.costAt(41) / d.costAt(40), closeTo(4.0, 1e-6));
+    expect(d.costAt(50) / d.costAt(40), greaterThan(30));
   });
 }

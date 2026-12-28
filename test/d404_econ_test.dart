@@ -19,13 +19,12 @@ GameState _make({int run = 1}) {
 }
 
 /// 재단장 직전까지 간 게임 (앞 회차 수입이 아주 큰 상태).
-GameState _rich({int startCoins = 0}) {
+GameState _rich() {
   final g = _make()
     ..earnRate = 4e10
     ..upgrades[UpgradeType.basketTier] = Renewal.needBasketTier
     ..lifetimeCoins = Renewal.coinsForSeeds(40);
   g.currentArea = g.renewNeedArea;
-  if (startCoins > 0) g.seedPerks[SeedPerk.startCoins] = startCoins;
   // 재던 창에도 앞 회차 코인이 남아 있다
   g.board[g.unlockedCells.first] = Item(900, Chain.flower, 12);
   g.sell(g.unlockedCells.first);
@@ -118,20 +117,6 @@ void main() {
     expect(g.tripCost, closeTo(8.5e9, 1));
   });
 
-  test('출발 코인으로 랜드마크를 공짜처럼 올리지 못한다 (10분에 걸쳐 풀린다)', () {
-    final g = _rich(startCoins: 3)..landmarks[0] = 5;
-    g.renew();
-    final gift = g.runGift;
-    expect(gift, greaterThan(0));
-    expect(g.coins, greaterThanOrEqualTo(gift));
-    final rate = Landmarks.hoursAt(5) * (1 - g.fx(SetEffect.landmarkCost));
-    expect(g.landmarkCost(0), closeTo(gift * rate, gift * rate * 0.01));
-    _seconds(g, 300);
-    expect(g.landmarkCost(0), closeTo(gift * rate / 2, gift * rate * 0.02));
-    _seconds(g, 310);
-    expect(g.landmarkCost(0), closeTo(g.hourlyIncome * rate, 1));
-  });
-
   test('앞 회차에 올려 본 강화 단계는 싸고, 새 단계는 제값', () {
     const t = UpgradeType.basketTier;
     final a = _make(), b = _make(run: 2);
@@ -139,7 +124,10 @@ void main() {
       g.upgrades[t] = 5;
     }
     b.upgradeBest[t] = 6;
-    expect(b.upgradeCost(t), closeTo(a.upgradeCost(t) * 0.2, 1e-3));
+    expect(
+      b.upgradeCost(t),
+      closeTo(a.upgradeCost(t) * Renewal.reclimbCost, 1e-3),
+    );
     a.upgrades[t] = b.upgrades[t] = 6;
     expect(b.upgradeCost(t), a.upgradeCost(t));
   });
@@ -174,14 +162,13 @@ void main() {
     expect(g.rewardIncomePerSec, g.baseIncomePerSec);
   });
 
-  test('저장: 잰 시간과 출발 코인을 이어 가고, 예전 저장의 틀린 수입은 버린다', () {
-    final g = _rich(startCoins: 2);
+  test('저장: 잰 시간을 이어 가고, 예전 저장의 틀린 수입은 버린다', () {
+    final g = _rich();
     g.renew();
     _flower(g, 9);
     _seconds(g, 200);
     final back = _make()..loadJson(g.toJson());
     expect(back.runSecs, g.runSecs);
-    expect(back.runGift, g.runGift);
     expect(back.earnRate, g.earnRate);
     expect(back.landmarkCost(0), closeTo(g.landmarkCost(0), 1));
 
@@ -192,8 +179,7 @@ void main() {
                 ..lifetimeCoins = 1e13
                 ..runStartCoins = 1e13 - run)
               .toJson()
-            ..remove('runSecs')
-            ..remove('runGift');
+            ..remove('runSecs');
       return _make()..loadJson(j);
     }
 

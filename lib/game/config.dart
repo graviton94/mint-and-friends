@@ -3,6 +3,7 @@ import 'dart:math';
 import 'event_garden.dart';
 import 'meta.dart' show Reward;
 import 'season_key.dart';
+import 'econ.dart';
 import 'tuning.dart';
 
 /// 밸런스와 콘텐츠 상수. 숫자 튜닝은 대부분 이 파일에서 한다.
@@ -33,16 +34,25 @@ class GameConfig {
   // 참고: Merge Mansion · Gossip Harbor 등 — 에너지 1 ≈ 코인 1, 코인은 칸 · 보관함 · 강화에 쓴다.
 
   /// 아이템 가치 (코인 인플레이션의 기준, D-029): 단계마다 ×2.2 → 두 개를 합치면 가치 ×1.1.
-  /// 뒤에 열리는 체인일수록 단계당 가치가 크다 (꽃 · 간식 1.6, 찻잎 3, 별가루 5).
+  /// D-431: 같은 에너지 · 같은 코인이면 뒤 바구니일수록 조금씩 더 벌게 (꽃 · 간식 바구니 1, 찻잎 · 별가루 약 1.2,
+  /// 사과 약 1.4). 전에는 찻잎 · 별가루 약 1.9, 사과 약 1.3 으로 순서가 뒤집혀 있었다.
   /// D-130: 예전 1 · 3 · 8 은 같은 에너지로 찻잎 3배 · 별가루 8배를 벌어 꽃 · 간식이 쓸모없어 보였다
   /// → 꽃 · 간식을 올리고 별가루를 내려 1.9배 · 3.1배로. 시뮬: 재단장 D30 3회 · D365 16회로 진행 속도는 같음.
   static const double valueGrowth = 2.2;
   static const Map<Chain, double> chainValue = {
+    Chain.flower: 1.8,
+    Chain.snack: 1.8,
+    Chain.tea: 2.2,
+    Chain.stardust: 2.9,
+    Chain.fruit: 2.9,
+  };
+
+  /// D-431 앞의 가치 (예전 저장의 수입을 지켜 줄 때만 쓴다).
+  static const Map<Chain, double> chainValueBefore = {
     Chain.flower: 1.6,
     Chain.snack: 1.6,
     Chain.tea: 3,
     Chain.stardust: 5,
-    // 7장 사과 (D-170): 과수원에서 열린다. 8 · 4 는 재단장이 7% 넘게 빨라져 3 (시뮬, 찻잎과 같은 값)
     Chain.fruit: 3,
   };
 
@@ -603,6 +613,29 @@ class Chains {
   /// 사과 체인의 단계 이동 (D-170, 시뮬로 정함).
   static const int fruitOffset = 17;
 
+  /// 바구니 등급에 따라 바구니마다 나오는 단계 (D-431, 여섯 바구니 기준으로 맞춤).
+  /// 등급을 끝까지 올려도 앞 바구니에서 30단계가 쏟아지지 않고, 뒤 바구니와 단계가 너무 벌어지지 않게.
+  /// 덜 오른 단계만큼 아이템 가치가 오른다 ([GameState.rankBonus]) → 바구니마다 값의 눈금이 같다.
+  /// 16등급까지는 예전과 같다. (여섯 번째 떡: 1 1 1 5 9 13 18, 시작 차이 19)
+  static const List<int> spawnTiers = [0, 10, 16, 24, 32, 40, 52];
+  static const Map<Chain, List<int>> spawnCurve = {
+    Chain.flower: [1, 11, 17, 19, 20, 21, 23],
+    Chain.snack: [1, 11, 17, 19, 20, 21, 23],
+    Chain.tea: [1, 8, 14, 16, 18, 19, 21],
+    Chain.stardust: [1, 6, 12, 15, 17, 18, 20],
+    Chain.fruit: [1, 1, 1, 7, 11, 14, 18],
+  };
+  static int spawnAt(Chain c, int tier) {
+    final v = spawnCurve[c]!;
+    for (var i = 1; i < spawnTiers.length; i++) {
+      if (tier > spawnTiers[i]) continue;
+      final a = spawnTiers[i - 1], b = spawnTiers[i];
+      final l = v[i - 1] + (v[i] - v[i - 1]) * (tier - a) / (b - a);
+      return min((l + 1e-9).floor(), 1 + tier - levelOffset(c)).clamp(1, 30);
+    }
+    return v.last;
+  }
+
   /// 바구니에서 나오는 단계의 상한 (D-176): 최고 단계까지 늘 합칠 거리를 남긴다.
   /// 바구니 등급이 이보다 더 오르면 단계 대신 그 체인 아이템의 가치가 한 등급씩 오른다
   /// ([GameState.rankBonus]) → 바구니마다 같은 등급에서 같은 눈금의 수입 (앞 체인이 뒤처지지 않게).
@@ -679,6 +712,9 @@ enum UpgradeType {
   // 7장 사과 (D-170): 사과 상자가 열려야 보인다. 저장은 이름으로 하므로 끝에 붙인다
   fruitPower,
   fruitSpark,
+
+  /// 부탁 별 (D-431).
+  orderStars,
 }
 
 class UpgradeDef {
@@ -730,7 +766,29 @@ class UpgradeDef {
   final int endFrom;
   final double endGrowth;
 
+  /// 재단장하면 사라지는 편의 강화 · 반짝: 그 단계를 살 레벨의 하루 수입 × 이만큼 (D-431). 0 = 해당 없음.
+  double get dayShare => Upgrades.sparkLines.contains(type)
+      ? Econ.sparkShare
+      : switch (type) {
+          UpgradeType.energyRegen => Econ.energyShare,
+          UpgradeType.offlineCap => Econ.restShare,
+          _ => 0,
+        };
+
   double costAt(int level) {
+    final old = _curveAt(level);
+    if (dayShare <= 0) return old;
+    final step = Upgrades.sparkLines.contains(type)
+        ? Tuning.sparkGateStep / Tuning.sparkSplit
+        : gateStep;
+    final at =
+        gateStart +
+        step * min(level, gateLateFrom) +
+        gateLateStep * max(0, level - gateLateFrom);
+    return max(old, dayShare * Econ.dayIncome(at) * Tuning.coinScale);
+  }
+
+  double _curveAt(int level) {
     if (Upgrades.powerLines.contains(type) &&
         (Tuning.powerSplit > 1 || Tuning.costSteep != 1)) {
       final k = Tuning.powerSplit;
@@ -796,7 +854,7 @@ class UpgradeDef {
 class Upgrades {
   /// 바구니 등급 최고 단계 (D-176: 24 → 40). 25부터는 꽃 · 간식이 단계 대신 가치가 오른다
   /// ([Chains.spawnCap]), 사과(보정 17)는 40에서 24단계까지 나와 30단계에 닿는다.
-  static const int basketTierMax = 40;
+  static const int basketTierMax = 52;
   static const List<UpgradeDef> all = [
     // 바구니 등급: 바구니에서 나오는 기본 단계 +1 (부탁 · 수입이 한 단계씩 올라간다). 단계마다 가격 ×2.75
     // (수입은 단계당 ×2.2 → 갈수록 오래 모아야 한다). Lv 3 · 6 · 9 … (최고 단계 도달 약 6~9개월, 1년 시뮬)
@@ -836,7 +894,7 @@ class Upgrades {
       UpgradeType.teaPower,
       'item:tea:6',
       Upgrades.endless,
-      2000,
+      1000,
       1.22,
       unlockCost: 20000,
       gateStart: 10,
@@ -845,7 +903,7 @@ class Upgrades {
       UpgradeType.stardustPower,
       'item:stardust:6',
       Upgrades.endless,
-      8000,
+      1500,
       1.22,
       unlockCost: 150000,
       gateStart: 15,
@@ -858,6 +916,15 @@ class Upgrades {
       500,
       1.32,
       gateStart: 3,
+    ),
+    // 부탁 별 (D-431): 골드가 별로 이어지는 줄. 재단장하면 처음부터
+    UpgradeDef(
+      UpgradeType.orderStars,
+      'star',
+      Upgrades.endless,
+      2000,
+      1.7,
+      gateStart: 5,
     ),
     // 에너지 회복 (자동 줄, D-059): 150초 → 20단계 100초(단계당 −2.5초) → 60단계 70초(단계당 −0.75초)
     UpgradeDef(
@@ -975,7 +1042,7 @@ class Upgrades {
       UpgradeType.fruitPower,
       'item:fruit:6',
       Upgrades.endless,
-      30000,
+      2000,
       1.22,
       unlockCost: 1000000,
       gateStart: 30,
@@ -1071,10 +1138,13 @@ class Upgrades {
       1.8 * pow(min(levelSum, 3 * autoMax) / (3 * autoMax), 1.5).toDouble();
 
   /// 회차별 바구니 등급 상한 (D-178): 1회차 13(꽃 14단계) · 회차마다 +[Tuning.runCapStep].
-  static int basketTierCap(int run) => min(
+  static int basketTierCap(int run) => min<int>(
     basketTierMax,
     // 회차마다 꼭 1 이상 (D-181: 0.75 로 시험했더니 상한이 그대로인 회차가 생겨 재단장 직후 또 막혔다)
-    Tuning.runCapBase + Tuning.runCapStep * max(0, run - 1),
+    // 6회차부터는 회차마다 +2 (D-431): 상한에 닿아 회차 내내 멈춰 있지 않게
+    Tuning.runCapBase +
+        Tuning.runCapStep * max<int>(0, run - 1) +
+        max<int>(0, run - 5),
   );
 
   /// 자동 장치 기억 (씨앗 강화): 재단장 뒤 자동 줄을 Lv.1 + 단계 × 이만큼에서 시작 (D-262).
@@ -1161,7 +1231,6 @@ class Upgrades {
 
 enum SeedPerk {
   startBasket,
-  startCoins,
   energyJar,
   autoMemory,
   moonRest,
@@ -1190,6 +1259,9 @@ enum SeedPerk {
 
   /// 부탁 수첩 (D-230): 하루 별 부탁 총량 +2, 끝없음. 저장 순서 때문에 맨 뒤에.
   orderBook,
+
+  /// 코인 수입 (D-431): 단계마다 ×[Renewal.incomePerk].
+  incomeUp,
 }
 
 /// 씨앗 강화 한 줄 (D-181 씨앗 나무).
@@ -1266,8 +1338,13 @@ class Renewal {
 
   /// 앞 회차에 이미 올려 본 강화 단계의 값 (D-404). 재단장 직후 수입을 앞 회차 수입으로 잘못 재던 탓에
   /// 업적 코인이 수천 배로 들어와 초반을 건너뛰던 것을 고치면, 그만큼 느려진 회차를 고르게 돌려준다.
-  static const double reclimbCost = 0.2;
-  static int needArea(int run) => min(needAreaMax, needAreaBase + run - 1);
+  /// D-431: 0.2 → 0.25.
+  static const double reclimbCost = 0.25;
+
+  /// 8회차에 열 곳, 11회차에 열한 곳, 14회차에 열두 곳 (D-431: 아홉에서 멈춰 있어 회차가 며칠로 짧아졌다).
+  static int needArea(int run) =>
+      min(needAreaMax, needAreaBase + run - 1) +
+      [8, 11, 14].where((r) => run >= r).length;
 
   /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 없음 — 편의 줄까지 모두 처음 단계로.
   /// (랜드마크 · 친구 레벨 · 다이아로 연 보관 칸은 강화가 아니라 남는다)
@@ -1298,6 +1375,11 @@ class Renewal {
 
   /// 숙련 1단계마다 바구니 등급 값 × 이만큼 (D-269, 최대 10단계 → 약 35%).
   static const double masteryCostCut = 0.9;
+
+  /// 코인 수입 씨앗 (D-431): 단계마다 모든 코인 수입 ×1.3. 2~5회차 재단장이 수입을 20~27% 밖에 못 올리던 것을
+  /// 채운다 (6회차부터는 씨앗만으로 2~3배다).
+  /// 세 단계에서 끝난다: 여덟 단계면 뒤 회차가 일주일로 짧아지고 열두 번째 정원이 40일 빨라졌다 (시뮬).
+  static const double incomePerk = 1.3;
   static double get seedIncome => Tuning.seedIncome;
   static double get coinsPerSeedBase => Tuning.seedCoinBase;
   static const double adBonus = 1.5;
@@ -1374,10 +1456,17 @@ class Renewal {
   static const List<SeedPerkDef> perks = [
     // 출발: 다음 회차를 빠르게
     SeedPerkDef(SeedPerk.startBasket, 'seed_basket', endless, 10, growth: 1.7),
-    SeedPerkDef(SeedPerk.startCoins, 'seed_coin', 10, 6, growth: 1.6),
     SeedPerkDef(SeedPerk.basketPreopen, 'basket', 1, 120, needRun: 4),
     SeedPerkDef(SeedPerk.appleMemory, 'apple_crate', 1, 600, needRun: 8),
     // 벽 넘기: 영구 성장
+    SeedPerkDef(
+      SeedPerk.incomeUp,
+      'seed_coin',
+      3,
+      6,
+      costs: [6, 9, 13],
+      branch: SeedBranch.wall,
+    ),
     SeedPerkDef(
       SeedPerk.mastery,
       'book',
@@ -1948,6 +2037,12 @@ class Garden {
   static AreaDef byId(String id) =>
       areas.firstWhere((a) => a.id == id, orElse: () => areas.first);
 
+  /// [area] 번째 정원이 이야기에서 몇 번째 정원인지 (정해진 값의 기준).
+  static int orderOf(int area) {
+    final id = areaAt(area).id;
+    return max(0, areas.indexWhere((a) => a.id == id));
+  }
+
   /// [index] 번째 구역. 두 번째로 오는 구역부터는 순환 회차(새 친구 없음).
   static AreaDef areaAt(int index) {
     // 졸업 정원 (D-265): 게임 상태가 놓은 조각으로 만든 모양
@@ -2115,10 +2210,6 @@ class Landmarks {
     }
     return st;
   }
-
-  /// lv → lv+1 가격 = 지금 시간당 수입(플레이 중 실제로 버는 속도) × 이 시간:
-  /// Lv1 15분 · Lv20 약 3시간 · Lv40 약 1.4일 · Lv49 약 3.7일 (최대는 오래 걸리게, 1년 시뮬로 맞춤).
-  static double hoursAt(int lv) => 0.12 * pow(1.115, lv).toDouble();
 
   /// 정원 매력 (수입 배율에 더함): 레벨당 +0.4%, 10레벨마다 +3% 더 → Lv50 하나 +35%.
   static double charm(int lv) {

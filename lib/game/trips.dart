@@ -169,6 +169,9 @@ class Trip {
   final TripReward reward;
   final bool first; // 이 친구 · 옷 · 여행지 첫 여행
   final bool popular;
+
+  /// 떠날 때 정해진 걸리는 시간 (D-431: 여행 강화로 짧아진다).
+  final Duration length;
   const Trip({
     required this.friend,
     required this.look,
@@ -178,9 +181,10 @@ class Trip {
     required this.reward,
     this.first = false,
     this.popular = false,
+    this.length = Trips.length,
   });
 
-  DateTime get end => start.add(Trips.length);
+  DateTime get end => start.add(length);
 
   /// 떠난 때만 옮긴 같은 여행 (앞서간 시계를 바로잡을 때).
   Trip shifted(Duration d) => Trip(
@@ -192,11 +196,12 @@ class Trip {
     reward: reward,
     first: first,
     popular: popular,
+    length: length,
   );
 
   /// 0~1: 얼마나 다녀왔나 (시계가 뒤로 가면 0).
   double progress(DateTime now) {
-    final s = now.difference(start).inSeconds / Trips.length.inSeconds;
+    final s = now.difference(start).inSeconds / length.inSeconds;
     return s.isFinite ? s.clamp(0.0, 1.0) : 0;
   }
 
@@ -211,6 +216,7 @@ class Trip {
     'r': reward.toJson(),
     if (first) 'n': 1,
     if (popular) 'p': 1,
+    if (length != Trips.length) 'm': length.inMinutes,
   };
 
   static Trip? fromJson(Object? o) {
@@ -226,6 +232,9 @@ class Trip {
       reward: o['r'] is Map ? TripReward.fromJson(o['r']) : const TripReward(),
       first: o['n'] == 1,
       popular: o['p'] == 1,
+      length: o['m'] is num
+          ? Duration(minutes: (o['m'] as num).toInt())
+          : Trips.length,
     );
   }
 }

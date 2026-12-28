@@ -22,14 +22,14 @@ void main() {
     expect(g.relLevel(Chain.tea, 6), g.relLevel(Chain.flower, 9));
   });
 
-  test('찻잎 1단계 = 꽃 4단계 × 1.9, 별가루 1단계 = 꽃 6단계 × 3.1 (D-130)', () {
+  test('찻잎 1단계 = 꽃 4단계 × 1.2, 별가루 1단계 = 꽃 6단계 × 1.6 (D-130 · D-431)', () {
     expect(
       GameConfig.valueOf(Chain.tea, 1),
-      closeTo(3 / 1.6 * GameConfig.valueOf(Chain.flower, 4), 1e-6),
+      closeTo(2.2 / 1.8 * GameConfig.valueOf(Chain.flower, 4), 1e-6),
     );
     expect(
       GameConfig.valueOf(Chain.stardust, 1),
-      closeTo(5 / 1.6 * GameConfig.valueOf(Chain.flower, 6), 1e-6),
+      closeTo(2.9 / 1.8 * GameConfig.valueOf(Chain.flower, 6), 1e-6),
     );
   });
 

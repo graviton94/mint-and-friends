@@ -10,6 +10,7 @@ import 'field_ui.dart';
 import '../art/art.dart';
 import '../game/beds.dart';
 import '../game/config.dart';
+import '../game/econ.dart';
 import '../game/event_garden.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
@@ -324,6 +325,28 @@ Future<void> _upgradesSheet(
             const SizedBox(height: 4),
             for (final a in landmarkAreas(game))
               LandmarkRow(game: game, area: a),
+          ],
+          // 여행 강화 (D-431)
+          if (game.tripsOpen) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: HintLabel(
+                hint: tr('trip.upHint', {
+                  'g': pct1(Econ.tripGems(Econ.tripGiftMax)),
+                }),
+                child: IconText(
+                  '[[trip]] ${tr('trip.title')}',
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+            ),
+            IconText(
+              tr('trip.upNote'),
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+            const SizedBox(height: 4),
+            _TripUpCard(game: game),
           ],
           if (game.friends.isNotEmpty &&
               (game.level >= 4 ||
@@ -894,6 +917,87 @@ Future<void> showLandmarkSheet(
   ),
 );
 
+/// 여행 강화 두 줄 (D-431): 재단장해도 남고 끝이 있는 강화.
+class _TripUpCard extends StatelessWidget {
+  const _TripUpCard({required this.game});
+  final GameState game;
+
+  Widget _row({
+    required String icon,
+    required String name,
+    required int lv,
+    required int top,
+    required String Function(int) value,
+    required double cost,
+    required bool can,
+    required bool Function() buy,
+  }) {
+    final maxed = lv >= top;
+    return Row(
+      children: [
+        ArtImage(IconText.resolve(icon), size: 36),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FitLine(
+                '$name  ${lvText(lv)}',
+                maxLines: 1,
+                style: const TextStyle(fontSize: 15),
+              ),
+              FitLine(
+                maxed ? value(lv) : '${value(lv)} → ${value(lv + 1)}',
+                style: _kEffect,
+              ),
+              const SizedBox(height: 4),
+              _smoothBar(lv / top),
+              const SizedBox(height: 3),
+              FitLine(tr('trip.upMax', {'n': top}), style: _kSub),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        HoldBuyButton(
+          label: maxed ? tr('common.max') : '[[coin]] ${fmt(cost)}',
+          why: maxed ? tr('why.max') : whyCoins(game, cost),
+          canBuy: can,
+          buy: buy,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _upgradeCard(
+    child: Column(
+      children: [
+        _row(
+          icon: 'trip_sign',
+          name: tr('trip.upFast'),
+          lv: game.tripFastLv,
+          top: Econ.tripFastMax,
+          value: (l) => fmtDuration(game.tripLengthAt(l)),
+          cost: game.tripFastCost,
+          can: game.canTripFast,
+          buy: game.levelTripFast,
+        ),
+        const Divider(height: 14, color: Color(0xFFEDE3CC)),
+        _row(
+          icon: 'free_gift',
+          name: tr('trip.upGift'),
+          lv: game.tripGiftLv,
+          top: Econ.tripGiftMax,
+          value: (l) => '+${pct1(Econ.tripGift(l) - 1)}%',
+          cost: game.tripGiftCost,
+          can: game.canTripGift,
+          buy: game.levelTripGift,
+        ),
+      ],
+    ),
+  );
+}
+
 class _FriendLevelRow extends StatelessWidget {
   const _FriendLevelRow({
     required this.game,
@@ -914,9 +1018,8 @@ class _FriendLevelRow extends StatelessWidget {
         : lv >= hearts
         ? tr('upgrade.needHeart')
         : '[[coin]] ${unit(game.friendLevelCost(def.id))}';
-    final buffLine = lv == 0
-        ? buffText(def, 1)
-        : '${buffText(def, lv)} → ${buffText(def, lv + 1)}';
+    final now = buffText(def, lv), next = buffText(def, lv + 1);
+    final buffLine = lv == 0 ? next : '$now → $next';
     final hearts2 = lv < hearts || hearts >= Friends.maxAffection
         ? tr('upgrade.canLevel', {'n': hearts})
         : tr('upgrade.needMore', {
@@ -931,74 +1034,57 @@ class _FriendLevelRow extends StatelessWidget {
         : lv < Friends.maxMilestone
         ? tr('upgrade.milestone30', {'n': Friends.maxMilestone})
         : tr('upgrade.milestoneDone');
-    const info = TextStyle(fontSize: 13, color: Color(0xFF5E6B5E));
-    const sub = TextStyle(fontSize: 13, color: Colors.black45);
-    // D-217: 모든 줄이 같은 모양. 머리줄(그림 · 이름 · 버튼)은 늘 한 줄,
-    // 설명은 그 아래 칸 전체 폭 (예전 AdaptiveRow 는 언어 · 폭마다 버튼 자리가 달랐다).
-    return Card(
-      color: Colors.white,
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+    // 다음 단계까지의 막대 (D-431: 위의 강화 칸들과 같은 모양)
+    final (from, to) = lv < Friends.starMilestone
+        ? (0, Friends.starMilestone)
+        : lv < Friends.boostMilestone
+        ? (Friends.starMilestone, Friends.boostMilestone)
+        : (Friends.boostMilestone, Friends.maxMilestone);
+    final blocked = !maxed && lv >= hearts;
+    // '코인 +3% → 코인 +4%' 대신 '코인 +3% → +4%'
+    final at = now.lastIndexOf(' ') + 1;
+    final effect = maxed
+        ? now
+        : lv > 0 && at > 0 && next.startsWith(now.substring(0, at))
+        ? '$now → ${next.substring(at)}'
+        : buffLine;
+    return _upgradeCard(
+      child: Row(
+        children: [
+          ArtImage(Art.friend(def, outfit: game.outfitOf(def.id)), size: 44),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ArtImage(
-                  Art.friend(def, outfit: game.outfitOf(def.id)),
-                  size: 38,
+                FitLine(
+                  '${friendName(def.id)}  ${lvText(lv)}',
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 15),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FitLine(
-                    '${friendName(def.id)}  ${lvText(lv)}',
-                    maxLines: 1,
-                    style: const TextStyle(fontSize: 17),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                CostButton(
-                  label: button,
-                  why: maxed
-                      ? tr('why.max')
-                      : lv >= hearts
-                      ? tr('why.heart', {
-                          'k': game.deliveriesToNextHeart(def.id),
-                        })
-                      : whyCoins(game, game.friendLevelCost(def.id)),
-                  onPressed: game.canLevelFriend(def.id)
-                      ? () => game.levelFriend(def.id)
-                      : null,
-                ),
+                FitLine(effect, maxLines: 2, minScale: 0.85, style: _kEffect),
+                if (!maxed) ...[
+                  const SizedBox(height: 4),
+                  _smoothBar((lv - from) / (to - from)),
+                  const SizedBox(height: 3),
+                ],
+                FitLine(blocked ? hearts2 : mile, minScale: 0.85, style: _kSub),
               ],
             ),
-            const SizedBox(height: 8),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F7EE),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FitLine(
-                      maxed ? buffText(def, lv) : buffLine,
-                      maxLines: 2,
-                      style: info,
-                    ),
-                    const SizedBox(height: 3),
-                    // 13 × 0.78 ≥ 10px: 'Lv10:' 뒤에서 꺾이지 않게 한 줄로 (D-216)
-                    FitLine(hearts2, minScale: 0.78, style: sub),
-                    FitLine(mile, minScale: 0.78, style: sub),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          CostButton(
+            label: button,
+            why: maxed
+                ? tr('why.max')
+                : blocked
+                ? tr('why.heart', {'k': game.deliveriesToNextHeart(def.id)})
+                : whyCoins(game, game.friendLevelCost(def.id)),
+            onPressed: game.canLevelFriend(def.id)
+                ? () => game.levelFriend(def.id)
+                : null,
+          ),
+        ],
       ),
     );
   }
@@ -1722,6 +1808,17 @@ Widget _upgradeCard({
   child: Padding(padding: padding, child: child),
 );
 
+/// 다음 목표까지 이어지는 막대.
+Widget _smoothBar(double v) => ClipRRect(
+  borderRadius: BorderRadius.circular(3),
+  child: LinearProgressIndicator(
+    value: v.clamp(0.0, 1.0),
+    minHeight: 5,
+    color: const Color(0xFFF2B53A),
+    backgroundColor: const Color(0xFFEDE3CC),
+  ),
+);
+
 /// 계단 막대: n 칸 중 앞 on 칸이 찬다.
 Widget _stepBar(int on, int n, {double height = 6}) => Row(
   children: [
@@ -1784,7 +1881,15 @@ class _BasketTierCard extends StatelessWidget {
                         FitLine(
                           maxed
                               ? upgradeValue(t, lv)
-                              : tr('upgrade.tierNext', {'n': 2 + lv}),
+                              // 단계는 천천히 오르고, 안 오르는 등급에는 아이템 값이 오른다 (D-431)
+                              : Chains.spawnAt(Chain.flower, lv + 1) >
+                                    Chains.spawnAt(Chain.flower, lv)
+                              ? tr('upgrade.tierNext', {
+                                  'n': Chains.spawnAt(Chain.flower, lv + 1),
+                                })
+                              : tr('upgrade.tierValue', {
+                                  'v': GameConfig.valueGrowth,
+                                }),
                           style: _kEffect,
                         ),
                       ],
@@ -2066,6 +2171,7 @@ class _UtilityCard extends StatelessWidget {
   final GlobalKey? focusKey;
 
   static const types = [
+    UpgradeType.orderStars,
     UpgradeType.income,
     UpgradeType.energyRegen,
     UpgradeType.offlineCap,

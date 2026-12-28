@@ -250,14 +250,14 @@ void main() {
       expect(g.seedDot, isTrue);
       g.markSeedsSeen();
       expect(g.seedDot, isTrue, reason: '아직 하나도 안 심었으면 잊지 않게');
-      g.seedPerks[SeedPerk.startCoins] = 1;
+      g.seedPerks[SeedPerk.incomeUp] = 1;
       g.seeds = 10;
       g.markSeedsSeen();
       expect(g.seedDot, isFalse);
       // 저장하고 다시 열어도 그대로
       final back = GameState(random: Random(5), clock: () => now)
         ..loadJson(g.toJson());
-      expect(back.seedPerks[SeedPerk.startCoins], 1);
+      expect(back.seedPerks[SeedPerk.incomeUp], 1);
       expect(back.seedDot, isFalse);
       // 씨앗이 많아져 새 강화를 심을 수 있다
       back.seeds = 100000;
@@ -268,7 +268,7 @@ void main() {
 
     testWidgets('씨앗 창을 열면 본 것으로', (t) async {
       final g = player()..seeds = 500;
-      g.seedPerks[SeedPerk.startCoins] = 1;
+      g.seedPerks[SeedPerk.incomeUp] = 1;
       expect(g.seedDot, isTrue);
       await open(t, (c) => showSeedSheet(c, g));
       expect(g.seedDot, isFalse);

@@ -30,10 +30,10 @@ void main() {
     expect(Chains.maxLevel(Chain.fruit), 30);
     expect(Chains.baskets[3], [Chain.fruit]);
     expect(Chains.basketIcon[3], 'apple_crate');
-    expect(UpgradeType.values.sublist(UpgradeType.values.length - 2), [
-      UpgradeType.fruitPower,
-      UpgradeType.fruitSpark,
-    ]);
+    expect(
+      UpgradeType.values.skip(UpgradeType.stardustSpark.index + 1).take(2),
+      [UpgradeType.fruitPower, UpgradeType.fruitSpark],
+    );
     expect(Upgrades.sparkOf(Chain.fruit), UpgradeType.fruitSpark);
     expect(Upgrades.powerOf(Chain.fruit), UpgradeType.fruitPower);
   });

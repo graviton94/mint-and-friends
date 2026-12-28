@@ -24,10 +24,12 @@ void main() {
     return g;
   }
 
-  test('회차 상한: 1회차 13 · 회차마다 +1 · 최대 40 (D-180)', () {
+  test('회차 상한: 1회차 13 · 회차마다 +1, 6회차부터 +2 · 최대 52 (D-180 · D-431)', () {
     expect(Upgrades.basketTierCap(1), 13);
     expect(Upgrades.basketTierCap(2), 14);
-    expect(Upgrades.basketTierCap(6), 18);
+    expect(Upgrades.basketTierCap(5), 17);
+    expect(Upgrades.basketTierCap(6), 19);
+    expect(Upgrades.basketTierCap(7), 21);
     expect(Upgrades.basketTierCap(100), Upgrades.basketTierMax);
     final g = make();
     g.level = 200;

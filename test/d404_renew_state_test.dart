@@ -61,7 +61,7 @@ Map<String, dynamic> _rich() {
     'featured': [0, 14, _today],
     'seeds': 55,
     'runStart': Renewal.coinsForSeeds(700),
-    'perks': {'startBasket': 2, 'startCoins': 1, 'autoMemory': 1},
+    'perks': {'startBasket': 2, 'autoMemory': 1},
     'xp': 77,
     'board': [
       for (var i = 0; i < GameConfig.cellCount; i++)
@@ -130,7 +130,8 @@ Map<String, dynamic> _rich() {
     'invitedAt': _ms(), 'inviteRewarded': ['a'], 'shareDay': _today,
     'earnRate': 4.2e11,
     'runSecs': 7200,
-    'runGift': 5e8,
+    'runPrev': 1e9, 'runPrice': 1,
+    'tripFast': 4, 'tripGiftLv': 6, 'tripGemPart': 0.4,
     'landmarks': {'0': 3, '1': 2},
     'landmarkSeen': {'0': 1},
     'starterUntil': _ms(), 'starterShows': 2, 'hintMiss': 3, 'bareArea': 9,
@@ -156,7 +157,7 @@ Map<String, dynamic> _rich() {
         'at': _ms(),
       },
     ],
-    'seedSeen': ['startCoins:1'],
+    'seedSeen': ['incomeUp:1'],
     'updateSeen': 1122, 'fgNext': _ms(const Duration(hours: 3)),
     'fgFrom': 'bori', 'playDay': _today, 'fdr': 2, 'nThx': true,
     // 여행: 절반 다녀온 친구 · 다녀와 코인을 든 친구 · 다녀와 별을 든 친구
@@ -225,7 +226,7 @@ starterUntil starterShows hintMiss lmRule goal renewNoted passNoticeSeen bigNoti
 ppPromo boostSeen effects effectOn bag seen clockFloor maxDay trustDay visitorNext merges
 spSeen spGemDay spStarDay spStarN spDay spToday ach achV mornDay updateSeen fgNext fgFrom playDay welcome fdr nThx
 seenHi lvOff savedAt tripRest tripGift tripWeek tripWeekCount tripBookGot postcards
-tripGemDay tripGemCount tripCards keeps
+tripGemDay tripGemCount tripCards keeps tripFast tripGiftLv tripGemPart
 '''
         .trim()
         .split(RegExp(r'\s+'))
@@ -257,10 +258,10 @@ typedef _Check = void Function(
   RenewGift gift,
 );
 final Map<String, _Check> _turned = {
-  // 출발 코인 강화 1단계 = 지난 회차에 번 코인의 1%
-  'coins': (a, b, _) =>
-      expect(b['coins'], closeTo((a['life'] - a['runStart']) * 0.01, 1)),
-  'runGift': (a, b, _) => expect(b['runGift'], b['coins']),
+  'coins': (_, b, _) => expect(b['coins'], 0),
+  // 다음 재단장 조건 · 강화 값의 기준 (D-431)
+  'runPrev': (a, b, _) => expect(b['runPrev'], a['life'] - a['runStart']),
+  'runPrice': (a, b, _) => expect(b['runPrice'], a['runPrice'] + 1),
   'runStart': (a, b, _) => expect(b['runStart'], a['life']),
   'seeds': (a, b, g) => expect(b['seeds'], a['seeds'] + g.seeds),
   'seedsT': (a, b, g) => expect(b['seedsT'], a['seedsT'] + g.seeds),
@@ -534,6 +535,7 @@ void main() {
         j['up']['basketTier'] = 30;
         j['area'] = g.renewNeedArea;
         j['life'] = (j['life'] as double) * 40;
+        j.remove('runPrev'); // 수입 조건은 다른 시험에서 (D-431)
         expect(g.loadJson(j), isTrue);
         expect(g.renew(), greaterThan(0));
         expect(g.starOrdersLeftToday, left);

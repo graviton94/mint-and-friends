@@ -67,13 +67,13 @@ void main() {
     final g = GameState(random: Random(1))
       ..renewCount = 2
       ..seeds = 500;
-    g.seedPerks[SeedPerk.startCoins] = 3;
+    g.seedPerks[SeedPerk.incomeUp] = 1;
     await open(t, (c) => showSeedSheet(c, g));
     bool has(String s) => find
         .byWidgetPredicate((w) => w is IconText && w.text.contains(s))
         .evaluate()
         .isNotEmpty;
-    expect(has('3% → 4%'), isTrue);
+    expect(has('×1.3 → ×1.7'), isTrue);
     expect(has('회차'), isFalse);
   });
 

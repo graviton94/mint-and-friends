@@ -121,7 +121,7 @@ class Tuning {
   static double basketLateGateStep = 5.0;
 
   /// 바구니 등급 12 뒤 등급마다 가격 배율 (기본 5).
-  static double basketLateGrowth = 5.0;
+  static double basketLateGrowth = 6.0;
 
   /// 코인 선물은 비용의 몇 배인가 (D-407). 1배면 낸 만큼만 돌아와 보낼 까닭이 없다.
   /// 이번 주에 또 가서 절반이 되어도 비용보다 많아야 하니 2 보다 크게 둔다.

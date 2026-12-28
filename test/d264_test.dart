@@ -17,7 +17,7 @@ void main() {
     expect(Renewal.needArea(1), 3);
     expect(Renewal.needArea(2), 4);
     expect(Renewal.needArea(3), 5);
-    expect(Renewal.needArea(50), Renewal.needAreaMax);
+    expect(Renewal.needArea(50), 12); // 열두 곳에서 멈춘다 (D-431)
     final g = make();
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
     g.lifetimeCoins = Renewal.coinsForSeeds(50);

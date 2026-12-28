@@ -226,12 +226,6 @@ void main() {
             if (g.buyOffer(i) == BuyResult.ok) used.add('market');
           }
         }
-        if (g.currentArea > 0 && g.coins > Garden.styleCoins(0, 0) * 3) {
-          if (g.setStyle(0, rng.nextInt(Garden.slotsPerArea), 1) ==
-              StyleResult.ok) {
-            used.add('styleCoins');
-          }
-        }
         if (g.gems >= 60) {
           final f = g.friends.first;
           for (final o in Outfits.all) {
@@ -279,6 +273,10 @@ void main() {
     ];
     expect(g.friends.length, reachable.length, reason: '새 친구가 다 오지 않음');
     expect(stuckDays, 0, reason: '하루 종일 부탁을 하나도 못 들어준 날이 있음');
+    // 고급 디자인은 첫 재단장 무렵의 값이라 한 회차 안에는 못 산다 (D-431): 코인을 채워 사 본다
+    expect(g.coins, lessThan(g.styleCost(0, 0) * 5));
+    g.coins += g.styleCost(0, 3);
+    if (g.setStyle(0, 3, 1) == StyleResult.ok) used.add('styleCoins');
     for (final f in [
       'checkIn',
       'mail',

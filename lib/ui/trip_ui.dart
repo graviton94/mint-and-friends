@@ -710,7 +710,7 @@ Future<void> showTripSend(
               const SizedBox(height: 10),
               IconText(
                 tr('trip.info', {
-                  'h': Trips.length.inHours,
+                  'd': fmtDuration(game.tripLength),
                   'r': (game.tripRestTime.inMinutes / 60)
                       .toStringAsFixed(1)
                       .replaceFirst('.0', ''),
@@ -771,7 +771,7 @@ Future<void> confirmTripSend(
 ) async {
   final rep = game.tripRepeat(friend, dest);
   final place = areaName(Garden.byId(dest));
-  final back = game.now.add(Trips.length);
+  final back = game.now.add(game.tripLength);
   // 코인 · 시간이 드니 늘 한 번 묻는다 (사용자 요청). 이번 주에 또 가면 친구가 말로 알려 준다
   final ok = await showDialog<bool>(
     context: context,
@@ -816,7 +816,7 @@ Future<void> confirmTripSend(
               label: tr('trip.backLabel'),
               value: tr('trip.backAt', {
                 't': clockText(back),
-                'h': Trips.length.inHours,
+                'd': fmtDuration(game.tripLength),
               }),
             ),
           ]),

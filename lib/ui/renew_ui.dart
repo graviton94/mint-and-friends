@@ -47,7 +47,7 @@ class RenewGains extends StatelessWidget {
       (
         'coin',
         tr('renew.gainIncome'),
-        '×${(1 + Renewal.seedIncome * (g.seedsTotal + seeds)).toStringAsFixed(1)}',
+        '×${g.seedMultiplierWith(seeds).toStringAsFixed(1)}',
       ),
       (
         'star',
@@ -96,7 +96,7 @@ List<RenewCond> renewConds(GameState game) {
   final tier = min(game.lv(UpgradeType.basketTier), Renewal.needBasketTier);
   final area = min(game.gardensDone, game.renewNeedArea);
   // 씨앗 수는 숨기고 번 코인만 (D-266): 목표를 넘으면 목표치로 (900B/16.2B 처럼 보이지 않게)
-  final enough = game.renewSeedsPreview >= game.renewMinSeeds;
+  final enough = game.renewCoinsReady;
   final coins = fmt(
     enough
         ? game.renewCoinsTarget
@@ -366,7 +366,7 @@ class _PerkRow extends StatelessWidget {
   String? _at(int lv) => switch (def.perk) {
     SeedPerk.startBasket || SeedPerk.orderBook =>
       '+${def.perk == SeedPerk.orderBook ? lv * OrderQuota.perBook : lv}',
-    SeedPerk.startCoins => '$lv%',
+    SeedPerk.incomeUp => '×${pow(Renewal.incomePerk, lv).toStringAsFixed(1)}',
     SeedPerk.energyJar => '+${10 * lv}',
     SeedPerk.moonRest => '+${10 * lv}%',
     SeedPerk.learning => '+${2 * lv}%',

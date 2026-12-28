@@ -26,7 +26,7 @@ void main() {
         final c = Chain.values[(e['c'] as num).toInt()];
         final l = (e['l'] as num).toInt();
         oldValue +=
-            GameConfig.chainValue[c]! * pow(GameConfig.valueGrowth, l - 1);
+            GameConfig.chainValueBefore[c]! * pow(GameConfig.valueGrowth, l - 1);
         if (Chains.levelOffset(c) > 0) lateItems++;
       }
       final g = GameState(random: Random(1), clock: () => now);

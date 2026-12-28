@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/services/notify_service.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/econ.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/tuning.dart';
@@ -200,7 +201,7 @@ void main() {
     expect(g.placeDecor(0), isTrue);
     g.coins = 0;
     expect(g.setStyle(0, 0, 1), StyleResult.noCoins);
-    g.coins = Garden.styleCoins(0, 0).toDouble();
+    g.coins = g.styleCost(0, 0);
     expect(g.setStyle(0, 0, 1), StyleResult.ok);
     expect(g.coins, 0);
     expect(g.styleOf(0, 0), 1);
@@ -746,10 +747,7 @@ void main() {
     expect(g.landmarkOpen(0), isTrue);
     expect(g.landmarkOpen(2), isTrue);
     expect(g.landmarkOpen(3), isFalse);
-    expect(
-      g.landmarkCost(0),
-      closeTo(g.hourlyIncome * Landmarks.hoursAt(0), 1e-6),
-    );
+    expect(g.landmarkCost(0), closeTo(Econ.landmarkCost(0, 0), 1e-6));
     g.coins = 1e15;
     final gm0 = g.gardenMultiplier;
     expect(g.upgradeLandmark(0), isFalse); // 세우기는 별로 먼저
