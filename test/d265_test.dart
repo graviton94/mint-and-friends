@@ -16,7 +16,10 @@ void main() {
 
   void readyToRenew(GameState g) {
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;
-    g.lifetimeCoins = Renewal.coinsForSeeds(g.seedsClaimed + 50);
+    // 2회차부터는 가진 씨앗만큼 받아야 재단장할 수 있다 (D-432)
+    g.lifetimeCoins = Renewal.coinsForSeeds(
+      g.seedsClaimed + max(50, g.renewMinSeeds),
+    );
     g.currentArea = g.renewNeedArea;
   }
 
