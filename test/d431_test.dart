@@ -156,15 +156,26 @@ void main() {
     double set(int step) =>
         [for (var i = 0; i < Garden.slotsPerArea; i++) Econ.styleCost(step, i)]
             .reduce((a, b) => a + b);
-    // 회차마다 버는 코인 (시뮬, 덜 하는 사람 기준). 1회차에 첫 정원, 재단장마다 그다음 정원.
-    const earned = [9e9, 8e10, 3e11, 1e12, 6e13, 3e15, 2e17, 1e19, 5e20, 2e22];
+    // 회차마다 버는 코인 (D-432 시뮬: 첫 회차가 짧아졌다, 덜 하는 사람 기준). 1회차에 첫 정원, 재단장마다 그다음 정원.
+    const earned = [
+      2.4e9,
+      3.6e10,
+      5.6e11,
+      8.8e12,
+      3e14,
+      1.3e16,
+      5.7e17,
+      3e19,
+      8e20,
+      2e22,
+    ];
     for (var r = 0; r < earned.length; r++) {
-      expect(set(r), lessThan(earned[r] * 0.4), reason: '${r + 1}회차');
+      expect(set(r), lessThan(earned[r] * 0.2), reason: '${r + 1}회차');
       // 다음 정원까지 한 회차에 사지는 못한다
       expect(set(r + 1), greaterThan(earned[r] * 0.2), reason: '${r + 1}회차');
     }
     // 첫날(약 2e5)에는 디자인을 하나도 못 산다
-    expect(Econ.styleCost(0, 0), greaterThan(1e7));
+    expect(Econ.styleCost(0, 0), greaterThan(4e6));
     expect(Econ.friendCost(0, 0), lessThan(1e4));
     // 만렙까지는 아주 멀다
     expect(Econ.friendCost(0, 59), greaterThan(1e17));

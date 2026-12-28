@@ -279,20 +279,20 @@ void main() {
     g.currentArea = g.renewNeedArea;
     expect(g.renewSeedsPreview, 0);
     expect(g.canRenew, isFalse);
-    // 씨앗이 [Renewal.minSeeds]개 안 되면 아직 못 한다 (D-160)
+    // 받을 씨앗이 가진 씨앗(40)보다 적으면 아직 못 한다 (D-432)
     g.lifetimeCoins = Renewal.coinsForSeeds(50);
     expect(g.renewSeedsPreview, 10);
     expect(g.canRenew, isFalse);
     expect(
       g.coinsToRenew,
-      closeTo(Renewal.coinsForSeeds(55) - g.lifetimeCoins, 1),
+      closeTo(Renewal.coinsForSeeds(80) - g.lifetimeCoins, 1),
     );
-    g.lifetimeCoins = Renewal.coinsForSeeds(60);
-    expect(g.renewSeedsPreview, 20);
+    g.lifetimeCoins = Renewal.coinsForSeeds(80);
+    expect(g.renewSeedsPreview, 40);
     // 광고 1.5배로 더 받은 씨앗은 다음 몫을 깎지 않는다
-    expect(g.renew(withAd: true), 30);
-    expect(g.seedsTotal, 70);
-    expect(g.seedsClaimed, 60);
+    expect(g.renew(withAd: true), 60);
+    expect(g.seedsTotal, 100);
+    expect(g.seedsClaimed, 80);
   });
 
   test('바구니 등급을 올리면 만들 수 없는 낮은 부탁은 새 부탁으로 바뀐다', () {

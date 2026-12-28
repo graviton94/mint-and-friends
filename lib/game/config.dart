@@ -42,9 +42,9 @@ class GameConfig {
   static const Map<Chain, double> chainValue = {
     Chain.flower: 1.8,
     Chain.snack: 1.8,
-    Chain.tea: 2.2,
-    Chain.stardust: 2.9,
-    Chain.fruit: 2.9,
+    Chain.tea: 2.6,
+    Chain.stardust: 3.1,
+    Chain.fruit: 3.25,
   };
 
   /// D-431 앞의 가치 (예전 저장의 수입을 지켜 줄 때만 쓴다).
@@ -854,7 +854,9 @@ class UpgradeDef {
 class Upgrades {
   /// 바구니 등급 최고 단계 (D-176: 24 → 40). 25부터는 꽃 · 간식이 단계 대신 가치가 오른다
   /// ([Chains.spawnCap]), 사과(보정 17)는 40에서 24단계까지 나와 30단계에 닿는다.
-  static const int basketTierMax = 52;
+  /// 나오는 단계는 52에서 멈추고([Chains.spawnTiers]) 그 뒤로는 값만 오른다 (D-432: 52에서 끝나면
+  /// 회차 조건을 채울 성장이 없어 한 회차가 50일 넘게 늘어졌다).
+  static const int basketTierMax = 70;
   static const List<UpgradeDef> all = [
     // 바구니 등급: 바구니에서 나오는 기본 단계 +1 (부탁 · 수입이 한 단계씩 올라간다). 단계마다 가격 ×2.75
     // (수입은 단계당 ×2.2 → 갈수록 오래 모아야 한다). Lv 3 · 6 · 9 … (최고 단계 도달 약 6~9개월, 1년 시뮬)
@@ -1328,6 +1330,10 @@ class Keepsake {
 class Renewal {
   static const int needBasketTier = 11;
 
+  /// 첫 재단장은 한 등급 낮게 (D-432): 하루 한 번 하는 사람은 11등급 앞에서 두 주를 멈춰 있었다.
+  static int needTierAt(int run) =>
+      run == 1 ? needBasketTier - 1 : needBasketTier;
+
   /// 재단장에 필요한 정원 구역 (0부터, D-264 사용자 결정): 회차마다 한 구역씩 멀리.
   /// 1회차 4구역 · 2회차 5구역 · … 최대 [needAreaMax]+1 구역. 예전엔 회차마다 4구역 근처에서 다시 했다.
   static const int needAreaBase = 3;
@@ -1335,6 +1341,20 @@ class Renewal {
 
   /// 앞 회차에 놓아 본 장식을 다시 놓을 때 별 배율 (D-264 완성한 구역만 → D-351 놓아 본 장식 모두).
   static const double revisitDecorCost = 0.5;
+
+  /// [fadeRun]회차부터는 앞쪽 정원일수록 싸게 (D-432): 한 정원 앞마다 ×0.85, 싸도 [revisitLeast] 배까지.
+  /// 다시 꾸밀 정원이 열 곳을 넘으면 별의 절반이 반복에 들어가고, 새 정원이 열린 날 막 재단장한 사람이
+  /// 덜 하는 사람보다 늦었다. 2 ~ 5회차는 다시 꾸밀 곳이 적어 그대로 절반.
+  /// 지난번에 멈춘 정원([behind] 0)은 이어서 꾸미듯 가장 싸다([resumeCost]): 새 정원을 꾸미다 재단장하면
+  /// 한 달까지 늦어졌다.
+  static const int fadeRun = 6;
+  static const double revisitFade = 0.85, revisitLeast = 0.25;
+  static const double resumeCost = 0.1;
+  static double revisitCost(int behind, int run) => run < fadeRun
+      ? revisitDecorCost
+      : behind <= 0
+      ? resumeCost
+      : max(revisitLeast, revisitDecorCost * pow(revisitFade, behind));
 
   /// 앞 회차에 이미 올려 본 강화 단계의 값 (D-404). 재단장 직후 수입을 앞 회차 수입으로 잘못 재던 탓에
   /// 업적 코인이 수천 배로 들어와 초반을 건너뛰던 것을 고치면, 그만큼 느려진 회차를 고르게 돌려준다.
@@ -1360,12 +1380,16 @@ class Renewal {
   };
   static const int endless = 1 << 30;
 
-  /// 씨앗이 이만큼은 모여야 재단장할 수 있다 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다).
-  static const int minSeeds = 15;
+  /// 첫 재단장에 필요한 씨앗 (D-160: 씨앗 2개에 판 전체를 버리는 손해를 막는다). D-432: 15 → 8.
+  static const int minSeeds = 8;
 
-  /// 높은 회차 졸업 조건 (D-278): [lateRun] 회차부터는 받을 씨앗이 가진 씨앗의 [lateShare] 배는 돼야 한다
-  /// (헤비 유저가 5일마다 졸업하던 것을 늦춘다. 보통 유저는 이미 그만큼 모아서 졸업한다).
-  static const int lateRun = 6;
+  /// D-431 까지의 값: 업데이트하던 회차는 예전 조건으로 끝낸다 (할 수 있던 재단장이 막히지 않게).
+  static const int minSeedsBefore = 15, lateRunBefore = 6;
+
+  /// 졸업 조건 (D-278): [lateRun] 회차부터는 받을 씨앗이 가진 씨앗의 [lateShare] 배는 돼야 한다.
+  /// D-432: 6회차부터이던 것을 2회차부터. 2 ~ 5회차는 늘 15개라 재단장해도 수입이 세 배밖에 안 늘었다
+  /// → 어느 회차든 씨앗이 갑절이 넘어, 재단장할 때마다 확실히 세진다.
+  static const int lateRun = 2;
   static const double lateShare = 1.0;
   static int minSeedsFor(int run, int seedsTotal) =>
       run < lateRun ? minSeeds : max(minSeeds, (seedsTotal * lateShare).ceil());
@@ -1531,8 +1555,8 @@ class Renewal {
       SeedPerk.autoBuy,
       'auto',
       1,
-      150,
-      needRun: 6,
+      60, // D-432: 150 · 6회차 → 60 · 4회차 (다시 누르는 강화가 많아지는 때부터 맡길 수 있게)
+      needRun: 4,
       branch: SeedBranch.garden,
     ),
     SeedPerkDef(

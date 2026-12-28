@@ -1,12 +1,14 @@
 // 밸런스 시뮬레이션 (14일, 플레이어 3유형). 실행: cp 후 flutter test, 또는 BALANCE_OUT=경로 BALANCE_DAYS=21
 // ignore_for_file: avoid_print
 // 밸런스 감사용 임시 시뮬레이션 (감사 후 삭제).
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
+import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/trips.dart';
@@ -64,7 +66,7 @@ class Sim {
   final Profile p;
   late GameState g;
   late DateTime now;
-  final DateTime start = DateTime(2026, 3, 2); // 월요일
+  final DateTime start = DateTime.parse(Platform.environment['SIM_START'] ?? '2026-12-28'); // 월요일
   final energyIn = Acc(); // 에너지 공급원
   final coinsIn = Acc(); // 코인 수입원
   final coinsOut = Acc(); // 코인 소비처
@@ -73,6 +75,7 @@ class Sim {
   final Map<Chain, int> maxDay = {};
   final Map<Chain, int> spawnsBy = {for (final c in Chain.values) c: 0};
   final List<String> rows = [];
+  final Map<String, String> firstAt = {};
   final List<String> areaDay = []; // 구역 i+2 에 들어간 날.세션
   final List<int> pathWaits = []; // 구역마다 길을 놓기까지 기다린 플레이 분 (D-223)
   var pathWait = 0;
@@ -190,6 +193,33 @@ class Sim {
       g.orders.any((o) => o.chain == it.chain && o.level == it.level);
 
   /// 같은 아이템 한 쌍씩 모두 합친다 (부탁에 걸린 단계는 하나 남긴다).
+  // ---- 리뷰 기록
+  final List<String> nv = []; final Set<String> _nvs = {};
+  void once(String kind, String what, [bool ok = true]) { if (ok && _nvs.add('$kind|$what')) nv.add('NV ${(dayF + 1).toStringAsFixed(2)} R${g.renewCount} $kind $what'); }
+  final Map<int, Map<String, double>> mon = {};
+  void cnt(String k, [num v = 1]) { final m = mon.putIfAbsent(curDay ~/ 30, () => {}); m[k] = (m[k] ?? 0) + v; run[k] = (run[k] ?? 0) + v; dayc[k] = (dayc[k] ?? 0) + v; }
+  final Map<String, double> run = {}; final Map<String, double> dayc = {}; final List<String> runRows = [], dayRows2 = [];
+  double runDay0 = 0; double? firstNewDecor, firstNewItem, firstNewTier; int playAtNew = 0;
+  void nvProbe() {
+    for (final f in Feature.values) { once('기능', f.name, g.isUnlocked(f)); }
+    for (final t in UpgradeType.values) { once('강화종류', t.name, !g.upgradeFeatureLocked(t) && g.level >= g.upgradeLevelNeeded(t)); }
+    once('기능', '여행', g.tripsOpen);
+    for (var i = 0; i < g.tripSlots; i++) { once('여행자리', '${i + 1}'); }
+    for (final c in Chain.values) { once('바구니', c.name, (g.highest[c] ?? 0) > 0); for (final l in const [10, 15, 20, 25, 30]) { once('단계$l', c.name, (g.highest[c] ?? 0) >= l); } }
+    for (final f in g.friends) { once('친구', f); for (final l in const [20, 40, 60]) { once('친구Lv$l', f, g.friendLevel(f) >= l); } }
+    final id = Garden.areaAt(g.currentArea).id; once('정원시작', id); once('정원완성', id, g.placed.length == 8);
+    for (final e in g.landmarks.entries) { once('랜드마크세움', '${e.key}', e.value > 0); final st = Landmarks.stageOf(e.value); for (var k = 1; k <= st; k++) { once('랜드마크모습', '${e.key}-$k'); } once('랜드마크만렙', '${e.key}', e.value >= 100); }
+    for (var a = 0; a < 12; a++) { once('고급세트', '$a', [for (var i = 0; i < 8; i++) i].every((i) => g.ownedStyles.contains('$a:$i:1'))); }
+    for (final d in Renewal.perks) { final l = g.perkLv(d.perk); once('씨앗강화', d.perk.name, l > 0); once('씨앗강화끝', d.perk.name, l > 0 && l >= d.maxLevel); }
+    once('여행강화끝', '시간', g.tripFastLv >= 30); once('여행강화끝', '선물', g.tripGiftLv >= 50);
+    for (final e in evDays.entries) { once('이벤트시작', e.key); once('이벤트완성', e.key, e.value.length >= 8); }
+    for (final l in const [16, 24, 32, 40, 48, 52]) { once('바구니등급', '$l', g.lv(UpgradeType.basketTier) >= l); }
+  }
+  void runClose() {
+    final d = dayF - runDay0;
+    runRows.add('RUN R${g.renewCount} days${d.toStringAsFixed(1)} play${(runPlay / 60).round()} newDecor${firstNewDecor == null ? '-' : (firstNewDecor! - runDay0).toStringAsFixed(1)} newDecorMin$playAtNew newItem${firstNewItem == null ? '-' : (firstNewItem! - runDay0).toStringAsFixed(1)} newTier${firstNewTier == null ? '-' : (firstNewTier! - runDay0).toStringAsFixed(1)} ${run.entries.map((e) => '${e.key}=${e.value.round()}').join(' ')}');
+    run.clear(); runDay0 = dayF; firstNewDecor = firstNewItem = firstNewTier = null; playAtNew = 0;
+  }
   void mergeAll() {
     for (var guard = 0; guard < 60; guard++) {
       final groups = <String, List<int>>{};
@@ -239,7 +269,9 @@ class Sim {
     for (var again = true; again;) {
       again = false;
       for (var i = 0; i < g.orders.length; i++) {
+        final oc = g.orders[i].chain, c0 = g.lifetimeCoins;
         if (track('order', () => g.deliver(i))) {
+          cnt('ord'); cnt('oc.${oc.name}', 1); cnt('on.${oc.name}', (g.lifetimeCoins - c0) / earnPerHour * 1e4);
           delivered++;
           again = true;
           break;
@@ -249,13 +281,25 @@ class Sim {
   }
 
   /// 최고 단계: 하트가 덜 찬 친구에게 선물 (코인 · 하트), 모두 찼으면 별 30.
+  final Map<int, Map<String, int>> max30 = {};
+  final Map<int, List<double>> brd = {}; // 달 → [표본, 찬 칸 합, 꽉 참, 값 차이 합, 값 차이 최대, 새 바구니 떨어진 정도]
+  void boardProbe() {
+    final m = brd.putIfAbsent(curDay ~/ 30, () => List.filled(5, 0.0));
+    m[0]++;
+    m[1] += g.board.where((e) => e != null).length;
+    if (g.boardFull) m[2]++;
+    final rk = [for (final c in g.availableChains) if (g.basketOpen(Chains.baskets.indexWhere((b) => b.contains(c)))) g.rankOf(c, g.spawnLevelOf(c))];
+    if (rk.length > 1) { final d = (rk.reduce(max) - rk.reduce(min)).toDouble(); m[3] += d; m[4] = max(m[4], d); }
+  }
+
   void handleMax() {
     for (var i = 0; i < g.board.length; i++) {
       final it = g.board[i];
       if (it == null || !g.isMaxItem(it)) continue;
       final gf = g.giftableFriends;
       final to = gf.isNotEmpty ? gf.first : g.friends.first;
-      if (track('gift', () => g.giftMaxItem(i, to))) gifts++;
+      final ch = it.chain;
+      if (track('gift', () => g.giftMaxItem(i, to))) { gifts++; (max30[curDay ~/ 30] ??= {}).update(ch.name, (v) => v + 1, ifAbsent: () => 1); }
     }
   }
 
@@ -273,11 +317,54 @@ class Sim {
     if (low >= 0 && track('sell', () => g.sell(low)) != null) sells++;
   }
 
+  static final _ban = (Platform.environment['SIM_BAN'] ?? '').split(',').toSet();
+  static String pb(int d) => d < 7 ? 'W1' : d < 30 ? 'M1' : d < 60 ? 'M2' : 'M4';
+  final Map<String, Map<String, double>> flowBy = {};
+  // 장부 (회차마다): 코인 · 별이 어디로 갔나
+  final Map<String, double> ledC = {}, ledS = {};
+  Map<String, double> _ci0 = {};
+  double ledC0 = 0, ledS0 = 0, ledBal = 0; int ledDay = 0; final List<String> ledRows = [];
+  T sst<T>(String cat, T Function() fn) { final a = g.stars; final r = fn(); if (g.stars < a) ledS[cat] = (ledS[cat] ?? 0) + a - g.stars; return r; }
+  String _areaTag(int a) => a < g.areaBest || (a == g.areaBest && _nd.length > 0 && _lmBuilt.contains(Garden.areaAt(a).id)) ? 'Rep' : 'New';
+  final Set<String> _lmBuilt = {};
+  void ledClose() {
+    final sin = starsIn.m.values.fold(0.0, (a, v) => a + v);
+    ledRows.add('LEDC R${g.renewCount} d${ledDay + 1}~${curDay + 1} in=${g.lifetimeCoins - ledC0} left=${g.coins} ${ledC.entries.map((e) => '${e.key}=${e.value}').join(' ')}');
+    ledRows.add('LEDS R${g.renewCount} d${ledDay + 1}~${curDay + 1} in=${(sin - ledS0).round()} left=${g.stars} ${ledS.entries.map((e) => '${e.key}=${e.value.round()}').join(' ')}');
+    ledRows.add('LEDE d${curDay + 1} ${energyIn.m.entries.map((e) => '${e.key}=${e.value.round()}').join(' ')} spent=${g.stat(Stat.energySpent)} gems=${g.gems} merge=${g.stat(Stat.merges)}');
+    { final t = <String, double>{for (final e in coinsIn.m.entries) e.key: e.value - (_ci0[e.key] ?? 0)}; final tt = t.values.fold(1e-9, (a, v) => a + v); _ci0 = Map.of(coinsIn.m);
+      ledRows.add('LEDI R${g.renewCount} d${ledDay + 1}~${curDay + 1} ${t.entries.map((e) => '${e.key}=${(100 * e.value / tt).toStringAsFixed(1)}').join(' ')}'); }
+    ledC.clear(); ledS.clear(); ledC0 = g.lifetimeCoins; ledS0 = sin; ledDay = curDay;
+  }
+  void flow(String cat, double v) { ledC[cat] = (ledC[cat] ?? 0) + v; final m = flowBy.putIfAbsent(pb(curDay), () => {}); m[cat] = (m[cat] ?? 0) + v; }
+  final Map<String, List<int>> gate = {}; // period|type -> [분, 레벨막힘, 막힘중 이미 살 돈 있음, 돈 모자람]
+  final Map<String, List<double>> openCost = {}; // 레벨이 열린 순간 값 / 하루 수입
+  final Map<String, bool> was = {};
+  double dayInc = 1;
+  void diag() {
+    if (_earnLog.length < 60) return;
+    final day = earnPerHour * 24;
+    for (final t in UpgradeType.values) {
+      if (g.upgradeFeatureLocked(t) || g.upgradeMaxed(t)) continue;
+      final k = '${pb(curDay)}|${t.name}';
+      final r = gate.putIfAbsent(k, () => [0, 0, 0, 0, 0]);
+      r[0]++;
+      final c = g.upgradeCost(t);
+      if (g.upgradeRunCapped(t)) { r[4]++; continue; }
+      final blocked = g.level < g.upgradeLevelNeeded(t);
+      if (blocked) { r[1]++; if (g.coins >= c) r[2]++; }
+      else if (g.coins < c) r[3]++;
+    }
+  }
+  void noteBuy(String cat, double cost) {
+    if (cat.startsWith('up:')) { final t = UpgradeType.values.byName(cat.substring(3)); if (g.lv(t) < (g.upgradeBest[t] ?? 0)) return; }
+    openCost.putIfAbsent('${pb(curDay)}|$cat', () => []).add(cost / (earnPerHour * 24));
+  }
   void buyStuff() {
     for (var guard = 0; guard < 50; guard++) {
       final cands = <(double, String, void Function())>[];
       for (final t in UpgradeType.values) {
-        if (g.canBuyUpgrade(t)) {
+        if (!_ban.contains(t.name) && g.canBuyUpgrade(t)) {
           cands.add((g.upgradeCost(t), 'up:${t.name}', () => g.buyUpgrade(t)));
         }
       }
@@ -314,9 +401,9 @@ class Sim {
         }
       }
       // 랜드마크 (D-048): 별이 남으면 세우고, 레벨업은 코인
-      for (var a = 0; a < Landmarks.ids.length; a++) {
+      for (var a = 0; a < g.areaBest + 1; a++) {
         if (g.placed.length == Garden.slotsPerArea || a < g.currentArea) {
-          g.buildLandmark(a);
+          sst('landmark${_areaTag(a)}', () => g.buildLandmark(a)); if (g.landmarks.containsKey(a)) _lmBuilt.add(Garden.areaAt(a).id);
         }
         if (g.canUpgradeLandmark(a)) {
           cands.add((
@@ -325,6 +412,10 @@ class Sim {
             () => g.upgradeLandmark(a),
           ));
         }
+      }
+      if (Platform.environment['SIM_TRIPUP'] == '1') {
+        if (g.canTripFast) cands.add((g.tripFastCost, 'tripup', g.levelTripFast));
+        if (g.canTripGift) cands.add((g.tripGiftCost, 'tripup', g.levelTripGift));
       }
       if (cands.isEmpty) return;
       cands.sort((a, b) => a.$1.compareTo(b.$1));
@@ -335,13 +426,18 @@ class Sim {
       final grp = cat.startsWith('up:') ? 'upgrade' : cat;
       buysBy[grp] = (buysBy[grp] ?? 0) + 1;
       audit(cat, cost);
+      noteBuy(cat, cost);
+      { var rep = false; if (cat.startsWith('up:')) { final t = UpgradeType.values.byName(cat.substring(3)); rep = g.lv(t) < (g.upgradeBest[t] ?? 0); if (t == UpgradeType.basketTier && !rep) firstNewTier ??= dayF; }
+        cnt(rep ? 'buyRep' : cat.startsWith('up:') ? 'buyUp' : 'buyKeep'); }
       if (cat == 'up:basketTier') {
         tierLog.add(
           'R${g.renewCount}:T${g.lv(UpgradeType.basketTier) + 1}@D${curDay + 1} ${(earnPerHour).toStringAsExponential(1)}/h cost ${cost.toStringAsExponential(1)}',
         );
       }
       fn();
+      act();
       spend(grp, before);
+      flow(cat, before - g.coins);
     }
   }
 
@@ -371,29 +467,83 @@ class Sim {
         final c = g.bedCost(a, s);
         if (c == null) continue;
         if (_beds == 'some' && (next == null || c > next * 0.05)) continue;
-        if (!g.growBed(a, s)) continue;
+        if (!sst('bed', () => g.growBed(a, s))) continue;
         bedStars += c;
         bedSteps++;
       }
     }
   }
 
+  // 매달 이벤트: 정원 장식을 먼저 놓고, 칸 보상도 받는다
+  static final bool _ev = Platform.environment['SIM_EV'] == '1';
+  double evStars = 0;
+  final Map<String, List<double>> evDays = {}; // 이벤트 → 장식 놓은 날
+  final Map<String, int> evSteps = {};
+  void eventDecor() {
+    if (!_ev) return;
+    final ev = g.currentEvent;
+    if (ev == null) return;
+    evSteps[ev.id] = g.eventStep;
+    for (var i = 0; i < g.eventStep; i++) {
+      track('event', () => g.claimEventStep(i, premium: false));
+      if (g.hasEventPass) track('event', () => g.claimEventStep(i, premium: true));
+    }
+    for (var i = 0; i < 8; i++) {
+      if (!g.canPlaceEvent(ev.id, i)) continue;
+      final c = g.eventDecorCost(ev.id);
+      if (sst('event', () => g.placeEventDecor(ev.id, i))) { evStars += c; (evDays[ev.id] ??= []).add(dayF + 1); act(); fresh('이벤트'); }
+    }
+  }
+
+  // ---- 막힘 재기: act = 무언가 했다(사기 · 놓기 · 재단장), fresh = 처음 보는 것
+  double lastAct = 0, lastFresh = 0, lastSpawn = 0;
+  final List<(double, double)> actGaps = [], freshGaps = [];
+  final Map<String, double> firsts = {};
+  final Map<int, List<int>> month = {}; // 달 → [분, 에너지 없음, 별 부탁 끝, 아무것도 못함, 접속, 빈 접속]
+  int actsNow = 0;
+  void act() { if (dayF - lastAct > .5) actGaps.add((lastAct + 1, dayF - lastAct)); lastAct = dayF; actsNow++; }
+  void fresh(String k) { if (dayF - lastFresh > .5) freshGaps.add((lastFresh + 1, dayF - lastFresh)); lastFresh = dayF; }
+  void first(String k, bool ok) { if (ok && !firsts.containsKey(k)) { firsts[k] = dayF + 1; } }
+  final Map<Chain, int> _hi = {}; final Set<String> _seenDecor = {}; final Map<int, int> _lmSt = {}; int _fr = 0;
+  void probe() {
+    nvProbe();
+    for (final c in Chain.values) { final h = g.highest[c]!; if (h > (_hi[c] ?? 0)) { _hi[c] = h; fresh('아이템'); cnt('itemNew'); firstNewItem ??= dayF; } first('${c.name}30', h >= 30); }
+    final id = Garden.areaAt(g.currentArea).id;
+    for (final s in g.placed) { if (_seenDecor.add('$id:$s')) fresh('장식'); }
+    if (g.placed.length == 8) first('done:$id', true);
+    first('in:$id', true);
+    for (final e in g.landmarks.entries) { final st = Landmarks.stageOf(e.value); if (st > (_lmSt[e.key] ?? 0)) { _lmSt[e.key] = st; fresh('랜드마크'); } }
+    if (g.friends.length > _fr) { _fr = g.friends.length; fresh('친구'); }
+    first('친구 첫 만렙', g.friends.any((f) => g.friendLevel(f) >= 60));
+    first('친구 모두 만렙', g.friends.length >= 16 && g.friends.every((f) => g.friendLevel(f) >= 60));
+    first('랜드마크 첫 만렙', g.landmarks.values.any((v) => v >= 100));
+    first('랜드마크 12개 만렙', g.landmarks.values.where((v) => v >= 100).length >= 12);
+    first('여행시간 만렙', g.tripFastLv >= 30); first('여행선물 만렙', g.tripGiftLv >= 50);
+    first('바구니 끝', g.lv(UpgradeType.basketTier) >= 52);
+    first('고급디자인 96', g.ownedStyles.length >= 96);
+  }
+
+  final Set<String> _nd = {}; bool _nw = false;
   void placeDecor() {
+    final open = _ev && g.currentEvent != null && !g.eventDone(g.currentEvent!.id);
+    if (open && g.areaTop >= 1 && g.stars < (g.nextDecorCost ?? 0) + g.eventDecorCost(g.currentEvent!.id)) return;
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       if (g.canPlace(s)) {
-        track('decor', () => g.placeDecor(s));
+        { final k = '${Garden.areaAt(g.currentArea).id}:$s'; final nw = _nd.add(k); _nw = nw; cnt(nw ? 'decNew' : 'decRep'); if (nw && firstNewDecor == null) { firstNewDecor = dayF; playAtNew = runPlay ~/ 60; } }
+        sst(_nw ? 'decorNew' : 'decorRep', () => track('decor', () => g.placeDecor(s)));
+        act();
         return placeDecor();
       }
     }
     growBeds();
     // 장식 다음은 랜드마크 (D-394)
     if (g.landmarkDue) {
-      track('decor', () => g.buildLandmark(g.currentArea));
+      sst('landmark${_areaTag(g.currentArea)}', () => track('decor', () => g.buildLandmark(g.currentArea))); if (g.landmarks.containsKey(g.currentArea)) _lmBuilt.add(Garden.areaAt(g.currentArea).id);
     }
     // 다 꾸민 구역: 별을 모아 길 (D-223). 기다린 플레이 시간(분)을 남긴다
     if (g.areaFull) {
       pathWait += 5;
-      if (g.buildPath()) {
+      if (sst(g.currentArea < g.areaBest ? 'pathRep' : 'pathNew', () => g.buildPath())) {
         pathWaits.add(pathWait ~/ 60);
         pathWait = 0;
       }
@@ -553,15 +703,29 @@ class Sim {
     }
   }
 
+  /// 사람처럼: 가장 빨리 끝낼 수 있는 부탁의 바구니를 누른다. 부탁이 없으면 새 바구니.
+  int wantBasket(List<int> open) {
+    var best = -1; var cost = double.infinity;
+    for (final o in g.orders) {
+      final b = open.where((b) => Chains.baskets[b].contains(o.chain));
+      if (b.isEmpty) continue;
+      final sp = g.spawnLevelOf(o.chain);
+      double need = pow(2.0, o.level - sp).toDouble();
+      for (final it in g.board) {
+        if (it != null && !it.isBubble && it.chain == o.chain && it.level >= sp && it.level < o.level) need -= pow(2.0, it.level - sp).toDouble();
+      }
+      need = max(1.0, need) * Chains.baskets[b.first].length;
+      if (need < cost) { cost = need; best = b.first; }
+    }
+    return best < 0 ? open.last : best;
+  }
+
+  int _bk = 0;
   void tap() {
     g.noteInput(); // 손으로 하는 중: 자동 정원 보너스 없음
     final open = g.openBaskets.where(basketReady).toList();
     if (open.isEmpty) open.add(0);
-    if (p.focusZone) {
-      g.selectBasket(open.last);
-    } else {
-      g.selectBasket(open[basketIdx % open.length]);
-    }
+    _bk = p.focusZone ? open.last : wantBasket(open); g.selectBasket(_bk);
     final sp0 = g.stat(Stat.energySpent);
     final r = track('tap', () => g.tapSpawner());
     if (r == TapResult.noEnergy) {
@@ -571,6 +735,7 @@ class Sim {
     if (r == TapResult.boardFull) runFull++;
     if (r == TapResult.spawned) runSpawns++;
     if (r == TapResult.spawned) {
+      cnt('tap'); cnt('en.$_bk', g.stat(Stat.energySpent) - sp0);
       if (g.stat(Stat.energySpent) == sp0) {
         freeSpawns++;
       } else {
@@ -587,6 +752,12 @@ class Sim {
   int session(int day, double hour) {
     now = start.add(Duration(days: day, minutes: (hour * 60).round()));
     curDay = day;
+
+
+    if (Platform.environment['SIM_CAL'] == '1') {
+      bool at(int m, int d) => !now.isBefore(DateTime(2027, m, d));
+      Tuning.forestOpen = at(1, 15); Tuning.cloudOpen = at(2, 15); Tuning.bambooOpen = at(3, 15); Tuning.candyOpen = at(4, 21); Tuning.springOpen = at(5, 28);
+    }
     // BALANCE_OFFMAX=1: 오프라인 한도 강화를 그 레벨 최대까지 산 사람 기준 (D-212)
     if (Platform.environment['BALANCE_OFFMAX'] == '1' && g.level >= 8) {
       final d = Upgrades.of(UpgradeType.offlineCap);
@@ -604,7 +775,21 @@ class Sim {
     final b0 = buys;
     final secs = p.sessionMin * 60;
     var acc = 0.0;
+    final mo = month.putIfAbsent(day ~/ 30, () => List.filled(6, 0));
+    actsNow = 0;
+    var a0 = 0, sp1 = freeSpawns + paidSpawns;
     for (var s = 0; s < secs; s++) {
+      if (s % 60 == 59) {
+        mo[0]++;
+        final spn = freeSpawns + paidSpawns;
+        final noE = spn - sp1 < 8;
+        if (noE) mo[1]++;
+        if (g.quotaActive && g.starOrdersLeftToday <= 0) mo[2]++;
+        if (noE && actsNow == a0) mo[3]++;
+        a0 = actsNow; sp1 = spn;
+        probe();
+        boardProbe();
+      }
       now = now.add(const Duration(seconds: 1));
       track('regen', () => g.tick(1));
       dayF = day + (hour * 3600 + s) / 86400;
@@ -627,11 +812,13 @@ class Sim {
         acc -= 1;
         tap();
       }
-      if (s % 60 == 0) _earnLog.add((now, g.lifetimeCoins));
+      if (s % 60 == 0) rcTick();
+      if (s % 60 == 0) { _earnLog.add((now, g.lifetimeCoins)); diag(); }
       if (s % 5 == 0) {
         mergeAll();
         deliverAll();
         handleMax();
+        eventDecor();
         placeDecor();
         maybeRenew(day);
         buyStuff();
@@ -640,9 +827,11 @@ class Sim {
         housekeeping();
       }
     }
+    mo[4]++; if (actsNow == 0) mo[5]++;
     runSessions++;
     if (buys > b0) runBuySessions++;
     dryStreak = buys > b0 ? 0 : dryStreak + 1;
+    firstAt.putIfAbsent(Garden.areaAt(g.currentArea).id, () => '${day + 1}@${g.currentArea + 1}');
     while (areaDay.length < g.currentArea) {
       areaDay.add('${day + 1}.${p.sessionHours.indexOf(hour) + 1}');
     }
@@ -659,7 +848,9 @@ class Sim {
       for (final h in p.sessionHours) {
         session(d, h);
       }
+      dayRows2.add('DC ${d + 1} st=${g.stars} gm=${g.gems} lv=${g.level} ren=${g.renewCount} area=${g.currentArea + 1} inc=${(earnPerHour*24).toStringAsExponential(2)} ${dayc.entries.map((e) => '${e.key}=${e.value.round()}').join(' ')}'); dayc.clear();
       rows.add(dayRow(d + 1));
+      cday.add('${d + 1} R${g.renewCount} Lv${g.level} area${g.currentArea + 1}.${g.placed.length} stars${starsIn.m.values.fold(0.0, (a, v) => a + v).round()} life${g.lifetimeCoins.toStringAsExponential(2)} day${(earnPerHour * 24).toStringAsExponential(2)} bal/day${(g.coins / (earnPerHour * 24)).toStringAsFixed(2)} T${g.lv(UpgradeType.basketTier)}.${g.basketStep} SL${g.lv(UpgradeType.orderStars)} E${g.lv(UpgradeType.energyRegen)} ord${g.stat(Stat.orders)} sp${g.stat(Stat.spawns)} max${g.highest[Chain.flower]} fr${[for (final f in g.friends) g.friendLevel(f)].join('/')} lm${[for (var a = 0; a <= g.areaBest; a++) g.landmarkLevel(a)].join('/')} tt${g.tripFastLv}/${g.tripGiftLv} sty${g.ownedStyles.length} inc${g.hourlyIncome.toStringAsExponential(1)} ch${[for (final c in Chain.values) g.highest[c]].join('/')} bon${g.gems} seeds${g.seedsTotal}');
       if (const [
         3,
         7,
@@ -731,7 +922,8 @@ class Sim {
     if (!g.canRenew) return;
     final n = g.renewSeedsPreview;
     // 게임의 '추천' 표시를 그대로 따른다: 씨앗이 절반 이상 · 30분 못 삼 · 회차 상한 (D-178/D-180)
-    if (Platform.environment['SIM_RENEW'] == 'rec') {
+    if (Platform.environment['SIM_RENEW'] == 'asap') {
+    } else if (Platform.environment['SIM_RENEW'] == 'rec') {
       if (!g.renewRecommended) return;
     } else if (Platform.environment['SIM_RENEW'] == 'smart') {
       // 똑똑한 플레이어 (D-181): 추천이거나, 세 번 연속 살 게 없고 씨앗이 10% 이상 늘면
@@ -758,7 +950,12 @@ class Sim {
       '못삼이유${stallWhy.entries.map((e) => '${e.key}=${e.value}').join(',')}',
     );
     stallWhy.clear();
-    final got = g.renew(withAd: true);
+    final preInc = _peak, preT = g.lv(UpgradeType.basketTier) + g.basketStep / 10, preRun = g.runCoins, preArea = g.areasDone;
+    runClose(); ledClose();
+    final got = g.renew(withAd: true); once('재단장', '${g.renewCount}');
+    act();
+    _peak = 0; rc = [preInc, preT, preRun, preArea.toDouble()]; hit.clear(); cin0 = Map.of(coinsIn.m);
+    rcLog.add('RC R${g.renewCount} day${(dayF + 1).toStringAsFixed(1)} Lv${g.level} seeds$got x${g.seedMultiplier.toStringAsFixed(1)} inc${g.perkLv(SeedPerk.incomeUp)} startTier${g.perkLv(SeedPerk.startBasket)} preT$preT');
     renews.add('D${day + 1}:+$got');
     runStart = day;
     capAt = renewableAt = null;
@@ -769,7 +966,10 @@ class Sim {
       final c =
           [
             for (final d in Renewal.perks)
-              if (g.canBuyPerk(d.perk)) d,
+              if (g.canBuyPerk(d.perk) &&
+                  !(d.perk == SeedPerk.incomeUp &&
+                      g.perkLv(d.perk) >= int.parse(Platform.environment['SIM_INCMAX'] ?? '8')))
+                d,
           ]..sort(
             (a, b) => a
                 .costAt(g.perkLv(a.perk))
@@ -876,6 +1076,50 @@ class Sim {
         ' | board: ${chainShare()}';
   }
 
+  String diagOut() {
+    final b = StringBuffer('@@ ${p.name} seed${p.seed}\n');
+    for (final e in gate.entries) { b.writeln('GATE ${e.key} ${e.value.join(' ')}'); }
+    for (final e in openCost.entries) { final l = e.value..sort(); double q(double p) => l[((l.length - 1) * p).round()];
+      b.writeln('COST ${e.key} n${l.length} med ${(100*q(.5)).toStringAsFixed(3)}% p90 ${(100*q(.9)).toStringAsFixed(3)}% max ${(100*l.last).toStringAsFixed(2)}%'); }
+    for (final e in flowBy.entries) { final t = e.value.values.fold(0.0, (a, c) => a + c); final l = e.value.entries.toList()..sort((a, c) => c.value.compareTo(a.value));
+      b.writeln('FLOW ${e.key} ${l.map((x) => '${x.key}=${(100 * x.value / t).toStringAsFixed(1)}%').join(' ')}'); }
+    b.writeln('STARS ${starsIn.m.map((k, v) => MapEntry(k, v.round()))}');
+    b.writeln('JSON ${jsonEncode({
+      'max30': {for (final e in max30.entries) '${e.key}': e.value}, 'brd': {for (final e in brd.entries) '${e.key}': e.value},
+      'first': firsts, 'ev': evDays, 'evSteps': evSteps,
+      'act': ([...actGaps]..sort((a, b) => b.$2.compareTo(a.$2))).take(8).map((e) => [e.$1, e.$2]).toList(),
+      'fresh': ([...freshGaps, (lastFresh + 1, dayF - lastFresh)]..sort((a, b) => b.$2.compareTo(a.$2))).take(10).map((e) => [e.$1, e.$2]).toList(),
+      'month': {for (final e in month.entries) '${e.key}': e.value},
+    })}');
+    b.writeln('TRIPS $tripSends cards ${tripCards.length}');
+    b.writeln('EVSTARS ${evStars.round()}');
+    ledClose(); ledRows.forEach(b.writeln);
+    runClose(); for (final x in [...nv, ...runRows, ...dayRows2]) { b.writeln(x); }
+    for (final e in mon.entries) { b.writeln('MON ${e.key + 1} ${e.value.entries.map((x) => '${x.key}=${x.value.round()}').join(' ')}'); }
+    b.writeln('RENEW ${renews.join(' ')}');
+    for (final r in rcLog) { b.writeln(r); }
+    b.writeln('AREA $areaDay');
+    b.writeln('FIRST $firstAt');
+    for (final r in cday) { b.writeln('DAY $r'); }
+    return b.toString();
+  }
+  final List<String> cday = [];
+  final List<String> rcLog = []; Map<String, double> cin0 = {};
+  double _peak = 0; List<double> rc = []; final Set<String> hit = {};
+  void rcTick() {
+    final inc = g.baseIncomePerSec; _peak = max(_peak, inc);
+    if (rc.isEmpty) return;
+    if (runPlay >= 3600 && hit.add('src')) {
+      final d = {for (final e in coinsIn.m.entries) e.key: e.value - (cin0[e.key] ?? 0)}; final tot = d.values.fold(0.0, (a, b) => a + b);
+      final l = d.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+      rcLog[rcLog.length - 1] += ' [1h: of earned; ${l.take(4).map((e) => '${e.key}${(100 * e.value / tot).round()}%').join(' ')}]';
+    }
+    void h(String k, bool c) { if (c && hit.add(k)) rcLog[rcLog.length - 1] += ' $k=${(runPlay / 60).round()}m'; }
+    h('i10', inc >= rc[0] * .1); h('i50', inc >= rc[0] * .5); h('i100', inc >= rc[0]); h('i10x', inc >= rc[0] * 10);
+    h('T', g.lv(UpgradeType.basketTier) + g.basketStep / 10 >= rc[1]);
+    for (var a = 1; a <= rc[3]; a++) { h('g$a', g.areasDone >= a); }
+    h('new', g.areasDone > rc[3]);
+  }
   String summary() {
     String fmt(Acc a) =>
         (a.m.entries.toList()..sort((x, y) => y.value.compareTo(x.value)))
@@ -933,6 +1177,9 @@ const profW = Profile('W whale-collector (A + all special designs)', [
   18,
   22,
 ], ownSpecial: true);
+const profM = Profile('M once a day', [20.5], sessionMin: 10);
+const profK = Profile('K 업데이트 전부터', [8, 11, 14, 17, 20, 22.5], sessionMin: 13, starterGems: 100);
+const profF = Profile('F front runner', [8, 11, 14, 17, 20, 22.5], sessionMin: 13, starterGems: 100);
 const profB = Profile(
   'B heavy',
   [7, 9, 11, 13, 15, 17, 19, 22],
@@ -1013,14 +1260,14 @@ void main() {
         : only == null
         ? [1, 2, 3]
         : [1];
-    for (final p in [profA, profB, profC, profN, profS, profW, profL]) {
+    for (final p in [profM, profK, profF, profA, profB, profC, profN, profS, profW, profL]) {
       if (only != null && !only.split(',').contains(p.name.split(' ').first))
         continue;
       for (final seed in seeds) {
         final s = Sim(p.withSeed(seed));
         s.runDays(days);
         buf.writeln('seed $seed');
-        buf.writeln(s.summary());
+        buf.writeln(Platform.environment['SIM_DIAG'] == '1' ? s.diagOut() : s.summary());
       }
     }
     File(out).writeAsStringSync(buf.toString());

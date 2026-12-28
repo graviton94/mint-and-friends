@@ -268,7 +268,7 @@ void main() {
   }
 
   test('다음 이벤트 장식 값: 앞 장식을 놓을 때의 별 수입, 그 뒤로는 내려가기만 (D-355)', () {
-    final g = earning({for (var d = 1; d <= 6; d++) d: 400});
+    final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
     now = DateTime(2027, 1, 7);
     expect(g.eventDecorCost('onsen'), 320);
     // 적게 버는 날이 이어지면 내려간다
@@ -291,7 +291,7 @@ void main() {
   });
 
   test('이벤트 정원을 꾸미는 날은 도장 별이 나오지 않는다 (D-355)', () {
-    final g = earning({for (var d = 1; d <= 6; d++) d: 400});
+    final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
     g.markEventNotice('onsen');
     now = DateTime(2027, 1, 7);
     g.debugDryDays(5);
@@ -312,7 +312,7 @@ void main() {
 
   test('장식 값 = 유저마다의 하루 별 수입 × 0.8 + 모아 둔 별의 절반 (D-355)', () {
     expect(EventGardens.steps, everyElement(0.8));
-    final g = make();
+    final g = make()..renewCount = 2; // 첫 회차는 반값 (D-432)
     g.level = 10;
     g.stars = 0;
     g.starDays.clear();

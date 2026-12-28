@@ -846,12 +846,17 @@ class GameState extends ChangeNotifier {
   /// 지금까지 번 모든 코인으로 정해지는 씨앗 몫 (쿠키 클리커 · 애드캡 방식: 같은 지점에서 다시 해도 0).
   int get seedsEntitled => Renewal.seedsFor(lifetimeCoins);
   bool get canRenew =>
-      lv(UpgradeType.basketTier) >= Renewal.needBasketTier &&
+      lv(UpgradeType.basketTier) >= Renewal.needTierAt(renewCount) &&
       renewAreaReady &&
       renewCoinsReady;
 
   /// 직전 회차에 번 코인 (D-431). 이 값이 없는 예전 저장은 0: 다음 재단장부터 센다.
+  /// 회차가 [Econ.runGateDays]일보다 길었으면 그 날수만큼만 친다 (D-432): 그대로 두면 한 번 길어진 회차가
+  /// 다음 조건을 키우고, 그 회차가 또 길어져 뒤로 갈수록 40일까지 늘어졌다.
   double prevRunCoins = 0;
+
+  /// 이번 회차를 시작한 날 (논 날 수). 예전 저장은 null: 다음 재단장부터 센다.
+  int? runStartDay;
 
   /// D-431 뒤로 재단장한 횟수: 코인 강화 값이 회차마다 [Econ.runPrice] 배. 예전 저장은 0 에서 시작한다.
   int priceRuns = 0;
@@ -862,7 +867,15 @@ class GameState extends ChangeNotifier {
       renewSeedsPreview >= renewMinSeeds && runCoins >= _runGateCoins;
 
   /// 이번 회차 졸업에 필요한 씨앗 (D-278: 높은 회차는 가진 씨앗만큼).
-  int get renewMinSeeds => Renewal.minSeedsFor(renewCount, seedsTotal);
+  /// 업데이트하던 회차([priceRuns] 0)는 예전 조건 그대로 (D-432).
+  int get renewMinSeeds {
+    final n = Renewal.minSeedsFor(renewCount, seedsTotal);
+    return priceRuns == 0 &&
+            renewCount > 1 &&
+            renewCount < Renewal.lateRunBefore
+        ? min(n, Renewal.minSeedsBefore)
+        : n;
+  }
 
   /// 이번 회차에 재단장하려면 완성해야 하는 정원 수 (D-403: 전에는 그다음 정원에 들어서야 했다.
   /// 이제 마지막 정원의 엔딩을 보면 재단장과 다음 정원 가운데 고른다).
@@ -915,7 +928,10 @@ class GameState extends ChangeNotifier {
       canRenew &&
       (atRoadEnd ||
           currentArea > renewNeedArea ||
-          currentArea == renewNeedArea && areaFull) &&
+          currentArea == renewNeedArea && areaFull ||
+          // 다음 정원이 이미 본 곳이면 더 가 보라고 하지 않는다 (D-432: 추천만 따르면 200일째 수입이
+          // 바로 재단장한 사람의 3천분의 1이었다)
+          revisitArea && areaFull) &&
       (renewSeedsPreview >= max(renewMinSeeds, seedsTotal ~/ 2) ||
           // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
           _noBuySecs >= 4 * 3600 ||
@@ -1131,7 +1147,11 @@ class GameState extends ChangeNotifier {
     basket = 0;
     // 자동 줄(에너지 충전 · 자동 놓기 · 자동 합치기)은 남는다 (D-059)
     coins = 0;
-    prevRunCoins = lastRun;
+    final today = stats[Stat.daysPlayed] ?? 0;
+    prevRunCoins =
+        lastRun *
+        min(1, Econ.runGateDays / max(1, today - (runStartDay ?? today)));
+    runStartDay = today;
     priceRuns++;
     runStartCoins = lifetimeCoins;
     _featured = null;
@@ -2214,7 +2234,7 @@ class GameState extends ChangeNotifier {
   int landmarkBuildStars(int area) => max(
     1,
     (Garden.decorCost(area, area == 0 ? 0 : Garden.slotsPerArea - 1) *
-            (area == currentArea && revisitArea ? Renewal.revisitDecorCost : 1))
+            (area == currentArea && revisitArea ? _revisitCost(area) : 1))
         .round(),
   );
 
@@ -4450,12 +4470,16 @@ class GameState extends ChangeNotifier {
     1,
     (Garden.decorCost(currentArea, slot) *
             (1 - 0.05 * perkLv(SeedPerk.decorDiscount)) *
-            (placedBefore(slot) ? Renewal.revisitDecorCost : 1))
+            (placedBefore(slot) ? _revisitCost(currentArea) : 1))
         .round(),
   );
 
   /// 앞 회차에서 이미 완성한 구역 (D-264): 장식 별이 덜 든다. 새 구역은 제값.
   bool get revisitArea => renewCount > 1 && currentArea < areaBest;
+
+  /// 다시 꾸미는 정원의 별 배율: 가장 멀리 간 정원에서 앞쪽일수록 싸다.
+  double _revisitCost(int area) =>
+      Renewal.revisitCost(areaBest - area, renewCount);
 
   /// 지금 구역의 이 자리를 앞 회차에 놓아 보았는지 (D-351). 꾸미다 만 구역 · 다 꾸미고 길을 안 놓은 구역도
   /// 재단장 앨범([gardens])에 놓은 자리가 남아 있어 예전 저장에도 그대로 쓴다.
@@ -4698,12 +4722,12 @@ class GameState extends ChangeNotifier {
   bool get atRoadEnd => areaFull && nextArea == null;
 
   /// 길 값: 다음 구역 가장 싼 장식의 [Tuning.pathScale] 배 (별).
-  /// 앞 회차에 놓아 본 길은 장식처럼 [Renewal.revisitDecorCost] 배.
+  /// 앞 회차에 놓아 본 길은 장식처럼 [Renewal.revisitCost] 배.
   int get pathStars => max(
     1,
     (Garden.decorCost(nextArea ?? currentArea + 1, 0) *
             Tuning.pathScale *
-            (revisitArea ? Renewal.revisitDecorCost : 1))
+            (revisitArea ? _revisitCost(currentArea + 1) : 1))
         .round(),
   );
 
@@ -7406,7 +7430,12 @@ class GameState extends ChangeNotifier {
   /// 이벤트 정원 장식 값의 기준: 앞 장식을 놓은 날의 하루 별 수입 (첫 장식은 정원을 처음 연 날).
   /// 별을 적게 버는 날이 이어지면 따라 내려가고, 다음 장식 전에는 오르지 않는다 → 누구나 하루 한 개쯤 (D-355).
   final Map<String, int> eventCostBase = {};
-  int get _eventBaseNow => EventGardens.baseOf(dailyStarIncome, saved: stars);
+
+  int get _eventBaseNow => EventGardens.baseOf(
+    (dailyStarIncome * EventGardens.shareOf(renewCount)).round(),
+    saved: stars,
+  );
+
   int eventBase(String event) {
     final base = eventCostBase.putIfAbsent(event, () => _eventBaseNow);
     return eventCostBase[event] = min(base, _eventBaseNow);
@@ -9061,6 +9090,7 @@ class GameState extends ChangeNotifier {
       'seedV': 2,
       'runStart': runStartCoins,
       if (prevRunCoins > 0) 'runPrev': prevRunCoins,
+      if (runStartDay != null) 'runDay': runStartDay,
       if (priceRuns > 0) 'runPrice': priceRuns,
       'perks': {for (final e in seedPerks.entries) e.key.name: e.value},
       'level': level,
@@ -9495,6 +9525,7 @@ class GameState extends ChangeNotifier {
       if (k != null) seedPerks[k] = (e.value as num).toInt();
     }
     prevRunCoins = (j['runPrev'] as num?)?.toDouble() ?? 0;
+    runStartDay = (j['runDay'] as num?)?.toInt();
     priceRuns = (j['runPrice'] as num?)?.toInt() ?? 0;
     // D-431: '코인 들고 시작' 씨앗을 없앴다. 쓴 씨앗은 그대로 돌려준다
     final old = (j['perks'] as Map?)?['startCoins'];

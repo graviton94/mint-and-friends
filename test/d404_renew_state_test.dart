@@ -130,7 +130,7 @@ Map<String, dynamic> _rich() {
     'invitedAt': _ms(), 'inviteRewarded': ['a'], 'shareDay': _today,
     'earnRate': 4.2e11,
     'runSecs': 7200,
-    'runPrev': 1e9, 'runPrice': 1,
+    'runPrev': 1e9, 'runPrice': 1, 'runDay': 4,
     'tripFast': 4, 'tripGiftLv': 6, 'tripGemPart': 0.4,
     'landmarks': {'0': 3, '1': 2},
     'landmarkSeen': {'0': 1},
@@ -260,7 +260,10 @@ typedef _Check = void Function(
 final Map<String, _Check> _turned = {
   'coins': (_, b, _) => expect(b['coins'], 0),
   // 다음 재단장 조건 · 강화 값의 기준 (D-431)
-  'runPrev': (a, b, _) => expect(b['runPrev'], a['life'] - a['runStart']),
+  // 회차가 길었으면 18일치만큼만 (D-432): 논 날 40일째, 4일째에 시작한 회차
+  'runPrev': (a, b, _) =>
+      expect(b['runPrev'], (a['life'] - a['runStart']) * 18 / 36),
+  'runDay': (_, b, _) => expect(b['runDay'], 40),
   'runPrice': (a, b, _) => expect(b['runPrice'], a['runPrice'] + 1),
   'runStart': (a, b, _) => expect(b['runStart'], a['life']),
   'seeds': (a, b, g) => expect(b['seeds'], a['seeds'] + g.seeds),

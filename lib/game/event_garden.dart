@@ -42,6 +42,14 @@ class EventGardens {
   /// 그만큼 본 구역 진도가 조용히 늦춰진다. 다음 장식 값은 앞 장식을 놓을 때의 별 수입으로 정하고, 그 뒤로는 내려가기만 한다.
   static const List<double> steps = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8];
 
+  /// 이벤트 정원이 하루 별 수입을 붙잡는 몫 (D-432). 처음 온 사람은 엿새 동안 본 정원이 멈춰 있어 절반,
+  /// 6회차부터는 본 정원이 새로 열리기를 기다리며 별이 쌓이기만 해서 1.75배 (열흘 남짓 꾸민다).
+  static double shareOf(int run) => run <= 1
+      ? 0.5
+      : run < Renewal.fadeRun
+      ? 1
+      : 1.75;
+
   /// 기준 하한 · 상한 (막 시작한 유저 · 튀는 날 대비).
   static const int baseMin = 60, baseMax = 200000;
 

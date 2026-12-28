@@ -5,7 +5,7 @@ import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 
 /// D-176: 바구니마다 나오는 단계에 상한(30 − 5)을 두고, 등급이 더 오르면 그 체인은 가치가 오른다.
-/// 바구니 등급은 52까지, 17부터는 단계가 천천히 오르고 그만큼 가치가 오른다 (D-431).
+/// 바구니 등급은 70까지(D-432), 17부터는 단계가 천천히 오르고 그만큼 가치가 오른다 (D-431).
 void main() {
   final now = DateTime(2026, 1, 1, 12);
   GameState make() => GameState(random: Random(3), clock: () => now);
@@ -42,10 +42,10 @@ void main() {
       expect(g.rankOf(c, g.spawnLevelOf(c)), r, reason: '$c');
       expect(g.levelAtRank(c, r), g.spawnLevelOf(c), reason: '$c');
     }
-    // 가치: 체인 값 비율만큼만 차이 (D-431: 꽃 1.8 · 별가루 2.9)
+    // 가치: 체인 값 비율만큼만 차이 (D-432: 꽃 1.8 · 별가루 3.1)
     final f = g.valueOf(Chain.flower, g.spawnLevelOf(Chain.flower));
     final s = g.valueOf(Chain.stardust, g.spawnLevelOf(Chain.stardust));
-    expect(s / f, closeTo(2.9 / 1.8, 1e-9));
+    expect(s / f, closeTo(3.1 / 1.8, 1e-9));
     // 합치면 여전히 가치 ×2.2
     expect(
       g.valueOf(Chain.flower, 26) / g.valueOf(Chain.flower, 25),
@@ -56,7 +56,7 @@ void main() {
   test('최고 등급에서 사과도 30단계까지 합칠 거리가 남는다', () {
     final g = make();
     g.upgrades[UpgradeType.basketTier] = Upgrades.basketTierMax;
-    expect(Upgrades.of(UpgradeType.basketTier).maxLevel, 52);
+    expect(Upgrades.of(UpgradeType.basketTier).maxLevel, 70);
     for (final c in Chain.values) {
       expect(g.spawnLevelOf(c), lessThanOrEqualTo(Chains.spawnCap(c)));
       expect(
