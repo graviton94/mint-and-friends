@@ -54,13 +54,20 @@ class RenewGains extends StatelessWidget {
         tr('renew.gainStars'),
         '+${(GameConfig.roundStarBonus(g.renewCount + 1) * 100).round()}%',
       ),
-      ('decorate', tr('renew.gainRevisit'), '[[star]]½'),
+      revisit(g.renewCount + 1),
       if (renewTripSlots(g) > 0)
         (tripIcon, tr('renew.gainTrip'), '+${renewTripSlots(g)}')
       else if (cap > Upgrades.basketTierCap(g.renewCount))
         ('basket', tr('renew.gainCap'), 'Lv.$cap'),
     ];
   }
+
+  /// 놓아 본 장식의 별값: 절반, [Renewal.fadeRun]회차부터는 정원마다 달라 다시 꾸밀 곳 전체의 어림으로 (D-432).
+  static (String, String, String) revisit(int run) => (
+    'decorate',
+    tr('renew.gainRevisit'),
+    run < Renewal.fadeRun ? '[[star]]½' : '[[star]]−70%',
+  );
 
   /// 앞 회차에 올려 본 강화 단계는 싸다 (D-404).
   static (String, String, String) get reclimb => (
@@ -723,7 +730,7 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
                 tr('renew.gainStars'),
                 '+${(GameConfig.roundStarBonus(game.renewCount) * 100).round()}%',
               ),
-              ('decorate', tr('renew.gainRevisit'), '[[star]]½'),
+              RenewGains.revisit(game.renewCount),
               RenewGains.reclimb,
             ],
           ),

@@ -123,6 +123,14 @@ void main() {
     }
   });
 
+  test('재단장 창의 "놓아 본 장식 −70%" 는 6회차부터 다시 꾸밀 정원들의 평균과 맞는다', () {
+    for (var best = 5; best < 12; best++) {
+      final all = [for (var b = 0; b <= best; b++) Renewal.revisitCost(b, 6)];
+      final off = 1 - all.reduce((a, b) => a + b) / all.length;
+      expect(off, closeTo(0.7, 0.04), reason: '$best');
+    }
+  });
+
   test('이벤트가 붙잡는 별: 첫 회차 절반, 6회차부터 1.75배 (여덟 개에 열흘 남짓)', () {
     int cost(int run) {
       final g = _make()
