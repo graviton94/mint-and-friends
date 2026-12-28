@@ -27,6 +27,10 @@ void main() {
   }
 
   test('정원 별: 4 ~ 6번째는 싸게, 7번째는 그대로, 뒤는 1.7배씩', () {
+    // 별값은 서로 다른 정원의 순서로 (D-430): 열두 정원이 다 열려 있을 때로 잰다
+    final open = Garden.storyOpen;
+    Garden.storyOpen = (_) => true;
+    addTearDown(() => Garden.storyOpen = open);
     double raw(int a) => Garden.areaStars(a) / Tuning.areaStarScale;
     expect(
       [for (var a = 0; a < 7; a++) raw(a).round()],

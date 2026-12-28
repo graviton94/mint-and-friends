@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final itemCell = game.board.indexWhere((it) => it != null && !it.isBubble);
     return {
       // 길 놓기 확인 창 (D-223)
-      'path': () => _buildPath(Garden.areaAt(game.currentArea + 1)),
+      'path': _buildPath,
       // 첫날 부탁 별을 다 받았을 때 알림 (D-208)
       'firstDayStars': () => _toast(tr('toast.firstDayStars')),
       // 반짝 아이템 첫 설명 카드 (3줄, D-159)
@@ -886,7 +886,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           }
           _areaFlow = false;
           if (game.areaFull && !_quiet(area)) {
-            _whenIdle(() => _mintSays(tr('way.mint')));
+            _whenIdle(
+              () => _mintSays(tr(game.atRoadEnd ? 'way.mintEnd' : 'way.mint')),
+            );
           }
           // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
           if (area >= 1) _askReview();
@@ -5152,8 +5154,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 다 꾸민 구역: 꾸미기 자리에 '다음 구역' 칸. 별이 차오르고, 다 모이면 길을 놓는다 (D-223).
   Widget _pathTile() {
+    if (game.atRoadEnd) return _roadEndTile();
     final cost = game.pathStars;
-    final next = Garden.areaAt(game.currentArea + 1);
+    final next = Garden.areaAt(game.nextArea!);
     final ready = game.canBuildPath || game.canRenew;
     return _BarTile(
       key: _kDecor,
@@ -5164,12 +5167,42 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(cost.toDouble())}',
       badge: ready,
       fill: (game.stars / cost).clamp(0.0, 1.0).toDouble(),
-      onTap: () => _buildPath(next, now: true),
+      onTap: () => _buildPath(now: true),
+    );
+  }
+
+  /// 열린 정원을 모두 가꿨다 (D-430): 길 대신 재단장 칸.
+  Widget _roadEndTile() {
+    final conds = renewConds(game);
+    return _BarTile(
+      key: _kDecor,
+      icon: 'renew',
+      label: tr('way.renewGo'),
+      sub: game.canRenew
+          ? '[[golden_seed]] +${game.renewSeedsPreview + game.renewSavingsSeeds}'
+          : tr('renew.condCount', {
+              'k': conds.where((c) => c.value >= 1).length,
+              'n': conds.length,
+            }),
+      badge: game.canRenew,
+      fill:
+          conds.fold(0.0, (a, c) => a + c.value.clamp(0.0, 1.0)) / conds.length,
+      onTap: _buildPath,
     );
   }
 
   /// 다음에 갈 길 (D-403): 재단장할 수 있으면 둘 중 고르고, 아니면 길 놓기 창.
-  Future<void> _buildPath(AreaDef next, {bool now = false}) async {
+  Future<void> _buildPath({bool now = false}) async {
+    if (game.atRoadEnd) {
+      if (await showRoadEnd(context, game) && mounted) {
+        if (game.canRenew) {
+          await _renew();
+        } else {
+          await showRenewGuide(context, game, onRenew: _renew);
+        }
+      }
+      return;
+    }
     if (!game.canBuildPath && !game.canRenew) {
       sfx(Sfx.open);
       final need = game.pathStars - game.stars;
@@ -5276,7 +5309,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final area = game.currentArea;
     if (goal.kind == GoalKind.way) {
       if (game.canRenew) game.renewNoted = game.renewCount;
-      return _buildPath(Garden.areaAt(area + 1));
+      return _buildPath();
     }
     if (goal.kind == GoalKind.landmark) {
       final go = await askBuildLandmark(context, game, area);

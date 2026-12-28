@@ -111,7 +111,7 @@ void main() {
     }
 
     const sessions = [8, 12, 19, 22];
-    for (var day = 0; day < 120 && g.currentArea < 6; day++) {
+    for (var day = 0; day < 120 && !g.atRoadEnd; day++) {
       for (final h in sessions) {
         now = start.add(Duration(days: day, hours: h));
         g = reload();
@@ -268,8 +268,9 @@ void main() {
     print(
       '다이아(${g.stat(Stat.daysPlayed)}일): 업적 $gAch 출석 $gCheck 쪽지 $gMail 레벨업 $gLevel 사용 ${g.stat(Stat.gemsSpent)}',
     );
-    // 7구역(순환)까지 넘어가도 문제없다
-    expect(g.currentArea, greaterThanOrEqualTo(6), reason: '120일 안에 6구역을 못 끝냄');
+    // 열린 여섯 정원을 다 꾸미면 거기서 멈춘다 (D-430: 전에는 앞마당으로 되돌아갔다)
+    expect(g.atRoadEnd, isTrue, reason: '120일 안에 6구역을 못 끝냄');
+    expect(g.currentArea, 5);
     expect(Garden.areaAt(g.currentArea).decor.length, Garden.slotsPerArea);
     // 원격으로 아직 열지 않은 이야기 구역(7장 과수원)의 친구는 빼고 (D-128)
     final reachable = [

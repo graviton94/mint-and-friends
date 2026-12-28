@@ -1,3 +1,4 @@
+import 'package:mint_and_friends/ui/next_way_ui.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/widgets/design_width.dart';
 import 'dart:async';
@@ -742,6 +743,8 @@ Future<void> main() async {
         if (scenario == 'reward2') Future.delayed(const Duration(seconds: 5), () => RewardPopup.show(ctx, const Reward(coins: 500, energy: 50, gems: 20), title: '선물 도착!'));
         if (scenario == 'renewpre') { game.upgrades[UpgradeType.basketTier] = 9; game.lifetimeCoins = 4.4e9; showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'renewpre10') { game.upgrades[UpgradeType.basketTier] = 10; game.lifetimeCoins = 2.67e9; showUpgradesSheet(ctx, game, onRenew: () {}); }
+        // 열린 정원을 모두 가꿨을 때 (D-430): can=1 이면 재단장할 수 있을 때. home=1 이면 창 없이 홈만
+        if (scenario == 'roadend') { final n = int.tryParse(Uri.base.queryParameters['ch'] ?? '') ?? 7; Garden.storyOpen = (x) => Garden.areas.indexOf(x) < n; Garden.visited = []; game.currentArea = game.areaBest = Garden.live.length - 1; game.placed = {for (var i = 0; i < Garden.slotsPerArea; i++) i}; for (var a = 0; a < Garden.live.length; a++) { game.landmarks[a] = 5; } game.renewCount = 5; game.upgrades[UpgradeType.basketTier] = 11; if (Uri.base.queryParameters['can'] == '1') game.lifetimeCoins = 4.6e12; game.notifyListeners(); if (Uri.base.queryParameters['home'] != '1') showRoadEnd(ctx, game); }
         if (scenario == 'renew') { game.currentArea = game.renewNeedArea; game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'd178merge') { showNewBasketDialog(ctx, [4]); }
         if (scenario == 'd178album') { game.renewCount = 3; game.level = 30; game.areaBest = 3; game.gardens.add(const GardenSnap(run: 1, areas: 2, placed: [0, 1, 2], day: '2026-12-01', styles: {})); game.gardens.add(const GardenSnap(run: 2, areas: 3, placed: [], day: '2026-12-05', styles: {})); showGardenAlbum(ctx, game); }

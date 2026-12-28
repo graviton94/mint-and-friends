@@ -851,8 +851,10 @@ class GameState extends ChangeNotifier {
 
   /// 이번 회차에 재단장하려면 완성해야 하는 정원 수 (D-403: 전에는 그다음 정원에 들어서야 했다.
   /// 이제 마지막 정원의 엔딩을 보면 재단장과 다음 정원 가운데 고른다).
-  int get renewNeedArea => Renewal.needArea(renewCount);
-  bool get renewAreaReady => areasDone >= renewNeedArea;
+  /// 아직 열리지 않은 정원까지 바라지는 않는다 (D-430).
+  int get renewNeedArea =>
+      min(Renewal.needArea(renewCount), Garden.live.length);
+  bool get renewAreaReady => gardensDone >= renewNeedArea;
 
   /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
   double get coinsToRenew => max(
@@ -896,7 +898,8 @@ class GameState extends ChangeNotifier {
   double _noBuySecs = 0;
   bool get renewRecommended =>
       canRenew &&
-      (currentArea > renewNeedArea ||
+      (atRoadEnd ||
+          currentArea > renewNeedArea ||
           currentArea == renewNeedArea && areaFull) &&
       (renewSeedsPreview >= max(renewMinSeeds, seedsTotal ~/ 2) ||
           // 오래 살 게 없을 때 (D-180: 30분은 너무 일러 재단장을 사흘마다 권해 정원이 못 자랐다)
@@ -4663,17 +4666,28 @@ class GameState extends ChangeNotifier {
   /// 다 꾸민 구역 수 (지금 구역을 다 꾸몄으면 포함).
   int get areasDone => currentArea + (areaFull ? 1 : 0);
 
+  /// 이번 회차에 다 꾸민 서로 다른 정원 수 (재단장 조건).
+  int get gardensDone => areaFull
+      ? Garden.sequence(currentArea).take(currentArea + 1).toSet().length
+      : Garden.stepOf(currentArea);
+
+  /// 다음에 갈 정원의 번호. 열린 정원을 다 가꿨으면 null (D-430).
+  int? get nextArea => Garden.nextArea(currentArea);
+
+  /// 열린 마지막 정원까지 다 꾸몄다: 길 대신 재단장으로 이끈다.
+  bool get atRoadEnd => areaFull && nextArea == null;
+
   /// 길 값: 다음 구역 가장 싼 장식의 [Tuning.pathScale] 배 (별).
   /// 앞 회차에 놓아 본 길은 장식처럼 [Renewal.revisitDecorCost] 배.
   int get pathStars => max(
     1,
-    (Garden.decorCost(currentArea + 1, 0) *
+    (Garden.decorCost(nextArea ?? currentArea + 1, 0) *
             Tuning.pathScale *
             (revisitArea ? Renewal.revisitDecorCost : 1))
         .round(),
   );
 
-  bool get canBuildPath => areaFull && stars >= pathStars;
+  bool get canBuildPath => areaFull && nextArea != null && stars >= pathStars;
 
   /// 별이 모여 할 수 있게 된 일을 알리는 창을 마지막으로 띄운 때 (D-403). 같은 일로 두 번 띄우지 않는다.
   String goalNoted = '';
@@ -4681,6 +4695,13 @@ class GameState extends ChangeNotifier {
   /// 지금 별로 할 수 있는 다음 일 (본 정원): 장식 → 랜드마크 → 갈 길 고르기. 없으면 null.
   /// 정원을 완성하지 않았는데 재단장할 수 있게 되면 그것도 회차에 한 번.
   ({GoalKind kind, String key})? get starGoal {
+    if (atRoadEnd) {
+      // 여기까지라고 한 번, 재단장할 수 있게 되면 한 번 더
+      return (
+        kind: GoalKind.way,
+        key: '$renewCount:$currentArea:e${canRenew ? 1 : 0}',
+      );
+    }
     if (areaFull) {
       if (!canBuildPath && !canRenew) return null;
       return (
@@ -4704,10 +4725,10 @@ class GameState extends ChangeNotifier {
 
   bool buildPath() {
     if (!canBuildPath) return false;
+    final from = currentArea, to = nextArea!;
     stars -= pathStars;
-    final from = currentArea;
-    final first = from >= areaBest;
-    currentArea++;
+    final first = from >= areaBest || to > areaBest;
+    currentArea = to;
     areaBest = areaTop;
     Garden.visited = Garden.sequence(areaTop).take(areaTop + 1).toList();
     placed = {};

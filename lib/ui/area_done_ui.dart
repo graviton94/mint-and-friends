@@ -50,7 +50,7 @@ Future<bool> showNextGarden(
   GameState game,
   Reward gift,
 ) async {
-  final next = Garden.areaAt(game.currentArea + 1);
+  final next = Garden.areaAt(game.nextArea ?? game.currentArea);
   final can = game.canBuildPath, need = game.pathStars;
   sfx(Sfx.open);
   return await showDialog<bool>(
@@ -601,7 +601,8 @@ class _AreaDoneStageState extends State<AreaDoneStage>
   Widget _next(double pw) {
     final event = EventGardens.isView(widget.area);
     final next = game.areaFull && (event || widget.area == game.currentArea)
-        ? Garden.areaAt(game.currentArea + 1)
+        // 열린 마지막 정원이면 다음 줄이 없다 (D-430)
+        ? (game.atRoadEnd ? null : Garden.areaAt(game.nextArea!))
         : event
         ? Garden.areaAt(game.currentArea)
         : null;

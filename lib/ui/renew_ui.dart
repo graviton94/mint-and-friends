@@ -94,7 +94,7 @@ typedef RenewCond = ({
 /// 재단장 조건 셋: 구역 · 바구니 등급 · 씨앗(번 코인).
 List<RenewCond> renewConds(GameState game) {
   final tier = min(game.lv(UpgradeType.basketTier), Renewal.needBasketTier);
-  final area = min(game.areasDone, game.renewNeedArea);
+  final area = min(game.gardensDone, game.renewNeedArea);
   // 씨앗 수는 숨기고 번 코인만 (D-266): 목표를 넘으면 목표치로 (900B/16.2B 처럼 보이지 않게)
   final enough = game.renewSeedsPreview >= game.renewMinSeeds;
   final coins = fmt(

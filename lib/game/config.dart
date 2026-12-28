@@ -1922,6 +1922,23 @@ class Garden {
     ],
   );
 
+  /// [area] 앞에 있는 서로 다른 정원의 수 (D-430). 별값은 자리 번호가 아니라 이것으로 매긴다:
+  /// 새 정원이 열리기 전에 옛 정원을 한 번 더 지난 저장도 다음 정원 값이 밀려 오르지 않는다.
+  static int stepOf(int area) => area <= 0 || area >= EventGardens.viewBase
+      ? area
+      : sequence(area).take(area).toSet().length;
+
+  /// [area] 다음에 갈 정원의 번호. 열린 정원을 다 지났으면 null (D-430): 옛 정원으로 되돌아가지 않고
+  /// 거기서 멈춘다. 새 정원이 열리면 바로 이어진다. 예전 저장에 끼어 있는 두 번째 옛 정원은 건너뛴다.
+  static int? nextArea(int area) {
+    for (var i = area + 1; i < visited.length; i++) {
+      if (!visited.take(i).contains(visited[i])) return i;
+    }
+    final seen = sequence(area).take(max(area + 1, visited.length)).toSet();
+    if (live.every((a) => seen.contains(a.id))) return null;
+    return max(area + 1, visited.length);
+  }
+
   /// 0 ~ [upTo] 중 처음 가는 구역(순환 회차가 아닌)의 번호.
   static List<int> firstAreas(int upTo) => [
     for (var a = 0; a <= upTo; a++)
@@ -1971,13 +1988,15 @@ class Garden {
   /// 원격 area_star_scale 이 여기에 곱해진다.
   static const List<int> _areaStars = [24, 160, 480, 1000, 2200, 7000, 12800];
   static const double _areaGrowth = 1.7;
-  static int areaStars(int area) =>
-      ((area < _areaStars.length
-                  ? _areaStars[area]
-                  : _areaStars.last *
-                        pow(_areaGrowth, area - _areaStars.length + 1)) *
-              Tuning.areaStarScale)
-          .round();
+  static int areaStars(int area) {
+    final n = stepOf(area);
+    return ((n < _areaStars.length
+                ? _areaStars[n]
+                : _areaStars.last *
+                      pow(_areaGrowth, n - _areaStars.length + 1)) *
+            Tuning.areaStarScale)
+        .round();
+  }
 
   /// 장식 디자인 (바이블 D-005): 0 기본(별) · 1 고급(코인, 별값 × 120 ≈ 하루 수입 0.5~1일치) · 2 특별(다이아).
   /// 디자인: 0 기본 · 1 고급(코인) · 2 특별(다이아) · 3~6 시즌(겨울 · 봄 · 여름 · 가을, 다이아).

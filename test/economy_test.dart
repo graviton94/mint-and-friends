@@ -33,6 +33,13 @@ void main() {
   });
 
   test('구역 꾸미기 별: 구역 합계를 따르고 뒤 구역일수록 비싸다', () {
+    // 서로 다른 정원의 순서로 매긴다 (D-430): 정원이 다 열려 있을 때로 잰다
+    final ready = Garden.ready, open = Garden.storyOpen;
+    Garden.ready = Garden.storyOpen = (_) => true;
+    addTearDown(() {
+      Garden.ready = ready;
+      Garden.storyOpen = open;
+    });
     for (var a = 0; a < 8; a++) {
       final total = [
         for (var s = 0; s < Garden.slotsPerArea; s++) Garden.decorCost(a, s),
