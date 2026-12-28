@@ -152,17 +152,19 @@ void main() {
     });
   });
 
-  test('고급 디자인은 첫 재단장 무렵부터, 친구 첫 단계는 첫날부터 살 수 있다', () {
-    // 첫 회차에 버는 코인은 모두 합쳐 약 1e10, 첫날은 약 2e5 (시뮬)
-    expect(Econ.styleCost(0, 0), greaterThan(1e9));
-    var set = 0.0;
-    for (var i = 0; i < Garden.slotsPerArea; i++) {
-      set += Econ.styleCost(0, i);
+  test('고급 디자인은 회차마다 한 정원씩, 친구 첫 단계는 첫날부터 살 수 있다', () {
+    double set(int step) =>
+        [for (var i = 0; i < Garden.slotsPerArea; i++) Econ.styleCost(step, i)]
+            .reduce((a, b) => a + b);
+    // 회차마다 버는 코인 (시뮬, 덜 하는 사람 기준). 1회차에 첫 정원, 재단장마다 그다음 정원.
+    const earned = [9e9, 8e10, 3e11, 1e12, 6e13, 3e15, 2e17, 1e19, 5e20, 2e22];
+    for (var r = 0; r < earned.length; r++) {
+      expect(set(r), lessThan(earned[r] * 0.4), reason: '${r + 1}회차');
+      // 다음 정원까지 한 회차에 사지는 못한다
+      expect(set(r + 1), greaterThan(earned[r] * 0.2), reason: '${r + 1}회차');
     }
-    expect(set, greaterThan(1e10));
-    for (var g = 0; g < 14; g++) {
-      expect(Econ.styleCost(g + 1, 0), greaterThan(Econ.styleCost(g, 7) / 5));
-    }
+    // 첫날(약 2e5)에는 디자인을 하나도 못 산다
+    expect(Econ.styleCost(0, 0), greaterThan(1e7));
     expect(Econ.friendCost(0, 0), lessThan(1e4));
     // 만렙까지는 아주 멀다
     expect(Econ.friendCost(0, 59), greaterThan(1e17));

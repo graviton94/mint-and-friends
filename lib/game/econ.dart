@@ -15,8 +15,8 @@ class Econ {
     1e7,
     5e7,
     5e8,
-    2e9,
-    1e10,
+    1e9,
+    7e9,
     5e10,
     5e12,
     5e13,
@@ -87,21 +87,21 @@ class Econ {
   static double landmarkCost(int step, int lv) =>
       firstDayOf(step) * 0.02 * pow(1.5, lv);
 
-  /// 고급 디자인의 정원마다 기준 값: 한 정원(여덟 개)이 그 정원 순서 + 1 회차에 버는 코인의 3분의 1쯤.
-  /// 재단장을 안 해 본 사람은 살 수 없는, 회차마다 한 정원씩 모으는 것 (사용자).
+  /// 고급 디자인의 정원마다 기준 값: 첫 회차에 첫 정원, 재단장할 때마다 그다음 정원을 살 만큼 (사용자).
+  /// 한 정원(여덟 개)이 그 회차에 버는 코인의 10분의 1쯤이다 (다른 강화에도 쓰고 남는 만큼).
   static const List<double> styleBase = [
-    2e9,
-    1e10,
-    8e10,
-    1e12,
-    3e13,
+    4e7,
+    2.5e8,
+    1e9,
+    7e9,
+    4e11,
+    2e13,
     1e15,
-    3e16,
-    2e18,
-    1e20,
-    3e21,
-    1e23,
-    3e24,
+    6e16,
+    3e18,
+    1.2e20,
+    7e21,
+    4e23,
   ];
   static double styleCost(int step, int slot) =>
       (step < styleBase.length
