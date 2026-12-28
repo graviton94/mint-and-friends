@@ -42,6 +42,7 @@
 
 ## 코드 길잡이
 - **첫 정원 시안 3가지, 답 기다리는 중** (12-28, M-1228-CD2, 게임 코드는 아직 그대로): 새 저장으로 직접 해 보니 네 번째 장식부터 느리다. ① 첫 앞마당 부탁 별을 최소 2개로 (`orderStarsFor`, 완성까지 바구니 107 → 67번, 저장 40개 계산) ② 강화 안내(`_guideDue`)를 앞마당 완성 뒤로 ③ 장식 창 칸 수 8 → 9, 풍차 포함 (`decor_ui.dart` `_slots`)
+- **등불 · 화단 설명 시안, 답 기다리는 중** (12-28, M-1227-04, 게임 코드는 아직 그대로): ④ 등불은 이미 패스를 쓰는 사람의 창(`_LampRow`)에만 나오고 상품 설명(`passPerks`)에는 빠져 있다 → `pass.lampOn` 한 줄 더하기 ⑤ 화단 설명은 '?' 안에만 있다 → 처음 열릴 때 작은 카드 한 번(`_cardTips`), 처음 심기 전까지 화단 칸 위에 한 줄. ⑤ 의 새 문구는 8개 언어가 필요하다. 1.3.7 의 등불 · 화단 · 온천 창은 8개 언어 320 · 360 폭에서 잘림 없음
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).
 - 화면 `lib/ui/` : 첫 화면 `home_screen.dart`, 정원 `garden/garden_screen.dart` · `garden_scene.dart`, 큰 창 모음 `sheets.dart`, 이야기 `story_*.dart` · `later_scenes.dart`.
 - 1.3.6 에서 새로 생긴 것: `beds.dart` · `bed_panel.dart`(화단), `pass_lamp.dart`(정원 → 등불 번호와 자리), `music_place.dart`(지금 보이는 정원의 곡), `rest_ad_count.dart`(하루 전면 광고 수).
