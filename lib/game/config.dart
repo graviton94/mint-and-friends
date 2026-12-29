@@ -951,7 +951,7 @@ class Upgrades {
       UpgradeType.orderStars,
       'star',
       Upgrades.endless,
-      2000,
+      30000,
       1.7,
       gateStart: 5,
     ),

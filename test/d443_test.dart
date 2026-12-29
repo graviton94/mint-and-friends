@@ -1,4 +1,4 @@
-// D-443: 레벨 제한이 있는 강화는 실제로 버는 만큼 비싸고, 부탁 별 강화는 단계당 +0.8%
+// D-443: 레벨 제한이 있는 강화는 실제로 버는 만큼 비싸고, 부탁 별 강화는 처음에 작고 점점 커진다
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +105,16 @@ void main() {
       ..loadJson(g.toJson());
     expect(h.orderStarBonus(32), closeTo(0.458, 1e-9));
     // 새로 시작한 사람은 새 값
-    expect(_game().orderStarBonus(30), closeTo(0.24, 1e-9));
+    expect(_game().orderStarBonus(30), closeTo(0.10, 1e-9));
+  });
+
+  test('부탁 별: 처음에는 +0.3%, 갈수록 커진다', () {
+    double gain(int l) => Econ.orderStars(l + 1) - Econ.orderStars(l);
+    expect(gain(0), closeTo(0.003, 1e-9));
+    expect(gain(25), closeTo(0.004, 1e-9));
+    expect(gain(150), closeTo(0.008, 1e-9));
+    for (var l = 0; l < 200; l++) {
+      expect(gain(l + 1), greaterThanOrEqualTo(gain(l) - 1e-9));
+    }
   });
 }

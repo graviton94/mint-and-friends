@@ -153,15 +153,32 @@ class Econ {
   static double tripGems(int lv) => 0.004 * lv;
 
   // ---- 부탁 별 강화
-  static const int orderStarKnee = 30;
-  static double orderStars(int lv) =>
-      starStep * min(lv, orderStarKnee) +
-      starStepLate * max(0, lv - orderStarKnee);
-  static double starStep = 0.008, starStepLate = 0.003;
+  /// 처음에는 단계당 +0.3%, 스무 단계마다 0.1%p 씩 커져 101단계부터 +0.8% (D-443, 사용자: 처음에는 작게,
+  /// 점점 크게. 대신 값은 계속 비싼 편). 앞 단계에 효과가 몰려 있으면 재단장할 때마다 거의 공짜로 받는다.
+  static double orderStars(int lv) {
+    var sum = 0.0;
+    for (var i = 0; i < starSteps.length; i++) {
+      final from = i * 20;
+      if (lv <= from) break;
+      sum +=
+          starSteps[i] *
+          (i == starSteps.length - 1 ? lv - from : min(20, lv - from));
+    }
+    return sum;
+  }
+
+  static const List<double> starSteps = [
+    0.003,
+    0.004,
+    0.005,
+    0.006,
+    0.007,
+    0.008,
+  ];
 
   /// 1.4.0 (1132)까지의 효과. 그때 산 단계를 이번 회차 동안 지켜 주는 데만 쓴다 (D-443).
   static double orderStarsBefore(int lv) =>
-      0.015 * min(lv, orderStarKnee) + 0.004 * max(0, lv - orderStarKnee);
+      0.015 * min(lv, 30) + 0.004 * max(0, lv - 30);
 
   // ---- 재단장 조건: 이번 회차에 직전 회차의 몇 배를 벌어야 하나
   /// 6회차 60배에서 회차마다 5배씩 줄어 15회차부터 16배.
