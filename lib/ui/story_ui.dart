@@ -81,7 +81,7 @@ Future<void> showDiaryPage(
   final scene = replay ? TalkScene.forDiaryPage(page) : null;
   // 다시 찾은 정원 장면을 봤으면 그 장 끝에 이어서 (D-365)
   final keys = [
-    ...?scene?.chapter,
+    ...?scene?.chapter(GameState.active),
     if (again) 're:${GameState.diaryAreas[page]}',
   ];
   if (found) sfx(Sfx.unlock);

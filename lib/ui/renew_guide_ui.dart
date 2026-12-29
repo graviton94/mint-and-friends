@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/finale.dart';
 import '../game/game_state.dart';
 import '../game/trips.dart';
 import '../game/tuning.dart';
 import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
 import 'field_ui.dart';
+import 'next_way_ui.dart' show SoonRow;
 import 'renew_ui.dart';
 import 'sheets.dart' show SheetRebuilder, dotted;
 import 'theme.dart';
@@ -57,6 +59,9 @@ class _RenewGuide extends StatelessWidget {
     final done = conds.where((c) => c.value >= 1).length;
     final small = MediaQuery.sizeOf(context).height < 700;
     final shorts = _shortcuts(context);
+    // 새 정원이 며칠 안에 열리면 알고 고르게 (D-433)
+    final wait = game.waitingArea;
+    final soon = wait?.days != null && wait!.days! <= AreaCalendar.soonDays;
     return RichDialog(
       tag: tr('renew.round', {'n': game.renewCount}),
       tagColor: Palette.primary,
@@ -69,8 +74,10 @@ class _RenewGuide extends StatelessWidget {
       ),
       title: tr('renew.title'),
       titleSize: 25,
-      subtitle: tr('renew.sub'),
+      subtitle: soon || game.bloomHere ? null : tr('renew.sub'),
       body: [
+        if (game.bloomHere) SoonRow.bloom(left: Bloom.waters - game.bloom),
+        if (soon) SoonRow(area: wait.area, days: wait.days!),
         richLabel(
           ready ? '[[check]] ${tr('renew.condAll')}' : tr('renew.condTitle'),
         ),

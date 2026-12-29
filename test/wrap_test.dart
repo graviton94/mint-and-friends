@@ -33,6 +33,8 @@ import 'package:mint_and_friends/ui/share_card.dart';
 import 'package:mint_and_friends/ui/share_flow.dart';
 import 'package:mint_and_friends/ui/next_way_ui.dart';
 import 'package:mint_and_friends/ui/decor_ui.dart';
+import 'package:mint_and_friends/ui/finale_ui.dart';
+import 'package:mint_and_friends/ui/stage_fx_ui.dart';
 import 'package:mint_and_friends/ui/sheets.dart';
 import 'package:mint_and_friends/ui/field_ui.dart';
 import 'package:mint_and_friends/ui/theme.dart';
@@ -510,6 +512,27 @@ void main() {
           showTripNotice(c, g);
         },
         'seeds': (c, g, b) => showSeedSheet(c, g),
+        // D-433 ~ D-437
+        'wait': (c, g, b) => showWaiting(c, g),
+        'stageFx': (c, g, b) => showStageFxBuy(c, g, 0),
+        'bloom': (c, g, b) {
+          g.bloom = 5;
+          showBloom(c, g);
+        },
+        'pour': (c, g, b) => showPour(c, 9),
+        'bloomReady': (c, g, b) => showBloomReady(c),
+        'finale': (c, g, b) => showDialog<void>(
+          context: c,
+          builder: (_) => FinaleDialog(game: g),
+        ),
+        'bloomLeft': (c, g, b) => showDialog<void>(
+          context: c,
+          builder: (_) => Center(
+            child: Material(
+              child: SizedBox(width: 280, child: SoonRow.bloom(left: 7)),
+            ),
+          ),
+        ),
         'diary': (c, g, b) => showDiarySheet(c, g),
         'event': (c, g, b) {
           EventPass.debugEvent = EventPass.events.first;

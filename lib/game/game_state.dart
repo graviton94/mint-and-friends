@@ -10,6 +10,7 @@ import 'econ.dart';
 import 'event_pass.dart';
 import 'event_garden.dart';
 import 'field_theme.dart';
+import 'finale.dart';
 import 'photo_cards.dart';
 import 'trips.dart';
 import 'tuning.dart';
@@ -702,6 +703,7 @@ class GameState extends ChangeNotifier {
        _clock = clock ?? DateTime.now,
        _mono = monotonic ? (Stopwatch()..start()) : null {
     lastSeen = _clock();
+    startedAt = lastSeen;
     nextVisitorAt = _clock().add(GameConfig.visitorMinGap);
     // 새 게임만 (D-211): 저장을 불러오면 fromJson 이 저장 값(없으면 false)으로 덮는다
     firstOrderBonus = true;
@@ -880,8 +882,13 @@ class GameState extends ChangeNotifier {
   /// 이번 회차에 재단장하려면 완성해야 하는 정원 수 (D-403: 전에는 그다음 정원에 들어서야 했다.
   /// 이제 마지막 정원의 엔딩을 보면 재단장과 다음 정원 가운데 고른다).
   /// 아직 열리지 않은 정원까지 바라지는 않는다 (D-430).
-  int get renewNeedArea =>
-      min(Renewal.needArea(renewCount), Garden.live.length);
+  /// 업데이트하던 회차([priceRuns] 0)는 예전 조건 그대로 (D-439: 할 수 있던 재단장이 막히지 않게).
+  int get renewNeedArea => min(
+    priceRuns == 0
+        ? Renewal.needAreaBefore(renewCount)
+        : Renewal.needArea(renewCount),
+    Garden.live.where((a) => !_held(a.id)).length,
+  );
   bool get renewAreaReady => gardensDone >= renewNeedArea;
 
   /// 재단장할 수 있게 되기까지 더 벌어야 하는 코인 (씨앗 [Renewal.minSeeds]개, D-160).
@@ -924,8 +931,11 @@ class GameState extends ChangeNotifier {
   /// 재단장 추천: 받을 씨앗이 가진 씨앗의 절반(최소 3) 이상이거나, 살 수 있는 강화가 30분 넘게 없을 때.
   /// 이번 회차 목표 정원에 막 들어왔으면 장식 8개를 다 놓을 때까지 권하지 않는다 (D-351). 재단장은 할 수 있다.
   double _noBuySecs = 0;
+
+  /// 모두의 꽃을 피우는 동안에도 권하지 않는다 (D-436): 12번째 정원까지 다시 오느라 한 달이 늦어진다.
   bool get renewRecommended =>
       canRenew &&
+      !bloomHere &&
       (atRoadEnd ||
           currentArea > renewNeedArea ||
           currentArea == renewNeedArea && areaFull ||
@@ -1031,6 +1041,26 @@ class GameState extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  /// 씨앗 강화 정리 (D-434): 없앤 '자동 기능 빨리 키우기'와 끝을 넘겨 산 단계의 씨앗을 모두 돌려주고,
+  /// 사과 상자 미리 열기는 바구니 미리 열기 2단계로 옮긴다.
+  void _tidyPerks(Map old) {
+    if (old['autoMemory'] case final num n when n > 0) seeds += 12;
+    if (old['appleMemory'] case final num n when n > 0) {
+      // 앞 단계 없이 사과 상자만 산 사람도 두 단계 모두 받은 것으로
+      seedPerks[SeedPerk.basketPreopen] = 2;
+    }
+    for (final p in const [
+      SeedPerk.learning,
+      SeedPerk.starWish,
+      SeedPerk.orderBook,
+    ]) {
+      final d = Renewal.of(p);
+      for (; perkLv(p) > d.maxLevel; seedPerks[p] = perkLv(p) - 1) {
+        seeds += d.costAt(perkLv(p) - 1);
+      }
+    }
+  }
+
   bool canBuyPerk(SeedPerk p) {
     final d = Renewal.of(p);
     return !perkLocked(p) && !perkMaxed(p) && seeds >= d.costAt(perkLv(p));
@@ -1044,20 +1074,61 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 자동 강화: 몇 초마다 가장 싼 강화 하나 (바구니 등급 · 끝없는 줄).
+  /// 강화 도우미가 지난 회차까지 올린 단계: 지금 / 끝 (강화 창의 막대).
+  ({int now, int best}) get helperProgress {
+    var a = 0, b = 0;
+    for (final e in upgradeBest.entries) {
+      if (upgradeHidden(e.key)) continue;
+      b += e.value;
+      a += min(e.value, lv(e.key));
+    }
+    return (now: a, best: b);
+  }
+
+  /// 지난 회차에 올려 본 단계 가운데 지금 살 수 있는 가장 싼 것.
+  UpgradeType? _cheapest({required bool again}) {
+    UpgradeType? best;
+    var bestCost = double.infinity;
+    for (final t in UpgradeType.values) {
+      if (again && reclimbLeft(t) == 0 || !canBuyUpgrade(t)) continue;
+      final c = upgradeCost(t);
+      if (c < bestCost) {
+        bestCost = c;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  /// 자동 강화: 몇 초마다 지난 단계까지는 한 번에 (D-434), 그다음은 가장 싼 강화 하나 (바구니 등급 · 끝없는 줄).
   void _autoBuyTick(double dt) {
     if (perkLv(SeedPerk.autoBuy) == 0 || !autoBuyOn) return;
     _autoBuyClock += dt;
     if (_autoBuyClock < 3) return;
     _autoBuyClock = 0;
-    UpgradeType? best;
-    var bestCost = double.infinity;
-    for (final t in UpgradeType.values) {
-      if (!canBuyUpgrade(t)) continue;
-      final c = upgradeCost(t);
-      if (c < bestCost) {
-        bestCost = c;
-        best = t;
+    var n = 0;
+    for (; n < 200; n++) {
+      final t = _cheapest(again: true);
+      if (t == null || !_buyUpgradeOnce(t)) break;
+    }
+    if (n > 0) {
+      notifyListeners();
+      return;
+    }
+    final best = _cheapest(again: false);
+    // 친구도 챙기기 (D-434): 가장 싼 강화보다 싸면 친구 레벨을
+    if (perkLv(SeedPerk.helperFriends) > 0) {
+      String? pal;
+      for (final id in friends) {
+        if (canLevelFriend(id) &&
+            (pal == null || friendLevelCost(id) < friendLevelCost(pal))) {
+          pal = id;
+        }
+      }
+      if (pal != null &&
+          (best == null || friendLevelCost(pal) <= upgradeCost(best))) {
+        levelFriend(pal);
+        return;
       }
     }
     if (best != null) buyUpgrade(best);
@@ -1125,9 +1196,9 @@ class GameState extends ChangeNotifier {
     for (final t in Renewal.startAtOne) {
       upgrades[t] = 1;
     }
-    // 자동 장치 기억 (씨앗 강화): 자동 줄은 더 높은 단계에서 시작
+    // 자동 줄은 8단계에서 시작 (D-434)
     for (final t in Upgrades.autoLines) {
-      upgrades[t] = 1 + Upgrades.autoMemoryStep * perkLv(SeedPerk.autoMemory);
+      upgrades[t] = Upgrades.autoStart;
     }
     // 한 번 연 칸은 남는다 (D-404, 사용자: "무한반복인듯"). 값이 몇만 코인이라 다시 누르는 일만 남았다
     upgrades[UpgradeType.basketTier] = min(
@@ -1835,7 +1906,10 @@ class GameState extends ChangeNotifier {
 
   /// 1권 마지막 장과, 그 마무리 뒤에 이어지는 끝 이야기 (D-318).
   static const String lastChapter = 'hot_spring';
-  static const List<String> epilogue = ['ending:1', 'ending:2', 'ending:3'];
+  static const List<String> epilogue = ['ending:1'];
+
+  /// 모두의 꽃이 활짝 핀 뒤의 엔딩 장면 (D-436: 마지막 장 끝에 이어지던 것을 꽃이 피는 날로).
+  static const List<String> bloomScenes = ['ending:2', 'ending:3'];
 
   /// 지금 볼 차례인 중간 이야기 (없으면 null). 앱을 껐다 켜거나 한꺼번에 놓아도 앞 장면부터.
   String? get midDue {
@@ -1934,7 +2008,7 @@ class GameState extends ChangeNotifier {
     // (사과 상자 기억 D-181: 한 번이라도 닿았으면 1구역부터)
     final id = Chains.basketAreaId[b];
     if (id != null) {
-      if (perkLv(SeedPerk.appleMemory) > 0) {
+      if (perkLv(SeedPerk.basketPreopen) > 1) {
         final i = areaIndexOf(id);
         if (i != null && i <= areaTop) return true;
       }
@@ -4716,7 +4790,155 @@ class GameState extends ChangeNotifier {
       : Garden.stepOf(currentArea);
 
   /// 다음에 갈 정원의 번호. 열린 정원을 다 가꿨으면 null (D-430).
-  int? get nextArea => Garden.nextArea(currentArea);
+  int? get nextArea {
+    final n = Garden.nextArea(currentArea);
+    return n == null || _held(Garden.sequence(n)[n]) ? null : n;
+  }
+
+  // ---------------------------------------------------------------- 여는 날 (D-433)
+
+  /// 게임을 시작한 때. 예전 저장은 논 날 수와 정원 앨범으로 어림한다.
+  late DateTime startedAt;
+
+  /// 시작한 날이 없는 예전 저장: 논 날 수만큼 앞, 앨범의 첫 정원이 더 앞이면 그날.
+  DateTime _guessStart() {
+    final n = max(0, (stats[Stat.daysPlayed] ?? 1) - 1);
+    var t = _clock().subtract(Duration(days: n));
+    for (final g in gardens) {
+      final p = [for (final x in g.day.split('-')) ?int.tryParse(x)];
+      if (p.length != 3) continue;
+      final d = DateTime(p[0], p[1], p[2]);
+      if (d.isBefore(t)) t = d;
+    }
+    return t;
+  }
+
+  /// 시작한 날부터 지난 날 수 (첫날 0).
+  /// 시작한 날은 [_dayKey] 로 읽지 않는다: 시계를 되돌린 것으로 보고 오늘로 당긴다.
+  int get ageDays => max(
+    0,
+    _daysBetween(
+      '${startedAt.year}-${startedAt.month}-${startedAt.day}',
+      _dayKey(now),
+    ),
+  );
+
+  int _daysHeld(String id) =>
+      max(0, (AreaCalendar.needDays[id] ?? 0) - ageDays);
+
+  /// 열렸지만 나에게는 아직인 정원 (한 번이라도 들어간 정원은 막지 않는다).
+  bool _held(String id) => _daysHeld(id) > 0 && !_visitedArea(id);
+  bool _visitedArea(String id) =>
+      Garden.sequence(areaTop).take(areaTop + 1).contains(id);
+
+  /// 다음에 열릴 정원과 남은 날 (모르면 null). 모든 정원에 들어가 봤거나 지금 갈 수 있으면 null.
+  ({AreaDef area, int? days})? get waitingArea {
+    for (final a in Garden.areas) {
+      if (!Garden.ready(a) || _visitedArea(a.id)) continue;
+      final mine = _daysHeld(a.id);
+      if (Garden.storyOpen(a)) {
+        if (mine == 0) return null;
+        return (area: a, days: mine);
+      }
+      final d = AreaCalendar.dayOf(a.id);
+      if (d == null) return (area: a, days: null);
+      final left = d
+          .difference(DateTime.utc(now.year, now.month, now.day))
+          .inDays;
+      final days = max(left, mine);
+      return (area: a, days: days > 0 ? days : null);
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- 배경 효과 (D-435)
+
+  /// 산 정원 배경 효과 (정원 id) · 꺼 둔 것.
+  final Set<String> stageFx = {};
+  final Set<String> stageFxOff = {};
+
+  /// 이 정원의 배경 효과를 살 수 있는 곳: 장식과 랜드마크를 다 놓아 본 정원 (재단장해도 그대로).
+  bool stageFxOpen(int area) =>
+      area >= 0 &&
+      area <= currentArea &&
+      Garden.areaAt(area).round == 1 &&
+      (stageFx.contains(Garden.areaAt(area).id) || landmarkLevel(area) > 0);
+  bool ownsStageFx(int area) => stageFx.contains(Garden.areaAt(area).id);
+  bool stageFxOn(int area) =>
+      ownsStageFx(area) && !stageFxOff.contains(Garden.areaAt(area).id);
+
+  bool buyStageFx(int area) {
+    if (!stageFxOpen(area) || ownsStageFx(area)) return false;
+    final cost = StageFx.price(area);
+    if (stars < cost) return false;
+    stars -= cost;
+    final id = Garden.areaAt(area).id;
+    stageFx.add(id);
+    _trace('stageFx', '$id $cost');
+    _events.add(TrackEvent('stage_fx', {'area': id, 'run': renewCount}));
+    notifyListeners();
+    return true;
+  }
+
+  void toggleStageFx(int area) {
+    if (!ownsStageFx(area)) return;
+    final id = Garden.areaAt(area).id;
+    if (!stageFxOff.remove(id)) stageFxOff.add(id);
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- 모두의 꽃 (D-436)
+
+  /// 준 물 (0 ~ [Bloom.waters]). 재단장해도 남는다.
+  int bloom = 0;
+
+  /// 마지막 정원을 끝까지 꾸며 봤다: 재단장한 뒤에도 이어서 물을 줄 수 있다.
+  bool get bloomOpen {
+    final i = areaIndexOf(lastChapter);
+    return bloom < Bloom.waters && i != null && landmarkLevel(i) > 0;
+  }
+
+  bool get bloomHere =>
+      bloomOpen && atRoadEnd && Garden.areaAt(currentArea).id == lastChapter;
+  bool get canWater => bloomOpen && stars >= Bloom.price;
+
+  /// 물 한 번. 여섯 번째에는 민트 황금 카드.
+  bool waterBloom() {
+    if (!canWater) return false;
+    stars -= Bloom.price;
+    bloom++;
+    if (bloom >= Bloom.waters) bloomDay = _dayKey(now);
+    _trace('bloom', '$bloom');
+    _events.add(TrackEvent('bloom', {'n': bloom, 'run': renewCount}));
+    if (bloom == Bloom.cardAt) addCard(Bloom.goldCard, 'card.src.bloom');
+    notifyListeners();
+    return true;
+  }
+
+  /// 꽃이 다 폈고 엔딩을 아직 안 봤다.
+  bool get endingDue => bloom >= Bloom.waters && !endingSeen;
+  bool get endingSeen => eventStorySeen.contains(bloomScenes.last);
+
+  /// 꽃이 활짝 핀 날 · 엔딩을 본 날에는 상품 · 광고 창을 띄우지 않는다.
+  String bloomDay = '';
+  bool get bloomToday => bloomDay.isNotEmpty && bloomDay == _dayKey(now);
+
+  /// 엔딩을 끝까지 봤다: 엔딩 카드를 한 번 준다.
+  void finishEnding() {
+    if (!endingDue) return;
+    for (final k in bloomScenes) {
+      eventStorySeen.add(k);
+    }
+    bloomDay = _dayKey(now);
+    addCard(Bloom.endCard, 'card.src.ending');
+    _events.add(
+      TrackEvent('ending', {
+        'days': stats[Stat.daysPlayed] ?? 0,
+        'run': renewCount,
+      }),
+    );
+    notifyListeners();
+  }
 
   /// 열린 마지막 정원까지 다 꾸몄다: 길 대신 재단장으로 이끈다.
   bool get atRoadEnd => areaFull && nextArea == null;
@@ -4739,6 +4961,8 @@ class GameState extends ChangeNotifier {
   /// 지금 별로 할 수 있는 다음 일 (본 정원): 장식 → 랜드마크 → 갈 길 고르기. 없으면 null.
   /// 정원을 완성하지 않았는데 재단장할 수 있게 되면 그것도 회차에 한 번.
   ({GoalKind kind, String key})? get starGoal {
+    // 모두의 꽃은 창으로 권하지 않는다: 칸이 별로 차오르고, 다 차면 점이 켜진다
+    if (bloomHere || endingDue && atRoadEnd) return null;
     if (atRoadEnd) {
       // 여기까지라고 한 번, 재단장할 수 있게 되면 한 번 더
       return (
@@ -5104,6 +5328,8 @@ class GameState extends ChangeNotifier {
     for (var ch = part1Last + 2; ch <= diaryAreas.length; ch++) {
       if (!_inviting(ch)) continue;
       if (!diaryFound.contains(ch - 2)) continue;
+      // 시작한 날이 모자라 한참 뒤에 열리는 정원은 보름 앞에 (D-433)
+      if (_daysHeld(diaryAreas[ch - 1]) > 14) continue;
       if (!eventStorySeen.add('invite:$ch')) continue;
       addMail(
         Mail(
@@ -7431,8 +7657,26 @@ class GameState extends ChangeNotifier {
   /// 별을 적게 버는 날이 이어지면 따라 내려가고, 다음 장식 전에는 오르지 않는다 → 누구나 하루 한 개쯤 (D-355).
   final Map<String, int> eventCostBase = {};
 
+  /// 최근에 며칠에 하루꼴로 놀았는지 (1 ~ 3). 주말에만 오는 사람의 '논 날 평균'은 달력 하루보다 커서,
+  /// 별이 모두 이벤트 정원에 묶였다 (D-433).
+  double get _playSpan {
+    final today = _dayKey(now);
+    final days = [
+      for (final k in starDays.keys)
+        if (k != today) k,
+    ]..sort(_dayCmp);
+    if (days.isEmpty) return 1;
+    return (_daysBetween(days.first, today) / days.length).clamp(1.0, 3.0);
+  }
+
+  /// 새 정원이나 모두의 꽃이 남아 있는 동안은 이벤트 정원이 하루 수입보다 많이 붙잡지 않는다 (D-433).
+  double get _eventShare {
+    final s = EventGardens.shareOf(renewCount);
+    return bloom >= Bloom.waters ? s : min(s, 1);
+  }
+
   int get _eventBaseNow => EventGardens.baseOf(
-    (dailyStarIncome * EventGardens.shareOf(renewCount)).round(),
+    (dailyStarIncome / _playSpan * _eventShare).round(),
     saved: stars,
   );
 
@@ -9049,6 +9293,11 @@ class GameState extends ChangeNotifier {
       ..._tripsJson(),
       if (newCards.isNotEmpty) 'newCards': newCards.toList(),
       if (cardStreak > 0) 'cardStreak': cardStreak,
+      'born': startedAt.millisecondsSinceEpoch,
+      if (stageFx.isNotEmpty) 'stageFx': stageFx.toList(),
+      if (stageFxOff.isNotEmpty) 'stageFxOff': stageFxOff.toList(),
+      if (bloom > 0) 'bloom': bloom,
+      if (bloomDay.isNotEmpty) 'bloomDay': bloomDay,
       if (starDays.isNotEmpty) 'starDays': starDays,
       if (eventCostBase.isNotEmpty) 'evBase': eventCostBase,
       if (eventGardens.isNotEmpty)
@@ -9432,6 +9681,16 @@ class GameState extends ChangeNotifier {
         for (final e in (j['gardens'] as List? ?? const []))
           if (e is Map) GardenSnap.fromJson(e),
       ]);
+    for (final (set, key) in [
+      (stageFx, 'stageFx'),
+      (stageFxOff, 'stageFxOff'),
+    ]) {
+      set
+        ..clear()
+        ..addAll([for (final e in (j[key] as List? ?? const [])) '$e']);
+    }
+    bloom = ((j['bloom'] as num?)?.toInt() ?? 0).clamp(0, Bloom.waters);
+    bloomDay = j['bloomDay'] as String? ?? '';
     bonusSpecials = (j['bonusSp'] as num?)?.toInt() ?? 0;
     bookRowsClaimed
       ..clear()
@@ -9524,6 +9783,8 @@ class GameState extends ChangeNotifier {
       final k = SeedPerk.values.where((p) => p.name == e.key).firstOrNull;
       if (k != null) seedPerks[k] = (e.value as num).toInt();
     }
+    final seedsWas = seeds;
+    _tidyPerks((j['perks'] as Map?) ?? const {});
     prevRunCoins = (j['runPrev'] as num?)?.toDouble() ?? 0;
     runStartDay = (j['runDay'] as num?)?.toInt();
     priceRuns = (j['runPrice'] as num?)?.toInt() ?? 0;
@@ -9570,7 +9831,21 @@ class GameState extends ChangeNotifier {
       final v = upb is Map ? upb[t.name] : null;
       if (v is num && v > 0) upgradeBest[t] = v.toInt();
     }
-    if (econ < 4) _keepChainIncome();
+    if (econ < 4) {
+      _keepChainIncome();
+      // 업데이트하는 순간 손해 보는 것이 없게 (D-439)
+      // 강화 도우미를 옛값(150)에 산 사람에게는 내린 만큼 돌려준다
+      if (perkLv(SeedPerk.autoBuy) > 0) {
+        seeds += 150 - Renewal.of(SeedPerk.autoBuy).costAt(0);
+      }
+      // 재단장한 사람의 자동 줄은 이번 회차부터 새 시작 단계로
+      if (renewCount > 1) {
+        for (final t in Upgrades.autoLines) {
+          upgrades[t] = max(lv(t), Upgrades.autoStart);
+        }
+      }
+    }
+    final back = seeds - seedsWas;
     // 1.0.11: 자동 합치기 10단계 → 60단계 (같은 간격 이하가 되는 단계로 옮긴다)
     if (j['am2'] != true) {
       upgrades[UpgradeType.autoMerge] = Upgrades.migrateAutoMerge(
@@ -9980,6 +10255,7 @@ class GameState extends ChangeNotifier {
       if (v != null) stats[k] = v;
     }
     if (savedStats.isEmpty) stats[Stat.merges] = totalMerges; // 예전 저장
+    startedAt = ts('born') ?? _guessStart();
     achClaimed
       ..clear()
       ..addAll(
@@ -9992,6 +10268,20 @@ class GameState extends ChangeNotifier {
         Mail.fromJson((m as Map).cast<String, dynamic>()),
     ];
     // D-312 기존 유저 보상: 강화 개편 안내 + 다이아 (한 번만)
+    // 돌려준 씨앗은 쪽지로도 알린다 (D-439)
+    if (back > 0) {
+      mail.add(
+        Mail(
+          id: 'seeds-140',
+          kind: MailKind.notice,
+          from: 'team',
+          titleKey: 'mail.seeds140Title',
+          bodyKey: 'mail.seeds140',
+          args: {'n': '$back'},
+          at: now,
+        ),
+      );
+    }
     if (moved312 && !mail.any((m) => m.id == 'comp-312')) {
       mail.add(
         Mail(

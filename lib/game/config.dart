@@ -1149,8 +1149,8 @@ class Upgrades {
         max<int>(0, run - 5),
   );
 
-  /// 자동 장치 기억 (씨앗 강화): 재단장 뒤 자동 줄을 Lv.1 + 단계 × 이만큼에서 시작 (D-262).
-  static const int autoMemoryStep = 7;
+  /// 재단장 뒤 자동 줄이 시작하는 단계 (D-434: 씨앗 12개짜리 강화이던 것을 모두에게).
+  static const int autoStart = 8;
 
   static UpgradeDef of(UpgradeType t) => all.firstWhere((u) => u.type == t);
 
@@ -1234,7 +1234,6 @@ class Upgrades {
 enum SeedPerk {
   startBasket,
   energyJar,
-  autoMemory,
   moonRest,
   starWish,
 
@@ -1250,14 +1249,14 @@ enum SeedPerk {
   /// 정원 기억: 재단장해도 앞 구역 장식이 남는다 (단계 = 남는 구역 수, 최대 6).
   gardenMemory,
 
-  /// 바구니 미리 열기 (해금): 찻잎 · 별가루 바구니가 1구역부터.
+  /// 바구니 미리 열기 (해금): 1 = 찻잎 · 별가루 바구니, 2 = 한 번 연 사과 상자까지 1구역부터 (D-434 에서 합침).
   basketPreopen,
-
-  /// 사과 상자 기억 (해금): 한 번 연 사과 상자가 1구역부터.
-  appleMemory,
 
   /// 자동 강화 (해금): 가장 싼 강화를 알아서 산다 (켜고 끄기).
   autoBuy,
+
+  /// 강화 도우미가 친구 레벨도 올린다 (D-434).
+  helperFriends,
 
   /// 부탁 수첩 (D-230): 하루 별 부탁 총량 +2, 끝없음. 저장 순서 때문에 맨 뒤에.
   orderBook,
@@ -1362,9 +1361,10 @@ class Renewal {
   static const double reclimbCost = 0.25;
 
   /// 8회차에 열 곳, 11회차에 열한 곳, 14회차에 열두 곳 (D-431: 아홉에서 멈춰 있어 회차가 며칠로 짧아졌다).
+  static int needAreaBefore(int run) =>
+      min(needAreaMax, needAreaBase + run - 1);
   static int needArea(int run) =>
-      min(needAreaMax, needAreaBase + run - 1) +
-      [8, 11, 14].where((r) => run >= r).length;
+      needAreaBefore(run) + [8, 11, 14].where((r) => run >= r).length;
 
   /// 재단장해도 남는 코인 강화 (D-259, 사용자 결정): 없음 — 편의 줄까지 모두 처음 단계로.
   /// (랜드마크 · 친구 레벨 · 다이아로 연 보관 칸은 강화가 아니라 남는다)
@@ -1480,8 +1480,14 @@ class Renewal {
   static const List<SeedPerkDef> perks = [
     // 출발: 다음 회차를 빠르게
     SeedPerkDef(SeedPerk.startBasket, 'seed_basket', endless, 10, growth: 1.7),
-    SeedPerkDef(SeedPerk.basketPreopen, 'basket', 1, 120, needRun: 4),
-    SeedPerkDef(SeedPerk.appleMemory, 'apple_crate', 1, 600, needRun: 8),
+    SeedPerkDef(
+      SeedPerk.basketPreopen,
+      'basket',
+      2,
+      120,
+      costs: [120, 600],
+      needRun: 4,
+    ),
     // 벽 넘기: 영구 성장
     SeedPerkDef(
       SeedPerk.incomeUp,
@@ -1503,7 +1509,7 @@ class Renewal {
     SeedPerkDef(
       SeedPerk.learning,
       'seed_map',
-      endless,
+      20,
       20,
       growth: 1.6,
       needRun: 2,
@@ -1512,7 +1518,7 @@ class Renewal {
     SeedPerkDef(
       SeedPerk.starWish,
       'star',
-      endless,
+      20,
       10,
       growth: 1.5,
       branch: SeedBranch.wall,
@@ -1520,7 +1526,7 @@ class Renewal {
     SeedPerkDef(
       SeedPerk.orderBook,
       'order_book',
-      endless,
+      10,
       12,
       growth: 1.5,
       needRun: 2,
@@ -1560,10 +1566,11 @@ class Renewal {
       branch: SeedBranch.garden,
     ),
     SeedPerkDef(
-      SeedPerk.autoMemory,
-      'seed_memory',
+      SeedPerk.helperFriends,
+      'friends',
       1,
-      12,
+      40000,
+      needRun: 10,
       branch: SeedBranch.garden,
     ),
     SeedPerkDef(SeedPerk.moonRest, 'moon', 5, 4, branch: SeedBranch.garden),

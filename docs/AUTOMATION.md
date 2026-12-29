@@ -84,7 +84,7 @@ D-289 후속: remote-config.yml 을 values=appcheck (읽기만) 로 돌려 12-23
 - 바꾸는 것: 원격 설정. **그날 허락을 받은 뒤에만**
 ```
 버섯 숲을 열 날이다 (D-281). 사용자에게 한국어로 짧게 알리고, 허락받으면 remote-config.yml 로 area_mushroom_forest_open=1 을 쓴다.
-쓴 뒤 values=show 로 확인하고 BIBLE 에 기록한다. 그다음 9장 구름 정원 준비(2월 중순 목표)를 제안한다.
+쓴 뒤 values=show 로 확인하고 BIBLE 에 기록한다. 다음 9장 구름 정원은 2027-03-15 에 연다 (D-433). 3월 초에 준비를 제안한다.
 ```
 
 ### B-6. 2월 스토어 그림 확인과 3월 그림

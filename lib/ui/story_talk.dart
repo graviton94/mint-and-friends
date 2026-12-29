@@ -107,7 +107,7 @@ class TalkScene {
   final List<String>? replay;
 
   /// 이 첫 만남이 여는 장의 장면들: 첫 만남 → 중간 이야기 → 마무리 (12장은 끝 이야기까지).
-  List<String> get chapter =>
+  List<String> chapter(GameState? game) =>
       replay ??
       [
         key,
@@ -115,7 +115,11 @@ class TalkScene {
             in GameState.midScenes[area] ?? const <(int, String)>[])
           k,
         ?GameState.endScenes[area],
-        if (area == GameState.lastChapter) ...GameState.epilogue,
+        if (area == GameState.lastChapter) ...[
+          ...GameState.epilogue,
+          // 모두의 꽃이 핀 뒤의 이야기는 본 사람에게만
+          if (game?.endingSeen ?? false) ...GameState.bloomScenes,
+        ],
       ];
 
   /// 줄마다 그림 위에 세우는 것들 (떠 있는 종이 · 친구, D-317). 없으면 없음.

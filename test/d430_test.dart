@@ -17,7 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 GameState _game() =>
     GameState(random: Random(1), clock: () => DateTime(2027, 1, 5, 12))
-      ..level = 60;
+      ..level = 60
+      ..startedAt = DateTime(2026);
 
 /// [area] 를 다 꾸몄다.
 void _finish(GameState g, int area) {
@@ -75,7 +76,9 @@ void main() {
   });
 
   test('재단장 조건은 열린 정원 수를 넘지 않는다', () {
-    final g = _game()..renewCount = 6;
+    final g = _game()
+      ..renewCount = 6
+      ..priceRuns = 1;
     expect(Renewal.needArea(6), 8);
     expect(g.renewNeedArea, 7);
     g.upgrades[UpgradeType.basketTier] = Renewal.needBasketTier;

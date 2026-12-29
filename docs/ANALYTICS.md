@@ -23,6 +23,7 @@ GA 속성 565225845 (Firebase `mintandfriends-3bb24`). 테스트 기기(Play 사
 | 친구 사진관 | `studio_open`(from) → `studio_try`(없는 옷 입어보기) · `studio_shot`(bg · friends · outfits) → `photo_save`(ok) · `share_done`(kind photo) |
 | 환불 | `refund_revoke` |
 | 대표 정원 (D-293) | `showcase_set` (kind = follow 지금 구역 · past 지난 구역 · field 졸업 정원 · event 이벤트 정원, area 1부터 · 이벤트는 보기 번호, run 회차, level) |
+| 끝까지 가는 길 (D-433 ~ D-437, 1.4.0부터) | `stage_fx`(area · run), `bloom`(n 몇 번째 물 · run), `ending`(days 논 날 수 · run). `n` · `run` · `days` 는 GA 화면에서 따로 나눠 보지 못하고 BigQuery 에서 본다 |
 
 사용자 속성: `payer` · `pass`(none · timed · sub) · `lang` · `renew` · `area` · `player_level` · `event_pass`.
 

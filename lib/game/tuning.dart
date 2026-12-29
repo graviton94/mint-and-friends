@@ -91,6 +91,20 @@ class Tuning {
   static bool springOpen = false;
   static bool springInvite = false;
 
+  /// 이야기 정원이 열리는 날 (D-433, 원격 area_(구역)_day = yyyymmdd, 0 = 아직 정하지 않음).
+  /// 남은 날을 보여 주는 데만 쓴다. 여는 것은 area_(구역)_open.
+  static const Map<String, int> areaDaysDefault = {
+    'mushroom_forest': 20270115,
+    'cloud_garden': 20270315,
+    'bamboo_garden': 20270520,
+    'candy_village': 20270722,
+    'hot_spring': 20270920,
+  };
+  static final Map<String, int> areaDays = {...areaDaysDefault};
+
+  /// 모두의 꽃에 물 한 번 주는 별 (D-436).
+  static int bloomStars = 100000;
+
   /// 친구 여행 (D-298): 켜기 · 비용(시간당 수입 × 시간) · 코인 선물 배율 · 인기 여행지 덮어쓰기.
   /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298).
   /// 0.35(21분치)는 지갑에 1.5~2번치밖에 없어 너무 비쌌다 (가벼운 유저는 한 번도 못 보내는 날도) → 0.2(12분치), D-305
@@ -180,6 +194,9 @@ class Tuning {
     'area_candy_village_invite': (0, 1, (v) => candyInvite = v >= 1),
     'area_hot_spring_open': (0, 1, (v) => springOpen = v >= 1),
     'area_hot_spring_invite': (0, 1, (v) => springInvite = v >= 1),
+    for (final id in areaDaysDefault.keys)
+      'area_${id}_day': (0, 21000101, (v) => areaDays[id] = v.toInt()),
+    'bloom_stars': (1000, 1000000, (v) => bloomStars = v.toInt()),
     'bed_share': (0, 3, (v) => bedShare = v.toDouble()),
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
@@ -231,6 +248,8 @@ class Tuning {
     'area_candy_village_invite': 0,
     'area_hot_spring_open': 0,
     'area_hot_spring_invite': 0,
+    for (final e in areaDaysDefault.entries) 'area_${e.key}_day': e.value,
+    'bloom_stars': 100000,
     'bed_share': 0.3,
     'trip_open': 1,
     'trip_cost_hours': 0.1,

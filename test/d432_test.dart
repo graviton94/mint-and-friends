@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/econ.dart';
 import 'package:mint_and_friends/game/event_garden.dart';
+import 'package:mint_and_friends/game/finale.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 
 final _at = DateTime(2027, 1, 5, 12);
@@ -131,10 +132,11 @@ void main() {
     }
   });
 
-  test('이벤트가 붙잡는 별: 첫 회차 절반, 6회차부터 1.75배 (여덟 개에 열흘 남짓)', () {
-    int cost(int run) {
+  test('이벤트가 붙잡는 별: 첫 회차 절반, 꽃을 다 피운 뒤 6회차부터 1.75배 (D-433)', () {
+    int cost(int run, {int bloom = 0}) {
       final g = _make()
         ..renewCount = run
+        ..bloom = bloom
         ..starDays.addAll({'2027-01-03': 1000, '2027-01-04': 1000});
       return g.eventBase(EventGardens.all.first.event);
     }
@@ -142,7 +144,8 @@ void main() {
     expect(cost(2), 1000);
     expect(cost(1), 500);
     expect(cost(5), 1000);
-    expect(cost(6), 1750);
+    expect(cost(6), 1000);
+    expect(cost(6, bloom: Bloom.waters), 1750);
   });
 
   group('끝나는 날', () {

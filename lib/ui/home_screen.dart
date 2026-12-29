@@ -10,6 +10,7 @@ import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
 import '../game/event_pass.dart';
+import '../game/finale.dart';
 import '../game/format.dart';
 import '../game/game_state.dart';
 import '../game/photo_cards.dart';
@@ -38,6 +39,7 @@ import 'decor_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
+import 'finale_ui.dart';
 import 'levelup_ui.dart';
 import 'next_way_ui.dart';
 import 'renew_ui.dart';
@@ -693,6 +695,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       // 재단장 카드는 졸업 파티가 직접 보여 준다 (D-252)
       case CardEvent(source: 'card.src.renew'):
         break;
+      // 엔딩 카드는 엔딩 마지막 창이 보여 준다 (D-437)
+      case CardEvent(source: 'card.src.ending'):
+        break;
       case CardEvent(:final card, :final count, :final source):
         // 사진 카드 (D-239): 도장 알림이 지나간 뒤, 다른 창이 다 닫히면 카드가 뒤집히며 나온다
         void reveal() {
@@ -885,7 +890,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             RewardPopup.show(context, gift, title: tr('diary.reward'));
           }
           _areaFlow = false;
-          if (game.areaFull && !_quiet(area)) {
+          // 마지막 이야기가 '씨앗을 보러 가자!' 로 끝난다: 바로 모두의 꽃으로 (D-436)
+          if (ending && game.bloomHere && game.bloom == 0) {
+            _whenIdle(_openBloom);
+          } else if (game.areaFull && !_quiet(area)) {
             _whenIdle(
               () => _mintSays(tr(game.atRoadEnd ? 'way.mintEnd' : 'way.mint')),
             );
@@ -1146,7 +1154,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     final rest = _askRest?.isActive ?? false;
     final id = _asks.entries
-        .where((e) => _calmSec >= e.value.gap && !(rest && e.value.offer))
+        .where(
+          (e) =>
+              _calmSec >= e.value.gap &&
+              !((rest || game.bloomToday) && e.value.offer),
+        )
         .firstOrNull
         ?.key;
     if (id == null) return;
@@ -1189,6 +1201,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 이야기 장면 도중 · 직후에는 끼어들지 않는다. [first] 는 장면보다 먼저 보이는 차례 (D-386).
   Future<void> _restAd({bool first = false}) async {
     if (game.onInstallDay || game.inFirstYard || game.inFreshYard) return;
+    if (game.bloomToday) return;
     if (!first &&
         DateTime.now().difference(_sceneAt) < const Duration(seconds: 20)) {
       return;
@@ -3758,6 +3771,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 소식은 출석 선물 뒤에도 (하루 한 번 오는 유저는 늘 출석 선물이 있어 영영 못 봤다).
   Future<void> Function()? _greetNext({required bool gift}) {
     if (_tut != _tutDone) return _missedScene();
+    // 꽃이 다 폈는데 엔딩을 미뤄 두었다 (D-437). 엔딩을 본 날은 다른 창을 권하지 않는다
+    if (game.endingDue) return _openEnding;
+    if (game.bloomToday) return null;
     // 이야기가 생기기 전부터 하던 플레이어도 첫 만남 장면을 한 번
     if (!game.storyIntroSeen && !_beforeFirstDecor) {
       return () => showStoryIntro(context, game);
@@ -5173,6 +5189,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 열린 정원을 모두 가꿨다 (D-430): 길 대신 재단장 칸.
   Widget _roadEndTile() {
+    // 마지막 정원이면 모두의 꽃 (D-436)
+    if (game.bloomHere || game.endingDue) {
+      final cost = Bloom.price;
+      return _BarTile(
+        key: _kDecor,
+        icon: 'event_sprout',
+        label: tr('bloom.tile'),
+        sub: game.endingDue
+            ? tr('bloom.tileReady')
+            : game.canWater
+            ? '[[star]] ${fmt(cost.toDouble())}'
+            : '[[star]] ${fmt(game.stars.toDouble())}/${fmt(cost.toDouble())}',
+        badge: game.endingDue || game.canWater,
+        fill: game.endingDue
+            ? 1
+            : (game.stars / cost).clamp(0.0, 1.0).toDouble(),
+        onTap: _openBloom,
+      );
+    }
     final conds = renewConds(game);
     return _BarTile(
       key: _kDecor,
@@ -5194,7 +5229,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 다음에 갈 길 (D-403): 재단장할 수 있으면 둘 중 고르고, 아니면 길 놓기 창.
   Future<void> _buildPath({bool now = false}) async {
     if (game.atRoadEnd) {
-      if (await showRoadEnd(context, game) && mounted) {
+      final wait = game.waitingArea != null;
+      final pick = wait ? await showWaiting(context, game) : null;
+      if (!mounted) return;
+      if (pick == WaitPick.event) {
+        final ev = game.eventGardenActive;
+        if (ev != null) setState(() => _viewArea = ev.view);
+        return;
+      }
+      if (wait
+          ? pick == WaitPick.renew
+          : await showRoadEnd(context, game) && mounted) {
         if (game.canRenew) {
           await _renew();
         } else {
@@ -5224,6 +5269,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (await showNextGarden(context, game, const Reward()) && mounted) {
       game.buildPath();
     }
+  }
+
+  /// 모두의 꽃 (D-436): 물을 주면 친구가 찾아오고, 열두 번째에는 엔딩으로 이어진다.
+  Future<void> _openBloom() async {
+    if (!game.endingDue) {
+      if (!await showBloom(context, game) || !mounted) return;
+      if (!game.waterBloom()) return;
+      _sceneAt = DateTime.now();
+      await showPour(context, game.bloom);
+      if (!mounted) return;
+    }
+    if (game.endingDue) await _openEnding();
+  }
+
+  Future<void> _openEnding() async {
+    if (!await showBloomReady(context) || !mounted) return;
+    await showEnding(context, game);
+    _sceneAt = DateTime.now();
   }
 
   // ---------------------------------------------------------------- 별이 모였다 (D-403)

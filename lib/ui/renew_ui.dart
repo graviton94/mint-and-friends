@@ -324,7 +324,9 @@ Future<void> _seedSheet(
           bg: 'renew_meadow',
           tag: tr('seeds.summary', {'r': game.renewCount}),
           big: tr('seeds.income', {
-            'v': game.seedMultiplier.toStringAsFixed(1),
+            'v': game.seedMultiplier >= 1000
+                ? fmt(game.seedMultiplier)
+                : game.seedMultiplier.toStringAsFixed(1),
           }),
           note: tr('seeds.note'),
           art: Row(
@@ -383,11 +385,15 @@ class _PerkRow extends StatelessWidget {
     SeedPerk.mastery =>
       '−${((1 - pow(Renewal.masteryCostCut, min(lv, 10))) * 100).round()}%',
     SeedPerk.gardenMemory => tr('seeds.areas', {'n': lv}),
-    SeedPerk.autoMemory => lvText(1 + Upgrades.autoMemoryStep * lv),
-    SeedPerk.basketPreopen || SeedPerk.appleMemory || SeedPerk.autoBuy => null,
+    SeedPerk.basketPreopen ||
+    SeedPerk.autoBuy ||
+    SeedPerk.helperFriends => null,
   };
 
   String _effect(int lv, {required bool maxed}) {
+    if (def.perk == SeedPerk.basketPreopen) {
+      return tr('seeds.preopen.${maxed ? 2 : lv + 1}');
+    }
     final now = _at(lv);
     if (now == null) return tr('seeds.once');
     final v = maxed ? now : '$now → ${_at(lv + 1)}';

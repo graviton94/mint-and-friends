@@ -237,6 +237,13 @@ String fmtDateTime(DateTime t) {
   return '$md ${two(t.hour)}:${two(t.minute)}';
 }
 
+/// 요일까지 적은 날짜: '1월 15일 금요일'.
+String fmtDay(DateTime t) => tr('date.day', {
+  'm': tr('date.months').split('|')[t.month - 1],
+  'd': t.day,
+  'w': tr('date.week').split('|')[t.weekday - 1],
+});
+
 /// Use Google Play's localized price; never present a Korean estimate as an
 /// Indonesian or Vietnamese price when the store hasn't returned product data yet.
 String storePriceLabel(String? localPrice, String krwFallback) =>

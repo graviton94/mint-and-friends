@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/finale.dart';
 import '../game/game_state.dart';
 import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
@@ -101,10 +102,19 @@ class PhotoCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = width / 92;
-    final def = Friends.all.where((f) => f.id == card.friend).firstOrNull;
+    // 엔딩 카드는 엔딩 그림 그대로 (친구가 그림 안에 있다, D-436)
+    final ending = card.bg == Bloom.endBg;
+    final def = ending
+        ? null
+        : Friends.all.where((f) => f.id == card.friend).firstOrNull;
     final area = Garden.areas.where((a) => a.id == card.bg).firstOrNull;
     final bg = area == null
-        ? ArtRef('assets/art/areas/${card.bg}_bg.webp', '')
+        ? ArtRef(
+            ending
+                ? 'assets/art/story/ending.webp'
+                : 'assets/art/areas/${card.bg}_bg.webp',
+            '',
+          )
         : Art.areaBackground(area);
     final g = card.grade.index;
     final colors = cardFrames[g];
@@ -275,6 +285,7 @@ String cardLookName(PhotoCard c) =>
     c.look.isEmpty ? tr('card.lookBase') : tr('outfit.${c.look}');
 
 String cardBgName(String id) {
+  if (id == Bloom.endBg) return tr('bloom.title');
   final a = Garden.areas.where((x) => x.id == id).firstOrNull;
   if (a != null) return tr(a.key);
   return tr('event.${id.replaceFirst('ev_', '')}.garden');
@@ -698,7 +709,9 @@ Future<void> showCardDetail(
         PhotoCardView(card: card, count: n, width: 180),
         const SizedBox(height: 10),
         FitLine.oneLine(
-          '${friendName(card.friend)} · ${cardLookName(card)}',
+          card.bg == Bloom.endBg
+              ? tr('bloom.gift2Sub')
+              : '${friendName(card.friend)} · ${cardLookName(card)}',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 16),
         ),

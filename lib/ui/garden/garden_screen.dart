@@ -13,6 +13,7 @@ import '../../i18n/l10n.dart';
 import '../../i18n/names.dart';
 import '../../services/audio_service.dart';
 import '../photo_studio.dart';
+import '../stage_fx_ui.dart';
 import '../share_flow.dart';
 import '../theme.dart';
 import '../widgets/frame_box.dart';
@@ -140,6 +141,22 @@ class _GardenScreenState extends State<GardenScreen> {
   bool get _showcaseOn =>
       game.showcaseAllowed(_area) &&
       (game.currentArea > 0 || _area != game.currentArea);
+
+  bool get _fxOpen => game.stageFxOpen(_area);
+
+  /// 배경 효과: 처음이면 보고 사고, 산 뒤에는 켜고 끈다.
+  Future<void> _stageFx() async {
+    if (game.ownsStageFx(_area)) {
+      sfx(Sfx.tap);
+      game.toggleStageFx(_area);
+      return;
+    }
+    final area = _area;
+    if (!await showStageFxBuy(context, game, area) || !mounted) return;
+    if (!game.buyStageFx(area)) return;
+    sfx(Sfx.place);
+    haptic(Haptic.big);
+  }
 
   /// 이 정원을 대표로. 이미 대표면 다른 정원을 고르는 창을 연다.
   void _pickShowcase() {
@@ -342,15 +359,34 @@ class _GardenScreenState extends State<GardenScreen> {
                                       ),
                                     ),
                                     // 대표 정원 고르기 (D-414: 첫 화면 이름표에서 옮겨 옴)
-                                    if (_showcaseOn)
-                                      Positioned(
-                                        left: 8,
-                                        top: 9,
-                                        child: _ShowcasePill(
-                                          on: _area == game.showcaseNow,
-                                          onTap: _pickShowcase,
-                                        ),
+                                    // 그 옆에 배경 효과 (D-435: 다 꾸민 정원에만)
+                                    Positioned(
+                                      left: 8,
+                                      right: 58,
+                                      top: 9,
+                                      child: Row(
+                                        children: [
+                                          if (_showcaseOn)
+                                            Flexible(
+                                              child: _ShowcasePill(
+                                                on: _area == game.showcaseNow,
+                                                onTap: _pickShowcase,
+                                              ),
+                                            ),
+                                          if (_showcaseOn && _fxOpen)
+                                            const SizedBox(width: 6),
+                                          if (_fxOpen)
+                                            Flexible(
+                                              child: _GardenPill(
+                                                icon: 'sparkle',
+                                                label: tr('stageFx.pill'),
+                                                on: game.stageFxOn(_area),
+                                                onTap: _stageFx,
+                                              ),
+                                            ),
+                                        ],
                                       ),
+                                    ),
                                     // 카메라: 이 정원을 배경으로 친구 사진관 (D-201 자리 그대로, 1.3.0)
                                     Positioned(
                                       right: 8,
@@ -880,6 +916,27 @@ class _ShowcasePill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  Widget build(BuildContext context) => _GardenPill(
+    icon: 'visit',
+    label: tr(on ? 'showcase.title' : 'showcase.pick'),
+    on: on,
+    onTap: onTap,
+  );
+}
+
+/// 정원 그림 위쪽의 둥근 버튼. 켜져 있으면 금색.
+class _GardenPill extends StatelessWidget {
+  const _GardenPill({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+  final String icon, label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: Container(
@@ -894,11 +951,11 @@ class _ShowcasePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ArtImage(Art.icon('visit'), size: 24),
+          ArtImage(Art.icon(icon), size: 24),
           const SizedBox(width: 5),
           Flexible(
             child: FitLine.oneLine(
-              tr(on ? 'showcase.title' : 'showcase.pick'),
+              label,
               style: const TextStyle(fontSize: 14, color: Color(0xFF5A3A1E)),
             ),
           ),

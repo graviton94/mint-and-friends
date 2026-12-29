@@ -32,7 +32,9 @@ void main() {
     Garden.visited = [];
     open(0);
   });
-  GameState make() => GameState(random: Random(1), clock: () => now);
+  GameState make() =>
+      GameState(random: Random(1), clock: () => now)
+        ..startedAt = DateTime(2025);
 
   const chapters = {
     10: ('bamboo_garden', 'danbi', 'pagoda', SetEffect.tripCoins),

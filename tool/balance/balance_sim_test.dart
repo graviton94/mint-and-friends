@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/event_garden.dart';
+import 'package:mint_and_friends/game/finale.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/trips.dart';
@@ -63,6 +64,7 @@ class Acc {
 }
 
 class Sim {
+  bool get _pay => p.spendGems || Platform.environment['SIM_PAY'] == '1';
   final Profile p;
   late GameState g;
   late DateTime now;
@@ -135,9 +137,9 @@ class Sim {
     if (Platform.environment['SIM_FX'] == '1') {
       g.effects.addAll(EventPass.giftEffects);
     }
-    if (p.starterGems > 0) g.grantGems(p.starterGems);
+    if (p.starterGems > 0 || _pay) g.grantGems(_pay ? 500 : p.starterGems);
     // 과금 유저 (D-181): 1년 내내 정원 패스
-    if (p.spendGems) g.passUntil = start.add(const Duration(days: 400));
+    if (_pay || Platform.environment['SIM_PASS'] == '1') g.passUntil = start.add(const Duration(days: 400));
   }
 
   /// 호출 전후 차이로 에너지 · 코인 · 별 출처를 기록한다.
@@ -679,7 +681,7 @@ class Sim {
   }
 
   void heavyGems(double sessionLeftSec) {
-    if (!p.spendGems) return;
+    if (!_pay) return;
     if (g.isUnlocked(Feature.boost) &&
         !g.boosted(BoostKind.energy) &&
         sessionLeftSec > 300 &&
@@ -756,7 +758,11 @@ class Sim {
 
     if (Platform.environment['SIM_CAL'] == '1') {
       bool at(int m, int d) => !now.isBefore(DateTime(2027, m, d));
-      Tuning.forestOpen = at(1, 15); Tuning.cloudOpen = at(2, 15); Tuning.bambooOpen = at(3, 15); Tuning.candyOpen = at(4, 21); Tuning.springOpen = at(5, 28);
+      // 여는 날은 게임 기본값 그대로 (D-433). SIM_DATES=1.15,3.15,… 로 바꿔 본다
+      final cal = Platform.environment['SIM_DATES']?.split(',').map((x) => x.split('.').map(int.parse).toList()).toList() ??
+          [for (final v in Tuning.areaDaysDefault.values) [v ~/ 100 % 100, v % 100]];
+      bool o(int i) => at(cal[i][0], cal[i][1]);
+      Tuning.forestOpen = o(0); Tuning.cloudOpen = o(1); Tuning.bambooOpen = o(2); Tuning.candyOpen = o(3); Tuning.springOpen = o(4);
     }
     // BALANCE_OFFMAX=1: 오프라인 한도 강화를 그 레벨 최대까지 산 사람 기준 (D-212)
     if (Platform.environment['BALANCE_OFFMAX'] == '1' && g.level >= 8) {
@@ -818,8 +824,10 @@ class Sim {
         mergeAll();
         deliverAll();
         handleMax();
+        bloom();
         eventDecor();
         placeDecor();
+        stageFx();
         maybeRenew(day);
         buyStuff();
         if (s % 60 == 0) market();
@@ -921,8 +929,27 @@ class Sim {
 
   final List<String> renews = [];
 
+  /// 배경 효과 (SIM_STAGEFX=1): 기다리는 동안 열린 정원 것을 앞에서부터 산다.
+  void stageFx() {
+    if (Platform.environment['SIM_STAGEFX'] != '1' || g.bloomOpen || !g.atRoadEnd) return;
+    final ev = g.currentEvent; if (ev != null && !g.eventDone(ev.id)) return;
+    for (var a = 0; a <= g.currentArea; a++) {
+      if (g.ownsStageFx(a) || !g.stageFxOpen(a)) continue;
+      final c = StageFx.price(a);
+      if (!g.buyStageFx(a)) return;
+      ledS['fx'] = (ledS['fx'] ?? 0) + c; act(); once('배경효과', '$a');
+    }
+  }
+
+  /// 모두의 꽃 (D-436): 마지막 정원을 다 꾸미면 별이 모이는 대로 물을 준다.
+  void bloom() {
+    if (!g.bloomHere || !g.waterBloom()) return;
+    ledS['flower'] = (ledS['flower'] ?? 0) + Bloom.price; act(); once('모두의꽃', '${g.bloom}');
+  }
+
   /// 재단장: 지금 받을 씨앗이 가진 씨앗의 절반(최소 3) 이상이면 한다 (흔한 환생 기준). 씨앗 강화는 싼 것부터.
   void maybeRenew(int day) {
+    if (g.bloomHere) return; // 꽃을 피우는 동안은 재단장하지 않는다
     if (!g.canRenew) return;
     final n = g.renewSeedsPreview;
     // 게임의 '추천' 표시를 그대로 따른다: 씨앗이 절반 이상 · 30분 못 삼 · 회차 상한 (D-178/D-180)

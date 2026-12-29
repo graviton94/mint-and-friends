@@ -258,6 +258,7 @@ Future<void> _upgradesSheet(
         children: [
           if (onRenew != null && RenewCard.visible(game))
             RenewCard(game: game, onOpen: onRenew),
+          if (game.perkLv(SeedPerk.autoBuy) > 0) _HelperCard(game: game),
           // 강화 카드 (D-182): 바구니 등급 · 사슬 카드 · 안 연 사슬 · 편의 타일
           _BasketTierCard(
             key: focus == UpgradeType.basketTier ? focusKey : null,
@@ -7418,6 +7419,96 @@ class PassTotals extends StatelessWidget {
           tr('pass.total.min', {'n': (ads * 30 / 60).round()}),
         ),
       ],
+    );
+  }
+}
+
+/// 강화 도우미 칸 (D-434): 강화 창 맨 위에서 켜고 끄고, 지난 단계까지 얼마나 왔는지.
+class _HelperCard extends StatelessWidget {
+  const _HelperCard({required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:now, :best) = game.helperProgress;
+    final done = now >= best;
+    final on = game.autoBuyOn;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(11, 9, 10, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2D3B5), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ArtImage(Art.icon(Renewal.of(SeedPerk.autoBuy).icon), size: 42),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FitLine.oneLine(
+                      tr('seeds.autoBuy'),
+                      style: const TextStyle(fontSize: 16, height: 1.2),
+                    ),
+                    FitLine(
+                      !on
+                          ? tr('helper.off')
+                          : done
+                          ? tr('helper.one')
+                          : tr('helper.all'),
+                      maxLines: 2,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        height: 1.25,
+                        color: Color(0xFF7A6650),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              CostButton(
+                width: 84,
+                frame: on ? 'button_gold' : 'button_white',
+                label: tr(on ? 'seeds.on' : 'seeds.off'),
+                onPressed: () => game.setAutoBuy(!on),
+              ),
+            ],
+          ),
+          if (on && !done) ...[
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
+                      value: now / best,
+                      minHeight: 9,
+                      backgroundColor: const Color(0xFFEDE3CE),
+                      color: Palette.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$now / $best',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF6B5638),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

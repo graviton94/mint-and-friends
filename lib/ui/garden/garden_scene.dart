@@ -23,6 +23,7 @@ import '../tutorial.dart' show CoachGlove;
 import '../story_fx.dart' show paintMeteors;
 import 'bed_ring.dart';
 import 'sky_layer.dart';
+import 'stage_fx.dart';
 
 /// 위쪽 정원 씬.
 ///
@@ -940,6 +941,22 @@ class _GardenSceneState extends State<GardenScene>
                           ),
                         ),
                       ),
+                    // 정원 배경 효과 (D-435): 먼 것은 장식 뒤, 가까운 것은 앞. 계절 효과와 함께 보인다
+                    if (game.stageFxOn(widget.area))
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: StageFxPainter(
+                                _clock,
+                                () => _clock.t,
+                                area.id,
+                                front: false,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     _tinted(moving(() => _worldLayer(_def, canvas))),
                     // 비 · 눈 · 반딧불: 장식 · 친구 위, 누르는 것들 아래
                     if (_sky case final sky?)
@@ -962,6 +979,21 @@ class _GardenSceneState extends State<GardenScene>
                     if (widget.showEmptySlots)
                       Positioned.fill(
                         child: Stack(children: _markerHits(area, canvas, seen)),
+                      ),
+                    if (game.stageFxOn(widget.area))
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: StageFxPainter(
+                                _clock,
+                                () => _clock.t,
+                                area.id,
+                                front: true,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     // 말풍선 아래에 (빗방울 · 별똥별이 글자를 가리지 않게)
                     // 정원 효과: 계절 세트 풍경(그 구역, 진하게)이 우선, 아니면 새싹 정원 패키지의 옅은 계절 효과
@@ -993,6 +1025,7 @@ class _GardenSceneState extends State<GardenScene>
                                         particles: _seasonParticles(
                                           Garden.seasonIndexOf(st),
                                         ),
+                                        mapleOnly: _ginkgoOn,
                                       ),
                                       null when game.effectOn == 'camp' =>
                                         _SeasonPainter(
@@ -1000,6 +1033,7 @@ class _GardenSceneState extends State<GardenScene>
                                           season: 2,
                                           intense: true,
                                           particles: _seasonParticles(2),
+                                          mapleOnly: _ginkgoOn,
                                         ),
                                       null => _SeasonPainter(
                                         clock: _clock,
@@ -1011,6 +1045,7 @@ class _GardenSceneState extends State<GardenScene>
                                             Season.month,
                                           ),
                                         ),
+                                        mapleOnly: _ginkgoOn,
                                       ),
                                     },
                             ),
@@ -1044,6 +1079,8 @@ class _GardenSceneState extends State<GardenScene>
       },
     );
   }
+
+  bool get _ginkgoOn => _def.id == 'orchard' && game.stageFxOn(widget.area);
 
   double _skyTime() => (_clock.t / 12) % 1;
 
@@ -2635,6 +2672,7 @@ class _SeasonPainter extends CustomPainter {
     this.intense = false,
     this.night = false,
     this.particles = 1,
+    this.mapleOnly = false,
   }) : super(repaint: clock);
   final _GardenClock clock;
   double get t => clock.t;
@@ -2644,6 +2682,9 @@ class _SeasonPainter extends CustomPainter {
 
   /// 날리는 것 배수 (D-274: 비 · 눈이 오면 0, 겨울 풍경에 눈이 오면 1.5).
   final double particles;
+
+  /// 은행잎은 정원 배경 효과가 맡는다 (과수원, D-435).
+  final bool mapleOnly;
 
   static int seasonOfMonth(int m) => switch (m) {
     3 || 4 || 5 => 0,
@@ -2708,7 +2749,7 @@ class _SeasonPainter extends CustomPainter {
       final rot = t * (0.8 + b) + i;
       final sprite = switch (season) {
         0 => 'cherry_petal',
-        2 => i % 3 == 0 ? 'ginkgo_leaf' : 'maple_leaf',
+        2 => i % 3 == 0 && !mapleOnly ? 'ginkgo_leaf' : 'maple_leaf',
         _ => 'snowflake',
       };
       final sz = switch (season) {

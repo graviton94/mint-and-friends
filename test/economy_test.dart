@@ -1011,7 +1011,7 @@ void main() {
     expect(g.lv(UpgradeType.basketTier), 0);
     expect(g.lv(UpgradeType.flowerPower), 0);
     expect(g.runCoins, 0);
-    expect(g.lv(UpgradeType.energyRegen), 1); // 편의 줄은 Lv.1 부터 (D-261)
+    expect(g.lv(UpgradeType.energyRegen), Upgrades.autoStart); // D-434
     // 정원도 처음부터 (D-178): 놓은 장식은 앨범에 남고, 친구는 남는다
     expect(g.placed, isEmpty);
     expect(g.currentArea, 0);
@@ -1205,7 +1205,11 @@ void main() {
         if (!Renewal.keepUpgrades.contains(t) && t != UpgradeType.basketTier) {
           expect(
             g.lv(t),
-            Renewal.startAtOne.contains(t) ? 1 : 0,
+            Upgrades.autoLines.contains(t)
+                ? Upgrades.autoStart
+                : Renewal.startAtOne.contains(t)
+                ? 1
+                : 0,
             reason: t.name,
           );
         }

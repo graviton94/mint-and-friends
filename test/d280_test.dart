@@ -23,7 +23,9 @@ void main() {
     Tuning.forestOpen = false;
     Tuning.forestInvite = false;
   });
-  GameState make() => GameState(random: Random(1), clock: () => now);
+  GameState make() =>
+      GameState(random: Random(1), clock: () => now)
+        ..startedAt = DateTime(2025);
 
   test('닫혀 있으면 순환에도 · 도감에도 없다', () {
     Tuning.orchardOpen = true;

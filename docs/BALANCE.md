@@ -1,6 +1,6 @@
 # 밸런스 (경제 곡선)
 
-> **12-28 부터 경제의 정본은 [plan/economy_model.md](plan/economy_model.md) (D-432) · 바구니 표는 [plan/economy_v2.md](plan/economy_v2.md) (D-431)**: 강화 값 · 바구니 단계 · 아이템 값 · 재단장 조건은 그쪽과 `lib/game/econ.dart` 를 본다. 아래에서 그와 다른 숫자는 예전 기록이다.
+> **12-28 부터 경제의 정본은 [plan/economy_model.md](plan/economy_model.md) (D-432) · 바구니 표는 [plan/economy_v2.md](plan/economy_v2.md) (D-431)** · 엔딩까지의 별 값(배경 효과 · 모두의 꽃)과 여는 날은 economy_model.md 6장과 `lib/game/finale.dart` (D-433 ~ D-437): 강화 값 · 바구니 단계 · 아이템 값 · 재단장 조건은 그쪽과 `lib/game/econ.dart` 를 본다. 아래에서 그와 다른 숫자는 예전 기록이다.
 
 머지 장르 조사(2026-11)를 바탕으로 다시 짠 값. 숫자는 `lib/game/config.dart`, 검증은 `flutter test tool/balance_sim_test.dart`.
 

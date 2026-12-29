@@ -60,6 +60,9 @@ import 'ui/event_garden_ui.dart';
 import 'game/photo_cards.dart';
 import 'ui/update_ui.dart';
 import 'ui/trip_ui.dart';
+import 'ui/finale_ui.dart';
+import 'ui/stage_fx_ui.dart';
+import 'ui/renew_guide_ui.dart';
 import 'ui/reveal_ui.dart';
 import 'game/trips.dart';
 import 'services/update_service.dart';
@@ -747,6 +750,29 @@ Future<void> main() async {
         if (scenario == 'renewpre10') { game.upgrades[UpgradeType.basketTier] = 10; game.lifetimeCoins = 2.67e9; showUpgradesSheet(ctx, game, onRenew: () {}); }
         // 열린 정원을 모두 가꿨을 때 (D-430): can=1 이면 재단장할 수 있을 때. home=1 이면 창 없이 홈만
         if (scenario == 'roadend') { final n = int.tryParse(Uri.base.queryParameters['ch'] ?? '') ?? 7; Garden.storyOpen = (x) => Garden.areas.indexOf(x) < n; Garden.visited = []; game.currentArea = game.areaBest = Garden.live.length - 1; game.placed = {for (var i = 0; i < Garden.slotsPerArea; i++) i}; for (var a = 0; a < Garden.live.length; a++) { game.landmarks[a] = 5; } game.renewCount = 5; game.upgrades[UpgradeType.basketTier] = 11; if (Uri.base.queryParameters['can'] == '1') game.lifetimeCoins = 4.6e12; game.notifyListeners(); if (Uri.base.queryParameters['home'] != '1') showRoadEnd(ctx, game); }
+        // D-433 ~ D-438: s=fin&k=wait|soon|flower|pour|ready|credits|end|seeds|helper|fxbuy|home & ch= · n=(물) · own=1(배경 효과 가짐) · sea=1(계절 효과 켬)
+        if (scenario == 'fin') {
+          final q = Uri.base.queryParameters, n = int.tryParse(q['ch'] ?? '') ?? 7, k = q['k'];
+          Garden.storyOpen = (x) => Garden.areas.indexOf(x) < n; Garden.visited = [];
+          game.startedAt = DateTime(2026, 11, 1); game.effectOn = q['sea'] == '1' ? 'seasons' : null;
+          game.currentArea = game.areaBest = n - 1; game.placed = {for (var i = 0; i < Garden.slotsPerArea; i++) i};
+          for (var a = 0; a < n; a++) { game.landmarks[a] = 25; }
+          game.renewCount = 9; game.level = 70; game.stars = int.tryParse(q['st'] ?? '') ?? 1500000; game.bloom = int.tryParse(q['n'] ?? '') ?? 0;
+          game.coins = 4e13; game.lifetimeCoins = 4.6e20; game.seeds = 60000; game.seedsTotal = 90000; game.upgrades[UpgradeType.basketTier] = 25;
+          game.upgradeBest.addAll({UpgradeType.flowerPower: 200, UpgradeType.snackPower: 190, UpgradeType.basketTier: 24});
+          if (q['own'] == '1') { for (var a = 0; a < n; a++) { game.stageFx.add(Garden.areaAt(a).id); } }
+          game.notifyListeners();
+          if (k == 'wait') showWaiting(ctx, game);
+          if (k == 'soon') showRenewGuide(ctx, game, onRenew: () {});
+          if (k == 'flower') showBloom(ctx, game);
+          if (k == 'pour') showPour(ctx, game.bloom);
+          if (k == 'ready') showBloomReady(ctx);
+          if (k == 'credits') Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => CreditsScreen(at: double.tryParse(q['at'] ?? ''))));
+          if (k == 'end') { game.bloom = 12; game.eventStorySeen.addAll(GameState.bloomScenes); showDialog<void>(context: ctx, builder: (_) => FinaleDialog(game: game)); }
+          if (k == 'seeds') showSeedSheet(ctx, game);
+          if (k == 'helper') { game.seedPerks[SeedPerk.autoBuy] = 1; showUpgradesSheet(ctx, game, onRenew: () {}); }
+          if (k == 'fxbuy') showStageFxBuy(ctx, game, n - 1);
+        }
         if (scenario == 'renew') { game.currentArea = game.renewNeedArea; game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'd178merge') { showNewBasketDialog(ctx, [4]); }
         if (scenario == 'd178album') { game.renewCount = 3; game.level = 30; game.areaBest = 3; game.gardens.add(const GardenSnap(run: 1, areas: 2, placed: [0, 1, 2], day: '2026-12-01', styles: {})); game.gardens.add(const GardenSnap(run: 2, areas: 3, placed: [], day: '2026-12-05', styles: {})); showGardenAlbum(ctx, game); }

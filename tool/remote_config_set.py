@@ -22,6 +22,7 @@ ALLOWED = {
     'area_mushroom_forest_open', 'area_mushroom_forest_invite', 'area_cloud_garden_open', 'area_cloud_garden_invite',
     'area_bamboo_garden_open', 'area_bamboo_garden_invite', 'area_candy_village_open', 'area_candy_village_invite',
     'area_hot_spring_open', 'area_hot_spring_invite',
+    'area_mushroom_forest_day', 'area_cloud_garden_day', 'area_bamboo_garden_day', 'area_candy_village_day', 'area_hot_spring_day', 'bloom_stars',
     'bed_share', 'trip_open', 'trip_cost_hours', 'trip_coin_return', 'trip_popular_mask', 'trip_popular_shift',
     'trip_postcard_every', 'trip_popular_postcards', 'trip_cards_per_week', 'trip_postcards_per_card',
 }

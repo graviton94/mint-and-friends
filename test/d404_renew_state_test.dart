@@ -58,6 +58,9 @@ Map<String, dynamic> _rich() {
     'fob': true,
     'ordDay': _today, 'ordToday': 40, 'stOrdToday': 41,
     'seedsT': 900, 'seedsC': 700,
+    'born': DateTime(2026, 11, 1).millisecondsSinceEpoch,
+    'stageFx': ['yard', 'pond'], 'stageFxOff': ['pond'],
+    'bloom': 3, 'bloomDay': _today,
     'featured': [0, 14, _today],
     'seeds': 55,
     'runStart': Renewal.coinsForSeeds(700),
@@ -213,7 +216,7 @@ GameState _load(
 /// 재단장해도 한 글자도 바뀌지 않는 것.
 final _kept =
     '''
-v epoch checkIn checkInDay stamps stampStars decorAt album starDays evBase evGardens
+v born stageFx stageFxOff bloom bloomDay epoch checkIn checkInDay stamps stampStars decorAt album starDays evBase evGardens
 bonusSp bookRows offersDay shopSeen designSeen revoked paid evPassOrd evPassDeal passMonths evPassSt
 gemRefills econ life tut fob tips ordDay ordToday stOrdToday seedV perks level xp cells store
 upg2 lv312 am2 aso abo ep adsDay ads hi areaBest areaIds bSeen bCharge
@@ -288,7 +291,7 @@ final Map<String, _Check> _turned = {
       final want = t == UpgradeType.basketTier
           ? 2
           : Upgrades.autoLines.contains(t)
-          ? 1 + Upgrades.autoMemoryStep
+          ? Upgrades.autoStart
           : Renewal.startAtOne.contains(t)
           ? 1
           : null;

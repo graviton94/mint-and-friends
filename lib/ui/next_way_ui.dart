@@ -12,6 +12,7 @@ import '../services/audio_service.dart';
 import '../i18n/names.dart' show areaName;
 import 'decor_ui.dart' show GardenShot;
 import 'renew_ui.dart' show renewConds;
+import 'stage_fx_ui.dart' show GardenPreview;
 import 'widgets/fit_line.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/icon_text.dart';
@@ -37,7 +38,7 @@ Future<NextWay?> showNextWay(BuildContext context, GameState game) {
 /// 열린 정원을 모두 가꿨다 (D-430): 여기까지라고 알리고 재단장으로 이끈다. 재단장 쪽으로 가면 true.
 Future<bool> showRoadEnd(BuildContext context, GameState game) async {
   sfx(Sfx.open);
-  final can = game.canRenew;
+  final can = game.canRenew, fin = game.endingSeen;
   final conds = renewConds(game);
   return await showDialog<bool>(
         context: context,
@@ -61,9 +62,9 @@ Future<bool> showRoadEnd(BuildContext context, GameState game) async {
               ],
             ),
           ),
-          title: tr('way.endTitle'),
+          title: tr(fin ? 'way.finTitle' : 'way.endTitle'),
           titleSize: 24,
-          subtitle: tr('way.endSub'),
+          subtitle: tr(fin ? 'way.finSub' : 'way.endSub'),
           body: [
             const SizedBox(height: 12),
             Container(
@@ -115,6 +116,196 @@ Future<bool> showRoadEnd(BuildContext context, GameState game) async {
         ),
       ) ??
       false;
+}
+
+enum WaitPick { renew, event }
+
+/// 새 정원을 기다리는 창 (D-433): 다 꾸민 다음 정원을 미리 보여 주고, 나무 팻말에 남은 날. 닫으면 null.
+Future<WaitPick?> showWaiting(BuildContext context, GameState game) {
+  sfx(Sfx.open);
+  return showDialog<WaitPick>(
+    context: context,
+    barrierColor: const Color(0xAA1E1A14),
+    builder: (_) => WaitDialog(game: game),
+  );
+}
+
+/// '3일 뒤' · '내일' · (날을 모르면) '곧'.
+String waitDays(int? days) => days == null
+    ? tr('way.waitSoon')
+    : days == 1
+    ? tr('way.waitTomorrow')
+    : tr('way.waitDays', {'n': days});
+
+class WaitDialog extends StatelessWidget {
+  const WaitDialog({super.key, required this.game});
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final wait = game.waitingArea;
+    final next = wait?.area ?? Garden.areaAt(game.currentArea);
+    final days = wait?.days;
+    final now = game.now;
+    final ev = game.eventGardenActive;
+    final can = game.canRenew;
+    final conds = renewConds(game);
+    return RichDialog(
+      bandRatio: MediaQuery.sizeOf(context).height < 700 ? 1.5 : 1.12,
+      fadeFrom: 0.9,
+      band: LayoutBuilder(
+        builder: (_, c) =>
+            GardenPreview(area: next, w: c.maxWidth, h: c.maxHeight),
+      ),
+      front: LayoutBuilder(
+        builder: (_, c) {
+          final w = c.maxWidth * .62;
+          return Align(
+            alignment: const Alignment(0, .98),
+            child: SizedBox(
+              width: w,
+              height: w * 189 / 450,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'assets/art/frames/title_plaque.webp',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                  Align(
+                    alignment: const Alignment(0, -.10),
+                    child: SizedBox(
+                      width: w * .60,
+                      child: FitLine.oneLine(
+                        waitDays(days),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: w * .152,
+                          height: 1,
+                          color: const Color(0xFF5A3A1E),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+      title: tr('way.waitTitle', {'name': areaName(next)}),
+      titleSize: 26,
+      body: [
+        const SizedBox(height: 3),
+        if (days != null)
+          FitLine.oneLine(
+            fmtDay(DateTime(now.year, now.month, now.day + days)),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: _soft),
+          ),
+        const SizedBox(height: 14),
+        if (ev != null) ...[
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.pop(context, WaitPick.event),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1CF),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  ArtImage(Art.areaIcon(Garden.areaAt(ev.view)), size: 50),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FitLine.oneLine(
+                          areaName(Garden.areaAt(ev.view)),
+                          style: const TextStyle(fontSize: 17, color: _ink),
+                        ),
+                        const SizedBox(height: 2),
+                        FitLine(
+                          tr('way.waitEvent'),
+                          maxLines: 2,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            height: 1.2,
+                            color: _soft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ArtImage(Art.icon('chevron'), size: 20),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+      ],
+      cta: tr(can ? 'way.renewGo' : 'renew.condTitle'),
+      ctaFrame: 'button_gold',
+      ctaSub: can
+          ? '[[golden_seed]] +${game.renewSeedsPreview + game.renewSavingsSeeds}'
+          : tr('renew.condCount', {
+              'k': conds.where((c) => c.value >= 1).length,
+              'n': conds.length,
+            }),
+      onCta: () => Navigator.pop(context, WaitPick.renew),
+      later: tr('way.stay'),
+    );
+  }
+}
+
+/// 곧 열리는 새 정원 한 줄 (재단장 창, [AreaCalendar.soonDays] 일 안).
+class SoonRow extends StatelessWidget {
+  SoonRow({super.key, required AreaDef area, required int days})
+    : art = Art.areaIcon(area),
+      text = days == 1
+          ? tr('way.soonTomorrow', {'name': areaName(area)})
+          : tr('way.soonDays', {'name': areaName(area), 'n': days});
+
+  /// 모두의 꽃을 피우는 중 (D-436): 물이 몇 번 남았는지.
+  SoonRow.bloom({super.key, required int left})
+    : art = Art.icon('event_sprout'),
+      text = tr('bloom.left', {'n': left});
+  final ArtRef art;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(10, 3, 12, 3),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xFFFFF3C9), Color(0xFFFFE59A)],
+      ),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFEBC25A), width: 1.5),
+    ),
+    child: Row(
+      children: [
+        ArtImage(art, size: 32),
+        const SizedBox(width: 9),
+        Expanded(
+          child: FitLine(
+            text,
+            maxLines: 2,
+            style: const TextStyle(
+              fontSize: 15.5,
+              height: 1.15,
+              color: Color(0xFF7A4A08),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class NextWayDialog extends StatelessWidget {

@@ -75,6 +75,7 @@ void main() {
           for (final (_, k) in l) k,
         ...GameState.endScenes.values,
         ...GameState.epilogue,
+        ...GameState.bloomScenes,
         'meet:10',
         'meet:11',
         'meet:12',
@@ -85,19 +86,19 @@ void main() {
   });
 
   test('일기장 다시 보기: 장마다 첫 만남부터 마무리까지, 12장은 끝 이야기까지', () {
-    expect(TalkScene.forDiaryPage(2)!.chapter, [
+    expect(TalkScene.forDiaryPage(2)!.chapter(null), [
       'meet:3',
       'mid:greenhouse:1',
       'mid:greenhouse:2',
       'end:greenhouse',
     ]);
-    expect(TalkScene.forDiaryPage(0)!.chapter, [
+    expect(TalkScene.forDiaryPage(0)!.chapter(null), [
       'open',
       'meet:1',
       'scrap',
       'join',
     ]);
-    expect(TalkScene.forDiaryPage(11)!.chapter, [
+    expect(TalkScene.forDiaryPage(11)!.chapter(null), [
       'meet:12',
       'mid:hot_spring:1',
       'mid:hot_spring:2',
@@ -106,7 +107,7 @@ void main() {
     ]);
     expect(TalkScene.forDiaryPage(12), isNull);
     for (var p = 0; p < 12; p++) {
-      for (final k in TalkScene.forDiaryPage(p)!.chapter) {
+      for (final k in TalkScene.forDiaryPage(p)!.chapter(null)) {
         expect(TalkScene.byKey(k), isNotNull, reason: k);
       }
     }
