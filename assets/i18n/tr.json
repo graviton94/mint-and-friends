@@ -1583,7 +1583,7 @@
   "event.passOutfit": "Özel kıyafet",
   "event.passMore": "20 ödül",
   "event.passLocked": "Biletle açılır",
-  "event.passHow": "Sağdaki altın renkli ödüller açılır",
+  "event.passHow": "Altın renkli ödüllerin hepsi açılır",
   "event.quest.visit": "Bahçeye {n} kez uğra (2 saat arayla)",
   "event.watch": "İzle",
   "patch.1.0.23": "• Mağaza yenilendi: hızlı sekmeler, Elmas Kumbarası, Enerji Dolum Paketi ve Büyüme Paketi\n• Bir bölgenin özel tasarımlarını veya mevsim kıyafetlerini tek seferde alabileceğin setler (%25 indirim)\n• Ocaktan itibaren aylık etkinlik: günlük görevlerle basamakları çık, özel kıyafeti kazan\n• Elinle birleştirdiğinde hafif titreşim (Ayarlar’dan kapatabilirsin)\n• Düğme yazı tipleri ve küçük ekranlardaki satır düzeni iyileştirildi\n\nGüncelleme hediyesi olarak biraz enerji gönderiyoruz!",
@@ -4771,5 +4771,9 @@
   "outfit.parade": "Şenlik Kaptanı",
   "outfit.news": "Köy Muhabiri",
   "dress.by.days": "{n}. gün",
-  "dress.introSub": "Arka plan ve tahta birlikte değişir.\nMenüdeki Görünüm bölümünden istediğin an değiştir."
+  "dress.introSub": "Arka plan ve tahta birlikte değişir.\nMenüdeki Görünüm bölümünden istediğin an değiştir.",
+  "event.tabToday": "Bugün",
+  "event.tabGift": "Ödüller",
+  "event.ahead": "{n} adım daha göster",
+  "patch.1.4.1": "• Yeni Görünüm: arka planı ve tahtayı birlikte değiştir\n• Oynadıkça 8 arka plan, 9 çerçeve ve 8 arkadaş kıyafeti hediye kazan\n• Etkinlik penceresi artık Bugün, Ödüller ve Bilet olarak ayrıldı\n• Karlı Kaplıca Çay Partisi 1 Ocak'ta açılıyor. Etkinlik Bileti'nde 3 sınırlı kart var\n• Kıyafet giyen arkadaşların listede boş görünen bahçe resimleri düzeltildi"
 }

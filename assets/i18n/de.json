@@ -4771,5 +4771,9 @@
   "outfit.parade": "Festkapitän",
   "outfit.news": "Dorfreporter",
   "dress.by.days": "Tag {n}",
-  "dress.introSub": "Hintergrund und Brett ändern sich zusammen.\nJederzeit im Menü unter Aussehen änderbar."
+  "dress.introSub": "Hintergrund und Brett ändern sich zusammen.\nJederzeit im Menü unter Aussehen änderbar.",
+  "event.tabToday": "Heute",
+  "event.tabGift": "Belohnung",
+  "event.ahead": "{n} weitere Schritte ansehen",
+  "patch.1.4.1": "• Neu: Aussehen. Wechsle Hintergrund und Brett zusammen\n• Beim Spielen gibt es 8 Hintergründe, 9 Rahmen und 8 Outfits als Geschenk\n• Das Event-Fenster ist jetzt in Heute, Belohnung und Pass geteilt\n• Das Winter-Teefest im Onsen startet am 1. Januar. Der Event-Pass enthält 3 limitierte Karten\n• Leere Gartenbilder in der Freundesliste behoben, wenn ein Freund ein Outfit trug"
 }

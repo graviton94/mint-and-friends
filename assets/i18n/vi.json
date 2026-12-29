@@ -4771,5 +4771,9 @@
   "outfit.parade": "Đội Trưởng Lễ Hội",
   "outfit.news": "Phóng Viên Làng",
   "dress.by.days": "Ngày thứ {n}",
-  "dress.introSub": "Nền và bàn chơi đổi cùng nhau.\nĐổi bất cứ lúc nào ở mục Giao diện trong menu."
+  "dress.introSub": "Nền và bàn chơi đổi cùng nhau.\nĐổi bất cứ lúc nào ở mục Giao diện trong menu.",
+  "event.tabToday": "Hôm nay",
+  "event.tabGift": "Quà",
+  "event.ahead": "Xem thêm {n} bậc",
+  "patch.1.4.1": "• Mới: Giao diện. Đổi nền và bàn chơi cùng lúc\n• Vừa chơi vừa nhận 8 nền, 9 khung ảnh và 8 bộ đồ cho các bạn\n• Cửa sổ sự kiện nay chia thành Hôm nay, Quà và Thẻ sự kiện\n• Tiệc trà suối nước nóng mùa tuyết mở từ 1/1. Thẻ sự kiện có 3 thẻ giới hạn\n• Sửa lỗi hình vườn bị trống trong danh sách bạn bè khi bạn mặc trang phục"
 }

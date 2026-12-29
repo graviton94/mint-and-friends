@@ -90,13 +90,21 @@ void main() {
     for (var i = 0; i < 4; i++) {
       g.claimEventStep(i, premium: false);
     }
-    await open(t, (c) => showEventSheet(c, BillingService(), g));
+    // 창은 셋으로 나뉜다 (D-448): 오늘 · 보상 · 패스
+    await open(t, (c) => showEventSheet(c, BillingService(), g, tab: 0));
     bool has(String s) => find
         .byWidgetPredicate((w) => w is FitLine && w.text.contains(s))
         .evaluate()
         .isNotEmpty;
     expect(has('7번째 칸 보상'), isTrue);
     expect(has('20칸 중 6칸'), isTrue);
+    expect(has('지난 4칸 다시 보기'), isFalse);
+    await t.tap(
+      find.byWidgetPredicate((w) => w is IconText && w.text == '보상').first,
+    );
+    await t.pump(const Duration(milliseconds: 400));
+    expect(has('7번째 칸 보상'), isFalse);
+    expect(has('칸 더 보기'), isTrue);
     expect(find.text('4'), findsNothing);
     final fold = find.byWidgetPredicate(
       (w) => w is FitLine && w.text.contains('지난 4칸 다시 보기'),

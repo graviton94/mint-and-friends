@@ -4771,5 +4771,9 @@
   "outfit.parade": "Capitán del desfile",
   "outfit.news": "Reportero del pueblo",
   "dress.by.days": "Día {n}",
-  "dress.introSub": "El fondo y el tablero cambian juntos.\nCámbialos cuando quieras en Estilo, en el menú."
+  "dress.introSub": "El fondo y el tablero cambian juntos.\nCámbialos cuando quieras en Estilo, en el menú.",
+  "event.tabToday": "Hoy",
+  "event.tabGift": "Premios",
+  "event.ahead": "Ver {n} pasos más",
+  "patch.1.4.1": "• Nuevo Estilo: cambia el fondo y el tablero juntos\n• Consigue jugando 8 fondos, 9 marcos y 8 trajes para tus amigos\n• La ventana del evento ahora se divide en Hoy, Premios y Pase\n• Té en las termas nevadas abre el 1 de enero. El Pase del evento trae 3 cartas limitadas\n• Arreglamos los jardines vacíos en la lista de amigos cuando llevaban traje"
 }

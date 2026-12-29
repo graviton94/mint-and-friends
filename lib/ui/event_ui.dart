@@ -19,6 +19,7 @@ import 'bundle_ui.dart';
 import 'cards_ui.dart';
 import 'event_garden_ui.dart';
 import 'sheets.dart';
+import 'social_ui.dart' show SheetTabs;
 import 'story_ui.dart';
 import 'theme.dart';
 import 'widgets/deal_ui.dart';
@@ -36,6 +37,7 @@ Future<void> showEventSheet(
   BillingService billing,
   GameState game, {
   Future<bool> Function(AdKind kind)? watchAd,
+  int? tab,
 }) {
   final def = game.currentEvent;
   if (def == null) return Future.value();
@@ -43,7 +45,13 @@ Future<void> showEventSheet(
   if (!game.eventStorySeen.contains('${def.id}:0')) {
     return showEventStory(context, game, def, '0').then((_) {
       if (context.mounted) {
-        return showEventSheet(context, billing, game, watchAd: watchAd);
+        return showEventSheet(
+          context,
+          billing,
+          game,
+          watchAd: watchAd,
+          tab: tab,
+        );
       }
     });
   }
@@ -53,20 +61,52 @@ Future<void> showEventSheet(
     'quests': game.questsDone,
     'pass': game.hasEventPass ? 1 : 0,
   });
-  if (!game.hasEventPass) {
+  final theme = EventTheme.of(def.id);
+  // 한 창에 다 쌓지 않고 셋으로 나눈다 (D-448): 오늘 · 보상 · 패스. 받을 것이 있으면 보상부터.
+  var at = tab ?? (game.eventClaimable > 0 ? 1 : 0);
+  final turn = ValueNotifier(0);
+  // 상품을 본 것은 패스 탭을 열었을 때
+  void seen() {
+    if (at != 2 || game.hasEventPass) return;
     Analytics.instance.offerView(
       billing.eventPassSku(withGarden: game.passActive),
       'event',
     );
   }
-  final passKey = GlobalKey();
-  final theme = EventTheme.of(def.id);
-  return showGameSheet(
-    context,
-    Listenable.merge([billing, game]),
-    () => SheetFrame(
+
+  seen();
+  void go(int i) {
+    if (i == at) return;
+    sfx(Sfx.tap);
+    at = i;
+    turn.value++;
+    seen();
+  }
+
+  return showGameSheet(context, Listenable.merge([billing, game, turn]), () {
+    final sell = !game.hasEventPass;
+    final passTab = sell || game.passMonthOffer;
+    // 패스를 사면 패스 탭이 없어지고, 열린 금빛 칸이 있는 보상으로
+    if (at == 2 && !passTab) at = 1;
+    return SheetFrame(
+      // 탭을 옮기면 맨 위부터
+      key: ValueKey('event-$at'),
       title: tr('event.name.${def.id}'),
       icon: 'event_calendar',
+      fill: true,
+      pinned: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: SheetTabs(
+          index: at,
+          labels: [
+            tr('event.tabToday'),
+            tr('event.tabGift'),
+            if (passTab) tr('event.passTrack'),
+          ],
+          dots: [false, game.eventClaimable > 0, false],
+          onTap: go,
+        ),
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -80,58 +120,55 @@ Future<void> showEventSheet(
           padding: const EdgeInsets.fromLTRB(2, 2, 2, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Banner(def: def, game: game),
-              const SizedBox(height: 12),
-              if (game.eventClaimable > 0) ...[
-                FilledButton(
-                  style: framedButton(
-                    FilledButton.styleFrom(minimumSize: const Size(0, 54)),
-                    'button_green',
-                  ),
-                  onPressed: () => claimAllEvent(context, game),
-                  child: IconText(
-                    tr('ach.claimAll', {'n': game.eventClaimable}),
-                    style: const TextStyle(fontSize: 19),
-                  ),
+            children: switch (at) {
+              0 => [
+                _Banner(def: def, game: game),
+                const SizedBox(height: 10),
+                _Quests(
+                  game: game,
+                  def: def,
+                  watchAd: watchAd,
+                  onLocked: () => go(2),
                 ),
-                const SizedBox(height: 12),
+                if (game.eventGardenOpen case final g?) ...[
+                  const SizedBox(height: 10),
+                  _GardenEntry(game: game, garden: g),
+                ],
               ],
-              _Quests(game: game, def: def, watchAd: watchAd),
-              const SizedBox(height: 12),
-              if (game.eventGardenOpen case final g?) ...[
-                _GardenEntry(game: game, garden: g),
-                const SizedBox(height: 12),
+              1 => [
+                if (game.eventClaimable > 0) ...[
+                  FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(minimumSize: const Size(0, 54)),
+                      'button_green',
+                    ),
+                    onPressed: () => claimAllEvent(context, game),
+                    child: IconText(
+                      tr('ach.claimAll', {'n': game.eventClaimable}),
+                      style: const TextStyle(fontSize: 19),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                _Ladder(
+                  game: game,
+                  def: def,
+                  theme: theme,
+                  onLocked: () => go(2),
+                ),
               ],
-              if (!game.hasEventPass) ...[
-                _PassBuy(key: passKey, billing: billing, game: game, def: def),
-                const SizedBox(height: 12),
-              ] else if (game.passMonthOffer) ...[
-                BundleCard(passMonthBundle(billing, game), billing: billing),
-                const SizedBox(height: 12),
+              _ => [
+                if (sell)
+                  _PassBuy(billing: billing, game: game, def: def)
+                else
+                  BundleCard(passMonthBundle(billing, game), billing: billing),
               ],
-              _Ladder(
-                game: game,
-                def: def,
-                theme: theme,
-                onLocked: () {
-                  sfx(Sfx.tap);
-                  final c = passKey.currentContext;
-                  if (c != null) {
-                    Scrollable.ensureVisible(
-                      c,
-                      alignment: 0.1,
-                      duration: const Duration(milliseconds: 350),
-                    );
-                  }
-                },
-              ),
-            ],
+            },
           ),
         ),
       ),
-    ),
-  );
+    );
+  });
 }
 
 /// 이벤트마다 화면 색 (D-197): 시트 바탕 · 사다리 바탕 · 머리 띠.
@@ -279,7 +316,7 @@ class _Banner extends StatelessWidget {
       width: 2.5,
       line: const Color(0xFF7A5230),
       child: AspectRatio(
-        aspectRatio: 2.1,
+        aspectRatio: 2.75,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -288,26 +325,22 @@ class _Banner extends StatelessWidget {
             else
               const ColoredBox(color: Color(0xFFE6F2DC)),
             if (look.available)
-              Positioned(
-                left: 78,
-                bottom: 42,
-                child: ArtImage(look, size: 104),
-              ),
+              Positioned(left: 78, bottom: 36, child: ArtImage(look, size: 82)),
             Positioned(
               left: 10,
               top: 10,
               child: TagRibbon(tr('event.daysLeft', {'n': days}), size: 13),
             ),
             Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
+              left: 8,
+              right: 8,
+              bottom: 8,
               child: Container(
-                height: 34,
+                height: 30,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: const Color(0xF2FFFBF0),
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(15),
                 ),
                 child: Row(
                   children: [
@@ -354,7 +387,15 @@ class _Bar extends StatelessWidget {
 
 /// 오늘의 퀘스트 (D-401): 도장 세 개 · 퀘스트 네 줄 · 다 하면 받을 다음 보상.
 class _Quests extends StatelessWidget {
-  const _Quests({required this.game, required this.def, this.watchAd});
+  const _Quests({
+    required this.game,
+    required this.def,
+    required this.onLocked,
+    this.watchAd,
+  });
+
+  /// 잠긴 금빛 보상을 누르면 패스 탭으로.
+  final VoidCallback onLocked;
   final GameState game;
   final EventDef def;
 
@@ -374,7 +415,7 @@ class _Quests extends StatelessWidget {
     final done = game.questDone(k);
     final n = min(game.questCount(k), max);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
           ArtImage(IconText.resolve(icons[k]!), size: 32),
@@ -443,31 +484,34 @@ class _Quests extends StatelessWidget {
       final (art, label) = rewardShow(game, def, r, premium);
       final locked = premium && !game.hasEventPass;
       return Expanded(
-        child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: _cellBox(premium),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ArtImage(art, size: 30),
-              const SizedBox(width: 5),
-              Flexible(
-                child: FitLine(
-                  label,
-                  maxLines: 2,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    height: 1.05,
-                    color: _ink,
+        child: GestureDetector(
+          onTap: locked ? onLocked : null,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: _cellBox(premium),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ArtImage(art, size: 30),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: FitLine(
+                    label,
+                    maxLines: 2,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.05,
+                      color: _ink,
+                    ),
                   ),
                 ),
-              ),
-              if (locked) ...[
-                const SizedBox(width: 4),
-                ArtImage(Art.icon('event_gold_lock'), size: 18),
+                if (locked) ...[
+                  const SizedBox(width: 4),
+                  ArtImage(Art.icon('event_gold_lock'), size: 18),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       );
@@ -595,7 +639,6 @@ BoxDecoration _cellBox(bool premium, {bool can = false}) => BoxDecoration(
 /// 패스 사기 (D-115 단순하게 → D-401): 옷 입은 친구가 선 무대 + 받는 것 세 칸 + 사진 카드 + 가격.
 class _PassBuy extends StatelessWidget {
   const _PassBuy({
-    super.key,
     required this.billing,
     required this.game,
     required this.def,
@@ -811,7 +854,10 @@ class _Ladder extends StatefulWidget {
 }
 
 class _LadderState extends State<_Ladder> {
-  bool _all = false;
+  bool _all = false, _ahead = false;
+
+  /// 앞으로 갈 칸은 이만큼만 펴 두고, 마지막 큰 선물은 늘 보인다 (D-448).
+  static const _show = 3;
 
   /// 앞에서부터 받을 것이 남지 않은 칸 수 (바로 앞 한 칸은 남긴다).
   int get _past {
@@ -829,6 +875,10 @@ class _LadderState extends State<_Ladder> {
   Widget build(BuildContext context) {
     final g = widget.game;
     final from = _all ? 0 : _past;
+    const last = EventPass.steps - 1;
+    final to = max(from, g.eventStep) + _show;
+    // 접어도 두 칸 이하면 그냥 다 편다
+    final fold = !_ahead && last - to > 2;
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
       decoration: BoxDecoration(
@@ -855,66 +905,81 @@ class _LadderState extends State<_Ladder> {
           ),
           const SizedBox(height: 6),
           if (from > 0)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                sfx(Sfx.tap);
-                setState(() => _all = true);
-              },
-              child: Container(
-                height: 38,
-                alignment: Alignment.center,
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.75),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: FitLine.oneLine(
-                  '[[check]] ${tr('event.past', {'n': from})}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, color: _soft),
-                ),
-              ),
-            ),
+            _foldRow('[[check]] ${tr('event.past', {'n': from})}', () {
+              _all = true;
+            }),
           for (var i = from; i < EventPass.steps; i++)
-            Container(
-              height: i == EventPass.steps - 1 ? 128 : 74,
-              decoration: i == g.eventStep
-                  ? BoxDecoration(
-                      color: widget.theme.accent.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(16),
-                    )
-                  : null,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _RewardCell(
-                      game: g,
-                      def: widget.def,
-                      i: i,
-                      premium: false,
+            if (fold && i == to)
+              _foldRow(tr('event.ahead', {'n': last - to}), () {
+                _ahead = true;
+              })
+            else if (!fold || i < to || i == last)
+              Container(
+                height: i == last
+                    ? 116
+                    // '받기'가 있는 칸은 조금 높게
+                    : i < g.eventStep && g.eventClaimable > 0
+                    ? 76
+                    : 68,
+                decoration: i == g.eventStep
+                    ? BoxDecoration(
+                        color: widget.theme.accent.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(16),
+                      )
+                    : null,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _RewardCell(
+                        game: g,
+                        def: widget.def,
+                        i: i,
+                        premium: false,
+                      ),
                     ),
-                  ),
-                  _TrackNode(i: i, step: g.eventStep, first: i == from),
-                  Expanded(
-                    child: _RewardCell(
-                      game: g,
-                      def: widget.def,
-                      i: i,
-                      premium: true,
-                      onLocked: widget.onLocked,
+                    _TrackNode(i: i, step: g.eventStep, first: i == from),
+                    Expanded(
+                      child: _RewardCell(
+                        game: g,
+                        def: widget.def,
+                        i: i,
+                        premium: true,
+                        onLocked: widget.onLocked,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
         ],
       ),
     );
   }
+
+  /// 접어 둔 칸들: 누르면 편다.
+  Widget _foldRow(String label, VoidCallback open) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {
+      sfx(Sfx.tap);
+      setState(open);
+    },
+    child: Container(
+      height: 34,
+      alignment: Alignment.center,
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: FitLine.oneLine(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 14, color: _soft),
+      ),
+    ),
+  );
 
   // 머리 띠: 무료 = 이벤트 색, 패스 = 금색. 패스가 없으면 아래에 '패스로 열려요' (누르면 패스 카드로).
   Widget _head(String icon, String label, bool pass) {

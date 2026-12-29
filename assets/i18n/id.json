@@ -4771,5 +4771,9 @@
   "outfit.parade": "Kapten Parade",
   "outfit.news": "Wartawan Desa",
   "dress.by.days": "Hari ke-{n}",
-  "dress.introSub": "Latar dan papan berubah bersama.\nGanti kapan saja di Gaya layar pada menu."
+  "dress.introSub": "Latar dan papan berubah bersama.\nGanti kapan saja di Gaya layar pada menu.",
+  "event.tabToday": "Hari ini",
+  "event.tabGift": "Hadiah",
+  "event.ahead": "Lihat {n} langkah lagi",
+  "patch.1.4.1": "• Baru, Gaya layar: ganti latar dan papan sekaligus\n• Dapatkan 8 latar, 9 bingkai ikon, dan 8 baju teman sebagai hadiah sambil bermain\n• Jendela acara kini dibagi menjadi Hari ini, Hadiah, dan Pas\n• Pesta Teh Onsen Bersalju dibuka 1 Januari. Pas Acara berisi 3 kartu terbatas\n• Memperbaiki gambar taman yang kosong di daftar teman saat teman memakai baju"
 }

@@ -383,7 +383,13 @@ void main() {
 
     Future<void> sheet(WidgetTester t, GameState g) => open(
       t,
-      (c) => showEventSheet(c, BillingService(), g, watchAd: (_) async => true),
+      (c) => showEventSheet(
+        c,
+        BillingService(),
+        g,
+        watchAd: (_) async => true,
+        tab: 0,
+      ),
     );
 
     testWidgets('오늘 칸을 올렸으면 광고 보기 버튼이 없다', (t) async {

@@ -1158,9 +1158,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   bool _dressIntro = false;
 
+  /// 이번에 켠 동안 이달의 이벤트 알림을 봤다: 화면 꾸미기 소개는 다음에 켤 때로 (D-448).
+  bool _eventNoticed = false;
+
   /// 둘째 날 (D-447): 첫 세트를 주면서 화면 꾸미기를 소개한다. 다른 안내와 겹치지 않게 잠잠할 때 한 번.
   void _introDress() {
     if (_dressIntro ||
+        _eventNoticed ||
+        _eventNoticeDue ||
         !game.hasDress(Dress.welcome) ||
         game.tipsSeen.contains('dress')) {
       return;
@@ -1169,6 +1174,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _ask(
       'dressIntro',
       () async {
+        if (_eventNoticed) return false;
         await _markTipSeen('dress');
         if (!mounted) return false;
         await showDressGift(context, game, Dress.welcome, intro: true);
@@ -3940,6 +3946,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final ev = game.currentEvent;
     if (ev == null || game.eventStorySeen.contains('${ev.id}:notice')) return;
     game.markEventNotice(ev.id);
+    _eventNoticed = true;
     await showEventNotice(
       context,
       ev,
