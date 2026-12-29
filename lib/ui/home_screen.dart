@@ -1137,6 +1137,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   final List<DressDef> _dressGifts = [];
   void _dressGot(List<DressDef> got) {
     for (final d in got) {
+      if (d == Dress.welcome) continue; // 소개 창이 따로 (_introDress)
       if (d.kind != DressKind.ring) {
         _dressGifts.add(d);
         continue;
@@ -1153,6 +1154,35 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       );
     }
     if (_dressGifts.isNotEmpty) _askDress(5);
+  }
+
+  bool _dressIntro = false;
+
+  /// 둘째 날 (D-447): 첫 세트를 주면서 화면 꾸미기를 소개한다. 다른 안내와 겹치지 않게 잠잠할 때 한 번.
+  void _introDress() {
+    if (_dressIntro ||
+        !game.hasDress(Dress.welcome) ||
+        game.tipsSeen.contains('dress')) {
+      return;
+    }
+    _dressIntro = true;
+    _ask(
+      'dressIntro',
+      () async {
+        await _markTipSeen('dress');
+        if (!mounted) return false;
+        await showDressGift(context, game, Dress.welcome, intro: true);
+        // 친구 소개 카드는 한참 놀고 나서
+        final q = DateTime.now().add(const Duration(minutes: 3));
+        _quietUntil = q;
+        Future.delayed(const Duration(seconds: 181), () {
+          if (mounted) setState(() {});
+        });
+        return true;
+      },
+      gap: 12,
+      offer: false,
+    );
   }
 
   void _askDress(int gap) => _ask(
@@ -1963,7 +1993,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (_hasDesignChoice) 'design',
     if (_hasWardrobe) 'wardrobe',
     if (game.currentArea > 0 && game.bedsOpen(game.currentArea - 1)) 'beds',
-    if (widget.openFriends != null && (game.areaTop > 0 || game.areaFull))
+    if (widget.openFriends != null &&
+        !game.onInstallDay &&
+        (game.areaTop > 0 || game.areaFull))
       'friends',
   ];
 
@@ -1983,6 +2015,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 게임이 바뀔 때마다: 방금 조건이 맞은 새 기능 안내를 줄에 넣는다 (한 번 본 것은 다시 안 나온다).
   void _checkNewTips() {
     if (_tut != _tutDone || !_tipsReady) return;
+    _introDress();
     final want = _tipsNow;
     final seen = _tipsSeen;
     if (seen != null &&
@@ -4777,7 +4810,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     (game.upgradeDot ||
                         game.bookDot ||
                         game.tripDot ||
-                        widget.socialBadge())
+                        game.dressDot() ||
+                        game.friendsOpen && widget.socialBadge())
                 ? -1
                 : 0,
             onTap: _openMenu,
@@ -6146,8 +6180,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             () => showWardrobePicker(context, game),
             badge: game.wardrobeDot ? -1 : 0,
           ),
-        // 화면 꾸미기 (D-446): 첫 선물이 오는 레벨부터
-        if (game.level >= Dress.menuLevel || game.dress.isNotEmpty)
+        // 화면 꾸미기 (D-446): 첫 선물을 받은 뒤(둘째 날)부터
+        if (game.dress.isNotEmpty)
           MenuEntry(
             // 메뉴 그림이 들어오기 전에는 연필 그림으로
             Art.icon('dress').available ? 'dress' : 'edit',
@@ -6188,7 +6222,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           game.markBookSeen();
           showCollectionSheet(context, game, seenBefore: before);
         }, badge: game.bookDot ? -1 : 0),
-        if (widget.openFriends != null)
+        if (widget.openFriends != null && game.friendsOpen)
           MenuEntry(
             'friends',
             tr('menu.friends'),

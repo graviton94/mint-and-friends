@@ -4769,5 +4769,7 @@
   "outfit.wind": "Pinwheel Keeper",
   "outfit.lab": "Ginger Tea Scholar",
   "outfit.parade": "Parade Captain",
-  "outfit.news": "Village Reporter"
+  "outfit.news": "Village Reporter",
+  "dress.by.days": "Day {n}",
+  "dress.introSub": "The backdrop and board change together.\nSwitch anytime under Screen style in the menu."
 }

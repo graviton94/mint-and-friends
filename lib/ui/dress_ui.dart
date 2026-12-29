@@ -427,8 +427,9 @@ String _thousand(int n) {
 Future<void> showDressGift(
   BuildContext context,
   GameState game,
-  DressDef d,
-) async {
+  DressDef d, {
+  bool intro = false,
+}) async {
   sfx(Sfx.unlock);
   if (d.kind == DressKind.outfit) {
     final f = Friends.byId(d.friend);
@@ -464,12 +465,15 @@ Future<void> showDressGift(
             style: const TextStyle(fontSize: 20, color: _ink),
           ),
           const SizedBox(height: 4),
-          FitLine(
-            tr('dress.gotSetSub'),
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, color: _soft),
-          ),
+          for (final line in tr(
+            intro ? 'dress.introSub' : 'dress.gotSetSub',
+          ).split('\n'))
+            FitLine(
+              line,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, color: _soft),
+            ),
         ],
       ),
       actionsAlignment: MainAxisAlignment.center,

@@ -4769,5 +4769,7 @@
   "outfit.wind": "Windhüter",
   "outfit.lab": "Ingwertee-Forscher",
   "outfit.parade": "Festkapitän",
-  "outfit.news": "Dorfreporter"
+  "outfit.news": "Dorfreporter",
+  "dress.by.days": "Tag {n}",
+  "dress.introSub": "Hintergrund und Brett ändern sich zusammen.\nJederzeit im Menü unter Aussehen änderbar."
 }

@@ -49,13 +49,7 @@ void main() {
 
   test('이미 지난 조건은 쪽지 한 통으로 한 번만 받는다', () {
     final g = load(fresh(), {'level': 36});
-    expect(g.dress, {
-      'set:flower',
-      'set:wood',
-      'ring:sprout',
-      'ring:vine',
-      'ring:blossom',
-    });
+    expect(g.dress, {'set:wood', 'ring:sprout', 'ring:vine', 'ring:blossom'});
     final mails = g.mail.where((m) => m.id.startsWith('dress-'));
     expect(mails.length, 1);
     expect(mails.first.bodyKey, 'dress.mailBody');
@@ -69,11 +63,11 @@ void main() {
     final g = load(fresh(), {'level': 36});
     g.wearDress(DressKind.set, 'night');
     expect(g.skin, isNull);
-    g.wearDress(DressKind.set, 'flower');
+    g.wearDress(DressKind.set, 'wood');
     g.wearDress(DressKind.ring, 'vine');
     g.seeDress(DressKind.set);
     final b = load(g);
-    expect((b.skin, b.ring), ('flower', 'vine'));
+    expect((b.skin, b.ring), ('wood', 'vine'));
     expect(b.dressDot(DressKind.set), isFalse);
     expect(b.dressDot(DressKind.ring), isTrue);
     b.wearDress(DressKind.set, null);
@@ -116,7 +110,7 @@ void main() {
   test('꾸미기는 수입 · 에너지 · 매력을 바꾸지 않는다', () {
     final g = load(fresh(), {'level': 36});
     final before = (g.incomePerHour, g.energyCap, g.decorScore);
-    g.wearDress(DressKind.set, 'flower');
+    g.wearDress(DressKind.set, 'wood');
     g.wearDress(DressKind.ring, 'vine');
     expect((g.incomePerHour, g.energyCap, g.decorScore), before);
   });
@@ -148,17 +142,46 @@ void main() {
     });
   });
 
+  group('둘째 날에 열리는 메뉴 (D-447)', () {
+    test('첫날에는 없고, 다음 날 첫 세트와 함께 열린다', () {
+      final g = fresh()..tick(1);
+      g.areaBest = 1;
+      g.tick(1);
+      expect(g.onInstallDay, isTrue);
+      expect(g.friendsOpen, isFalse);
+      expect(g.dress, isEmpty);
+      now = now.add(const Duration(days: 1));
+      g.tick(1);
+      expect(g.friendsOpen, isTrue);
+      expect(g.dress, {'set:flower'});
+      final n = g.mail.length;
+      g.tick(1);
+      expect(g.dress, {'set:flower'});
+      expect(g.mail.length, n);
+    });
+
+    test('첫 앞마당을 꾸미는 동안에는 세트를 주지 않는다', () {
+      final g = fresh()..tick(1);
+      now = now.add(const Duration(days: 1));
+      g.tick(1);
+      expect(g.inFirstYard, isTrue);
+      expect(g.friendsOpen, isTrue);
+      expect(g.dress, isEmpty);
+    });
+
+    test('초대로 온 사람은 첫날에도 친구 메뉴가 보인다', () {
+      final g = fresh()..tick(1);
+      expect(g.friendsOpen, isFalse);
+      expect(g.acceptInvite('u1', 'A'), isTrue);
+      expect(g.friendsOpen, isTrue);
+    });
+  });
+
   group('패스 한정 카드', () {
     tearDown(() => EventPass.debugEvent = null);
 
-    test('1월은 산 순간 무지개 한 장 그대로', () {
-      final jan = EventPass.byId('onsen')!;
-      expect(PhotoCards.passCards(jan).length, 1);
-      expect(PhotoCards.passCards(jan).first.$2.grade, CardGrade.rainbow);
-    });
-
-    test('2월부터 황금 · 10칸 황금 · 20칸 무지개, 서로 다른 카드', () {
-      for (final e in EventPass.events.skip(1)) {
+    test('달마다 황금 · 10칸 황금 · 20칸 무지개, 서로 다른 카드', () {
+      for (final e in EventPass.events) {
         final c = PhotoCards.passCards(e);
         expect([for (final x in c) x.$1], [0, 10, 20]);
         expect(
@@ -167,6 +190,21 @@ void main() {
         );
         expect({for (final x in c) x.$2.scene}.length, 3);
       }
+    });
+
+    test('업데이트 전에 산 사람도 빠진 카드를 받는다', () {
+      final jan = EventPass.byId('onsen')!;
+      final cards = [for (final c in PhotoCards.passCards(jan)) c.$2.key];
+      EventPass.debugEvent = jan;
+      final g = load(fresh(), {'level': 20})..currentArea = 2;
+      expect(g.currentEvent, jan);
+      g.grantEventPass();
+      g.eventStep = 20;
+      g.claimEventStep(9, premium: true);
+      g.cards.clear();
+      final h = load(g);
+      expect(h.cards.keys.toSet(), {cards[0], cards[1]});
+      expect(load(h).cards[cards[0]], 1);
     });
 
     test('칸을 받을 때 카드가 오고, 안 받고 끝나도 한 번에 챙겨 준다', () {

@@ -279,6 +279,8 @@ void main() {
           showDressSheet(c, g, rings: true);
         },
         'dressGiftSet': (c, g, b) => showDressGift(c, g, Dress.all.first),
+        'dressIntro': (c, g, b) =>
+            showDressGift(c, g, Dress.welcome, intro: true),
         'dressGiftWear': (c, g, b) {
           g.friends.add('kongtteok');
           showDressGift(c, g, Dress.outfit('kongtteok', 'cheer')!);

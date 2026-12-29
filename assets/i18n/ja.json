@@ -4769,5 +4769,7 @@
   "outfit.wind": "かざぐるま番",
   "outfit.lab": "しょうが茶はかせ",
   "outfit.parade": "パレード隊長",
-  "outfit.news": "村の新聞屋さん"
+  "outfit.news": "村の新聞屋さん",
+  "dress.by.days": "{n}日目",
+  "dress.introSub": "背景とボードがおそろいで変わります。\nメニューの「画面の着せ替え」でいつでも変えられます。"
 }

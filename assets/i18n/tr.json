@@ -4769,5 +4769,7 @@
   "outfit.wind": "Rüzgâr Bekçisi",
   "outfit.lab": "Zencefil Çayı Uzmanı",
   "outfit.parade": "Şenlik Kaptanı",
-  "outfit.news": "Köy Muhabiri"
+  "outfit.news": "Köy Muhabiri",
+  "dress.by.days": "{n}. gün",
+  "dress.introSub": "Arka plan ve tahta birlikte değişir.\nMenüdeki Görünüm bölümünden istediğin an değiştir."
 }

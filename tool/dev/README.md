@@ -23,6 +23,7 @@
 - 창: `pass` `shop` `stamp` `stampday` `conflict` `trip` `tripsend` `tripgo` `levelup` `welcome` `renew` `settings` `share` `evhome` `evfull` `evgarden` `fieldhome` `photo` `visit` `mailbox` `book`
 - 끝까지 가는 길 (1.4.0): `s=fin&k=wait|soon|flower|pour|ready|credits|end|seeds|helper|fxbuy|home|mochi|basket|mbook|mup`(뒤 넷은 떡, `ch=10` 부터) + `n=`(물 준 횟수) · `own=1`(배경 효과 켬) · `sea=1`(계절 효과 켬) · `at=0..1`(만든 사람들 자리)
 - 화면 꾸미기: `skin=flower` · `ring=vine` · `dress=all`(모두 받음) · `wear=danbi:lab,porong:wind`(옷 입힘), 창은 `s=dress&tab=0|1` · `s=dressgift&k=set:pond|outfit:danbi:lab` · `s=avatar`, 받는 순간은 `s=home&dressev=ring:vine`
+- 둘째 날에 열리는 메뉴: `s=home&day=1`(설치한 날) · `s=home&day=2&intro=1`(첫 세트 소개 창) · `intro=2`(친구 소개 카드)
 - 이야기: `s=talk&k=meet:1`, `s=press&p=talk&k=ev:onsen:0`
 
 ## 알아 둘 것

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/photo_cards.dart';
 
 /// D-112: 월간 이벤트 — 하루 퀘스트 3개 = 한 칸, 하루 한 칸, 무료 · 패스 보상, 달이 바뀌면 처음부터.
 void main() {
@@ -73,9 +74,11 @@ void main() {
     g.grantEventPass();
     final m0 = g.gardenMultiplier;
     g.claimEventStep(19, premium: false);
-    g.claimEventStep(19, premium: true);
     expect(g.souvenirs, contains(def.souvenir));
     expect(g.gardenMultiplier, closeTo(m0 + EventPass.souvenirCharm, 1e-9));
+    // 20칸 패스 보상에는 한정 무지개 카드도 딸려 온다 (D-447)
+    g.claimEventStep(19, premium: true);
+    expect(g.cards, contains(PhotoCards.eventPass(def).key));
     expect(g.ownsOutfit(def.friend, def.outfit), isTrue);
   });
 

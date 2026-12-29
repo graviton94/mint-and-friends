@@ -4769,5 +4769,7 @@
   "outfit.wind": "Penjaga Kincir",
   "outfit.lab": "Peneliti Teh Jahe",
   "outfit.parade": "Kapten Parade",
-  "outfit.news": "Wartawan Desa"
+  "outfit.news": "Wartawan Desa",
+  "dress.by.days": "Hari ke-{n}",
+  "dress.introSub": "Latar dan papan berubah bersama.\nGanti kapan saja di Gaya layar pada menu."
 }

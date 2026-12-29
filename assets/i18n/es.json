@@ -4769,5 +4769,7 @@
   "outfit.wind": "Guardián del viento",
   "outfit.lab": "Experto en té",
   "outfit.parade": "Capitán del desfile",
-  "outfit.news": "Reportero del pueblo"
+  "outfit.news": "Reportero del pueblo",
+  "dress.by.days": "Día {n}",
+  "dress.introSub": "El fondo y el tablero cambian juntos.\nCámbialos cuando quieras en Estilo, en el menú."
 }

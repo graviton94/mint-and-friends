@@ -3,8 +3,8 @@
 
 enum DressKind { set, ring, outfit }
 
-/// 무엇이 얼마가 되면 받는지: 레벨 · 재단장 횟수 · 지금까지 들어준 부탁 · 옷 주인의 친구 레벨.
-enum DressBy { level, renew, orders, friend }
+/// 무엇이 얼마가 되면 받는지: 논 날 · 레벨 · 재단장 횟수 · 지금까지 들어준 부탁 · 옷 주인의 친구 레벨.
+enum DressBy { days, level, renew, orders, friend }
 
 class DressDef {
   const DressDef(this.kind, this.id, this.by, this.need, {this.friend = ''});
@@ -29,7 +29,7 @@ class Dress {
   /// 콘텐츠가 뜸해지는 사이사이에 하나씩 오게 놓았다 (docs/BALANCE.md '화면 꾸미기').
   static const List<DressDef> all = [
     // 배경 · 보드 세트
-    DressDef(DressKind.set, 'flower', DressBy.level, 25),
+    welcome, // 둘째 날, 메뉴를 소개하며
     DressDef(DressKind.set, 'wood', DressBy.level, 35),
     DressDef(DressKind.set, 'pond', DressBy.orders, 3000),
     DressDef(DressKind.set, 'candy', DressBy.orders, 5000),
@@ -64,6 +64,14 @@ class Dress {
     DressDef(DressKind.outfit, 'news', DressBy.friend, 45, friend: 'dalong'),
   ];
 
+  /// 둘째 날 메뉴가 열리며 받는 첫 세트 (D-447). 창으로 소개하고 쪽지에는 넣지 않는다.
+  static const DressDef welcome = DressDef(
+    DressKind.set,
+    'flower',
+    DressBy.days,
+    2,
+  );
+
   static List<DressDef> of(DressKind k) => [
     for (final d in all)
       if (d.kind == k) d,
@@ -75,9 +83,6 @@ class Dress {
   /// 이 옷이 꾸미기 선물이면 그 조건.
   static DressDef? outfit(String friend, String id) =>
       byKey('outfit:$friend:$id');
-
-  /// 화면 꾸미기 메뉴가 보이는 레벨 (첫 선물이 오는 때).
-  static const int menuLevel = 10;
 
   /// 공개 프로필의 아이콘 글(24자까지)에 테두리를 한 글자로 붙인다. 예전 앱은 테두리 없이 읽는다.
   static const Map<String, String> ringCode = {

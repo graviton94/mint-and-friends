@@ -3174,6 +3174,10 @@ class GameState extends ChangeNotifier {
     final was = (energy, visitorUntil);
     var popped = false;
     _rollPlayDay();
+    if (!hasDress(Dress.welcome) &&
+        dressHave(Dress.welcome) >= Dress.welcome.need) {
+      _checkDress();
+    }
     _passDaily();
     currentEvent; // 달이 바뀌었으면 지난 이벤트 정산 (화면보다 먼저, 틱에서)
     // 예전 보관함에 남은 아이템은 판에 빈칸이 생기는 대로 꺼낸다 (D-140: 보관함 창이 없어 보이지 않았다)
@@ -5853,7 +5857,19 @@ class GameState extends ChangeNotifier {
   /// 패스 칸 [step](0 = 산 순간)에 걸린 한정 카드 (D-446).
   void _grantPassCard(EventDef def, int step) {
     for (final (at, card) in PhotoCards.passCards(def)) {
-      if (at == step) addCard(card, 'card.src.pack');
+      if (at == step && !cards.containsKey(card.key)) {
+        addCard(card, 'card.src.pack');
+      }
+    }
+  }
+
+  /// 예전 버전에서 패스를 샀거나 칸을 받은 뒤 업데이트한 사람: 빠진 한정 카드를 채운다.
+  void _catchUpPassCards() {
+    final def = currentEvent;
+    if (def == null || !eventPasses.contains(def.id)) return;
+    _grantPassCard(def, 0);
+    for (final i in eventClaimedPrem.toList()) {
+      _grantPassCard(def, i + 1);
     }
   }
 
@@ -7282,6 +7298,9 @@ class GameState extends ChangeNotifier {
 
   /// 지금까지 채운 만큼 (진행 막대).
   int dressHave(DressDef d) => switch (d.by) {
+    // 앞마당을 꾸미는 동안에는 아직 (해야 할 일만 보이게)
+    DressBy.days =>
+      onInstallDay || inFirstYard ? 1 : max(2, stat(Stat.daysPlayed)),
     DressBy.level => level,
     DressBy.renew => renewCount - 1,
     DressBy.orders => stat(Stat.orders),
@@ -7290,9 +7309,10 @@ class GameState extends ChangeNotifier {
   bool hasDress(DressDef d) => dress.contains(d.key);
 
   /// 조건에 닿은 꾸미기 선물 중 아직 안 받은 것을 준다. 옷은 그 친구를 만난 뒤에.
-  List<DressDef> _grantDress() {
+  List<DressDef> _grantDress({bool welcome = true}) {
     final got = <DressDef>[];
     for (final d in Dress.all) {
+      if (!welcome && d == Dress.welcome) continue;
       if (dress.contains(d.key) || dressHave(d) < d.need) continue;
       if (d.kind == DressKind.outfit) {
         if (!friends.contains(d.friend)) continue;
@@ -7314,7 +7334,7 @@ class GameState extends ChangeNotifier {
 
   /// 이미 조건을 지난 유저: 한 번에 주고 쪽지 한 통으로 알린다.
   void _catchUpDress() {
-    final got = _grantDress();
+    final got = _grantDress(welcome: false);
     if (got.isEmpty) return;
     addMail(
       Mail(
@@ -8515,6 +8535,10 @@ class GameState extends ChangeNotifier {
     final d = stats[Stat.daysPlayed] ?? 0;
     return d == 0 || (d == 1 && _playDay == _dayKey(now));
   }
+
+  /// 친구 메뉴(친구 맺기 · 선물)는 둘째 날부터 (D-447). 이미 소개받았거나 초대로 온 사람은 그대로 보인다.
+  bool get friendsOpen =>
+      !onInstallDay || invitedBy != null || tipsSeen.contains('friends');
 
   /// '아침 인사' 업적 (D-408): 새벽 4시 ~ 아침 10시 전에 들른 날.
   String _morningDay = '';
@@ -10471,6 +10495,7 @@ class GameState extends ChangeNotifier {
     _expireMail();
     _catchUpKeepsakes();
     _catchUpDress();
+    _catchUpPassCards();
     final sh = (j['seenHi'] as Map?)?.cast<String, dynamic>() ?? {};
     for (final c in Chain.values) {
       seenHighest[c] = (sh[c.name] as num?)?.toInt() ?? (highest[c] ?? 1);

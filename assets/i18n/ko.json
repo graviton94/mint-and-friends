@@ -4770,5 +4770,7 @@
   "outfit.wind": "바람개비 바람지기",
   "outfit.lab": "생강차 연구원",
   "outfit.parade": "축제 대장",
-  "outfit.news": "마을 소식꾼"
+  "outfit.news": "마을 소식꾼",
+  "dress.by.days": "{n}일째 날",
+  "dress.introSub": "배경과 보드가 한 벌로 바뀌어요.\n메뉴의 화면 꾸미기에서 언제든 바꿔요."
 }

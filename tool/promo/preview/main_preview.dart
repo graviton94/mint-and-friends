@@ -131,7 +131,8 @@ Future<void> main() async {
   server.links['u1'] = {'u2': null, 'u3': null};
   SharedPreferences.setMockInitialValues({
     'tutorial_v1': 99,
-    'feature_tips_seen': [for (final f in Feature.values) f.name, 'gems', 'checkIn', 'market', 'basket', 'design', 'wardrobe', 'friends'],
+    'feature_tips_seen': [for (final f in Feature.values) f.name, 'gems', 'checkIn', 'market', 'basket', 'design', 'wardrobe', 'dress', if (Uri.base.queryParameters['day'] == null) 'friends'],
+    if (Uri.base.queryParameters['day'] != null) 'feature_tips_base_v2': true,
   });
   game.claimCheckIn();
   final prefs = await SharedPreferences.getInstance();
@@ -233,6 +234,14 @@ Future<void> main() async {
   if (dq['dress'] == 'all') { game.dress.addAll([for (final d in Dress.all) d.key]); }
   for (final (k, q) in [(DressKind.set, dq['skin']), (DressKind.ring, dq['ring'])]) { if (q != null) { game.dress.add('${k.name}:$q'); game.wearDress(k, q); } }
   for (final w in (dq['wear'] ?? '').split(',').where((x) => x.contains(':'))) { final q = w.split(':'); game.friends.add(q[0]); game.ownedOutfits.add(w); game.outfits[q[0]] = q[1]; }
+  // 둘째 날에 열리는 메뉴 (D-447): day=1 이면 설치한 날, day=2&intro=1 이면 첫 세트 소개 창부터
+  if (int.tryParse(dq['day'] ?? '') case final n?) {
+    game.dress.clear(); game.dressNew.clear(); game.tipsKnown = true;
+    game.tipsSeen..clear()..addAll([for (final f in Feature.values) f.name, 'gems', 'checkIn', 'market', 'basket', 'design', 'wardrobe', 'beds', 'upGuide', if (dq['intro'] != '1') 'dress', if (dq['intro'] != '2') 'friends']);
+    if (n == 1) game.tipsSeen.remove('friends');
+    game.level = int.tryParse(dq['plv'] ?? '') ?? 9; game.areaBest = max(game.areaBest, 1);
+    game.stats[Stat.daysPlayed] = n - 1; game.tick(.01);
+  }
   if (dq['open'] == '1') { game.unlockedCells.addAll([for (var i = 0; i < GameConfig.cellCount - 6; i++) i]); for (final i in [8, 14, 21]) { game.board[i] = null; } game.highest[Chain.flower] = 10; game.upgrades[UpgradeType.autoMerge] = 5; game.upgrades[UpgradeType.autoSpawn] = 5; Timer.periodic(const Duration(milliseconds: 60), (_) { game.autoSpawnProgress = game.autoSpawnInterval! * .72; game.autoMergeProgress = game.autoMergeInterval! * .62; }); }
   final season = Uri.base.queryParameters['season'];
   if (season != null) {
