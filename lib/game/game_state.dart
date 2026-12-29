@@ -9327,7 +9327,12 @@ class GameState extends ChangeNotifier {
       'renew': renewCount,
       'tut': tutorial,
       if (firstOrderBonus) 'fob': true,
-      'tips': {...tipsSeen, lvOffTip}.toList(),
+      'tips': {
+        ...tipsSeen,
+        lvOffTip,
+        econTip,
+        for (final id in stageFx) '$fxTip$id',
+      }.toList(),
       'ordDay': _ordersDay,
       'ordToday': _ordersToday,
       'stOrdToday': _stampOrdersToday,
@@ -9530,6 +9535,10 @@ class GameState extends ChangeNotifier {
   /// 단계 보정 표시. 1.0.6 앱은 모르는 키('lvOff')를 버리고 저장하지만 tips 목록의 글자는 그대로 남기므로
   /// 둘 다에 적는다 (1.0.6 기기가 한 번 열었다 저장한 1.0.7 저장을 다시 낮추지 않게).
   static const lvOffTip = '_lvOff';
+
+  /// 1.3.8 은 모르는 칸을 버리고 다시 저장하지만 tips 는 그대로 남긴다. 폰 두 대 가운데 한 대만
+  /// 업데이트해도 보정(D-439)이 거듭 들어가거나 산 배경 효과가 사라지지 않게 여기에도 적는다.
+  static const econTip = '_econ4', fxTip = '_fx:';
   static bool chainLevelsMigrated(Map<String, dynamic> j) =>
       j['lvOff'] != null || ((j['tips'] as List?)?.contains(lvOffTip) ?? false);
 
@@ -9741,6 +9750,9 @@ class GameState extends ChangeNotifier {
       ..clear()
       ..addAll([for (final t in (j['tips'] as List?) ?? const []) '$t']);
     tipsKnown = j['tips'] != null;
+    for (final t in tipsSeen) {
+      if (t.startsWith(fxTip)) stageFx.add(t.substring(fxTip.length));
+    }
     _ordersDay = j['ordDay'] as String? ?? '';
     _ordersToday = (j['ordToday'] as num?)?.toInt() ?? 0;
     _stampOrdersToday = (j['stOrdToday'] as num?)?.toInt() ?? _ordersToday;
@@ -9831,7 +9843,7 @@ class GameState extends ChangeNotifier {
       final v = upb is Map ? upb[t.name] : null;
       if (v is num && v > 0) upgradeBest[t] = v.toInt();
     }
-    if (econ < 4) {
+    if (econ < 4 && !tipsSeen.contains(econTip)) {
       _keepChainIncome();
       // 업데이트하는 순간 손해 보는 것이 없게 (D-439)
       // 강화 도우미를 옛값(150)에 산 사람에게는 내린 만큼 돌려준다

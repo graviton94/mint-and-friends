@@ -928,7 +928,9 @@ void main() {
     g.level = 9;
     g.coins = 9167228;
     g.stars = 80;
-    final j = g.toJson()..['econ'] = 2;
+    final j = g.toJson()
+      ..['econ'] = 2
+      ..remove('tips');
     final h = make()..loadJson(j);
     expect(h.coins, GameState.coinCapFor(9));
     expect(h.stars, 80);

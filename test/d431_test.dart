@@ -252,7 +252,12 @@ void main() {
     final g = _game();
     g.upgrades[UpgradeType.teaPower] = 12;
     g.upgrades[UpgradeType.stardustPower] = 9;
-    final back = _reload(g, (j) => j['econ'] = 3);
+    final back = _reload(
+      g,
+      (j) => j
+        ..['econ'] = 3
+        ..remove('tips'),
+    );
     for (final (c, t, l) in [
       (Chain.tea, UpgradeType.teaPower, 12),
       (Chain.stardust, UpgradeType.stardustPower, 9),

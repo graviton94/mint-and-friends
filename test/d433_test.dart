@@ -391,7 +391,8 @@ void main() {
       final j =
           (jsonDecode(jsonEncode(g.toJson())) as Map).cast<String, dynamic>()
             ..['econ'] = 3
-            ..remove('runPrice');
+            ..remove('runPrice')
+            ..remove('tips');
       f(j);
       return j;
     }
@@ -417,6 +418,35 @@ void main() {
       final c = _game()..loadJson(b.toJson());
       expect(c.seeds, b.seeds);
       expect(c.mail.where((m) => m.id == 'seeds-140').length, 1);
+    });
+
+    test('업데이트 안 한 다른 폰을 거쳐 와도 보정은 한 번, 배경 효과는 그대로', () {
+      final a = _game()
+        ..loadJson(
+          old((j) {
+            j['perks'] = {'autoBuy': 1};
+            j['up'] = {'teaPower': 20, 'stardustPower': 10};
+          }),
+        );
+      a.stageFx.add('yard');
+      var j = a.toJson();
+      for (var i = 0; i < 3; i++) {
+        // 1.3.8 이 다시 저장한 모습: 모르는 칸은 버리고 경제 번호는 3
+        final back = (jsonDecode(jsonEncode(j)) as Map).cast<String, dynamic>()
+          ..['econ'] = 3
+          ..remove('stageFx')
+          ..remove('runPrice');
+        final b = _game()..loadJson(back);
+        expect(b.seeds, a.seeds);
+        expect(b.lv(UpgradeType.teaPower), a.lv(UpgradeType.teaPower));
+        expect(
+          b.lv(UpgradeType.stardustPower),
+          a.lv(UpgradeType.stardustPower),
+        );
+        expect(b.stageFx, {'yard'});
+        expect(b.mail.where((m) => m.id == 'seeds-140').length, 1);
+        j = b.toJson();
+      }
     });
 
     test('재단장한 사람의 자동 줄은 그 자리에서 8단계부터', () {
