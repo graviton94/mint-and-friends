@@ -1012,7 +1012,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           UpgradeType.snackSpark ||
           UpgradeType.teaSpark ||
           UpgradeType.stardustSpark ||
-          UpgradeType.fruitSpark => (
+          UpgradeType.fruitSpark ||
+          UpgradeType.mochiSpark => (
             tr('upgrade.sparkHit', {'name': upgradeTitle(type)}),
             tr('upgrade.sparkStepSub', {'lv': level}),
           ),
@@ -7575,7 +7576,13 @@ Widget _basketPage(int b) {
                   padding: EdgeInsets.symmetric(horizontal: 4),
                   child: Icon(Icons.add_rounded, size: 20, color: _ink),
                 ),
-              ArtImage(Art.icon(Chains.basketIcon[p]), size: 44),
+              // 떡은 따로 담는 바구니가 없어 떡 그림으로 (D-440)
+              ArtImage(
+                p == 5
+                    ? Art.item(Chain.mochi, 8)
+                    : Art.icon(Chains.basketIcon[p]),
+                size: 44,
+              ),
             ],
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),

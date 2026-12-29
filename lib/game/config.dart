@@ -45,6 +45,7 @@ class GameConfig {
     Chain.tea: 2.6,
     Chain.stardust: 3.1,
     Chain.fruit: 3.25,
+    Chain.mochi: 3.7,
   };
 
   /// D-431 앞의 가치 (예전 저장의 수입을 지켜 줄 때만 쓴다).
@@ -54,6 +55,7 @@ class GameConfig {
     Chain.tea: 3,
     Chain.stardust: 5,
     Chain.fruit: 3,
+    Chain.mochi: 3.7,
   };
 
   /// [bonus]: 바구니 등급이 그 체인의 상한([Chains.spawnCap])을 넘은 만큼 (D-176, [GameState.rankBonus]).
@@ -534,7 +536,7 @@ class Storage {
 
 // ------------------------------------------------------------------ 아이템
 
-enum Chain { flower, snack, tea, stardust, fruit }
+enum Chain { flower, snack, tea, stardust, fruit, mochi }
 
 class ItemDef {
   final Chain chain;
@@ -586,6 +588,7 @@ class Chains {
     Chain.tea: [],
     Chain.stardust: [],
     Chain.fruit: [],
+    Chain.mochi: [],
   };
 
   /// 늦게 열리는 체인은 1단계부터 시작한다 (증분 성장, D-053): 바구니 등급에서 이만큼 뺀 단계가 나오고,
@@ -596,6 +599,7 @@ class Chains {
     Chain.stardust => 5,
     // 과수원에 닿을 때 보통의 바구니 등급 (시뮬, D-170)
     Chain.fruit => fruitOffset,
+    Chain.mochi => mochiOffset,
     _ => 0,
   };
 
@@ -605,18 +609,21 @@ class Chains {
   /// 처음부터 그림이 있던 단계 수 (이 단계까지 그림이 있으면 체인이 열린다).
   static int baseArtLevels(Chain c) => switch (c) {
     Chain.tea || Chain.stardust => 10,
-    // 사과는 30단계를 한 번에 연다 (D-170)
-    Chain.fruit => 30,
+    // 사과 · 떡은 30단계를 한 번에 연다 (D-170, D-440)
+    Chain.fruit || Chain.mochi => 30,
     _ => 15,
   };
 
   /// 사과 체인의 단계 이동 (D-170, 시뮬로 정함).
   static const int fruitOffset = 17;
 
+  /// 떡 체인의 단계 이동 (D-440).
+  static const int mochiOffset = 19;
+
   /// 바구니 등급에 따라 바구니마다 나오는 단계 (D-431, 여섯 바구니 기준으로 맞춤).
   /// 등급을 끝까지 올려도 앞 바구니에서 30단계가 쏟아지지 않고, 뒤 바구니와 단계가 너무 벌어지지 않게.
   /// 덜 오른 단계만큼 아이템 가치가 오른다 ([GameState.rankBonus]) → 바구니마다 값의 눈금이 같다.
-  /// 16등급까지는 예전과 같다. (여섯 번째 떡: 1 1 1 5 9 13 18, 시작 차이 19)
+  /// 16등급까지는 예전과 같다.
   static const List<int> spawnTiers = [0, 10, 16, 24, 32, 40, 52];
   static const Map<Chain, List<int>> spawnCurve = {
     Chain.flower: [1, 11, 17, 19, 20, 21, 23],
@@ -624,6 +631,7 @@ class Chains {
     Chain.tea: [1, 8, 14, 16, 18, 19, 21],
     Chain.stardust: [1, 6, 12, 15, 17, 18, 20],
     Chain.fruit: [1, 1, 1, 7, 11, 14, 18],
+    Chain.mochi: [1, 1, 1, 5, 9, 13, 18],
   };
   static int spawnAt(Chain c, int tier) {
     final v = spawnCurve[c]!;
@@ -659,6 +667,8 @@ class Chains {
     [Chain.stardust],
     [Chain.fruit],
     [Chain.tea, Chain.stardust],
+    [Chain.mochi],
+    [Chain.fruit, Chain.mochi],
   ];
 
   /// 합친 바구니 (D-178): 화면의 바구니가 셋을 넘지 않게, 새 바구니가 열리면 앞의 둘을 하나로.
@@ -666,6 +676,8 @@ class Chains {
   /// 4 찻잎 · 별가루: 사과 상자(3)가 열리면. 나오는 것은 반반.
   static const Map<int, (List<int>, int)> basketMerges = {
     4: ([1, 2], 3),
+    // 6 사과 · 떡: 떡이 열리면 바로 사과 상자와 합친다 (D-440). 떡(5)만 따로 보이는 일은 없다
+    6: ([3, 5], 5),
   };
 
   /// 합친 바구니 그림이 들어왔는지 (Art.init 이 정한다). 없으면 합치지 않고 따로 둔다.
@@ -673,20 +685,30 @@ class Chains {
 
   /// 바구니가 열리는 구역 자리. 사과 상자(3)는 자리 대신 과수원(이야기 구역, 저장본마다 자리가 다름)에
   /// 닿았을 때 연다 ([basketAreaId]).
-  static const List<int> basketArea = [0, 2, 3, 0, 0];
-  static const List<String?> basketAreaId = [null, null, null, 'orchard', null];
+  static const List<int> basketArea = [0, 2, 3, 0, 0, 0, 0];
+  static const List<String?> basketAreaId = [
+    null,
+    null,
+    null,
+    'orchard',
+    null,
+    'bamboo_garden',
+    null,
+  ];
 
   /// 구역 바구니(찻잎 · 별가루)는 충전식: 최대 횟수 · 1회 충전 초 (0 = 에너지만).
   /// 짧은 체인(Lv10 = 1단계 512개)이 하루 만에 끝나지 않게 (밸런스 시뮬레이션: 최고 단계 2~3주).
   /// D-031: 체인이 30단계가 되고 부탁이 바구니 등급을 따라가면서 충전식은 고단계 부탁을 막아 없앴다 (0 = 에너지만).
-  static const List<int> basketCharges = [0, 0, 0, 0, 0];
-  static const List<int> basketRechargeSec = [0, 360, 450, 0, 0];
+  static const List<int> basketCharges = [0, 0, 0, 0, 0, 0, 0];
+  static const List<int> basketRechargeSec = [0, 360, 450, 0, 0, 0, 0];
   static const List<String> basketIcon = [
     'basket',
     'tea_basket',
     'star_jar',
     'apple_crate',
     'tea_star_basket',
+    'apple_mochi_basket',
+    'apple_mochi_basket',
   ];
 }
 
@@ -715,6 +737,10 @@ enum UpgradeType {
 
   /// 부탁 별 (D-431).
   orderStars,
+
+  /// 10장 떡 (D-440): 떡이 열려야 보인다.
+  mochiPower,
+  mochiSpark,
 }
 
 class UpgradeDef {
@@ -1059,6 +1085,26 @@ class Upgrades {
       gateStart: 32,
       gateStep: 1.5,
     ),
+    // 10장 떡 (D-440)
+    UpgradeDef(
+      UpgradeType.mochiPower,
+      'item:mochi:8',
+      Upgrades.endless,
+      2500,
+      1.22,
+      unlockCost: 1000000,
+      gateStart: 44,
+    ),
+    UpgradeDef(
+      UpgradeType.mochiSpark,
+      'item:mochi:8',
+      50,
+      200000,
+      1.45,
+      unlockCost: 2000000,
+      gateStart: 46,
+      gateStep: 1.5,
+    ),
   ];
 
   /// 사과 상자가 열려야 보이는 강화 (D-170).
@@ -1068,6 +1114,7 @@ class Upgrades {
     UpgradeType.teaSpark,
     UpgradeType.stardustSpark,
     UpgradeType.fruitSpark,
+    UpgradeType.mochiSpark,
   };
 
   /// 끝없는 생산력 · 수익 줄 (D-312 쪼개기).
@@ -1077,12 +1124,8 @@ class Upgrades {
     UpgradeType.teaPower,
     UpgradeType.stardustPower,
     UpgradeType.fruitPower,
+    UpgradeType.mochiPower,
     UpgradeType.income,
-  };
-
-  static const Set<UpgradeType> fruitLines = {
-    UpgradeType.fruitPower,
-    UpgradeType.fruitSpark,
   };
 
   static const int endless = 9999;
@@ -1117,6 +1160,7 @@ class Upgrades {
     Chain.tea => UpgradeType.teaSpark,
     Chain.stardust => UpgradeType.stardustSpark,
     Chain.fruit => UpgradeType.fruitSpark,
+    Chain.mochi => UpgradeType.mochiSpark,
   };
   static double sparkGift(int lv) => 0.0004 * lv / Tuning.sparkSplit;
   static double sparkRainbow(int lv) => 0.0002 * lv / Tuning.sparkSplit;
@@ -1160,13 +1204,15 @@ class Upgrades {
     UpgradeType.snackPower ||
     UpgradeType.teaPower ||
     UpgradeType.stardustPower ||
-    UpgradeType.fruitPower => 10,
+    UpgradeType.fruitPower ||
+    UpgradeType.mochiPower => 10,
     // 반짝은 쪼갠 만큼 계단 간격도 (D-312)
     UpgradeType.flowerSpark ||
     UpgradeType.snackSpark ||
     UpgradeType.teaSpark ||
     UpgradeType.stardustSpark ||
-    UpgradeType.fruitSpark => 10 * Tuning.sparkSplit,
+    UpgradeType.fruitSpark ||
+    UpgradeType.mochiSpark => 10 * Tuning.sparkSplit,
     UpgradeType.offlineCap => 8,
     _ => null,
   };
@@ -1183,6 +1229,7 @@ class Upgrades {
     Chain.tea => UpgradeType.teaPower,
     Chain.stardust => UpgradeType.stardustPower,
     Chain.fruit => UpgradeType.fruitPower,
+    Chain.mochi => UpgradeType.mochiPower,
   };
 
   static double energyRegenSeconds(int lv) {

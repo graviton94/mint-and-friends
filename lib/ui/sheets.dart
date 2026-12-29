@@ -4954,6 +4954,7 @@ String _chainBg(Chain c) => switch (c) {
   Chain.tea => 'renew_meadow',
   Chain.stardust => 'starry_hill',
   Chain.fruit => 'yard',
+  Chain.mochi => 'bamboo_garden',
 };
 
 /// 도감 아이템 한 칸을 누르면: 그림 · 이름 · 단계 · 시간당 수입 · 어디서 나오는지 (D-080).

@@ -772,6 +772,14 @@ Future<void> main() async {
           if (k == 'seeds') showSeedSheet(ctx, game);
           if (k == 'helper') { game.seedPerks[SeedPerk.autoBuy] = 1; showUpgradesSheet(ctx, game, onRenew: () {}); }
           if (k == 'fxbuy') showStageFxBuy(ctx, game, n - 1);
+          // 떡 (D-440): ch=10 이상. mochi = 바구니를 고른 정원 화면, basket = 새 바구니 창, mbook = 도감, mup = 강화 창
+          if (const ['mochi', 'basket', 'mbook', 'mup'].contains(k)) {
+            for (var i = 0; i < 12; i++) { game.board[i + 6] = Item(7000 + i, i.isEven ? Chain.mochi : Chain.fruit, 1 + i); }
+            game.highest[Chain.mochi] = 21; game.highest[Chain.fruit] = 20; game.selectBasket(6);
+            if (k == 'basket') showNewBasketDialog(ctx, [6]);
+            if (k == 'mbook') showCollectionSheet(ctx, game);
+            if (k == 'mup') showUpgradesSheet(ctx, game, onRenew: () {});
+          }
         }
         if (scenario == 'renew') { game.currentArea = game.renewNeedArea; game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'd178merge') { showNewBasketDialog(ctx, [4]); }

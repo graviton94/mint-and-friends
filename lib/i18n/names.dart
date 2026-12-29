@@ -56,6 +56,7 @@ String upgradeValue(UpgradeType t, int lv) {
     case UpgradeType.teaPower:
     case UpgradeType.stardustPower:
     case UpgradeType.fruitPower:
+    case UpgradeType.mochiPower:
       return '×${Upgrades.chainPower(lv).toStringAsFixed(2)}';
     case UpgradeType.basketTier:
       return lvText(1 + lv);
@@ -64,6 +65,7 @@ String upgradeValue(UpgradeType t, int lv) {
     case UpgradeType.teaSpark:
     case UpgradeType.stardustSpark:
     case UpgradeType.fruitSpark:
+    case UpgradeType.mochiSpark:
       return tr('upgrade.spark.value', {
         'g': ((GameConfig.specialGiftChance + Upgrades.sparkGift(lv)) * 100)
             .toStringAsFixed(2),
@@ -82,7 +84,8 @@ String upgradeLine(UpgradeType t, int lv, {bool maxed = false}) {
       Upgrades.sparkOf(Chain.snack) == t ||
       Upgrades.sparkOf(Chain.tea) == t ||
       Upgrades.sparkOf(Chain.stardust) == t ||
-      Upgrades.sparkOf(Chain.fruit) == t) {
+      Upgrades.sparkOf(Chain.fruit) == t ||
+      Upgrades.sparkOf(Chain.mochi) == t) {
     return upgradeValue(t, lv);
   }
   final head = tr('upgrade.${t.name}.short');

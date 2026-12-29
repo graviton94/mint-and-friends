@@ -1997,7 +1997,7 @@ class GameState extends ChangeNotifier {
     final (parts, after) = Chains.basketMerges[m]!;
     return Chains.basketArtReady(m) &&
         Chains.baskets[m].every(Chains.ready) &&
-        basketOpen(after) &&
+        _basketOpenAlone(after) &&
         parts.every(_basketOpenAlone);
   }
 
@@ -8601,9 +8601,15 @@ class GameState extends ChangeNotifier {
 
   bool upgradeMaxed(UpgradeType t) => lv(t) >= Upgrades.of(t).maxLevel;
 
-  /// 사과 강화는 사과 상자가 열려야 보인다 (D-170).
-  bool upgradeHidden(UpgradeType t) =>
-      Upgrades.fruitLines.contains(t) && !basketOpen(3);
+  /// 사과 · 떡 강화는 그 아이템이 나와야 보인다 (D-170, D-440).
+  bool upgradeHidden(UpgradeType t) {
+    for (final c in const [Chain.fruit, Chain.mochi]) {
+      if (Upgrades.powerOf(c) == t || Upgrades.sparkOf(c) == t) {
+        return !availableChains.contains(c);
+      }
+    }
+    return false;
+  }
 
   /// 그 사슬의 바구니가 아직 안 열렸다 (D-262: 재단장 뒤 구역은 처음인데 레벨은 높아,
   /// 별가루 바구니가 없는데 별가루 강화를 살 수 있었다. 자동 강화 도우미도 코인을 썼다).

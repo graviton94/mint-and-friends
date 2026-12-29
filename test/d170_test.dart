@@ -24,8 +24,8 @@ void main() {
   });
   GameState make() => GameState(random: Random(1));
 
-  test('사과 사슬은 맨 뒤에 붙고 30단계 · 상자는 4번째', () {
-    expect(Chain.values.last, Chain.fruit);
+  test('사과 사슬은 별가루 뒤에 붙고 30단계 · 상자는 4번째', () {
+    expect(Chain.fruit.index, 4);
     expect(Chains.baseArtLevels(Chain.fruit), 30);
     expect(Chains.maxLevel(Chain.fruit), 30);
     expect(Chains.baskets[3], [Chain.fruit]);

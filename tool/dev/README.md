@@ -20,7 +20,7 @@
 - 자주 쓰는 값: `now=2027-01-05`(날짜) · `ch=12`(몇 번째 정원까지) · `lm=30`(랜드마크 레벨) · `gv=3`(그 정원 화면 열기) · `beds=0..3|mix`(화단) · `lamp=1`(정원 패스 사용 중) · `stars=` · `ev=onsen`(이벤트) · `seed=1`(친구 자리 고정)
 - 정원 통째로: `s=scene&ch=12&lv=30&lm=30&solo=1&beds=3&lamp=1&sv=<0~11 또는 1001~1012>` 를 `600x400` 으로
 - 창: `pass` `shop` `stamp` `stampday` `conflict` `trip` `tripsend` `tripgo` `levelup` `welcome` `renew` `settings` `share` `evhome` `evfull` `evgarden` `fieldhome` `photo` `visit` `mailbox` `book`
-- 끝까지 가는 길 (1.4.0): `s=fin&k=wait|soon|flower|pour|ready|credits|end|seeds|helper|fxbuy|home` + `n=`(물 준 횟수) · `own=1`(배경 효과 켬) · `sea=1`(계절 효과 켬) · `at=0..1`(만든 사람들 자리)
+- 끝까지 가는 길 (1.4.0): `s=fin&k=wait|soon|flower|pour|ready|credits|end|seeds|helper|fxbuy|home|mochi|basket|mbook|mup`(뒤 넷은 떡, `ch=10` 부터) + `n=`(물 준 횟수) · `own=1`(배경 효과 켬) · `sea=1`(계절 효과 켬) · `at=0..1`(만든 사람들 자리)
 - 이야기: `s=talk&k=meet:1`, `s=press&p=talk&k=ev:onsen:0`
 
 ## 알아 둘 것

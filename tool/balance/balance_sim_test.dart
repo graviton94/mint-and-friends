@@ -1240,6 +1240,12 @@ void main() {
     Tuning.bambooOpen = ch >= 10;
     Tuning.candyOpen = ch >= 11;
     Tuning.springOpen = ch >= 12;
+    // D-440: 앱처럼 합친 바구니로. SIM_MERGE=0 = 예전 셈(따로), SIM_MOCHI=0 = 떡 없이
+    Chains.basketArtReady = (_) => Platform.environment['SIM_MERGE'] != '0';
+    if (Platform.environment['SIM_MOCHI'] == '0') {
+      final before = Chains.ready;
+      Chains.ready = (c) => c != Chain.mochi && before(c);
+    }
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
     final ps = double.tryParse(Platform.environment['PATH_SCALE'] ?? '');

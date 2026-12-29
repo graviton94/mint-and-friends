@@ -97,6 +97,10 @@ class Art {
         (c != Chain.fruit ||
                 (Tuning.orchardOpen &&
                     has('assets/art/icons/apple_crate.webp'))) &&
+            // 떡 (D-440): 대나무 찻집이 열려야. 그 전에는 도감에도 안 보인다
+            (c != Chain.mochi ||
+                (Tuning.bambooOpen &&
+                    has('assets/art/icons/apple_mochi_basket.webp'))) &&
             [for (var l = 1; l <= Chains.baseArtLevels(c); l++) _itemRef(c, l)]
                 .every((r) => r.available);
   }
