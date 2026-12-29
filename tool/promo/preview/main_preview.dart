@@ -61,6 +61,7 @@ import 'ui/notice_ui.dart';
 import 'ui/event_garden_ui.dart';
 import 'game/photo_cards.dart';
 import 'ui/update_ui.dart';
+import 'ui/trip_book_ui.dart';
 import 'ui/trip_ui.dart';
 import 'ui/finale_ui.dart';
 import 'ui/stage_fx_ui.dart';
@@ -643,7 +644,7 @@ Future<void> main() async {
         }
         if (scenario == 'bitem') showItemInfo(ctx, Chain.flower, 4, true);
         if (scenario == 'bunk') showItemInfo(ctx, Chain.tea, 9, false);
-        if (scenario == 'bseason') { final a = game.currentArea; for (final i in [0, 2, 5]) { game.ownedStyles.add('$a:$i:${game.seasonStyleNow}'); } showSeasonInfo(ctx, game, a, game.seasonStyleNow); }
+        if (scenario == 'bseason') { final a = game.currentArea; final st = int.tryParse(Uri.base.queryParameters['st'] ?? '') ?? game.seasonStyleNow; for (final i in [0, 2, 5].take(int.tryParse(Uri.base.queryParameters['own'] ?? '') ?? 3)) { game.ownedStyles.add('$a:$i:$st'); } showSeasonInfo(ctx, game, a, st); }
         if (scenario == 'pval') { game.recordAd(AdKind.energy); showPassSheet(ctx, game); }
         if (scenario == 'gv') { game.visitorUntil = game.now.add(const Duration(seconds: 60)); Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => GardenScreen(game: game, area: game.currentArea, onVisitorTap: () {}))); }
         if (scenario == 'spfx') {
@@ -874,6 +875,7 @@ Future<void> main() async {
           game.tripRest['dotori'] = game.now.add(const Duration(hours: 2, minutes: 10)); if (scenario == 'tripcap') game.tripRest['dubu'] = game.now.add(const Duration(hours: 1, minutes: 25));
           if (scenario == 'trip') { game.trips[0] = mk('bori', pop, const Duration(hours: 2, minutes: 40), TripReward(coins: game.tripCost * 1.5)); game.trips[1] = mk('kwak', other, const Duration(hours: 7), const TripReward(gems: 5)); showTripSheet(ctx, game); }
           if (scenario == 'tripsend') { game.trips[0] = mk('kwak', other, const Duration(hours: 1), const TripReward(gems: 5)); showTripSend(ctx, game, 1); }
+          if (scenario == 'tripbook') { final n = int.tryParse(Uri.base.queryParameters['n'] ?? '') ?? 10; game.friends..clear()..addAll([for (final f in Friends.all.take(n)) f.id]); game.tripBook.clear(); game.tripBookTaken.clear(); for (final (k, a) in game.tripDests.indexed) { final went = [n - 1, 6, 4, 2, 1, 0, n][k % 7]; for (final f in Friends.all.take(min(went, n))) { game.tripBook.add('${f.id}||${a.id}'); } for (final m in Trips.bookMarks) { if (m.$1 <= went && !(k == 1 && m.$1 == 6)) game.tripBookTaken.add('${a.id}|${m.$1}'); } } showTripBook(ctx, game); }
           if (scenario == 'tripgo') confirmTripSend(ctx, game, 0, 'bori', other);
           if (scenario == 'tripgocard') { game.tripGiftIx[pop] = 0; confirmTripSend(ctx, game, 0, 'bori', pop); }
           if (scenario == 'tripgopc') { game.tripGiftIx[other] = 0; confirmTripSend(ctx, game, 0, 'bori', other); }

@@ -5086,11 +5086,35 @@ class GameState extends ChangeNotifier {
   bool ownsSeasonSet(int area, Iterable<int> slots) =>
       slots.every((i) => ownedStyles.contains('$area:$i:$seasonStyleNow'));
 
+  /// 남은 것을 모두 사는 값 (D-450): 세트 값과 낱개 합 가운데 싼 쪽 (몇 개 산 뒤 세트가 더 비싸지 않게).
+  int seasonSetPrice(int area, Iterable<int> slots) => min(
+    Garden.seasonSetGems,
+    Garden.seasonGems *
+        slots
+            .where((i) => !ownedStyles.contains('$area:$i:$seasonStyleNow'))
+            .length,
+  );
+
+  /// 도감에서 제철 장식 하나 사기 (D-450): 아직 안 놓은 자리는 놓은 뒤 무료로 고른다.
+  StyleResult buySeasonPiece(int area, int slot) {
+    final s = seasonStyleNow;
+    if (ownsStyle(area, slot, s)) return StyleResult.ok;
+    if (isPlaced(area, slot)) return setStyle(area, slot, s);
+    if (!_spendGems(Garden.seasonGems, 'season_decor')) {
+      return StyleResult.noGems;
+    }
+    ownedStyles.add('$area:$slot:$s');
+    _bump(Stat.stylesBought);
+    if (seasonSetComplete(area, s)) _events.add(SeasonSetEvent(area, s));
+    notifyListeners();
+    return StyleResult.ok;
+  }
+
   /// 구역 시즌 세트 (8종 한 번에, 할인). 놓은 장식에는 바로 입히고, 아직 안 놓은 자리는 놓은 뒤 무료로 고른다.
   StyleResult buySeasonSet(int area, Iterable<int> slots) {
     final s = seasonStyleNow;
     if (ownsSeasonSet(area, slots)) return StyleResult.ok;
-    if (!_spendGems(Garden.seasonSetGems, 'season_set'))
+    if (!_spendGems(seasonSetPrice(area, slots), 'season_set'))
       return StyleResult.noGems;
     for (final i in slots) {
       ownedStyles.add('$area:$i:$s');
@@ -6885,24 +6909,39 @@ class GameState extends ChangeNotifier {
     );
   }
 
-  /// 친구 × 여행지 추천 점수 (D-306). 수첩에 없는 짝이 먼저 (D-352),
-  /// 그 안에서 엽서 차례(추억이 오를수록) > 인기 > 다이아. 못 보내면 null.
+  /// 친구 × 여행지 추천 점수 (D-306, D-449). 못 보내면 null. 앞의 것이 늘 뒤의 것을 이긴다:
+  /// 이번 주에 안 간 곳 > 사진 카드(첫 카드 · 반짝부터)가 완성되는 여행 > 수첩 보상까지 한 명 > 그 친구가 처음 가는 곳
+  /// > 엽서 차례(추억이 오를수록) · 인기 · 다이아 > 새 옷 · 좋아하는 곳 · 어울리는 옷 · 덜 친한 친구.
   double? tripPairScore(String friend, String dest) {
     if (!tripFree(friend)) return null;
-    final rep = tripRepeat(friend, dest);
-    var s = rep == TripRepeat.fresh ? 0.0 : -8.0;
+    final fresh = tripRepeat(friend, dest) == TripRepeat.fresh;
+    var s = fresh ? 0.0 : -2000.0;
     final kind = tripGiftKind(dest);
-    if (kind == TripGift.postcard && rep == TripRepeat.fresh) {
-      s += 10 + 3 * tripPostcardPlan(friend, dest).gain;
+    if (fresh) {
+      final been = tripBeen(dest);
+      if (!been.contains(friend)) {
+        s += 200;
+        final next = tripBookNext(dest);
+        if (next != null && next.$1 - been.length == 1) s += 200;
+      }
+      if (kind == TripGift.postcard) {
+        final plan = tripPostcardPlan(friend, dest);
+        if (plan.grade == 0 && tripCardsMade > 0) {
+          // 일반 카드로 끝날 마지막 한 장은 추억을 더 올려 줄 친구를 기다린다 (첫 카드는 빨리)
+          s -= 60;
+        } else {
+          s += 40 + 8 * plan.gain + (plan.grade != null ? 800 : 0);
+        }
+      }
+      // 옷만 갈아입은 것은 새 여행으로 치지 않고 조금만 (수첩에는 적힌다)
+      if (tripFirst(friend, dest)) s += 6;
     }
-    if (tripPopular(dest)) s += 4;
-    // 이번 주에 옷만 갈아입고 또 가는 곳은 선물이 줄어드니 앞세우지 않는다
-    if (tripFirst(friend, dest)) s += rep == TripRepeat.fresh ? 100 : 3;
-    if (kind == TripGift.gems) s += 2;
-    // 성격: 좋아하는 곳 +2, 입은 옷이 어울리는 곳 +1 (옷 대사도 나온다). 보상보다 약하게
-    if (TripLines.favorite(friend, dest)) s += 2;
-    if (TripLines.fits(outfitOf(friend) ?? '', dest)) s += 1;
-    return s;
+    if (tripPopular(dest)) s += 20;
+    if (kind == TripGift.gems) s += 10;
+    if (TripLines.favorite(friend, dest)) s += 4;
+    if (TripLines.fits(outfitOf(friend) ?? '', dest)) s += 2;
+    // 같은 값이면 덜 친한 친구 먼저 (다녀오면 하트를 받는다)
+    return s + 3 * (1 - affection(friend) / Friends.maxAffection);
   }
 
   /// 지금 보낼 수 있는 친구(여행 중 · 쉬는 중 빼고) 중 가장 좋은 (친구, 여행지).

@@ -2163,6 +2163,14 @@ class Garden {
     _ => 6,
   };
 
+  /// 계절 장식을 파는 달 (첫 달, 끝 달).
+  static (int, int) seasonMonths(int style) => switch (style) {
+    4 => (3, 5),
+    5 => (6, 8),
+    6 => (9, 11),
+    _ => (12, 2),
+  };
+
   /// 시즌 장식: 한 개 · 구역 8종 세트 (할인).
   static const int seasonGems = 40;
   static const int seasonSetGems = 250;

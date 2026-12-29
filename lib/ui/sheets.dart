@@ -3272,7 +3272,7 @@ Future<void> _styleSheet(
                   context,
                   art: Art.icon('season_fx'),
                   title: tr('style.$season'),
-                  price: '[[diamond]] ${Garden.seasonSetGems}',
+                  price: '[[diamond]] ${game.seasonSetPrice(area, setSlots)}',
                 );
                 if (!go || !context.mounted) return;
                 if (game.buySeasonSet(area, setSlots) == StyleResult.ok) {
@@ -3285,8 +3285,11 @@ Future<void> _styleSheet(
               child: FitLine(
                 tr('style.seasonSet', {
                   'season': tr('style.$season'),
-                  'n': setSlots.length,
-                  'cost': Garden.seasonSetGems,
+                  'n': [
+                    for (final i in setSlots)
+                      if (!game.ownsStyle(area, i, season)) i,
+                  ].length,
+                  'cost': game.seasonSetPrice(area, setSlots),
                 }),
                 style: const TextStyle(fontSize: 16),
               ),
@@ -4927,7 +4930,8 @@ class _ItemChip extends StatelessWidget {
   }
 }
 
-/// 계절 컬렉션 한 칸을 누르면: 이 구역의 그 계절 장식 8종 (가진 것만 보이고 나머지는 실루엣).
+/// 계절 컬렉션 한 칸을 누르면: 이 구역의 그 계절 장식 8종. 파는 달을 적고, 제철이면 여기서
+/// 하나씩 또는 남은 것 모두 산다 (D-450). 제철이 아니면 흐린 그림만.
 Future<void> showSeasonInfo(
   BuildContext context,
   GameState game,
@@ -4935,52 +4939,179 @@ Future<void> showSeasonInfo(
   int st,
 ) => showDialog<void>(
   context: context,
-  builder: (ctx) {
-    final def = Garden.areaAt(area);
-    return GameDialog(
-      bg: def.id,
-      title: IconText(
-        tr('book.seasonTitle', {
-          'area': areaName(def),
-          'season': tr('style.$st'),
-        }),
-        textAlign: TextAlign.center,
-      ),
-      onClose: () => Navigator.pop(ctx),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
-            children: [
-              for (var i = 0; i < Garden.slotsPerArea; i++)
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: game.ownsStyle(area, i, st)
-                        ? Colors.white
-                        : const Color(0xFFEDE8DC),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Opacity(
-                    opacity: game.ownsStyle(area, i, st) ? 1 : 0.25,
-                    child: ArtImage(Art.decorStyle(def.decor[i], st), size: 52),
-                  ),
+  builder: (ctx) => ListenableBuilder(
+    listenable: game,
+    builder: (ctx, _) {
+      final def = Garden.areaAt(area);
+      final slots = [
+        for (var i = 0; i < Garden.slotsPerArea; i++)
+          if (Art.decorStyle(def.decor[i], st).available) i,
+      ];
+      final sale = st == game.seasonStyleNow && slots.isNotEmpty;
+      final left = [
+        for (final i in slots)
+          if (!game.ownsStyle(area, i, st)) i,
+      ];
+      final price = game.seasonSetPrice(area, slots);
+      final full = left.length * Garden.seasonGems;
+      final months = Garden.seasonMonths(st);
+      final name = tr('book.seasonTitle', {
+        'area': areaName(def),
+        'season': tr('style.$st'),
+      });
+      Future<void> buy(int? slot) async {
+        final gems = slot == null ? price : Garden.seasonGems;
+        final go = await confirmPurchase(
+          ctx,
+          art: slot == null
+              ? Art.icon('season_fx')
+              : Art.decorStyle(def.decor[slot], st),
+          title: slot == null
+              ? name
+              : '${tr('style.$st')} ${decorName(def.decor[slot])}',
+          price: '[[diamond]] $gems',
+        );
+        if (!go || !ctx.mounted) return;
+        final r = slot == null
+            ? game.buySeasonSet(area, slots)
+            : game.buySeasonPiece(area, slot);
+        if (r == StyleResult.ok) {
+          sfx(Sfx.unlock);
+        } else {
+          sfx(Sfx.error);
+          TopToast.show(ctx, tr('style.noGems'));
+        }
+      }
+
+      Widget cell(int i) {
+        final own = game.ownsStyle(area, i, st);
+        final can = sale && !own && slots.contains(i);
+        return GestureDetector(
+          onTap: can ? () => buy(i) : null,
+          child: Container(
+            width: 64,
+            height: sale ? 84 : 64,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: own || can ? Colors.white : const Color(0xFFEDE8DC),
+              borderRadius: BorderRadius.circular(12),
+              border: sale
+                  ? Border.all(
+                      color: own
+                          ? const Color(0xFFBFD9A6)
+                          : const Color(0xFFE2C48A),
+                      width: 1.5,
+                    )
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Opacity(
+                  opacity: own || can ? 1 : 0.25,
+                  child: ArtImage(Art.decorStyle(def.decor[i], st), size: 50),
                 ),
-            ],
+                if (sale)
+                  SizedBox(
+                    height: 24,
+                    child: Center(
+                      child: own
+                          ? ArtImage(Art.icon('check'), size: 20)
+                          : can
+                          ? IconText(
+                              '[[diamond]]${Garden.seasonGems}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: Color(0xFF4E3B29),
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          _BookBar(n: game.seasonSetOwned(area, st), max: Garden.slotsPerArea),
-          const SizedBox(height: 6),
-          OfferNote(tr('book.seasonInfo')),
-        ],
-      ),
-    );
-  },
+        );
+      }
+
+      return GameDialog(
+        bg: def.id,
+        title: IconText(name, textAlign: TextAlign.center),
+        onClose: () => Navigator.pop(ctx),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              children: [for (var i = 0; i < Garden.slotsPerArea; i++) cell(i)],
+            ),
+            const SizedBox(height: 12),
+            _BookBar(
+              n: game.seasonSetOwned(area, st),
+              max: Garden.slotsPerArea,
+            ),
+            if (left.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              OfferNote(
+                tr('book.seasonWhen', {'from': months.$1, 'to': months.$2}),
+              ),
+            ],
+            if (sale && left.length > 1) ...[
+              const SizedBox(height: 10),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  FilledButton(
+                    style: framedButton(
+                      FilledButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 50),
+                      ),
+                      'button_green',
+                    ),
+                    onPressed: () => buy(null),
+                    child: FitLine.oneLine(
+                      tr('book.seasonAll', {
+                        'n': left.length,
+                        'cost': '[[diamond]]$price',
+                      }),
+                      style: const TextStyle(fontSize: 18, color: Colors.white),
+                    ),
+                  ),
+                  if (price < full)
+                    PositionedDirectional(
+                      end: -4,
+                      top: -9,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5483B),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: Text(
+                          '-${(100 * (full - price) / full).round()}%',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.1,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  ),
 );
 
 /// 아이템 갈래마다 어울리는 곳.

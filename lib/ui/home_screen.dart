@@ -707,6 +707,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       // 재단장 카드는 졸업 파티가 직접 보여 준다 (D-252)
       case CardEvent(source: 'card.src.renew'):
         break;
+      // 여행 카드는 여행 결과 창이 보여 준다 (D-449: 여행 창을 닫으면 또 뜨던 것)
+      case CardEvent(source: 'card.src.trip'):
+        break;
       // 엔딩 카드는 엔딩 마지막 창이 보여 준다 (D-437)
       case CardEvent(source: 'card.src.ending'):
         break;
