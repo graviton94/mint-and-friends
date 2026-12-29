@@ -48,6 +48,7 @@ import 'widgets/prose_text.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/wear_pop.dart';
 import 'widgets/sprout_scrollbar.dart';
+import 'widgets/rest_behind.dart';
 import '../services/prompt_service.dart';
 import '../services/update_service.dart';
 import 'widgets/settings_kit.dart';
@@ -70,7 +71,9 @@ Future<void> showGameSheet(
         : Palette.board,
     // 창이 올라오는 동안에는 다 그려 둔 창을 옮기기만 (D-403)
     builder: (_) => RepaintBoundary(
-      child: SheetRebuilder(listen: listen, build: build),
+      child: RestBehind(
+        child: SheetRebuilder(listen: listen, build: build),
+      ),
     ),
   );
 }
@@ -100,16 +103,32 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
   void initState() {
     super.initState();
     _all.addListener(_changed);
+    _rest = RestBehind.maybeOf(context)?..awake.addListener(_awake);
   }
 
   @override
   void dispose() {
     _all.removeListener(_changed);
+    _rest?.awake.removeListener(_awake);
     _pulled.dispose();
     super.dispose();
   }
 
+  /// 위에 다른 창이 떠 있는 동안 미룬 것 (D-453): 시간만 흐른 알림은 앞으로 나올 때, 꽃가루 때문에 미룬
+  /// 진짜 변화는 꽃가루가 지면.
+  RestBehindState? _rest;
+  bool _due = false;
+
+  void _awake() {
+    if (_due || (_dirty && !_rest!.covered)) _rebuild();
+  }
+
   void _changed() {
+    if (_rest?.resting ?? false) {
+      _dirty = true;
+      if (!GameState.ticking) _due = true;
+      return;
+    }
     if (_scrolling > 0 && _moved.elapsedMilliseconds < 400) {
       _dirty = true;
       return;
@@ -119,7 +138,7 @@ class _SheetRebuilderState extends State<SheetRebuilder> {
 
   void _rebuild() {
     if (!mounted) return;
-    _dirty = false;
+    _dirty = _due = false;
     setState(() {});
   }
 

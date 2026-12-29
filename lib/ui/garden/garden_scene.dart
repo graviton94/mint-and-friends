@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/confetti.dart';
 import '../../art/art.dart';
 import '../../game/config.dart';
 import '../../game/event_garden.dart';
@@ -303,8 +304,13 @@ class _GardenSceneState extends State<GardenScene>
 
   void _onGame() {
     // 0.1초마다 오는 게임 시계는 흘려보낸다
-    if (mounted && !game.tickNotifying) setState(() {});
+    if (!mounted || game.tickNotifying) return;
+    // 앞의 창에서 꽃가루가 흩날리면 쉰다. 창이 닫힐 때 다시 그린다 (D-453)
+    if (_behind && ConfettiBurst.falling.value > 0) return;
+    setState(() {});
   }
+
+  bool _behind = false;
 
   @override
   void didUpdateWidget(GardenScene old) {
@@ -318,7 +324,8 @@ class _GardenSceneState extends State<GardenScene>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // 위에 창이 떠 있는 동안 정원은 쉰다: 창의 움직임에 힘을 몰아준다 (D-403)
-    if (ModalRoute.isCurrentOf(context) ?? true) {
+    _behind = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (!_behind) {
       if (!_ticker.isActive) {
         _last = Duration.zero;
         _ticker.start();

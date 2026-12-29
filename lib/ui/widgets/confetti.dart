@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -25,6 +26,9 @@ class ConfettiBurst extends StatefulWidget {
   /// 짧게 터지고 사라진다 (뒤에 버튼 · 이야기가 이어지는 축하, D-393).
   final bool brisk;
 
+  /// 지금 흩날리는 꽃가루 수. 그동안 창 뒤의 화면은 다시 만들지 않는다 (D-453).
+  static final ValueNotifier<int> falling = ValueNotifier(0);
+
   @override
   State<ConfettiBurst> createState() => _ConfettiBurstState();
 }
@@ -49,6 +53,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
   void initState() {
     super.initState();
     _c.addListener(_checkEnd);
+    ConfettiBurst.falling.value++;
     _c.forward();
   }
 
@@ -59,7 +64,17 @@ class _ConfettiBurstState extends State<ConfettiBurst>
 
   void _checkEnd() {
     // 다 내려왔으면 시계를 멈춘다 (빈 화면을 계속 다시 그리지 않게)
-    if (_c.value * (_total + _lead) - _lead > _end) _c.stop();
+    if (_c.value * (_total + _lead) - _lead <= _end) return;
+    _c.stop();
+    _landed();
+  }
+
+  bool _down = false;
+  void _landed() {
+    if (_down) return;
+    _down = true;
+    // 창이 사라지는 도중(트리를 고치는 중)에 알리지 않게
+    scheduleMicrotask(() => ConfettiBurst.falling.value--);
   }
 
   @override
@@ -75,6 +90,7 @@ class _ConfettiBurstState extends State<ConfettiBurst>
 
   @override
   void dispose() {
+    _landed();
     _c.dispose();
     _sheet?.dispose();
     super.dispose();

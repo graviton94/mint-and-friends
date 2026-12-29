@@ -65,6 +65,7 @@ import 'widgets/offer_parts.dart';
 import 'widgets/one_liner.dart';
 import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
+import 'widgets/confetti.dart';
 import 'widgets/why_tap.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/stage_band.dart';
@@ -6417,6 +6418,7 @@ class _RestWhenCoveredState extends State<_RestWhenCovered> {
   void initState() {
     super.initState();
     _on.addListener(_changed);
+    ConfettiBurst.falling.addListener(_calm);
   }
 
   @override
@@ -6429,16 +6431,28 @@ class _RestWhenCoveredState extends State<_RestWhenCovered> {
   @override
   void dispose() {
     _on.removeListener(_changed);
+    ConfettiBurst.falling.removeListener(_calm);
     super.dispose();
   }
 
   void _changed() {
     if (!mounted || (_covered && widget.game.tickNotifying)) return;
+    // 꽃가루가 흩날리는 동안에는 뒤에서 다시 만들지 않는다 (D-453)
+    if (_covered && ConfettiBurst.falling.value > 0) {
+      _due = true;
+      return;
+    }
     setState(() {});
+  }
+
+  bool _due = false;
+  void _calm() {
+    if (_due && ConfettiBurst.falling.value == 0) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
+    _due = false;
     _covered = !(ModalRoute.isCurrentOf(context) ?? true);
     return TickerMode(enabled: !_covered, child: widget.builder(context, null));
   }

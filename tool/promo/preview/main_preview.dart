@@ -130,6 +130,13 @@ Future<void> main() async {
   server.profiles['r3'] = {'name': '느긋한 토끼', 'code': 'RRRRRRRC', 'level': 25, 'area': 2, 'avatar': 'mint'};
   server.codes['ABCDEFGH'] = 'u2'; server.codes['HJKMNPQR'] = 'u3';
   server.links['u1'] = {'u2': null, 'u3': null};
+  // 버벅임 재기 (D-453): fn = 친구 수, lag = 선물 서버 응답 ms
+  server.lag = int.tryParse(Uri.base.queryParameters['lag'] ?? '') ?? 0;
+  for (var i = 3; i <= (int.tryParse(Uri.base.queryParameters['fn'] ?? '') ?? 0); i++) {
+    final f = Friends.all[i % Friends.all.length].id;
+    server.profiles['x$i'] = {'name': 'Friend $i', 'code': 'X$i', 'level': 5 + i % 40, 'area': i % 6, 'placed': [for (var k = 0; k < 3 + i % 6; k++) k], 'friends': [f], 'avatar': f};
+    server.links['u1']!['x$i'] = null;
+  }
   SharedPreferences.setMockInitialValues({
     'tutorial_v1': 99,
     'feature_tips_seen': [for (final f in Feature.values) f.name, 'gems', 'checkIn', 'market', 'basket', 'design', 'wardrobe', 'dress', if (Uri.base.queryParameters['day'] == null) 'friends'],

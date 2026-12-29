@@ -9,6 +9,9 @@ class FakeBackend implements SocialBackend {
   Future<bool> isOperator(String uid) async => false;
   bool online = true;
   bool hang = false;
+
+  /// 선물 서버 응답이 걸리는 시간 (ms).
+  int lag = 0;
   final profiles = <String, Map<String, dynamic>>{};
   final codes = <String, String>{};
   final links =
@@ -104,7 +107,12 @@ class FakeBackend implements SocialBackend {
 
   String? sender;
   @override
-  Future<void> sendGift(String to, String day) => _go(() {
+  Future<void> sendGift(String to, String day) async {
+    if (lag > 0) await Future<void>.delayed(Duration(milliseconds: lag));
+    await _gift(to, day);
+  }
+
+  Future<void> _gift(String to, String day) => _go(() {
     final from = sender!;
     if (!(links[from]?.containsKey(to) ?? false)) {
       throw SocialException('notFriend');

@@ -26,6 +26,7 @@ import 'tutorial.dart' show CoachSay;
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
+import 'widgets/lazy_rows.dart';
 import 'widgets/offer_parts.dart';
 import 'widgets/rich_dialog.dart';
 import 'widgets/round_frame.dart';
@@ -418,18 +419,21 @@ class _FriendsBodyState extends State<_FriendsBody> {
                             )
                           : const _Loading()
                     else
-                      for (final f in _sorted())
-                        _FriendRow(
-                          friend: f,
-                          sent: social.giftSentToday(f),
-                          outOfGifts: left <= 0,
-                          sending:
-                              social.isSending(f) && !social.giftSentToday(f),
-                          onGift: () => _gift(f),
-                          onVisit: () =>
-                              showVisitSheet(context, social, game, f),
-                          onRemove: () => _remove(f),
-                        ),
+                      _rows([
+                        for (final f in _sorted())
+                          _FriendRow(
+                            key: ValueKey(f.uid),
+                            friend: f,
+                            sent: social.giftSentToday(f),
+                            outOfGifts: left <= 0,
+                            sending:
+                                social.isSending(f) && !social.giftSentToday(f),
+                            onGift: () => _gift(f),
+                            onVisit: () =>
+                                showVisitSheet(context, social, game, f),
+                            onRemove: () => _remove(f),
+                          ),
+                      ]),
                   ],
                 )
               : Column(
@@ -556,6 +560,13 @@ class _FriendsBodyState extends State<_FriendsBody> {
       ],
     );
   }
+
+  /// 친구가 많아도 보이는 줄만 만든다 (D-453).
+  Widget _rows(List<_FriendRow> rows) => LazyRows(
+    count: rows.length,
+    extent: _FriendRow.extent,
+    builder: (_, i) => rows[i],
+  );
 
   /// 아직 선물 안 보낸 친구 먼저, 그다음 레벨 높은 순.
   List<SocialFriend> _sorted() {
@@ -951,6 +962,7 @@ class _FriendGarden extends StatelessWidget {
 
 class _FriendRow extends StatelessWidget {
   const _FriendRow({
+    super.key,
     required this.friend,
     required this.sent,
     this.outOfGifts = false,
@@ -967,164 +979,175 @@ class _FriendRow extends StatelessWidget {
   final VoidCallback onVisit;
   final VoidCallback onRemove;
 
+  /// 한 줄의 높이 (그림 122 + 단추 60 + 테두리 4 + 틈 10).
+  static const double extent = 196;
+
   @override
   Widget build(BuildContext context) {
     final p = friend.profile;
-    return Padding(
+    return Container(
+      height: extent,
       padding: const EdgeInsets.only(bottom: 10),
-      child: RoundFrame(
-        radius: 16,
-        width: 2,
-        line: const Color(0xFFE2D3B5),
-        color: Colors.white,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 친구의 대표 정원(놓은 장식 그대로)에 그 친구가 서 있고, 왼쪽 아래에 이름표 (D-402)
-            SizedBox(
-              height: 122,
-              child: Stack(
-                children: [
-                  Positioned.fill(child: _FriendGarden(profile: p)),
-                  // 친구에서 빼기 (D-414: 길게 누르기는 알아채는 사람이 없었다)
-                  Positioned(
-                    left: 4,
-                    top: 4,
-                    child: Semantics(
-                      button: true,
-                      label: tr('social.removeYes'),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onRemove,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: const Color(0xF2FFFBF0),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFE2D3B5),
-                                width: 1.5,
+      // 구를 때 다른 줄까지 다시 그리지 않게
+      child: RepaintBoundary(
+        child: RoundFrame(
+          radius: 16,
+          width: 2,
+          line: const Color(0xFFE2D3B5),
+          color: Colors.white,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 친구의 대표 정원(놓은 장식 그대로)에 그 친구가 서 있고, 왼쪽 아래에 이름표 (D-402)
+              SizedBox(
+                height: 122,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: _FriendGarden(profile: p)),
+                    // 친구에서 빼기 (D-414: 길게 누르기는 알아채는 사람이 없었다)
+                    Positioned(
+                      left: 4,
+                      top: 4,
+                      child: Semantics(
+                        button: true,
+                        label: tr('social.removeYes'),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onRemove,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0xF2FFFBF0),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFE2D3B5),
+                                  width: 1.5,
+                                ),
                               ),
-                            ),
-                            child: const Icon(
-                              Icons.more_horiz_rounded,
-                              size: 22,
-                              color: Color(0xFF7A5230),
+                              child: const Icon(
+                                Icons.more_horiz_rounded,
+                                size: 22,
+                                color: Color(0xFF7A5230),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 8,
-                    right: 104,
-                    bottom: 8,
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xF2FFFBF0),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFE2D3B5),
-                            width: 1.5,
+                    Positioned(
+                      left: 8,
+                      right: 104,
+                      bottom: 8,
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xF2FFFBF0),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFE2D3B5),
+                              width: 1.5,
+                            ),
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // 테두리를 두른 친구는 이름 앞에 그 아이콘을 (D-446)
-                            if (p.ring != null)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(2, 4, 12, 4),
-                                child: _Avatar(
-                                  id: safeAvatar(p.avatar),
-                                  size: 36,
-                                  ring: p.ring,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // 테두리를 두른 친구는 이름 앞에 그 아이콘을 (D-446)
+                              if (p.ring != null)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    2,
+                                    4,
+                                    12,
+                                    4,
+                                  ),
+                                  child: _Avatar(
+                                    id: safeAvatar(p.avatar),
+                                    size: 36,
+                                    ring: p.ring,
+                                  ),
                                 ),
-                              ),
-                            Flexible(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  FitLine.oneLine(
-                                    p.name,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      color: Color(0xFF4E3B29),
-                                    ),
-                                  ),
-                                  FitLine.oneLine(
-                                    tr('social.levelArea', {
-                                      'n': p.level,
-                                      'area': _gardenName(
-                                        _FriendGarden.viewOf(p),
-                                      ),
-                                    }),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Color(0xFF7A6242),
-                                    ),
-                                  ),
-                                  if (p.score > 0)
+                              Flexible(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     FitLine.oneLine(
-                                      tr('social.scoreLine', {
-                                        'score': (p.score / 10).toStringAsFixed(
-                                          1,
+                                      p.name,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        color: Color(0xFF4E3B29),
+                                      ),
+                                    ),
+                                    FitLine.oneLine(
+                                      tr('social.levelArea', {
+                                        'n': p.level,
+                                        'area': _gardenName(
+                                          _FriendGarden.viewOf(p),
                                         ),
                                       }),
                                       style: const TextStyle(
                                         fontSize: 13,
-                                        color: Color(0xFF9A7A3A),
+                                        color: Color(0xFF7A6242),
                                       ),
                                     ),
-                                ],
+                                    if (p.score > 0)
+                                      FitLine.oneLine(
+                                        tr('social.scoreLine', {
+                                          'score': (p.score / 10)
+                                              .toStringAsFixed(1),
+                                        }),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFF9A7A3A),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _RowButton(
-                      text: '[[visit]] ${tr('social.visitShort')}',
-                      frame: 'button_white',
-                      onTap: onVisit,
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _RowButton(
+                        text: '[[visit]] ${tr('social.visitShort')}',
+                        frame: 'button_white',
+                        onTap: onVisit,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: sent || outOfGifts
-                        ? _GiftDone(
-                            text: sent
-                                ? '[[check]] ${tr('social.sentShort')}'
-                                : '[[gift]] ${tr('social.tomorrow')}',
-                          )
-                        : _RowButton(
-                            text: tr('social.giftBtn', _giftArgs),
-                            frame: 'button_green',
-                            onTap: sending ? null : onGift,
-                          ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: sent || outOfGifts
+                          ? _GiftDone(
+                              text: sent
+                                  ? '[[check]] ${tr('social.sentShort')}'
+                                  : '[[gift]] ${tr('social.tomorrow')}',
+                            )
+                          : _RowButton(
+                              text: tr('social.giftBtn', _giftArgs),
+                              frame: 'button_green',
+                              onTap: sending ? null : onGift,
+                            ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -698,6 +698,9 @@ class GameState extends ChangeNotifier {
   /// 틱이 알리는 중인지 (D-157). 창은 스크롤 중엔 끝난 뒤에 다시 그린다.
   bool tickNotifying = false;
 
+  /// 지금 알림이 시간만 흐른 것인지: 게임이 아닌 여러 가지를 묶어 듣는 창이 가려 듣는다 (D-453).
+  static bool ticking = false;
+
   /// 0.1초 박자. 화면 전체([notifyListeners])는 1초에 한 번만 알린다: 전에는 상점 · 꾸미기 · 친구 창이
   /// 열려 있는 동안 창 전체와 뒤의 첫 화면을 1초에 열 번 다시 만들었다 (D-403).
   final GameBeat beat = GameBeat();
@@ -3240,9 +3243,9 @@ class GameState extends ChangeNotifier {
     _sinceTick += dt;
     if (_sinceTick < 0.95 && !popped && was == (energy, visitorUntil)) return;
     _sinceTick = 0;
-    tickNotifying = true;
+    tickNotifying = ticking = true;
     notifyListeners();
-    tickNotifying = false;
+    tickNotifying = ticking = false;
   }
 
   Duration _randomVisitorGap() {
