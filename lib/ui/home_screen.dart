@@ -3877,7 +3877,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _greeted = true;
       }
       if (!mounted) return;
-      if (shown) _goalHold = Timer(const Duration(seconds: 20), _checkGoal);
+      if (shown && !(_goalHold?.isActive ?? false)) {
+        _goalHold = Timer(const Duration(seconds: 20), _checkGoal);
+      }
       if (_tut != _tutDone || _beforeFirstDecor) return;
       // 부스트 맛보기 (D-246): 이미 Lv3 을 넘긴 기존 유저도 한 번. 켜자마자는 아니다 (D-404)
       if (game.boostTrialDue) _ask('boost', _boostTrialOffer, gap: 12);
@@ -3947,6 +3949,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (ev == null || game.eventStorySeen.contains('${ev.id}:notice')) return;
     game.markEventNotice(ev.id);
     _eventNoticed = true;
+    // 이벤트를 막 시작해 둘러보는 동안 '길 놓기' 같은 권하는 창이 덮지 않게 (D-448)
+    _holdGoal();
     await showEventNotice(
       context,
       ev,
@@ -3963,7 +3967,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         }
         setState(() => _viewArea = g.view);
         if (!game.eventStorySeen.contains('${ev.id}:0')) {
-          showEventStory(context, game, ev, '0');
+          showEventStory(context, game, ev, '0').then((_) => _holdGoal());
         }
       },
     );
@@ -3985,6 +3989,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     } else {
       await showMilestoneOffer(context, widget.billing, game, ending: true);
     }
+  }
+
+  void _holdGoal() {
+    if (!mounted) return;
+    _goalHold?.cancel();
+    _goalHold = Timer(_enjoy, _checkGoal);
   }
 
   void _openEvent() =>
