@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'sky.dart';
 import 'config.dart';
+import 'dress.dart';
 import 'econ.dart';
 import 'event_pass.dart';
 import 'event_garden.dart';
@@ -354,6 +355,12 @@ class LevelUpEvent extends GameEvent {
     this.energy, [
     this.gems = 0,
   ]);
+}
+
+/// 화면 꾸미기 선물을 새로 받았다 (D-446).
+class DressEvent extends GameEvent {
+  final List<DressDef> got;
+  DressEvent(this.got);
 }
 
 /// 합치기 연출용 (UI 이펙트 레이어가 사용).
@@ -1253,6 +1260,7 @@ class GameState extends ChangeNotifier {
     grantBoostTrial(boost, Renewal.giftBoost, 'renew');
     final tier = Renewal.badgeTier(done);
     final keep = _grantKeepsakes().where((k) => k.done == done).firstOrNull;
+    _checkDress();
     lastRenewGift = RenewGift(
       round: done,
       seeds: got,
@@ -1521,6 +1529,12 @@ class GameState extends ChangeNotifier {
 
   /// 받은 회차 기념품 (D-265, Keepsake.key).
   final Set<String> keepsakes = {};
+
+  /// 받은 화면 꾸미기 (D-446, DressDef.key) · 그중 아직 못 본 것 · 쓰고 있는 세트와 테두리.
+  final Set<String> dress = {};
+  final Set<String> dressNew = {};
+  String? _skin;
+  String? _ring;
   final Set<String> badges = {};
 
   /// 친구 초대 (D-045): 나를 초대한 사람 · 그때, 보상을 받은 초대 친구, 마지막으로 공유 보상을 받은 날.
@@ -2134,6 +2148,7 @@ class GameState extends ChangeNotifier {
     friendLevels[id] = friendLevel(id) + 1;
     _friendLetter(id, friendLevel(id));
     _bump(Stat.upgradesBought);
+    _checkDress();
     notifyListeners();
     return true;
   }
@@ -2879,6 +2894,7 @@ class GameState extends ChangeNotifier {
       // 간식이 열리면 첫 부탁을 간식으로 바꿔 바로 체감되게 한다
       if (opened.contains(Feature.snack)) _openSnackOrder();
     }
+    _checkDress();
   }
 
   // ---------------------------------------------------------------- 진행
@@ -5685,6 +5701,7 @@ class GameState extends ChangeNotifier {
           RewardKind.finale:
         _grantEventItem(def, r, n, premium);
     }
+    if (premium) _grantPassCard(def, i + 1);
     _trace('eventClaim', '${def.id} $i ${premium ? 'P' : 'F'}');
     notifyListeners();
     return r;
@@ -5723,6 +5740,7 @@ class GameState extends ChangeNotifier {
                 RewardKind.finale:
               _grantEventItem(old, r, n, premium);
           }
+          if (premium) _grantPassCard(old, i + 1);
         }
       }
     }
@@ -5832,6 +5850,13 @@ class GameState extends ChangeNotifier {
     passUntil = u != null && u.isAfter(now) ? u : null;
   }
 
+  /// 패스 칸 [step](0 = 산 순간)에 걸린 한정 카드 (D-446).
+  void _grantPassCard(EventDef def, int step) {
+    for (final (at, card) in PhotoCards.passCards(def)) {
+      if (at == step) addCard(card, 'card.src.pack');
+    }
+  }
+
   void grantEventPass({bool duo = false}) {
     purchaseCount++;
     final def = currentEvent;
@@ -5843,7 +5868,7 @@ class GameState extends ChangeNotifier {
       eventPasses.add(def.id);
       if (!duo && !passActive) passDealEvent = def.id;
       lastPurchaseGems = 0;
-      addCard(PhotoCards.eventPass(def), 'card.src.pack');
+      _grantPassCard(def, 0);
     }
     _trace('eventPass', def?.id ?? '-');
     notifyListeners();
@@ -7251,6 +7276,84 @@ class GameState extends ChangeNotifier {
       ),
       notify: false,
     );
+  }
+
+  // ---------------------------------------------------------------- 화면 꾸미기 (D-446)
+
+  /// 지금까지 채운 만큼 (진행 막대).
+  int dressHave(DressDef d) => switch (d.by) {
+    DressBy.level => level,
+    DressBy.renew => renewCount - 1,
+    DressBy.orders => stat(Stat.orders),
+    DressBy.friend => friendLevel(d.friend),
+  };
+  bool hasDress(DressDef d) => dress.contains(d.key);
+
+  /// 조건에 닿은 꾸미기 선물 중 아직 안 받은 것을 준다. 옷은 그 친구를 만난 뒤에.
+  List<DressDef> _grantDress() {
+    final got = <DressDef>[];
+    for (final d in Dress.all) {
+      if (dress.contains(d.key) || dressHave(d) < d.need) continue;
+      if (d.kind == DressKind.outfit) {
+        if (!friends.contains(d.friend)) continue;
+        ownedOutfits.add('${d.friend}:${d.id}');
+      } else {
+        dressNew.add(d.key);
+      }
+      dress.add(d.key);
+      got.add(d);
+      _trace('dress', d.key);
+    }
+    return got;
+  }
+
+  void _checkDress() {
+    final got = _grantDress();
+    if (got.isNotEmpty) _events.add(DressEvent(got));
+  }
+
+  /// 이미 조건을 지난 유저: 한 번에 주고 쪽지 한 통으로 알린다.
+  void _catchUpDress() {
+    final got = _grantDress();
+    if (got.isEmpty) return;
+    addMail(
+      Mail(
+        id: 'dress-${got.map((d) => d.key).join('-').hashCode}-${got.length}',
+        kind: MailKind.notice,
+        from: 'bori',
+        titleKey: 'dress.mailTitle',
+        bodyKey: got.any((d) => d.kind == DressKind.outfit)
+            ? 'dress.mailBodyOutfit'
+            : 'dress.mailBody',
+        args: {'keeps': got.map((d) => d.nameKey).join(',')},
+        at: now,
+      ),
+      notify: false,
+    );
+  }
+
+  /// 쓰고 있는 배경 · 보드 세트 / 아이콘 테두리 (null = 원래 모습).
+  String? get skin => _skin;
+  String? get ring => _ring;
+  void wearDress(DressKind kind, String? id) {
+    if (id != null && !dress.contains('${kind.name}:$id')) return;
+    if (kind == DressKind.set) {
+      _skin = id;
+    } else if (kind == DressKind.ring) {
+      _ring = id;
+    }
+    _trace('dressUse', '${kind.name} ${id ?? '-'}');
+    notifyListeners();
+  }
+
+  /// 메뉴 · 탭의 빨간 점: 받고 아직 못 본 것.
+  bool dressDot([DressKind? kind]) => kind == null
+      ? dressNew.isNotEmpty
+      : dressNew.any((k) => k.startsWith('${kind.name}:'));
+  void seeDress(DressKind kind) {
+    final n = dressNew.length;
+    dressNew.removeWhere((k) => k.startsWith('${kind.name}:'));
+    if (dressNew.length != n) notifyListeners();
   }
 
   bool hasKeepsake(Keepsake k) => keepsakes.contains(k.key);
@@ -9455,6 +9558,10 @@ class GameState extends ChangeNotifier {
       if (eventPasses.isNotEmpty) 'evPass': eventPasses.toList(),
       if (souvenirs.isNotEmpty) 'souvenirs': souvenirs.toList(),
       if (keepsakes.isNotEmpty) 'keeps': keepsakes.toList(),
+      if (dress.isNotEmpty) 'dress': dress.toList(),
+      if (dressNew.isNotEmpty) 'dressNew': dressNew.toList(),
+      if (_skin != null) 'skin': _skin,
+      if (_ring != null) 'ring': _ring,
       if (field.isNotEmpty || fieldLandmark != null || fieldBg != null)
         'field': {
           if (fieldBg != null) 'bg': fieldBg,
@@ -10111,6 +10218,16 @@ class GameState extends ChangeNotifier {
     keepsakes
       ..clear()
       ..addAll(strs('keeps'));
+    dress
+      ..clear()
+      ..addAll(strs('dress'));
+    dressNew
+      ..clear()
+      ..addAll(strs('dressNew').where(dress.contains));
+    String? worn(String k, DressKind kind) =>
+        dress.contains('${kind.name}:${j[k]}') ? j[k] as String : null;
+    _skin = worn('skin', DressKind.set);
+    _ring = worn('ring', DressKind.ring);
     final fj = (j['field'] as Map?) ?? const {};
     fieldBg = fj['bg'] as String?;
     field
@@ -10353,6 +10470,7 @@ class GameState extends ChangeNotifier {
     _updateSeen = (j['updateSeen'] as num?)?.toInt() ?? 0;
     _expireMail();
     _catchUpKeepsakes();
+    _catchUpDress();
     final sh = (j['seenHi'] as Map?)?.cast<String, dynamic>() ?? {};
     for (final c in Chain.values) {
       seenHighest[c] = (sh[c.name] as num?)?.toInt() ?? (highest[c] ?? 1);

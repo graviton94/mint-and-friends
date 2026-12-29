@@ -2,6 +2,8 @@ import 'package:mint_and_friends/ui/next_way_ui.dart';
 import 'package:mint_and_friends/ui/bundle_ui.dart';
 import 'package:mint_and_friends/ui/widgets/design_width.dart';
 import 'dart:async';
+import 'game/dress.dart';
+import 'ui/dress_ui.dart';
 import 'game/event_garden.dart';
 import 'ui/widgets/spend_float.dart';
 import 'ui/board/board_view.dart';
@@ -120,7 +122,7 @@ Future<void> main() async {
   game.addMail(Mail(id: 'g1', kind: MailKind.friendGift, from: 'dubu', titleKey: 'mail.friendGift.1', reward: const Reward(energy: 10), at: now.subtract(const Duration(hours: 2))));
   game.addMail(Mail(id: 'notice-1', kind: MailKind.notice, from: 'team', titleKey: '', text: '정원 오픈 기념 선물이에요!', reward: const Reward(coins: 500), at: now.subtract(const Duration(hours: 5))));
   final server = FakeBackend()..sender = 'u1';
-  server.profiles['u2'] = {'name': {'en': 'Sky Garden', 'ja': 'そらの庭', 'es': 'Cielo Azul'}[lang] ?? (lang == 'ko' ? '하늘정원' : 'Sky Garden'), 'code': 'ABCDEFGH', 'level': 14, 'area': 1, 'placed': [0, 1, 2, 3, 5, 6], 'friends': ['bori', 'dubu', 'kwak', 'nabi'], 'avatar': 'kwak'};
+  server.profiles['u2'] = {'name': {'en': 'Sky Garden', 'ja': 'そらの庭', 'es': 'Cielo Azul'}[lang] ?? (lang == 'ko' ? '하늘정원' : 'Sky Garden'), 'code': 'ABCDEFGH', 'level': 14, 'area': 1, 'placed': [0, 1, 2, 3, 5, 6], 'friends': ['bori', 'dubu', 'kwak', 'nabi'], 'avatar': Uri.base.queryParameters['ring'] == null ? 'kwak' : 'kwak:winter:b'};
   server.profiles['u3'] = {'name': {'en': 'Acorn Wood', 'ja': 'どんぐりの森', 'es': 'Bosque Bellota'}[lang] ?? (lang == 'ko' ? '도토리숲' : 'Acorn Wood'), 'code': 'HJKMNPQR', 'level': 6, 'area': 0, 'placed': [0, 2, 4], 'friends': ['bori', 'dubu'], 'avatar': 'dubu'};
   server.profiles['r1'] = {'name': '포근한 연못', 'code': 'RRRRRRRA', 'level': 28, 'area': 2, 'avatar': 'nabi'};
   server.profiles['r2'] = {'name': '별빛 정원사', 'code': 'RRRRRRRB', 'level': 33, 'area': 3, 'avatar': 'bori'};
@@ -226,6 +228,12 @@ Future<void> main() async {
       _ => {'kwak': (const Offset(0.5, 0.6), line)},
     };
   }
+  // 화면 꾸미기 (D-446): skin=flower 배경 세트 · ring=vine 테두리 · dress=all 모두 가진 상태 · wear=danpung:magic 옷 · open=1 칸을 거의 다 열고 차오르는 칸을 멈춰 둔다
+  final dq = Uri.base.queryParameters;
+  if (dq['dress'] == 'all') { game.dress.addAll([for (final d in Dress.all) d.key]); }
+  for (final (k, q) in [(DressKind.set, dq['skin']), (DressKind.ring, dq['ring'])]) { if (q != null) { game.dress.add('${k.name}:$q'); game.wearDress(k, q); } }
+  for (final w in (dq['wear'] ?? '').split(',').where((x) => x.contains(':'))) { final q = w.split(':'); game.friends.add(q[0]); game.ownedOutfits.add(w); game.outfits[q[0]] = q[1]; }
+  if (dq['open'] == '1') { game.unlockedCells.addAll([for (var i = 0; i < GameConfig.cellCount - 6; i++) i]); for (final i in [8, 14, 21]) { game.board[i] = null; } game.highest[Chain.flower] = 10; game.upgrades[UpgradeType.autoMerge] = 5; game.upgrades[UpgradeType.autoSpawn] = 5; Timer.periodic(const Duration(milliseconds: 60), (_) { game.autoSpawnProgress = game.autoSpawnInterval! * .72; game.autoMergeProgress = game.autoMergeInterval! * .62; }); }
   final season = Uri.base.queryParameters['season'];
   if (season != null) {
     final (month, style, outfit) = switch (season) { 'spring' => (4, 4, 'picnic'), 'summer' => (7, 5, 'summer'), 'autumn' => (10, 6, 'autumn'), _ => (12, 3, 'winter') };
@@ -484,6 +492,10 @@ Future<void> main() async {
         if (scenario == 'notifask') { showNotifyAsk(ctx, reward: true); }
         if (scenario == 'offers') { game.currentArea = 2; game.piggyGems = 612; game.milestoneKey = 'lv:20'; game.milestoneUntil = game.now.add(const Duration(hours: 17, minutes: 42)); game.energy = 3; game.gems = 4321; showShopSheet(ctx, billing, game, watchAd: (_) async => true); }
         if (scenario == 'event') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == (Uri.base.queryParameters['ev'] ?? 'onsen')); game.currentEvent; game.eventStep = 6; game.claimEventStep(0, premium: false); game.claimEventStep(1, premium: false); game.debugQuest(QuestKind.basket); game.debugQuest(QuestKind.visit); for (var i = 0; i < 30; i++) { game.debugQuest(QuestKind.merge); } showEventSheet(ctx, billing, game, watchAd: (_) async => true); }
+        if (scenario == 'dress') { showDressSheet(ctx, game, rings: Uri.base.queryParameters['tab'] == '1'); }
+        if (scenario == 'dressgift') { showDressGift(ctx, game, Dress.byKey(Uri.base.queryParameters['k'] ?? 'set:flower')!); }
+        if (dq['dressev'] != null) { Future.delayed(const Duration(seconds: 16), () => game.debugEmit(DressEvent([for (final k in dq['dressev']!.split(',')) Dress.byKey(k)!]))); }
+        if (scenario == 'avatar') { showDialog<void>(context: ctx, builder: (_) => AvatarPicker(options: avatarOptions(game), selected: 'bori', onRing: () {})); }
         if (scenario == 'starter') { showStarterOffer(ctx, billing, game); }
         if (scenario == 'piggyoffer') { game.piggyGems = 612; showPiggyOffer(ctx, billing, game); }
         if (scenario == 'intro') { game.storyIntroSeen = false; showStoryIntro(ctx, game); }

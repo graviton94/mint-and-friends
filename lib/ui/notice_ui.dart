@@ -403,7 +403,9 @@ Future<void> showEventPassPromo(
       (Art.icon('diamond'), '$gems'),
       (
         PhotoCardView(card: card, width: 44),
-        tr('notice.passCard', {'g': tr('card.grade.${card.grade.name}')}),
+        PhotoCards.passCards(def).length > 1
+            ? tr('event.passCards', {'n': PhotoCards.passCards(def).length})
+            : tr('notice.passCard', {'g': tr('card.grade.${card.grade.name}')}),
       ),
     ],
     cta: tr('notice.passGo'),

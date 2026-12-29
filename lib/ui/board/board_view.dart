@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../art/art.dart';
 import '../../game/config.dart';
+import 'skins.dart';
 import '../../game/format.dart';
 import '../../game/game_state.dart';
 import '../../i18n/l10n.dart';
@@ -106,7 +107,8 @@ class _BoardViewState extends State<BoardView> {
             _AutoFill(
               frac: game.autoMergeFrac,
               size: cell,
-              color: const Color(0xFF7CCB4E),
+              color: _skin?.merge ?? const Color(0xFF7CCB4E),
+              skin: _skin,
               bar: autoFxStyle == 'bar',
             ),
           ),
@@ -122,7 +124,8 @@ class _BoardViewState extends State<BoardView> {
           _AutoFill(
             frac: game.autoSpawnFrac,
             size: cell,
-            color: const Color(0xFFF2B33D),
+            color: _skin?.spawn ?? const Color(0xFFF2B33D),
+            skin: _skin,
             bar: autoFxStyle == 'bar',
             basket: Chains.basketIcon[game.basket],
           ),
@@ -382,7 +385,7 @@ class _BoardViewState extends State<BoardView> {
       aspectRatio: GameConfig.cols / GameConfig.rows,
       child: LayoutBuilder(
         builder: (context, c) {
-          const pad = 5.0;
+          final pad = _skin == null ? 5.0 : SkinBoard.pad;
           final cell = (c.maxWidth - pad * 2) / GameConfig.cols;
           _cellSize = cell;
           Offset origin(int i) => Offset(
@@ -448,17 +451,19 @@ class _BoardViewState extends State<BoardView> {
               onPanEnd: (_) => _drop(cellAt(_dragPos)),
               onPanCancel: () => _drop(null),
               child: Container(
-                decoration: BoxDecoration(
-                  color: Palette.board,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x22000000),
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
+                decoration: _skin != null
+                    ? SkinBoard(_skin!)
+                    : BoxDecoration(
+                        color: Palette.board,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x22000000),
+                            blurRadius: 10,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -471,6 +476,14 @@ class _BoardViewState extends State<BoardView> {
                               at(i, _cellCached(i, dragItem, hover, cell)),
                           ],
                         ),
+                      ),
+                    ),
+                    // 보드 장식: 칸 배경 뒤가 아니라 테 위, 아이템보다 아래 (D-446)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: _skin == null
+                            ? const SizedBox()
+                            : SkinOrn(skin: _skin!),
                       ),
                     ),
                     // L0.5 자동 합치기 · 자동 놓기 진행 (D-094): 다음에 움직일 칸이 차오른다
@@ -604,6 +617,9 @@ class _BoardViewState extends State<BoardView> {
 
   final Map<int, (Object, Widget)> _cellsMemo = {};
 
+  /// 쓰고 있는 화면 꾸미기 세트 (D-446). null = 원래 보드.
+  Skin? get _skin => Skins.of(game.skin);
+
   /// 칸 그림도 모습이 같으면 지난 위젯 그대로 (D-108).
   Widget _cellCached(int i, Item? dragItem, int? hover, double cell) {
     final t = game.board[i];
@@ -618,6 +634,7 @@ class _BoardViewState extends State<BoardView> {
       i == _dragFrom,
       hover == i,
       cell,
+      _skin,
     );
     final hit = _cellsMemo[i];
     if (hit != null && hit.$1 == sig) return hit.$2;
@@ -650,12 +667,26 @@ class _BoardViewState extends State<BoardView> {
         : (i ~/ GameConfig.cols + i % GameConfig.cols).isEven
         ? 'cell'
         : 'cell_alt';
-    final useKit = !highlight && Art.frame(kit).available;
+    final skin = _skin;
+    final even = (i ~/ GameConfig.cols + i % GameConfig.cols).isEven;
+    final useKit = skin != null || !highlight && Art.frame(kit).available;
     return Padding(
       padding: const EdgeInsets.all(2.5),
       child: AnimatedContainer(
         duration: Duration(milliseconds: useKit ? 0 : 120),
-        decoration: useKit
+        decoration: skin != null
+            ? SkinCell(
+                skin,
+                highlight
+                    ? Color.lerp(
+                        skin.merge,
+                        Colors.white,
+                        hover == i ? 0.3 : 0.6,
+                      )!
+                    : skin.cell(open: open, vault: vault, even: even),
+                cell * 0.2,
+              )
+            : useKit
             ? FrameBox.decorationFor(
                 kit,
                 BoxDecoration(color: base),
@@ -721,6 +752,7 @@ class _BoardViewState extends State<BoardView> {
       secs,
       perHour,
       hint,
+      _skin,
     );
     final hit = _tiles[it.id];
     if (hit != null && hit.$1 == sig) return hit.$2;
@@ -731,6 +763,7 @@ class _BoardViewState extends State<BoardView> {
       item: it,
       size: cell,
       popKey: '${it.id}-${it.level}-${it.isBubble}',
+      skin: _skin,
       selected: selected,
       wanted: wanted,
       ready: ready,
@@ -882,7 +915,11 @@ class ItemTile extends StatelessWidget {
     this.hint = 0,
     this.fidget = 0,
     this.fidgetKind = 0,
+    this.skin,
   });
+
+  /// 놓인 보드의 꾸미기 세트 (D-446): 부탁 · 짝 · 고른 칸의 색.
+  final Skin? skin;
 
   /// 가끔 움직임 (D-206): 값이 바뀔 때마다 한 번 (0 은 없음). 종류 0 흔들 · 1 띠용 · 2 폴짝.
   final int fidget;
@@ -923,11 +960,20 @@ class ItemTile extends StatelessWidget {
     final tile = Stack(
       alignment: Alignment.center,
       children: [
-        if (ready && !selected) _ReadyGlow(size: size),
+        if (ready && !selected) _ReadyGlow(size: size, skin: skin),
         // 합칠 짝 · 고른 칸: 판 칸 그림을 그대로 물들인다 (모양이 칸과 똑같게)
         if (hint > 0 && !ready && !selected && !lifted)
-          _CellTint(size: size, color: const Color(0xFFC6E3F5)),
-        if (selected) _CellTint(size: size, color: const Color(0xFFFFD58C)),
+          _CellTint(
+            size: size,
+            color: skin?.hint ?? const Color(0xFFC6E3F5),
+            skin: skin,
+          ),
+        if (selected)
+          _CellTint(
+            size: size,
+            color: skin?.ready ?? const Color(0xFFFFD58C),
+            skin: skin,
+          ),
         if (lifted)
           Container(
             margin: EdgeInsets.all(size * 0.12),
@@ -1761,7 +1807,11 @@ class _AutoFill extends StatelessWidget {
     required this.color,
     this.bar = false,
     this.basket,
+    this.skin,
   });
+
+  /// 꾸미기 세트 (D-446): 파인 바닥만 채우고, 바구니 그림은 차오르는 색 위에.
+  final Skin? skin;
   final double frac;
   final double size;
   final Color color;
@@ -1778,74 +1828,104 @@ class _AutoFill extends StatelessWidget {
           // 0.1초마다 오는 값을 부드럽게 잇는다 (0 으로 돌아갈 때는 바로)
           tween: Tween(end: frac),
           duration: Duration(milliseconds: frac < 0.05 ? 0 : 140),
-          builder: (_, v, _) => Stack(
-            fit: StackFit.expand,
-            children: [
-              if (basket != null)
-                Center(
-                  child: _Wiggle(
-                    amount: v,
-                    child: Opacity(
-                      opacity: 0.18 + 0.3 * v,
-                      child: ArtImage(Art.icon(basket!), size: size * 0.5),
+          builder: (_, v, _) {
+            final s = skin;
+            final art = basket == null
+                ? null
+                : Center(
+                    child: _Wiggle(
+                      amount: v,
+                      child: Opacity(
+                        opacity:
+                            (s == null ? 0.18 : 0.3) +
+                            (s == null ? 0.3 : 0.35) * v,
+                        child: ArtImage(Art.icon(basket!), size: size * 0.5),
+                      ),
                     ),
-                  ),
-                ),
-              if (!bar)
-                ClipRRect(
-                  borderRadius: r,
-                  child: Align(
+                  );
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (skin == null) ?art,
+                if (!bar)
+                  Padding(
+                    padding: s == null
+                        ? EdgeInsets.zero
+                        : SkinCell.inset(size - 5),
+                    child: ClipRRect(
+                      borderRadius: s == null
+                          ? r
+                          : BorderRadius.circular(
+                              SkinCell.floorRadius(size - 5, size * 0.2),
+                            ),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: FractionallySizedBox(
+                          heightFactor: v,
+                          widthFactor: 1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: s == null
+                                    ? [
+                                        color.withValues(alpha: 0.55),
+                                        color.withValues(alpha: 0.28),
+                                      ]
+                                    : [
+                                        Color.lerp(
+                                          color,
+                                          Colors.white,
+                                          .22,
+                                        )!.withValues(alpha: .95),
+                                        Color.lerp(
+                                          color,
+                                          Colors.white,
+                                          .5,
+                                        )!.withValues(alpha: .92),
+                                      ],
+                                stops: const [0.0, 0.25],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Align(
                     alignment: Alignment.bottomCenter,
-                    child: FractionallySizedBox(
-                      heightFactor: v,
-                      widthFactor: 1,
-                      child: DecoratedBox(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        size * 0.14,
+                        0,
+                        size * 0.14,
+                        size * 0.07,
+                      ),
+                      child: Container(
+                        height: size * 0.07,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              color.withValues(alpha: 0.55),
-                              color.withValues(alpha: 0.28),
-                            ],
-                            stops: const [0.0, 0.25],
+                          color: const Color(0x33000000),
+                          borderRadius: BorderRadius.circular(size),
+                        ),
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: v,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(size),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                )
-              else
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      size * 0.14,
-                      0,
-                      size * 0.14,
-                      size * 0.07,
-                    ),
-                    child: Container(
-                      height: size * 0.07,
-                      decoration: BoxDecoration(
-                        color: const Color(0x33000000),
-                        borderRadius: BorderRadius.circular(size),
-                      ),
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: v,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(size),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+                if (skin != null) ?art,
+              ],
+            );
+          },
         ),
       ),
     );
@@ -1992,8 +2072,9 @@ class _FidgetState extends State<_Fidget> with SingleTickerProviderStateMixin {
 
 /// 전달할 아이템: 금빛 테두리가 천천히 밝아졌다 어두워진다.
 class _ReadyGlow extends StatelessWidget {
-  const _ReadyGlow({required this.size});
+  const _ReadyGlow({required this.size, this.skin});
   final double size;
+  final Skin? skin;
 
   @override
   Widget build(BuildContext context) {
@@ -2008,22 +2089,27 @@ class _ReadyGlow extends StatelessWidget {
     // 모든 칸이 시계 하나로 함께 숨 쉰다 (D-403: 칸마다 시계 · 층이 하나씩 있었다)
     return RepaintBoundary(
       child: still
-          ? _CellTint(size: size, color: _gold(0.7))
+          ? _CellTint(size: size, color: _gold(0.7), skin: skin)
           : ListenableBuilder(
               listenable: Breath.clock,
-              builder: (_, _) =>
-                  _CellTint(size: size, color: _gold(Breath.clock.value)),
+              builder: (_, _) => _CellTint(
+                size: size,
+                color: _gold(Breath.clock.value),
+                skin: skin,
+              ),
             ),
     );
   }
 
-  static Color _gold(double v) =>
-      const Color(0xFFFFD866).withValues(alpha: 0.45 + 0.55 * v);
+  Color _gold(double v) => skin != null
+      ? Color.lerp(skin!.a, skin!.ready, 0.67 + 0.33 * v)!
+      : const Color(0xFFFFD866).withValues(alpha: 0.45 + 0.55 * v);
 }
 
 /// 판 칸 그림을 한 가지 색으로 물들인 칸 (칸과 같은 자리 · 같은 모양).
 class _CellTint extends StatelessWidget {
-  const _CellTint({required this.size, required this.color});
+  const _CellTint({required this.size, required this.color, this.skin});
+  final Skin? skin;
   final double size;
   final Color color;
 
@@ -2032,15 +2118,17 @@ class _CellTint extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.all(2.5),
       child: DecoratedBox(
-        decoration: FrameBox.decorationFor(
-          'cell',
-          BoxDecoration(
-            color: Palette.cell,
-            borderRadius: BorderRadius.circular(size * 0.2),
-          ),
-          corner: size * 0.2,
-          tint: color,
-        ),
+        decoration: skin != null
+            ? SkinCell(skin!, color, size * 0.2)
+            : FrameBox.decorationFor(
+                'cell',
+                BoxDecoration(
+                  color: Palette.cell,
+                  borderRadius: BorderRadius.circular(size * 0.2),
+                ),
+                corner: size * 0.2,
+                tint: color,
+              ),
         child: const SizedBox.expand(),
       ),
     ),

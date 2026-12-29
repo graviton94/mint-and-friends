@@ -394,7 +394,11 @@ Bundle eventDuoBundle(BillingService b, GameState g, EventDef def) {
         ),
         (
           'album',
-          tr('notice.passCard', {'g': tr('card.grade.${card.grade.name}')}),
+          PhotoCards.passCards(def).length > 1
+              ? tr('event.passCards', {'n': PhotoCards.passCards(def).length})
+              : tr('notice.passCard', {
+                  'g': tr('card.grade.${card.grade.name}'),
+                }),
         ),
       ],
       was: (

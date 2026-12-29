@@ -719,10 +719,7 @@ class _PassBuy extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  PackCardLine(
-                    card: PhotoCards.eventPass(def),
-                    owned: game.cards,
-                  ),
+                  _PassCards(def: def, game: game),
                   const SizedBox(height: 10),
                   if (duo)
                     Padding(
@@ -1387,6 +1384,81 @@ class _GardenEntry extends StatelessWidget {
             ArtImage(Art.icon('chevron'), size: 20),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 패스로 받는 한정 카드 (D-446): 사면 바로 · 10칸 · 20칸. 한 장뿐인 달은 예전처럼 한 줄로.
+class _PassCards extends StatelessWidget {
+  const _PassCards({required this.def, required this.game});
+  final EventDef def;
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = PhotoCards.passCards(def);
+    if (cards.length == 1) {
+      return PackCardLine(card: cards.first.$2, owned: game.cards);
+    }
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6BD62), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          FitLine(
+            tr('event.passCards', {'n': cards.length}),
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, color: _ink),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, (at, card)) in cards.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _one(context, at, card)),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _one(BuildContext context, int at, PhotoCard card) {
+    final now = at == 0;
+    return GestureDetector(
+      onTap: () =>
+          showCardDetail(context, card, game.cards[card.key] ?? 1, game.cards),
+      child: Column(
+        children: [
+          LayoutBuilder(
+            builder: (_, b) => PhotoCardView(card: card, width: b.maxWidth),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: now ? const Color(0xFFE5533D) : const Color(0xFFE9D3A0),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: FitLine.oneLine(
+              now ? tr('event.cardNow') : tr('event.cardStep', {'n': at}),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.15,
+                color: now ? Colors.white : const Color(0xFF6B4A1E),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

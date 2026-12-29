@@ -1206,6 +1206,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
                       )
                     : null,
                 socialBadge: () => social?.badge ?? false,
+                myFace: () => social?.me?.avatar,
+                onRing: () => social?.syncProfile(game, force: true),
               ),
       ),
     );

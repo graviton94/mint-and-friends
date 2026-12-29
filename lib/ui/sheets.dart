@@ -10,6 +10,8 @@ import 'field_ui.dart';
 import '../art/art.dart';
 import '../game/beds.dart';
 import '../game/config.dart';
+import '../game/dress.dart';
+import 'dress_ui.dart' show dressNeedText;
 import '../game/econ.dart';
 import '../game/event_garden.dart';
 import '../game/format.dart';
@@ -3819,15 +3821,18 @@ class _OutfitCard extends StatelessWidget {
     final id = outfit?.id;
     final current = game.outfitOf(def.id) == id;
     final owned = id == null || game.ownsOutfit(def.id, id);
+    final gift = id == null ? null : Dress.outfit(def.id, id);
     final label = owned
         ? (current ? tr('outfit.using') : tr('outfit.wear'))
         : outfit!.limited
-        // 회차 기념품 옷 (D-265): 몇 번째 재단장에 받는지
-        ? (Renewal.keepsakeOutfit(def.id, outfit!.id) != null
-              ? tr('outfit.keepsake', {
-                  'n': Renewal.keepsakeOutfit(def.id, outfit!.id)!.done,
-                })
-              : tr('outfit.limited'))
+        // 회차 기념품 옷 (D-265): 몇 번째 재단장에 받는지 · 꾸미기 선물 옷 (D-446): 받는 조건
+        ? gift != null
+              ? dressNeedText(gift)
+              : (Renewal.keepsakeOutfit(def.id, outfit!.id) != null
+                    ? tr('outfit.keepsake', {
+                        'n': Renewal.keepsakeOutfit(def.id, outfit!.id)!.done,
+                      })
+                    : tr('outfit.limited'))
         : !outfit!.onSaleIn(Season.month)
         ? tr('outfit.offSeason', {
             'from': outfit!.months!.first,
@@ -3876,6 +3881,8 @@ class _OutfitCard extends StatelessWidget {
                 ? tr('why.wearing')
                 : owned
                 ? null
+                : gift != null
+                ? tr('why.dress', {'need': dressNeedText(gift)})
                 : outfit!.limited
                 ? (Renewal.keepsakeOutfit(def.id, outfit!.id) != null
                       ? tr('why.outfitRenew', {

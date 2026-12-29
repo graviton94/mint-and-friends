@@ -2533,6 +2533,16 @@ class Outfits {
     // 늦은 회차 기념품 (D-278): 라벤더 별빛 망토, 바질 정원의 왕
     OutfitDef('stargazer', -1),
     OutfitDef('royal', -1),
+    // 화면 꾸미기 선물 (D-446): 페퍼 응원단장, 시나몬 마술사, 캐모마일 등불지기, 타임 숲길 안내원,
+    // 레몬밤 바람지기, 진저 생강차 연구원, 히비스커스 축제 대장, 루이보스 마을 소식꾼
+    OutfitDef('cheer', -1),
+    OutfitDef('magic', -1),
+    OutfitDef('lantern', -1),
+    OutfitDef('guide', -1),
+    OutfitDef('wind', -1),
+    OutfitDef('lab', -1),
+    OutfitDef('parade', -1),
+    OutfitDef('news', -1),
   ];
   static OutfitDef? byId(String id) => all.where((o) => o.id == id).firstOrNull;
 

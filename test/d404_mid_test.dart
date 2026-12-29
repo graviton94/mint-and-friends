@@ -13,6 +13,7 @@ import 'package:mint_and_friends/i18n/names.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/services/social_service.dart';
+import 'package:mint_and_friends/ui/dress_ui.dart';
 import 'package:mint_and_friends/ui/cards_ui.dart';
 import 'package:mint_and_friends/ui/event_ui.dart';
 import 'package:mint_and_friends/ui/home_screen.dart';
@@ -332,6 +333,41 @@ void main() {
       expect(g.tipsSeen, contains('invite:tab'));
       await end(t);
     });
+
+    // 옷 · 테두리를 두른 친구의 카드가 비어 있던 것 (D-446)
+    for (final avatar in ['kwak', 'kwak:winter', 'kwak:winter:b', 'kwak::k']) {
+      testWidgets('친구 카드가 그려진다: $avatar', (t) async {
+        final g = player();
+        late SocialService s;
+        await t.runAsync(() async {
+          SharedPreferences.setMockInitialValues({});
+          final server = FakeBackend()..sender = 'me';
+          s = SocialService(
+            backend: server,
+            prefs: await SharedPreferences.getInstance(),
+            uid: () => 'me',
+          );
+          await s.ensureProfile(g);
+          server.profiles['u2'] = {
+            'name': '하늘정원',
+            'code': 'ABCDEFGH',
+            'level': 14,
+            'avatar': avatar,
+          };
+          server.links['me'] = {'u2': null};
+          await s.refresh(g, force: true);
+        });
+        expect(s.friends.length, 1);
+        await open(t, (c) => showFriendsSheet(c, s, g));
+        expect(t.takeException(), isNull);
+        expect(kind('_FriendGarden'), findsOneWidget);
+        expect(
+          t.widgetList<RingOver>(find.byType(RingOver)).map((r) => r.ring),
+          avatarRing(avatar) == null ? isEmpty : [avatarRing(avatar)],
+        );
+        await end(t);
+      });
+    }
   });
 
   group('이벤트 퀘스트', () {

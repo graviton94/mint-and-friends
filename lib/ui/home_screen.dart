@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/dress.dart';
 import '../game/event_garden.dart';
 import '../game/event_pass.dart';
 import '../game/finale.dart';
@@ -36,6 +37,7 @@ import 'reveal_ui.dart';
 import 'notice_ui.dart';
 import 'trip_ui.dart';
 import 'decor_ui.dart';
+import 'dress_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
@@ -79,7 +81,13 @@ class HomeScreen extends StatefulWidget {
     this.extraListenable,
     this.openFriends,
     this.socialBadge = _noBadge,
+    this.myFace,
+    this.onRing,
   });
+
+  /// 친구들에게 보이는 내 아이콘 · 테두리를 바꿨을 때 (소셜이 없으면 null, D-446).
+  final String? Function()? myFace;
+  final VoidCallback? onRing;
 
   static bool _noBadge() => false;
 
@@ -332,6 +340,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     _askT?.cancel();
     _askRest?.cancel();
+    for (final t in _idles) {
+      t.cancel();
+    }
     _goalHold?.cancel();
     _idleT?.cancel();
     _focusT?.cancel();
@@ -725,6 +736,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             ),
           ),
         );
+      case DressEvent(:final got):
+        _dressGot(got);
       case OrderMilestoneEvent(:final count, :final gems):
         sfx(Sfx.unlock);
         _afterDeliver(
@@ -1120,16 +1133,56 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 다른 창 · 장면 · 안내가 없을 때 한 번. [calm] 번(0.4초씩) 이어서 한가해야 부른다.
+  /// 화면 꾸미기 선물 (D-446): 테두리는 알림 한 장, 배경 세트와 옷은 한가할 때 창 하나씩.
+  final List<DressDef> _dressGifts = [];
+  void _dressGot(List<DressDef> got) {
+    for (final d in got) {
+      if (d.kind != DressKind.ring) {
+        _dressGifts.add(d);
+        continue;
+      }
+      _afterDeliver(
+        () => _whenIdle(
+          () => TopToast.celebrate(
+            context,
+            art: ArtImage(ringArt(d.id), size: 56),
+            title: tr('dress.gotRing'),
+            sub: tr(d.nameKey),
+          ),
+        ),
+      );
+    }
+    if (_dressGifts.isNotEmpty) _askDress(5);
+  }
+
+  void _askDress(int gap) => _ask(
+    'dress',
+    () async {
+      if (_dressGifts.isEmpty) return false;
+      await showDressGift(context, game, _dressGifts.removeAt(0));
+      if (_dressGifts.isNotEmpty) _askDress(30);
+      return true;
+    },
+    gap: gap,
+    offer: false,
+  );
+
   void _whenIdle(
     VoidCallback f, {
     Duration delay = const Duration(milliseconds: 1200),
   }) {
-    Future.delayed(delay, () {
+    late final Timer t;
+    t = Timer(delay, () {
+      _idles.remove(t);
       if (!mounted) return;
       if (_busy) return _whenIdle(f, delay: const Duration(milliseconds: 400));
       f();
     });
+    _idles.add(t);
   }
+
+  /// 차례를 기다리는 것들. 화면이 사라지면 함께 멈춘다.
+  final Set<Timer> _idles = {};
 
   /// 다른 창 · 장면 · 연출이 화면을 차지하고 있다.
   bool get _busy =>
@@ -4374,14 +4427,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               onPointerDown: _onTouch,
               onPointerUp: _onTouch,
               onPointerCancel: _onTouch,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Palette.bgTop, Palette.bgBottom],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
+              child: SkinHost(
+                game: game,
                 child: SafeArea(
                   child: _RestWhenCovered(
                     game: game,
@@ -6098,6 +6145,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             tr('menu.wardrobe'),
             () => showWardrobePicker(context, game),
             badge: game.wardrobeDot ? -1 : 0,
+          ),
+        // 화면 꾸미기 (D-446): 첫 선물이 오는 레벨부터
+        if (game.level >= Dress.menuLevel || game.dress.isNotEmpty)
+          MenuEntry(
+            // 메뉴 그림이 들어오기 전에는 연필 그림으로
+            Art.icon('dress').available ? 'dress' : 'edit',
+            tr('dress.title'),
+            () => showDressSheet(
+              context,
+              game,
+              face: widget.myFace?.call(),
+              onRing: widget.onRing,
+            ),
+            badge: game.dressDot() ? -1 : 0,
           ),
         if (game.diaryFound.isNotEmpty || game.storyIntroSeen)
           MenuEntry(

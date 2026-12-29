@@ -61,6 +61,12 @@ Map<String, dynamic> _rich() {
     'born': DateTime(2026, 11, 1).millisecondsSinceEpoch,
     'stageFx': ['yard', 'pond'], 'stageFxOff': ['pond'],
     'bloom': 3, 'bloomDay': _today,
+    // 화면 꾸미기 (D-446): 받은 선물 · 새 표시 · 쓰는 세트와 테두리
+    'dress': [
+      'set:flower', 'ring:sprout', 'ring:vine', 'ring:blossom', //
+      'outfit:kongtteok:cheer',
+    ],
+    'dressNew': ['set:flower'], 'skin': 'flower', 'ring': 'vine',
     'featured': [0, 14, _today],
     'seeds': 55,
     'runStart': Renewal.coinsForSeeds(700),
@@ -230,6 +236,7 @@ ppPromo boostSeen effects effectOn bag seen clockFloor maxDay trustDay visitorNe
 spSeen spGemDay spStarDay spStarN spDay spToday ach achV mornDay updateSeen fgNext fgFrom playDay welcome fdr nThx
 seenHi lvOff savedAt tripRest tripGift tripWeek tripWeekCount tripBookGot postcards
 tripGemDay tripGemCount tripCards keeps tripFast tripGiftLv tripGemPart
+dress dressNew skin ring
 '''
         .trim()
         .split(RegExp(r'\s+'))

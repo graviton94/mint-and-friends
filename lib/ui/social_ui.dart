@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
 import '../game/config.dart';
+import '../game/dress.dart';
+import 'dress_ui.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -237,6 +239,16 @@ class _FriendsBodyState extends State<_FriendsBody> {
       builder: (_) => AvatarPicker(
         options: avatarOptions(game),
         selected: safeAvatar(me.avatar),
+        // 테두리 (D-446): 첫 테두리를 받은 뒤부터
+        onRing: Dress.of(DressKind.ring).any(game.hasDress)
+            ? () => showDressSheet(
+                context,
+                game,
+                rings: true,
+                face: safeAvatar(me.avatar),
+                onRing: () => social.syncProfile(game, force: true),
+              )
+            : null,
       ),
     );
     if (picked == null || !mounted) return;
@@ -251,7 +263,11 @@ class _FriendsBodyState extends State<_FriendsBody> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Avatar(id: safeAvatar(f.profile.avatar), size: 64),
+            _Avatar(
+              id: safeAvatar(f.profile.avatar),
+              size: 64,
+              ring: f.profile.ring,
+            ),
             const SizedBox(height: 10),
             IconText(
               tr('social.removeConfirm', {'name': f.profile.name}),
@@ -338,7 +354,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Tabs(
+        SheetTabs(
           index: _tab,
           labels: [
             tr('social.tabFriends', {
@@ -555,8 +571,9 @@ class _FriendsBodyState extends State<_FriendsBody> {
 }
 
 /// 잎 탭 두 개 (tab_body · tab_sprout · tab_idle). 고른 탭은 초록 + 새싹, 아래 판과 이어진다.
-class _Tabs extends StatelessWidget {
-  const _Tabs({
+class SheetTabs extends StatelessWidget {
+  const SheetTabs({
+    super.key,
     required this.index,
     required this.labels,
     required this.onTap,
@@ -790,7 +807,7 @@ class _MyCard extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    _Avatar(id: safeAvatar(me.avatar), size: 60),
+                    _Avatar(id: safeAvatar(me.avatar), size: 60, ring: me.ring),
                     Positioned(
                       right: -4,
                       bottom: -4,
@@ -903,8 +920,10 @@ class _FriendGarden extends StatelessWidget {
       v == FieldGarden.view ? g.fieldBgNow : Garden.areaAt(v).id,
       area: v,
       friends: [
+        // 옷을 입은 아이콘('kwak:winter')은 친구와 옷을 나눠서 (통째로 넣어 카드가 비던 것)
         PhotoFriend(
-          safeAvatar(profile.avatar),
+          avatarFriend(profile.avatar),
+          outfit: avatarOutfit(profile.avatar),
           pose: 'wave',
           x: 0.84,
           y: 0.9,
@@ -1017,37 +1036,58 @@ class _FriendRow extends StatelessWidget {
                             width: 1.5,
                           ),
                         ),
-                        child: Column(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            FitLine.oneLine(
-                              p.name,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                color: Color(0xFF4E3B29),
-                              ),
-                            ),
-                            FitLine.oneLine(
-                              tr('social.levelArea', {
-                                'n': p.level,
-                                'area': _gardenName(_FriendGarden.viewOf(p)),
-                              }),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF7A6242),
-                              ),
-                            ),
-                            if (p.score > 0)
-                              FitLine.oneLine(
-                                tr('social.scoreLine', {
-                                  'score': (p.score / 10).toStringAsFixed(1),
-                                }),
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF9A7A3A),
+                            // 테두리를 두른 친구는 이름 앞에 그 아이콘을 (D-446)
+                            if (p.ring != null)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(2, 4, 12, 4),
+                                child: _Avatar(
+                                  id: safeAvatar(p.avatar),
+                                  size: 36,
+                                  ring: p.ring,
                                 ),
                               ),
+                            Flexible(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  FitLine.oneLine(
+                                    p.name,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      color: Color(0xFF4E3B29),
+                                    ),
+                                  ),
+                                  FitLine.oneLine(
+                                    tr('social.levelArea', {
+                                      'n': p.level,
+                                      'area': _gardenName(
+                                        _FriendGarden.viewOf(p),
+                                      ),
+                                    }),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF7A6242),
+                                    ),
+                                  ),
+                                  if (p.score > 0)
+                                    FitLine.oneLine(
+                                      tr('social.scoreLine', {
+                                        'score': (p.score / 10).toStringAsFixed(
+                                          1,
+                                        ),
+                                      }),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Color(0xFF9A7A3A),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1465,20 +1505,25 @@ class _Plaque extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.id, required this.size});
+  const _Avatar({required this.id, required this.size, this.ring});
+  final String? ring;
   final String id;
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: const Color(0xFFE3F4DA),
-      shape: BoxShape.circle,
-      border: Border.all(color: const Color(0xFFB9DDA4), width: 2),
+  Widget build(BuildContext context) => RingOver(
+    ring: ring,
+    size: size,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE3F4DA),
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFB9DDA4), width: 2),
+      ),
+      alignment: Alignment.center,
+      child: ArtImage(avatarArt(id), size: size * 0.86),
     ),
-    alignment: Alignment.center,
-    child: ArtImage(avatarArt(id), size: size * 0.86),
   );
 }
 
@@ -1502,7 +1547,11 @@ class AvatarPicker extends StatefulWidget {
     super.key,
     required this.options,
     required this.selected,
+    this.onRing,
   });
+
+  /// 테두리 고르는 창 열기 (없으면 버튼을 숨긴다).
+  final VoidCallback? onRing;
   final List<String> options;
   final String selected;
 
@@ -1582,6 +1631,29 @@ class _AvatarPickerState extends State<AvatarPicker> {
               );
             },
           ),
+          if (widget.onRing != null) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: framedButton(
+                  FilledButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    foregroundColor: const Color(0xFF5A3A22),
+                  ),
+                  'button_white',
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  widget.onRing!();
+                },
+                child: FitLine.oneLine(
+                  tr('dress.pickRing'),
+                  style: const TextStyle(fontSize: 17),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1698,7 +1770,11 @@ class _VisitWindowState extends State<_VisitWindow> {
           bandRatio: GardenScene.aspect,
           fadeFrom: 0.93,
           crestRise: 34,
-          crest: _VisitFace(avatar: p.avatar, size: 74),
+          crest: RingOver(
+            ring: p.ring,
+            size: 74,
+            child: _VisitFace(avatar: p.avatar, size: 74),
+          ),
           band: IgnorePointer(
             child: GardenScene(
               key: ValueKey('visit-$at'),

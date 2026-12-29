@@ -186,6 +186,25 @@ class PhotoCards {
     CardEffect.coins,
   );
 
+  /// 패스로 받는 한정 카드 (D-446): (오른 칸 수, 카드). 0 = 사자마자.
+  /// 1월(onsen)은 이미 '사면 무지개 한 장'으로 팔고 있어 그대로 둔다.
+  static List<(int, PhotoCard)> passCards(EventDef d) => d.id == 'onsen'
+      ? [(0, eventPass(d))]
+      : [
+          (0, _passCard(d, 'wave', CardEffect.visitorCoins)),
+          (10, _passCard(d, 'sleep', CardEffect.offline)),
+          (EventPass.steps, eventPass(d)),
+        ];
+  static PhotoCard _passCard(EventDef d, String pose, CardEffect e) =>
+      PhotoCard(
+        d.friend,
+        d.outfit,
+        'ev_${d.id}',
+        CardGrade.gold,
+        e,
+        pose: pose,
+      );
+
   /// 이벤트 정원 8자리를 다 꾸민 선물: 그달 친구(기본 옷) · 이벤트 정원 · 무지개 · 별 부탁 별.
   static PhotoCard eventGarden(EventDef d) => PhotoCard(
     d.friend,

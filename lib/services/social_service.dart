@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/config.dart';
+import '../game/dress.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
@@ -89,10 +90,23 @@ String safeAvatar(String? id) {
   final parts = (id ?? '').split(':');
   final f = parts.first;
   if (!Friends.all.any((d) => d.id == f)) return Friends.starter;
-  if (parts.length == 2 && Outfits.byId(parts[1]) != null) {
+  if (parts.length > 1 && Outfits.byId(parts[1]) != null) {
     return '$f:${parts[1]}';
   }
   return f;
+}
+
+/// 아이콘 글에 붙은 테두리 ('friend:outfit:코드', 의상이 없으면 'friend::코드', D-446).
+/// 예전 앱은 셋째 칸을 모르므로 친구 얼굴만 보여 준다.
+String? avatarRing(String? raw) {
+  final p = (raw ?? '').split(':');
+  return p.length == 3 ? Dress.ringOf(p[2]) : null;
+}
+
+String avatarWithRing(String avatar, String? ring) {
+  final code = Dress.ringCode[ring];
+  if (code == null) return avatar;
+  return avatar.contains(':') ? '$avatar:$code' : '$avatar::$code';
 }
 
 /// 아이콘의 친구 id ('friend:outfit' → friend).
@@ -168,6 +182,9 @@ class SocialProfile {
   final List<String> friends;
   final String avatar;
 
+  /// 아이콘 테두리 (서버에는 [avatar] 글 뒤에 한 글자로 붙는다).
+  final String? ring;
+
   /// 플레이한 날 수 · 나를 초대한 사람 uid · 그때 (초대 보상 조건 확인용, D-045).
   /// [invitedAt] 은 기기 시각이라 믿지 않는다 (예전 앱 호환으로 계속 쓴다).
   final int days;
@@ -196,6 +213,7 @@ class SocialProfile {
     this.placed = const {},
     this.friends = const [],
     this.avatar = Friends.starter,
+    this.ring,
     this.days = 0,
     this.invitedBy = '',
     this.invitedAt = 0,
@@ -233,6 +251,7 @@ class SocialProfile {
           if (ids.contains(f)) f as String,
       ],
       avatar: safeAvatar(m['avatar'] as String?),
+      ring: avatarRing(m['avatar'] as String?),
       days: max(0, (m['days'] as num?)?.toInt() ?? 0),
       invitedBy: m['invitedBy'] is String ? m['invitedBy'] as String : '',
       invitedAt: max(0, (m['invitedAt'] as num?)?.toInt() ?? 0),
@@ -252,7 +271,7 @@ class SocialProfile {
     'area': area,
     'placed': placed.toList()..sort(),
     'friends': friends.toList()..sort(),
-    'avatar': avatar,
+    'avatar': avatarWithRing(avatar, ring),
     'days': days,
     'invitedBy': invitedBy,
     'invitedAt': invitedAt,
@@ -274,6 +293,7 @@ class SocialProfile {
     placed: placed,
     friends: friends,
     avatar: avatar ?? this.avatar,
+    ring: ring,
     days: days,
     invitedBy: invitedBy,
     invitedAt: invitedAt,
@@ -301,6 +321,7 @@ class SocialProfile {
     placed: {...g.placed},
     friends: g.friends.toList(),
     avatar: avatar,
+    ring: g.ring,
     days: g.stat(Stat.daysPlayed),
     invitedBy: g.invitedBy ?? '',
     invitedAt: g.invitedAt?.millisecondsSinceEpoch ?? 0,

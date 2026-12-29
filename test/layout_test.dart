@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/dress.dart';
+import 'package:mint_and_friends/ui/dress_ui.dart';
 import 'package:mint_and_friends/game/field_theme.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
@@ -244,6 +246,21 @@ void main() {
         'renewGuideReady': (c, g, b) {
           _renewReady(g);
           showRenewGuide(c, g, onRenew: () {});
+        },
+        // 화면 꾸미기 (D-446)
+        'dressSet': (c, g, b) {
+          g.dress.addAll(['set:flower', 'set:night']);
+          g.wearDress(DressKind.set, 'night');
+          showDressSheet(c, g);
+        },
+        'dressRing': (c, g, b) {
+          g.dress.addAll(['ring:sprout', 'ring:vine']);
+          showDressSheet(c, g, rings: true);
+        },
+        'dressGiftSet': (c, g, b) => showDressGift(c, g, Dress.all.first),
+        'dressGiftWear': (c, g, b) {
+          g.friends.add('kongtteok');
+          showDressGift(c, g, Dress.outfit('kongtteok', 'cheer')!);
         },
         'keepsakes': (c, g, b) {
           g.keepsakes.addAll(['k1', 'k2']);
