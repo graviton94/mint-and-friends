@@ -61,6 +61,11 @@ class Econ(unittest.TestCase):
     def test_few_people_no_judgement(self):
         self.assertEqual(run(people(slow=2, n=1, days=15, kinds='A'))[0], [])
 
+    def test_short_visits_are_counted_apart(self):
+        _, text = run(people() + people(slow=9, n=50, days=2, first=1))
+        self.assertIn('232명 가운데 3일 이상 논 32명', text)
+        self.assertEqual(text.split('[정원', 1)[1], run(people())[1].split('[정원', 1)[1])
+
     def test_before_the_new_record(self):
         rows = people()
         for r in rows:

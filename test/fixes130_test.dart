@@ -243,6 +243,37 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
+    testWidgets('꾹 누르기 말풍선은 자리를 차지하지 않고 위에 뜬다 (D-445)', (tester) async {
+      Finder row(UpgradeType u) => find.byWidgetPredicate(
+        (w) => _is(w, '_UpgradeBuy') && (w as dynamic).type == u,
+      );
+      for (final (at, coins) in [(t, 1e4), (UpgradeType.basketTier, 1e12)]) {
+        final g = make()..coins = coins;
+        if (at == t) g.upgrades[UpgradeType.basketTier] = 30;
+        await _boot(tester, g, const Size(360, 800));
+        showUpgradesSheet(tester.element(find.byType(HomeScreen)), g);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 800));
+        final bubble = find.text(tr('upgrade.holdTip'));
+        expect(bubble, findsOneWidget);
+        Rect card() => tester.getRect(
+          find.ancestor(of: row(at), matching: find.byType(Card)).first,
+        );
+        final button = tester.getRect(row(at)), was = card();
+        final tip = tester.getRect(bubble);
+        expect(tip.overlaps(button), isFalse, reason: '$at');
+        expect(tip.left, greaterThan(was.left));
+        expect(tip.right, lessThanOrEqualTo(button.right));
+        expect(tip.top, greaterThan(was.top - 8), reason: '창에 잘리지 않게');
+        g.markTip('holdBuy');
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text(tr('upgrade.holdTip')), findsNothing);
+        expect(card(), was, reason: '말풍선이 있든 없든 같은 높이');
+        expect(tester.getRect(row(at)), button);
+        await _done(tester);
+      }
+    });
+
     testWidgets('꾹 누르기 한 번으로 지난번 단계까지, 그 뒤엔 보너스에서 멈춘다', (tester) async {
       final g = renewed();
       g.coins = 1e30;

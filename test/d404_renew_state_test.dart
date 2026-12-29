@@ -23,7 +23,7 @@ Map<String, dynamic> _rich() {
   Map<String, Object> item(int id, int c, int l) => {'i': id, 'c': c, 'l': l};
   final j = g.toJson();
   j.addAll({
-    'coins': 3.4e9, 'stars': 1284, 'gems': 512, 'checkIn': 3,
+    'starKeep': .2, 'coins': 3.4e9, 'stars': 1284, 'gems': 512, 'checkIn': 3,
     'checkInDay': _today,
     'stamps': ['2027-1-4', _today], 'stampStars': 12, 'decorAt': _ms(),
     'album': ['bori:winter:2'],
@@ -240,6 +240,7 @@ const Map<String, Object?> _reset = {
   'stars': 0,
   'earnRate': null,
   'runSecs': 0,
+  'starKeep': null, // 옛 부탁 별 효과는 그 회차에만 (D-443)
   'seedSeen': null,
   'area': 0,
   'placed': <int>[],

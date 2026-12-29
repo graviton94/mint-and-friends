@@ -1434,11 +1434,14 @@ class _UpgradeBuy extends StatelessWidget {
       },
     );
     if (!tip) return button;
-    // D-202: 위에 겹쳐 띄우지 않고 버튼 바로 아래에 자리를 차지해 둔다 (아무것도 가리지 않게)
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [button, const SizedBox(height: 2), const _HoldTip()],
+    // 자리를 차지하지 않고 버튼에 붙어 떠 있다 (D-445). 줄 위쪽은 비어 있거나 다른 버튼의 아래 끝이고,
+    // 맨 앞의 바구니 카드만 위가 창에 잘리므로 카드 안쪽인 아래로 띄운다.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        _HoldTip(below: t == UpgradeType.basketTier),
+      ],
     );
   }
 }
@@ -1740,41 +1743,55 @@ UpgradeType? _holdTipType(GameState game) {
 }
 
 class _HoldTip extends StatelessWidget {
-  const _HoldTip();
+  const _HoldTip({required this.below});
+  final bool below;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: SizedBox(
-      width: 108,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(top: 7),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBF0),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF7A5230), width: 2),
-            ),
-            child: ProseText(
-              tr('upgrade.holdTip'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.2,
-                color: Palette.text,
+  Widget build(BuildContext context) {
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 220),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF0),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF7A5230), width: 2),
+      ),
+      child: Text(
+        tr('upgrade.holdTip'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 13, height: 1.2, color: Palette.text),
+      ),
+    );
+    // 꼬리는 테두리 위에 덮어 그려 이음새가 없게
+    final tail = CustomPaint(size: const Size(14, 9), painter: _UpTail());
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              right: 0,
+              top: below ? null : -5,
+              bottom: below ? -5 : null,
+              child: FractionalTranslation(
+                translation: Offset(0, below ? 1 : -1),
+                child: bubble,
               ),
             ),
-          ),
-          // 꼬리는 테두리 위에 덮어 그려 이음새가 없게
-          CustomPaint(size: const Size(14, 9), painter: _UpTail()),
-        ],
+            Positioned(
+              left: 0,
+              right: 0,
+              top: below ? null : -7,
+              bottom: below ? -7 : null,
+              child: Center(
+                child: below ? tail : Transform.flip(flipY: true, child: tail),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 말풍선 위쪽 꼬리 (테두리 색 삼각형 + 안쪽 크림).

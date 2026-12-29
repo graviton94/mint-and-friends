@@ -17,6 +17,7 @@ NAME = {'energyRegen': '에너지 회복', 'offlineCap': '쉬는 동안', 'autoM
 TYPES = [('M', '하루 1번', 0, 1.5), ('L', '하루 2~3번', 1.5, 3.5), ('A', '하루 4~5번', 3.5, 5.5), ('F', '하루 6번~', 5.5, 1e9)]
 # 여섯째 정원 뒤는 여는 날이 달력으로 정해져 있어 빠르기를 견주지 않는다
 FREE_GARDENS = 7
+MIN_DAYS = 3  # 이만큼은 놀아야 하루에 몇 번 켜는 사람인지 알 수 있다
 MIN_N = 5  # 이보다 적은 사람 · 날의 묶음으로는 판단하지 않는다
 
 SQL = """
@@ -62,6 +63,10 @@ def report(rows, ref, out=print):
     by = defaultdict(list)
     for r in rows:
         by[r['k']].append(r)
+    all_n = len(by)
+    by = {k: v for k, v in by.items() if len(v) >= MIN_DAYS}
+    rows = [r for v in by.values() for r in v]
+    out(f'처음 온 사람 {all_n}명 가운데 {MIN_DAYS}일 이상 논 {len(by)}명만 견준다 (나머지는 진도가 아니라 첫날의 문제라 여기서는 뺀다)\n')
     kind, tips = {}, []
     for k, v in by.items():
         s = med([r['ses'] for r in v])

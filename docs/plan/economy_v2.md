@@ -92,3 +92,5 @@ D-431 의 1년 표와 시험용 패치는 D-432 의 장부 · 모형으로 바�
 바꿀 수 있는 값과 범위는 `tool/econ_keys.json`: `up_base_` · `up_growth_` · `up_open_`(강화), `star_step_first` · `star_step_last`, `landmark_scale` · `friend_scale` · `style_scale` · `trip_up_scale`, `reclimb_cost` · `run_price` · `run_gate_scale`, 전부터 있던 별 · 에너지 · 여행 값.
 
 지킬 것: 한 번에 한두 개, 폭은 5 ~ 10%. 값을 바꿔도 이미 산 단계는 그대로지만, 부탁 별 효과(`star_step_`)를 낮추면 이미 산 사람의 효과도 줄어드니 올리는 쪽으로만 쓴다. 새 값은 앱을 다시 켜거나 오래 쉬었다 돌아올 때 들어간다.
+
+업데이트하는 순간: 산 단계는 그대로다. 1132 까지 싼 값으로 레벨 끝까지 올려 둔 사람은 다음 단계가 며칠 치 수입으로 뛰므로, 레벨이 더 오르거나 재단장할 때까지 그 줄이 쉰다. 재단장하면 올려 본 단계는 4분의 1 값이다.
