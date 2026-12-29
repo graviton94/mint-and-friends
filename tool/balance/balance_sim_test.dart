@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/econ.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/finale.dart';
 import 'package:mint_and_friends/game/game_state.dart';
@@ -1283,6 +1284,12 @@ void main() {
     if (ei('SIM_PC_POP') case final v?) Tuning.tripPopularPostcards = v;
     if (ei('SIM_CARD_WEEK') case final v?) Tuning.tripCardsPerWeek = v;
     if (ei('SIM_PC_PER') case final v?) Tuning.tripPostcardsPerCard = v;
+    // D-443: 레벨 제한이 있는 강화의 몫 · 부탁 별 단계 효과
+    if (ed('SIM_SHARE') case final v?) {
+      Econ.sparkShare = Econ.restShare = v;
+      Econ.energyShare = v * 2;
+    }
+    if (ed('SIM_STAR') case final v?) Econ.starStep = v;
     final ez = double.tryParse(Platform.environment['SIM_EASY'] ?? '');
     if (ez != null) Tuning.easyOrderChance = ez;
   });

@@ -187,8 +187,8 @@ void main() {
     final o = g.orders.first.withStars(100);
     final a = g.orderShownStars(o);
     g.upgrades[UpgradeType.orderStars] = 30;
-    expect(g.orderShownStars(o), (a * 1.45).round());
-    expect(Econ.orderStars(40), closeTo(0.49, 1e-9));
+    expect(g.orderShownStars(o), (a * 1.24).round());
+    expect(Econ.orderStars(40), closeTo(0.27, 1e-9));
     _readyToRenew(g);
     g.renew();
     expect(g.lv(UpgradeType.orderStars), 0);

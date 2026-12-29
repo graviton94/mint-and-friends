@@ -25,8 +25,8 @@ String upgradeTitle(UpgradeType t) => tr('upgrade.${t.name}');
 String pct1(double v) =>
     (v * 100).toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
 
-/// 강화 효과 값만 (짧게): '150초', '×1.10', '8%' …
-String upgradeValue(UpgradeType t, int lv) {
+/// 강화 효과 값만 (짧게): '150초', '×1.10', '8%' … [star] 는 이번 회차에만 남는 옛 부탁 별 몫 (D-443).
+String upgradeValue(UpgradeType t, int lv, {double star = 0}) {
   switch (t) {
     case UpgradeType.energyRegen:
       return tr('unit.sec', {'n': Upgrades.energyRegenSeconds(lv).round()});
@@ -45,7 +45,7 @@ String upgradeValue(UpgradeType t, int lv) {
     case UpgradeType.spawnLevel:
       return '${((GameConfig.luckySpawnChance + Upgrades.qualityChance(lv)) * 100).toStringAsFixed(1)}%';
     case UpgradeType.orderStars:
-      return '+${pct1(Econ.orderStars(lv))}%';
+      return '+${pct1(Econ.orderStars(lv) + star)}%';
     case UpgradeType.offlineCap:
       final d = Upgrades.offlineCap(lv);
       return d.inMinutes % 60 == 0
@@ -78,7 +78,12 @@ String upgradeValue(UpgradeType t, int lv) {
 }
 
 /// 강화 한 줄 설명: '[[energy]]회복 150초 → 144초'.
-String upgradeLine(UpgradeType t, int lv, {bool maxed = false}) {
+String upgradeLine(
+  UpgradeType t,
+  int lv, {
+  bool maxed = false,
+  double star = 0,
+}) {
   // 반짝 강화: 두 확률을 한 줄로 (화살표를 붙이면 두 줄로 끊겼다, D-151)
   if (Upgrades.sparkOf(Chain.flower) == t ||
       Upgrades.sparkOf(Chain.snack) == t ||
@@ -89,8 +94,10 @@ String upgradeLine(UpgradeType t, int lv, {bool maxed = false}) {
     return upgradeValue(t, lv);
   }
   final head = tr('upgrade.${t.name}.short');
-  final now = upgradeValue(t, lv);
-  return maxed ? '$head $now' : '$head $now → ${upgradeValue(t, lv + 1)}';
+  final now = upgradeValue(t, lv, star: star);
+  return maxed
+      ? '$head $now'
+      : '$head $now → ${upgradeValue(t, lv + 1, star: star)}';
 }
 
 String buffText(FriendDef f, int level) {

@@ -6,9 +6,11 @@
 //   회차가 오를수록 더 멀리 올릴 수 있다.
 import 'dart:math';
 
+import 'tuning.dart';
+
 class Econ {
-  /// 저장의 경제 버전 (D-431 에서 3 → 4).
-  static const int version = 4;
+  /// 저장의 경제 버전 (D-431 에서 3 → 4, D-443 에서 4 → 5).
+  static const int version = 5;
 
   /// 정원마다 처음 닿을 무렵의 하루 수입 (정해진 값들의 기준).
   static const List<double> firstDay = [
@@ -37,30 +39,36 @@ class Econ {
   /// 플레이어 레벨 → 그 무렵의 하루 수입 (사이는 로그로 곧게).
   static const List<(int, double)> _day = [
     (3, 2e4),
-    (6, 1e5),
-    (10, 8e5),
-    (13, 8e6),
-    (15, 4e7),
-    (17, 1.6e8),
-    (19, 4e8),
-    (21, 1.5e9),
-    (24, 5e9),
-    (27, 7e9),
-    (30, 2e10),
-    (36, 1e11),
-    (40, 2.5e11),
-    (45, 3e12),
-    (53, 3e13),
-    (60, 1.5e14),
-    (66, 4e14),
-    (72, 8e15),
-    (80, 1e17),
-    (90, 1.5e18),
-    (100, 1.5e19),
-    (110, 6e19),
-    (120, 1e21),
-    (130, 1e23),
-    (150, 1e27),
+    (6, 9e4),
+    (10, 1.4e6),
+    (13, 1.2e7),
+    (16, 8e7),
+    (19, 3e8),
+    (22, 1e9),
+    (25, 3.5e9),
+    (28, 9e9),
+    (31, 2e10),
+    (34, 7e10),
+    (37, 2.5e11),
+    (40, 1.2e12),
+    (43, 7e12),
+    (46, 2.5e13),
+    (49, 1.2e14),
+    (52, 7e14),
+    (55, 3e15),
+    (58, 2e16),
+    (62, 1.5e17),
+    (67, 2.5e18),
+    (72, 1e20),
+    (77, 1.6e21),
+    (82, 2.4e22),
+    (87, 2e23),
+    (92, 5e24),
+    (97, 1e26),
+    (107, 2e27),
+    (117, 1e29),
+    (130, 3e29),
+    (150, 1e30),
   ];
   static double dayIncome(double level) {
     if (level <= _day.first.$1) return _day.first.$2;
@@ -75,9 +83,21 @@ class Econ {
   }
 
   /// 재단장하면 사라지는 강화의 값: 하루 수입의 이만큼.
-  static const double sparkShare = 0.01;
-  static const double restShare = 0.01;
-  static const double energyShare = 0.02;
+  static double sparkShare = 0.02;
+  static double restShare = 0.02;
+  static double energyShare = 0.04;
+
+  /// 표보다 잘 버는 사람에게는 그만큼 비싸게 (D-443, 사용자: 레벨 제한이 있는 강화가 너무 싸다).
+  /// 같은 레벨이라도 오래 키운 사람 · 회차가 높은 사람은 표의 몇 배씩 번다. 표만 보면 그 사람에게는 공짜였다.
+  /// 이번 회차에 번 코인으로 하루 수입을 어림한다: 회차 중간까지 번 것의 약 3분의 1이 그날 번 것이고,
+  /// 회차가 길어지면 날수의 절반으로 나눈다 (날수를 모르는 예전 저장은 열흘로 친다). 코인을 쓴다고 내려가지 않고, 새 회차는 다시 1배에서.
+  /// 값이 1초마다 바뀌어 보이지 않게 √2 배 계단으로만 움직인다. 표보다 덜 버는 사람은 1배.
+  static double pace(double runCoins, double level, int? days) {
+    final day = runCoins / max(3, (days ?? 10) / 2);
+    final k = day / (dayIncome(level) * Tuning.coinScale);
+    if (k <= 1) return 1;
+    return pow(2, (log(k) / ln2 * 2 + 1e-9).floor() / 2).toDouble();
+  }
 
   /// 재단장할 때마다 코인 강화가 이만큼 비싸진다.
   static const double runPrice = 1.15;
@@ -135,6 +155,12 @@ class Econ {
   // ---- 부탁 별 강화
   static const int orderStarKnee = 30;
   static double orderStars(int lv) =>
+      starStep * min(lv, orderStarKnee) +
+      starStepLate * max(0, lv - orderStarKnee);
+  static double starStep = 0.008, starStepLate = 0.003;
+
+  /// 1.4.0 (1132)까지의 효과. 그때 산 단계를 이번 회차 동안 지켜 주는 데만 쓴다 (D-443).
+  static double orderStarsBefore(int lv) =>
       0.015 * min(lv, orderStarKnee) + 0.004 * max(0, lv - orderStarKnee);
 
   // ---- 재단장 조건: 이번 회차에 직전 회차의 몇 배를 벌어야 하나

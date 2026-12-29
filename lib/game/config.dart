@@ -801,7 +801,8 @@ class UpgradeDef {
           _ => 0,
         };
 
-  double costAt(int level) {
+  /// [pace]: 같은 레벨의 보통 사람보다 몇 배로 버나 (D-443, [Econ.pace]). 하루 수입에 비례한 줄에만 곱한다.
+  double costAt(int level, {double pace = 1}) {
     final old = _curveAt(level);
     if (dayShare <= 0) return old;
     final step = Upgrades.sparkLines.contains(type)
@@ -811,7 +812,7 @@ class UpgradeDef {
         gateStart +
         step * min(level, gateLateFrom) +
         gateLateStep * max(0, level - gateLateFrom);
-    return max(old, dayShare * Econ.dayIncome(at) * Tuning.coinScale);
+    return max(old, dayShare * pace * Econ.dayIncome(at) * Tuning.coinScale);
   }
 
   double _curveAt(int level) {

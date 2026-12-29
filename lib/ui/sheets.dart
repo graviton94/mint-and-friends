@@ -1423,7 +1423,12 @@ class _UpgradeBuy extends StatelessWidget {
             'from': game.lv(t) - n,
             'to': game.lv(t),
           }),
-          sub: upgradeLine(t, game.lv(t), maxed: game.upgradeMaxed(t)),
+          sub: upgradeLine(
+            t,
+            game.lv(t),
+            maxed: game.upgradeMaxed(t),
+            star: game.starKeep,
+          ),
           group: 'upgrade',
         );
       },
@@ -1657,11 +1662,17 @@ Future<void> showUpgradeAmount(
                 // 지금 → 올린 뒤
                 if (n > 0)
                   NowThen(
-                    now: (lvText(lv), upgradeValue(t, lv)),
-                    then: (lvText(lv + n), upgradeValue(t, lv + n)),
+                    now: (lvText(lv), upgradeValue(t, lv, star: game.starKeep)),
+                    then: (
+                      lvText(lv + n),
+                      upgradeValue(t, lv + n, star: game.starKeep),
+                    ),
                   )
                 else
-                  OfferPlate(big: lvText(lv), note: upgradeValue(t, lv)),
+                  OfferPlate(
+                    big: lvText(lv),
+                    note: upgradeValue(t, lv, star: game.starKeep),
+                  ),
                 const SizedBox(height: 12),
                 CostButton(
                   width: double.infinity,
@@ -1695,6 +1706,7 @@ Future<void> showUpgradeAmount(
                                 t,
                                 game.lv(t),
                                 maxed: game.upgradeMaxed(t),
+                                star: game.starKeep,
                               ),
                               group: 'upgrade',
                             );
@@ -1881,7 +1893,7 @@ class _BasketTierCard extends StatelessWidget {
                         ),
                         FitLine(
                           maxed
-                              ? upgradeValue(t, lv)
+                              ? upgradeValue(t, lv, star: game.starKeep)
                               // 단계는 천천히 오르고, 안 오르는 등급에는 아이템 값이 오른다 (D-431)
                               : Chains.spawnAt(Chain.flower, lv + 1) >
                                     Chains.spawnAt(Chain.flower, lv)
@@ -1997,8 +2009,8 @@ class _ChainCard extends StatelessWidget {
     final locked = game.upgradeFeatureLocked(t);
     final spark = Upgrades.sparkOf(chain) == t;
     final effect = spark || maxed
-        ? upgradeValue(t, lv)
-        : '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + 1)}';
+        ? upgradeValue(t, lv, star: game.starKeep)
+        : '${upgradeValue(t, lv, star: game.starKeep)} → ${upgradeValue(t, lv + 1, star: game.starKeep)}';
     return _LevelPulse(
       type: t,
       level: lv,
@@ -2212,8 +2224,8 @@ class _UtilityCard extends StatelessWidget {
                     _NameChevron(title, on: !maxed),
                     FitLine.oneLine(
                       maxed
-                          ? upgradeValue(t, lv)
-                          : '${upgradeValue(t, lv)} → ${upgradeValue(t, lv + 1)}',
+                          ? upgradeValue(t, lv, star: game.starKeep)
+                          : '${upgradeValue(t, lv, star: game.starKeep)} → ${upgradeValue(t, lv + 1, star: game.starKeep)}',
 
                       style: _kEffect,
                     ),

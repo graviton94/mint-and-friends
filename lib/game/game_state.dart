@@ -1224,6 +1224,7 @@ class GameState extends ChangeNotifier {
         min(1, Econ.runGateDays / max(1, today - (runStartDay ?? today)));
     runStartDay = today;
     priceRuns++;
+    starKeep = 0;
     runStartCoins = lifetimeCoins;
     _featured = null;
     // 지난 판 등급으로 만든 장터 물건 · 판매 되돌리기는 새 판에 가져오지 않는다
@@ -4421,7 +4422,7 @@ class GameState extends ChangeNotifier {
     if (renewCount > 1) s *= 1 + GameConfig.roundStarBonus(renewCount);
     final sb = fx(SetEffect.orderStars);
     if (sb > 0) s *= 1 + sb;
-    s *= 1 + Econ.orderStars(lv(UpgradeType.orderStars));
+    s *= 1 + orderStarBonus(lv(UpgradeType.orderStars));
     return s.round();
   }
 
@@ -8561,11 +8562,27 @@ class GameState extends ChangeNotifier {
             : 1);
   }
 
+  /// 레벨 제한이 있는 강화 값의 배수: 같은 레벨의 표보다 얼마나 더 버나 (D-443).
+  double get costPace {
+    final from = runStartDay ?? (renewCount == 1 ? 0 : null);
+    return Econ.pace(
+      runCoins,
+      level.toDouble(),
+      from == null ? null : stat(Stat.daysPlayed) - from,
+    );
+  }
+
+  /// 부탁 별 강화로 더 받는 몫. [starKeep] 은 1.4.0 (1132)까지 이미 산 단계의 옛 효과로,
+  /// 이번 회차에만 남는다 (D-443: 산 것이 업데이트 순간 줄지 않게).
+  double orderStarBonus(int l) => Econ.orderStars(l) + starKeep;
+  double starKeep = 0;
+
   /// [l] 단계의 값 (계단 몫 · 숙련 빼고). 한 번에 올리기도 이 값으로 센다.
   /// 앞 회차에 이미 올려 본 단계는 싸다 (D-404, [Renewal.reclimbCost]).
+
   double _costAtLevel(UpgradeType t, int l) {
     final d = Upgrades.of(t);
-    return d.costAt(l) *
+    return d.costAt(l, pace: d.dayShare > 0 ? costPace : 1) *
         (l < (upgradeBest[t] ?? 0) ? Renewal.reclimbCost : 1) *
         // 회차마다 조금씩 비싸진다. 하루 수입에 비례한 줄은 이미 그 몫이 들어 있다 (D-431)
         (d.dayShare > 0 ? 1 : pow(Econ.runPrice, priceRuns)) *
@@ -9354,6 +9371,7 @@ class GameState extends ChangeNotifier {
       if (prevRunCoins > 0) 'runPrev': prevRunCoins,
       if (runStartDay != null) 'runDay': runStartDay,
       if (priceRuns > 0) 'runPrice': priceRuns,
+      if (starKeep > 0) 'starKeep': starKeep,
       'perks': {for (final e in seedPerks.entries) e.key.name: e.value},
       'level': level,
       'xp': xp,
@@ -9851,6 +9869,10 @@ class GameState extends ChangeNotifier {
       final v = upb is Map ? upb[t.name] : null;
       if (v is num && v > 0) upgradeBest[t] = v.toInt();
     }
+    final starLv = lv(UpgradeType.orderStars);
+    starKeep = econ == 4
+        ? max(0, Econ.orderStarsBefore(starLv) - Econ.orderStars(starLv))
+        : (j['starKeep'] as num?)?.toDouble() ?? 0;
     if (econ < 4 && !tipsSeen.contains(econTip)) {
       _keepChainIncome();
       // 업데이트하는 순간 손해 보는 것이 없게 (D-439)
