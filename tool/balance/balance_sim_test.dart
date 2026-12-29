@@ -8,7 +8,6 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
-import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/game/finale.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
@@ -327,7 +326,7 @@ class Sim {
   Map<String, double> _ci0 = {};
   double ledC0 = 0, ledS0 = 0, ledBal = 0; int ledDay = 0; final List<String> ledRows = [];
   T sst<T>(String cat, T Function() fn) { final a = g.stars; final r = fn(); if (g.stars < a) ledS[cat] = (ledS[cat] ?? 0) + a - g.stars; return r; }
-  String _areaTag(int a) => a < g.areaBest || (a == g.areaBest && _nd.length > 0 && _lmBuilt.contains(Garden.areaAt(a).id)) ? 'Rep' : 'New';
+  String _areaTag(int a) => a < g.areaBest || (a == g.areaBest && _nd.isNotEmpty && _lmBuilt.contains(Garden.areaAt(a).id)) ? 'Rep' : 'New';
   final Set<String> _lmBuilt = {};
   void ledClose() {
     final sin = starsIn.m.values.fold(0.0, (a, v) => a + v);
@@ -345,7 +344,6 @@ class Sim {
   double dayInc = 1;
   void diag() {
     if (_earnLog.length < 60) return;
-    final day = earnPerHour * 24;
     for (final t in UpgradeType.values) {
       if (g.upgradeFeatureLocked(t) || g.upgradeMaxed(t)) continue;
       final k = '${pb(curDay)}|${t.name}';
