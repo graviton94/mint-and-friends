@@ -14,7 +14,7 @@ index ff66d9dd..075f5f14 100644
    static OutfitDef? byId(String id) => all.where((o) => o.id == id).firstOrNull;
  
 diff --git a/lib/ui/board/board_view.dart b/lib/ui/board/board_view.dart
-index 7c4f5d42..1d0741da 100644
+index 7c4f5d42..e65ba007 100644
 --- a/lib/ui/board/board_view.dart
 +++ b/lib/ui/board/board_view.dart
 @@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
@@ -25,6 +25,24 @@ index 7c4f5d42..1d0741da 100644
  import '../../game/config.dart';
  import '../../game/format.dart';
  import '../../game/game_state.dart';
+@@ -106,7 +107,7 @@ class _BoardViewState extends State<BoardView> {
+             _AutoFill(
+               frac: game.autoMergeFrac,
+               size: cell,
+-              color: const Color(0xFF7CCB4E),
++              color: sk?.merge ?? const Color(0xFF7CCB4E),
+               bar: autoFxStyle == 'bar',
+             ),
+           ),
+@@ -122,7 +123,7 @@ class _BoardViewState extends State<BoardView> {
+           _AutoFill(
+             frac: game.autoSpawnFrac,
+             size: cell,
+-            color: const Color(0xFFF2B33D),
++            color: sk?.spawn ?? const Color(0xFFF2B33D),
+             bar: autoFxStyle == 'bar',
+             basket: Chains.basketIcon[game.basket],
+           ),
 @@ -382,7 +383,7 @@ class _BoardViewState extends State<BoardView> {
        aspectRatio: GameConfig.cols / GameConfig.rows,
        child: LayoutBuilder(
@@ -60,21 +78,80 @@ index 7c4f5d42..1d0741da 100644
              ? FrameBox.decorationFor(
                  kit,
                  BoxDecoration(color: base),
-@@ -2032,7 +2034,7 @@ class _CellTint extends StatelessWidget {
+@@ -1781,7 +1783,7 @@ class _AutoFill extends StatelessWidget {
+           builder: (_, v, _) => Stack(
+             fit: StackFit.expand,
+             children: [
+-              if (basket != null)
++              if (basket != null && sk == null)
+                 Center(
+                   child: _Wiggle(
+                     amount: v,
+@@ -1792,8 +1794,11 @@ class _AutoFill extends StatelessWidget {
+                   ),
+                 ),
+               if (!bar)
+-                ClipRRect(
+-                  borderRadius: r,
++                Padding(
++                  // 파인 칸의 바닥만 채운다 (그늘 · 빛 줄은 그대로 보이게)
++                  padding: sk == null ? EdgeInsets.zero : EdgeInsets.fromLTRB(size * .06, size * .083, size * .063, size * .063),
++                  child: ClipRRect(
++                  borderRadius: sk == null ? r : BorderRadius.circular(size * .157),
+                   child: Align(
+                     alignment: Alignment.bottomCenter,
+                     child: FractionallySizedBox(
+@@ -1805,8 +1810,7 @@ class _AutoFill extends StatelessWidget {
+                             begin: Alignment.topCenter,
+                             end: Alignment.bottomCenter,
+                             colors: [
+-                              color.withValues(alpha: 0.55),
+-                              color.withValues(alpha: 0.28),
++                              if (sk == null) ...[color.withValues(alpha: 0.55), color.withValues(alpha: 0.28)] else ...[Color.lerp(color, Colors.white, .22)!.withValues(alpha: .95), Color.lerp(color, Colors.white, .5)!.withValues(alpha: .92)],
+                             ],
+                             stops: const [0.0, 0.25],
+                           ),
+@@ -1814,7 +1818,7 @@ class _AutoFill extends StatelessWidget {
+                       ),
+                     ),
+                   ),
+-                )
++                ))
+               else
+                 Align(
+                   alignment: Alignment.bottomCenter,
+@@ -1844,6 +1848,16 @@ class _AutoFill extends StatelessWidget {
+                     ),
+                   ),
+                 ),
++              if (basket != null && sk != null)
++                Center(
++                  child: _Wiggle(
++                    amount: v,
++                    child: Opacity(
++                      opacity: 0.3 + 0.35 * v,
++                      child: ArtImage(Art.icon(basket!), size: size * 0.5),
++                    ),
++                  ),
++                ),
+             ],
+           ),
+         ),
+@@ -2032,7 +2046,7 @@ class _CellTint extends StatelessWidget {
      child: Padding(
        padding: const EdgeInsets.all(2.5),
        child: DecoratedBox(
 -        decoration: FrameBox.decorationFor(
-+        decoration: sk != null ? SkinCell(color == const Color(0xFFC6E3F5) ? sk!.hint : color.a < 1 ? Color.lerp(sk!.a, sk!.ready, color.a)! : sk!.ready, size * .2) : FrameBox.decorationFor(
++        decoration: sk != null ? SkinCell(color == const Color(0xFFC6E3F5) ? sk!.hint : color.a < 1 ? Color.lerp(sk!.a, sk!.ready, .4 + .6 * color.a)! : sk!.ready, size * .2) : FrameBox.decorationFor(
            'cell',
            BoxDecoration(
              color: Palette.cell,
 diff --git a/lib/ui/board/skins.dart b/lib/ui/board/skins.dart
 new file mode 100644
-index 00000000..ff847042
+index 00000000..6b936ea8
 --- /dev/null
 +++ b/lib/ui/board/skins.dart
-@@ -0,0 +1,246 @@
+@@ -0,0 +1,258 @@
 +import 'dart:math';
 +import 'package:material_ui/material_ui.dart';
 +import '../../art/art.dart';
@@ -87,8 +164,10 @@ index 00000000..ff847042
 +
 +/// 배경 위 · 아래, 무늬 색, 판 테, 판 바닥, 밝은 칸, 어두운 칸, 잠긴 칸, 새 아이템 칸, 부탁 칸
 +class Skin {
-+  const Skin(this.top, this.bot, this.pat, this.rim, this.bed, this.a, this.b, this.lock, this.hint, this.ready);
++  const Skin(this.top, this.bot, this.pat, this.rim, this.bed, this.a, this.b, this.lock, this.hint, this.ready, this.spawn, this.merge);
 +  final Color top, bot, pat, rim, bed, a, b, lock, hint, ready;
++  /// 저절로 놓을 빈칸 · 저절로 합칠 두 칸에 차오르는 색.
++  final Color spawn, merge;
 +  /// 빈칸 · 잠긴 칸은 두 색을 아주 옅게 번갈아 (체크무늬).
 +  Color open(bool even) => even ? a : b;
 +  Color locked(bool even) => even ? lock : Color.lerp(lock, Colors.white, .13)!;
@@ -96,14 +175,14 @@ index 00000000..ff847042
 +}
 +Color _c(int v) => Color(0xFF000000 | v);
 +final skins = <String, Skin>{
-+  'flower': Skin(_c(0xFFF1F3), _c(0xFFD9E1), _c(0xFFC4D0), _c(0xF59DB2), _c(0xFFD3DC), _c(0xFFF8F6), _c(0xFFECEE), _c(0xF7C3CE), _c(0xE3F1D3), _c(0xFFD08E)),
-+  'wood': Skin(_c(0xF6EFD9), _c(0xE3D5AE), _c(0xD9C793), _c(0xB97B45), _c(0xDDAE78), _c(0xFFF3DC), _c(0xFBE6C4), _c(0xCF9D68), _c(0xDCEBAE), _c(0xFFD062)),
-+  'pond': Skin(_c(0xE6F8F5), _c(0xBFE6E2), _c(0xA6DAD5), _c(0x55AFA8), _c(0xA5DCD5), _c(0xF5FFFC), _c(0xE1F7F2), _c(0x8ECBC4), _c(0xCDEDB4), _c(0xFFDD85)),
-+  'beach': Skin(_c(0xDDF3FC), _c(0xFBEBC5), _c(0xBFE4F4), _c(0x4FB2D8), _c(0xF5DDA6), _c(0xFFFCF0), _c(0xFFF3D6), _c(0xE6C98A), _c(0xC2E9F8), _c(0xFFCB86)),
-+  'candy': Skin(_c(0xF0FBF6), _c(0xCFF0E3), _c(0xFFD0DF), _c(0xF08CAE), _c(0xFFCFDD), _c(0xFFFFFF), _c(0xE9FAF2), _c(0xF5B5CA), _c(0xBDEFD9), _c(0xFFE07E)),
-+  'night': Skin(_c(0x4A4C8C), _c(0x7A72B4), _c(0xFFF0B8), _c(0xE3B95A), _c(0x5A5CA0), _c(0xD9DAF8), _c(0xC6C8F0), _c(0x7779BC), _c(0xEBC8F4), _c(0xFFD873)),
-+  'autumn': Skin(_c(0xFFF3DD), _c(0xF9D3A0), _c(0xF3B878), _c(0xCE7335), _c(0xF2B26E), _c(0xFFF8E9), _c(0xFFEBCB), _c(0xE09A58), _c(0xDDE59E), _c(0xFFC350)),
-+  'snow': Skin(_c(0xEDF5FD), _c(0xC8DDF3), _c(0xFFFFFF), _c(0x7FA9DA), _c(0xB9D3EF), _c(0xFFFFFF), _c(0xEAF3FC), _c(0x9FC0E4), _c(0xBFECEE), _c(0xFFDD9C)),
++  'flower': Skin(_c(0xFFF2F2), _c(0xF9D5DC), _c(0), _c(0x86B957), _c(0xCBE3AF), _c(0xFFFCF6), _c(0xFCEBEA), _c(0xB3D292), _c(0xF9D0DA), _c(0xFFDC80), _c(0x7CBF4E), _c(0xF07F9B)),
++  'wood': Skin(_c(0xF1F5DC), _c(0xD3E0A9), _c(0), _c(0xA4662F), _c(0xD8A56C), _c(0xFFF5E0), _c(0xF8E3BE), _c(0xC28E59), _c(0xDCEBAC), _c(0xFFC563), _c(0xF28C38), _c(0x7FBA3C)),
++  'pond': Skin(_c(0xEEF9FA), _c(0xCBE7EE), _c(0), _c(0x3C9A95), _c(0x98D6CE), _c(0xF8FFFD), _c(0xDDF4EF), _c(0x7EC2BA), _c(0xD2ECAE), _c(0xFFDF8A), _c(0x3BB2CC), _c(0xF27F98)),
++  'beach': Skin(_c(0xEAF9FE), _c(0xC4E9F7), _c(0), _c(0x3AA3D2), _c(0xF3D79B), _c(0xFFFDF5), _c(0xFDF0D0), _c(0xE0C080), _c(0xBEE7F7), _c(0xFFC98C), _c(0x35B0E4), _c(0xFF8873)),
++  'candy': Skin(_c(0xECFBF4), _c(0xBDEAD9), _c(0), _c(0xEE7BA3), _c(0xFFCADA), _c(0xFFFFFF), _c(0xE5F8EF), _c(0xF3AFC6), _c(0xBDEFD9), _c(0xFFE07E), _c(0xFF7AA6), _c(0x4FC598)),
++  'night': Skin(_c(0x3D3F82), _c(0x6E65AF), _c(0), _c(0xE3B95A), _c(0x53559B), _c(0xDEDFFB), _c(0xCBCCF3), _c(0x6D6FB4), _c(0xE8C9F6), _c(0xFFD873), _c(0xFFC23A), _c(0x9C64E0)),
++  'autumn': Skin(_c(0xFFF7DF), _c(0xFAE0A3), _c(0), _c(0xB4582A), _c(0xE8A465), _c(0xFFFAEE), _c(0xFFEACA), _c(0xD48E52), _c(0xE3E39E), _c(0xFFC64F), _c(0xF5A31F), _c(0xFF8442)),
++  'snow': Skin(_c(0xEDF6FE), _c(0xBDD8F2), _c(0), _c(0x6B9BD4), _c(0xB2CEED), _c(0xFFFFFF), _c(0xE7F1FC), _c(0x98BBE2), _c(0xC0EEE6), _c(0xFFD78E), _c(0x49A3EC), _c(0xFF827C)),
 +};
 +final skinId = _q;
 +final _q = Uri.base.queryParameters['skin'] ?? '';
@@ -125,7 +204,7 @@ index 00000000..ff847042
 +      return DecoratedBox(
 +        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [s.top, s.bot])),
 +        child: Opacity(
-+          opacity: switch (skinId) { 'night' => .5, 'snow' => .8, 'autumn' => .28, 'candy' => .3, 'flower' => .5, 'wood' => .8, _ => .95 },
++          opacity: switch (skinId) { 'night' => .8, 'snow' => .85, 'autumn' => .34, 'candy' => .42, 'flower' => .6, 'wood' => .85, _ => 1 },
 +          child: Stack(children: [
 +            for (var y = 0, k = 0; y < b.maxHeight; y += 62, k++)
 +              for (var x = k.isEven ? 6.0 : 50.0; x < b.maxWidth; x += 88)
@@ -197,9 +276,19 @@ index 00000000..ff847042
 +  final SkinCell d;
 +  @override
 +  void paint(Canvas c, Offset o, ImageConfiguration g) {
++    // 원래 칸 그림과 같은 깊이: 테 → 위 · 왼쪽 그늘 → 아래 · 오른쪽 빛 한 줄 → 평평한 바닥
++    final z = g.size!.width, u = z / 55, rim = (d.skin ?? sk!).rim, col = d.color;
 +    final r = RRect.fromRectAndRadius(o & g.size!, Radius.circular(d.corner));
-+    c.drawRRect(r, Paint()..color = Color.lerp(d.color, (d.skin ?? sk!).rim, .42)!);
-+    c.drawRRect(RRect.fromLTRBR(r.left + 1.2, r.top + 2.4, r.right - 1.2, r.bottom - 1.2, Radius.circular(d.corner - 1)), Paint()..color = d.color);
++    final shade = Color.lerp(col, Color.lerp(rim, _ink, .35), .24)!;
++    c.drawRRect(r, Paint()..color = Color.lerp(col, Color.lerp(rim, _ink, .15), .5)!);
++    final well = r.deflate(1.5 * u);
++    c.drawRRect(well, Paint()..color = Color.lerp(col, Colors.white, .85)!);
++    c.save();
++    c.clipRRect(well);
++    c.drawRRect(well.shift(Offset(-1.1 * u, -1.3 * u)), Paint()..color = shade);
++    c.restore();
++    final face = RRect.fromLTRBR(r.left + 3.6 * u, r.top + 5 * u, r.right - 3.8 * u, r.bottom - 3.8 * u, Radius.circular(max(2, d.corner - 2.6 * u)));
++    c.drawRRect(face, Paint()..color = col);
 +  }
 +}
 +
@@ -369,7 +458,7 @@ index ce7db5b0..2e49a72b 100644
    fonts:
      - family: Jua
 diff --git a/tool/promo/preview/main_preview.dart b/tool/promo/preview/main_preview.dart
-index a4e365d4..bdfc868d 100644
+index a4e365d4..a7d4a689 100644
 --- a/tool/promo/preview/main_preview.dart
 +++ b/tool/promo/preview/main_preview.dart
 @@ -2,6 +2,7 @@ import 'package:mint_and_friends/ui/next_way_ui.dart';
@@ -386,7 +475,7 @@ index a4e365d4..bdfc868d 100644
    }
 +        if (Uri.base.queryParameters['wear'] != null) game.friends.removeWhere((f) => f != 'bori');
 +        for (final w in (Uri.base.queryParameters['wear'] ?? '').split(',').where((x) => x.contains(':'))) { final q = w.split(':'); game.friends.add(q[0]); game.ownedOutfits.add(w); game.outfits[q[0]] = q[1]; }
-+  if (Uri.base.queryParameters['open'] == '1') { game.unlockedCells.addAll([for (var i = 0; i < GameConfig.cellCount - 6; i++) i]); for (final i in [8, 14, 21]) { game.board[i] = null; } }
++  if (Uri.base.queryParameters['open'] == '1') { game.unlockedCells.addAll([for (var i = 0; i < GameConfig.cellCount - 6; i++) i]); for (final i in [8, 14, 21]) { game.board[i] = null; } game.highest[Chain.flower] = 10; game.upgrades[UpgradeType.autoMerge] = 5; game.upgrades[UpgradeType.autoSpawn] = 5; Timer.periodic(const Duration(milliseconds: 60), (_) { game.autoSpawnProgress = game.autoSpawnInterval! * .72; game.autoMergeProgress = game.autoMergeInterval! * .62; }); }
    final season = Uri.base.queryParameters['season'];
    if (season != null) {
      final (month, style, outfit) = switch (season) { 'spring' => (4, 4, 'picnic'), 'summer' => (7, 5, 'summer'), 'autumn' => (10, 6, 'autumn'), _ => (12, 3, 'winter') };
