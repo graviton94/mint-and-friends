@@ -98,7 +98,10 @@ void main() {
   /// 다른 창은 닫지 않는다. 창이 덮은 동안에는 예약이 끝나도 정원이 멈춰 있어야 한다.
   /// [open] 은 창을 열어 두는 시간 (예약은 놓은 뒤 2300ms).
   Future<double> thanks(WidgetTester t, {int open = 600}) async {
-    await run(t, 600);
+    // 600ms 를 여섯 장으로: 장이 많으면 컴퓨터가 바쁠 때 진짜 시간이 먼저 흘러 창이 일찍 뜬다
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     final held = focus(t);
     expect(held, lessThan(1));
     expect(find.byType(DecorStage), findsNothing);
