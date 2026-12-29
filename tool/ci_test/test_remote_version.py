@@ -71,6 +71,17 @@ class RemoteConfig(unittest.TestCase):
             err, puts, _ = call(*a)
             self.assertEqual((err, puts), (None, []), a)
 
+    def test_economy_change_is_ranged_and_stamped(self):
+        err, puts, _ = call('up_growth_flowerSpark=1.75')
+        p = puts[0]['parameters']
+        self.assertEqual((err, p['up_growth_flowerSpark']['defaultValue'], p['econ_rev']['defaultValue']),
+                         (None, {'value': '1.75'}, {'value': '1'}))
+        for a in ('up_growth_flowerSpark=3', 'landmark_scale=0', 'up_open_teaPower=1'):
+            err, puts, n = call(a)
+            self.assertIn('사이여야', err)
+            self.assertEqual((puts, n), ([], 0))
+        self.assertNotIn('econ_rev', call('area_mushroom_forest_open=1')[1][0]['parameters'])
+
     def test_unknown_flag(self):
         self.assertTrue(call('latest_version_code=1107', '--dryrun')[0])
 

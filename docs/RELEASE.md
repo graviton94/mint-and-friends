@@ -56,7 +56,7 @@ sideload 키가 아직 없으면 App 은 디버그 키로 서명하고 경고만
 ### 새 버전을 테스터 · 사용자에게 올린 뒤
 - 원격 설정 `latest_version_code` 를 올린 버전 코드로: Actions → **Remote Config** → `latest_version_code=1023`
   (Claude 가 관리한다. Play 가 새 버전을 늦게 알려 줘도 앱이 'Play 스토어에서 업데이트' 창을 띄운다, 1.0.6 부터)
-- 같은 워크플로로 `order_quota_per_friend=5` 처럼 경제 값도 바꿀 수 있다 (tool/remote_config_set.py 가 아는 키만)
+- 같은 워크플로로 경제 값도 바꾼다. 아는 키와 범위는 `tool/econ_keys.json`, 순서(보기 → 시험 → 허락 → 적용 → 확인)는 [economy_v2.md](plan/economy_v2.md) 의 '앱을 고치지 않고 조절하기'
 
 ## 5. AdMob, 구독
 

@@ -7,7 +7,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
-import 'package:mint_and_friends/game/econ.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/finale.dart';
 import 'package:mint_and_friends/game/game_state.dart';
@@ -1245,6 +1244,14 @@ void main() {
       final before = Chains.ready;
       Chains.ready = (c) => c != Chain.mochi && before(c);
     }
+    // D-444: 서버에 넣을 값을 그대로 시험한다. SIM_RC='up_growth_autoMerge=1.62 landmark_scale=1.2'
+    for (final x
+        in (Platform.environment['SIM_RC'] ?? '')
+            .split(' ')
+            .where((x) => x.isNotEmpty)) {
+      final [k, v] = x.split('=');
+      if (!Tuning.apply(k, num.parse(v))) throw ArgumentError('SIM_RC: $x');
+    }
     final a = double.tryParse(Platform.environment['AREA_STAR_SCALE'] ?? '');
     if (a != null) Tuning.areaStarScale = a;
     final ps = double.tryParse(Platform.environment['PATH_SCALE'] ?? '');
@@ -1284,11 +1291,6 @@ void main() {
     if (ei('SIM_PC_POP') case final v?) Tuning.tripPopularPostcards = v;
     if (ei('SIM_CARD_WEEK') case final v?) Tuning.tripCardsPerWeek = v;
     if (ei('SIM_PC_PER') case final v?) Tuning.tripPostcardsPerCard = v;
-    // D-443: 레벨 제한이 있는 강화의 몫
-    if (ed('SIM_SHARE') case final v?) {
-      Econ.sparkShare = Econ.restShare = v;
-      Econ.energyShare = v * 2;
-    }
     final ez = double.tryParse(Platform.environment['SIM_EASY'] ?? '');
     if (ez != null) Tuning.easyOrderChance = ez;
   });
@@ -1309,6 +1311,8 @@ void main() {
         s.runDays(days);
         buf.writeln('seed $seed');
         buf.writeln(Platform.environment['SIM_DIAG'] == '1' ? s.diagOut() : s.summary());
+        // D-444: 기준표(tool/balance/model_ref.py)가 읽는 엔딩 줄
+        buf.writeln(s.nv.where((x) => x.contains('모두의꽃')).join('\n'));
       }
     }
     File(out).writeAsStringSync(buf.toString());

@@ -5,6 +5,7 @@
 - 앱이 아는 키(lib/game/tuning.dart)만 받는다. 기존 조건부 값 · 다른 키는 그대로 둔다.
 - 바꾸기 전 값과 바꾼 뒤 값을 찍는다 (비밀 아님).
 - 빈 값 · 숫자가 아닌 값 · 지금보다 낮은 버전 코드면 하나도 바꾸지 않고 오류로 끝난다. 이미 같은 값이면 게시하지 않는다.
+- 범위 밖 값은 앱이 버리므로 여기서도 막는다. 경제 값이 바뀌면 econ_rev 가 저절로 1 오르고, 되돌리는 명령을 함께 찍는다.
 - --dry-run: 검사만 하고 게시하지 않는다. --allow-lower: 버전 코드를 일부러 낮출 때만.
 """
 import json
@@ -14,18 +15,12 @@ import re
 import sys
 import urllib.request
 
-ALLOWED = {
-    'latest_version_code', 'min_version_code', 'order_quota_per_friend',
-    'energy_regen_seconds', 'energy_ad_amount', 'refill_base', 'refill_step', 'refill_max',
-    'rescue_chance', 'easy_order_chance', 'order_level_shift', 'big_order_stars', 'market_price_base', 'area_star_scale', 'path_scale', 'order_quota_cap', 'quota_ad_energy',
-    'coin_scale', 'seed_income', 'seed_coin_base', 'area_orchard_open', 'area_orchard_invite',
-    'area_mushroom_forest_open', 'area_mushroom_forest_invite', 'area_cloud_garden_open', 'area_cloud_garden_invite',
-    'area_bamboo_garden_open', 'area_bamboo_garden_invite', 'area_candy_village_open', 'area_candy_village_invite',
-    'area_hot_spring_open', 'area_hot_spring_invite',
-    'area_mushroom_forest_day', 'area_cloud_garden_day', 'area_bamboo_garden_day', 'area_candy_village_day', 'area_hot_spring_day', 'bloom_stars',
-    'bed_share', 'trip_open', 'trip_cost_hours', 'trip_coin_return', 'trip_popular_mask', 'trip_popular_shift',
-    'trip_postcard_every', 'trip_popular_postcards', 'trip_cards_per_week', 'trip_postcards_per_card',
-}
+# 앱이 아는 키와 [최소, 최대, 기본값]. test/d443_test.dart 가 앱과 같은지 지킨다 (ECON_KEYS=1 로 다시 만든다).
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'econ_keys.json')) as _f:
+    KEYS = json.load(_f)
+ALLOWED = set(KEYS)
+# 경제 값: 하나라도 바뀌면 econ_rev 를 1 올린다 (앱이 하루 기록에 함께 남겨 바꾸기 전과 뒤를 비교한다, D-444)
+NOT_ECON = re.compile(r'(latest|min)_version_code|area_.*_(open|invite|day)|trip_(open|popular_mask|popular_shift)|econ_rev')
 
 VERSION_KEYS = {'latest_version_code', 'min_version_code'}
 
@@ -55,6 +50,9 @@ def parse(args):
                 good = False
             if not good:
                 raise BadValue(f'{k} 는 숫자여야 합니다: {v!r}')
+            lo, hi, _ = KEYS[k]
+            if not lo <= float(v) <= hi:
+                raise BadValue(f'{k} 는 {lo:g} ~ {hi:g} 사이여야 합니다 (앱이 버립니다): {v!r}')
         pairs[k] = v
     if not pairs:
         raise BadValue('바꿀 값이 없습니다')
@@ -75,6 +73,9 @@ def plan(params, pairs, allow_lower=False):
                 raise BadValue(f'{k}: 지금 값 {old} 보다 낮은 {v} 로는 바꾸지 않습니다 (일부러라면 --allow-lower)')
         if old != v:
             changes[k] = (old, v)
+    if any(not NOT_ECON.fullmatch(k) for k in changes) and 'econ_rev' not in changes:
+        old = params.get('econ_rev', {}).get('defaultValue', {}).get('value')
+        changes['econ_rev'] = (old, str(int(float(old or 0)) + 1))
     return changes
 
 
@@ -84,7 +85,7 @@ def show(tpl):
     for k in sorted(ALLOWED):
         p = params.get(k)
         if p is None:
-            print(f'{k}: (서버 값 없음 → 앱 기본값)')
+            print(f'{k}: (서버 값 없음 → 앱 기본값 {KEYS[k][2]:g})')
             continue
         cond = {c: v.get('value') for c, v in p.get('conditionalValues', {}).items()}
         print(f"{k}: {p.get('defaultValue', {}).get('value')}" + (f' 조건부 {cond}' if cond else ''))
@@ -114,6 +115,10 @@ def run(argv):
             print(f'{k}: 이미 {pairs[k]} (그대로)')
     for k, (old, v) in changes.items():
         print(f'{k}: {old} -> {v}')
+    back = ' '.join(f'{k}={KEYS[k][2] if old in (None, "") else old}' for k, (old, _) in changes.items()
+                    if k not in VERSION_KEYS and k != 'econ_rev')
+    if back:
+        print(f'되돌리려면: {back}')
     if not changes:
         return print('바뀐 값이 없어 게시하지 않습니다')
     if '--dry-run' in flags:

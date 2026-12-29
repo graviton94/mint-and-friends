@@ -1,3 +1,5 @@
+import 'config.dart';
+
 /// 출시 뒤 앱 업데이트 없이 바꿀 수 있는 경제 변수 (Firebase Remote Config, 바이블 D-014).
 /// 값은 게임 코드의 기본값이고, RemoteTuning 이 서버 값으로 덮어쓴다. 범위를 벗어난 값은 무시한다.
 class Tuning {
@@ -156,6 +158,61 @@ class Tuning {
   static int tripCardsPerWeek = 1;
   static int tripPostcardsPerCard = 4;
 
+  // ---- 강화 값 (D-444): 앱을 고치지 않고 서버에서 조절한다. 비어 있으면 config.dart 의 값.
+  // 키 이름: up_base_(강화) 시작 값 · up_growth_(강화) 단계마다 곱하는 수 · up_open_(강화) 여는 값.
+  // 이미 산 단계는 그대로고, 다음 단계의 값만 바뀐다.
+  static final Map<UpgradeType, double> upBase = {}, upGrowth = {}, upOpen = {};
+
+  /// 시작 값 · 여는 값은 기본의 10분의 1 ~ 10배, 증가율은 (증가율 - 1) 의 0.7 ~ 1.4배까지만 받는다.
+  static final Map<String, (num, num, void Function(num))> _upKeys = {
+    for (final d in Upgrades.all)
+      if (d.maxLevel > 0) ...{
+        'up_base_${d.type.name}': (
+          d.baseCost / 10,
+          d.baseCost * 10,
+          (v) => upBase[d.type] = v.toDouble(),
+        ),
+        // 바구니 등급은 구간마다 증가율이 달라 시작 값만
+        if (d.type != UpgradeType.basketTier)
+          'up_growth_${d.type.name}': (
+            1 + (d.costGrowth - 1) * 0.7,
+            1 + (d.costGrowth - 1) * 1.4,
+            (v) => upGrowth[d.type] = v.toDouble(),
+          ),
+        if (d.unlockCost > 0)
+          'up_open_${d.type.name}': (
+            d.unlockCost / 10,
+            d.unlockCost * 10,
+            (v) => upOpen[d.type] = v.toDouble(),
+          ),
+      },
+  };
+  static Map<String, Object> get _upDefaults => {
+    for (final d in Upgrades.all)
+      if (d.maxLevel > 0) ...{
+        'up_base_${d.type.name}': d.baseCost,
+        if (d.type != UpgradeType.basketTier)
+          'up_growth_${d.type.name}': d.costGrowth,
+        if (d.unlockCost > 0) 'up_open_${d.type.name}': d.unlockCost,
+      },
+  };
+
+  /// 부탁 별 강화의 단계당 효과: 처음 스무 단계 · 101단계부터 (사이는 고르게, D-443).
+  static double starStepFirst = 0.003, starStepLast = 0.008;
+
+  /// 앞 회차에 올려 본 단계의 값 몫 (D-404) · 회차마다 비싸지는 배율 (D-431).
+  static double reclimbCost = 0.25, runPrice = 1.15;
+
+  /// 재단장 조건(직전 회차의 몇 배를 벌어야 하나)과 영구 강화 값의 배수 (1 = 기본).
+  static double runGateScale = 1,
+      landmarkScale = 1,
+      friendScale = 1,
+      styleScale = 1,
+      tripUpScale = 1;
+
+  /// 경제 값을 바꿀 때마다 1씩 오르는 번호. 하루 기록에 함께 남겨 바꾸기 전과 뒤를 비교한다.
+  static int econRev = 0;
+
   /// 서버 키 → (최소, 최대, 적용).
   static final Map<String, (num, num, void Function(num))> keys = {
     'energy_regen_seconds': (60, 600, (v) => energyRegenSeconds = v.toDouble()),
@@ -208,6 +265,17 @@ class Tuning {
     'trip_popular_postcards': (1, 2, (v) => tripPopularPostcards = v.toInt()),
     'trip_cards_per_week': (0, 20, (v) => tripCardsPerWeek = v.toInt()),
     'trip_postcards_per_card': (2, 10, (v) => tripPostcardsPerCard = v.toInt()),
+    'star_step_first': (0.001, 0.02, (v) => starStepFirst = v.toDouble()),
+    'star_step_last': (0.001, 0.03, (v) => starStepLast = v.toDouble()),
+    'reclimb_cost': (0.05, 1, (v) => reclimbCost = v.toDouble()),
+    'run_price': (1, 1.5, (v) => runPrice = v.toDouble()),
+    'run_gate_scale': (0, 3, (v) => runGateScale = v.toDouble()),
+    'landmark_scale': (0.1, 10, (v) => landmarkScale = v.toDouble()),
+    'friend_scale': (0.1, 10, (v) => friendScale = v.toDouble()),
+    'style_scale': (0.1, 10, (v) => styleScale = v.toDouble()),
+    'trip_up_scale': (0.1, 10, (v) => tripUpScale = v.toDouble()),
+    'econ_rev': (0, 1e6, (v) => econRev = v.toInt()),
+    ..._upKeys,
   };
 
   /// 기본값 표 (Remote Config 콘솔에 넣을 값과 같다).
@@ -261,6 +329,17 @@ class Tuning {
     'trip_popular_postcards': 2,
     'trip_cards_per_week': 1,
     'trip_postcards_per_card': 4,
+    'star_step_first': 0.003,
+    'star_step_last': 0.008,
+    'reclimb_cost': 0.25,
+    'run_price': 1.15,
+    'run_gate_scale': 1,
+    'landmark_scale': 1,
+    'friend_scale': 1,
+    'style_scale': 1,
+    'trip_up_scale': 1,
+    'econ_rev': 0,
+    ..._upDefaults,
   };
 
   /// 서버 값 하나 적용. 범위 밖이면 false.

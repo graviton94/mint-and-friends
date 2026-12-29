@@ -3,7 +3,6 @@ import 'dart:math';
 import 'event_garden.dart';
 import 'meta.dart' show Reward;
 import 'season_key.dart';
-import 'econ.dart';
 import 'tuning.dart';
 
 /// 밸런스와 콘텐츠 상수. 숫자 튜닝은 대부분 이 파일에서 한다.
@@ -792,72 +791,32 @@ class UpgradeDef {
   final int endFrom;
   final double endGrowth;
 
-  /// 재단장하면 사라지는 편의 강화 · 반짝: 그 단계를 살 레벨의 하루 수입 × 이만큼 (D-431). 0 = 해당 없음.
-  double get dayShare => Upgrades.sparkLines.contains(type)
-      ? Econ.sparkShare
-      : switch (type) {
-          UpgradeType.energyRegen => Econ.energyShare,
-          UpgradeType.offlineCap => Econ.restShare,
-          _ => 0,
-        };
-
-  /// [pace]: 같은 레벨의 보통 사람보다 몇 배로 버나 (D-443, [Econ.pace]). 하루 수입에 비례한 줄에만 곱한다.
-  double costAt(int level, {double pace = 1}) {
-    final old = _curveAt(level);
-    if (dayShare <= 0) return old;
-    final step = Upgrades.sparkLines.contains(type)
-        ? Tuning.sparkGateStep / Tuning.sparkSplit
-        : gateStep;
-    final at =
-        gateStart +
-        step * min(level, gateLateFrom) +
-        gateLateStep * max(0, level - gateLateFrom);
-    return max(old, dayShare * pace * Econ.dayIncome(at) * Tuning.coinScale);
-  }
-
-  double _curveAt(int level) {
-    if (Upgrades.powerLines.contains(type) &&
-        (Tuning.powerSplit > 1 || Tuning.costSteep != 1)) {
+  /// [level] 단계에서 다음으로 가는 값. 정해진 값이라 수입에 따라 변하지 않는다 (D-444).
+  /// 유형마다 시작 값과 증가율이 다르다: 표와 까닭은 docs/plan/economy_v2.md. 서버에서 바꿀 수 있다 ([Tuning.upBase]).
+  double costAt(int level) {
+    if (level == 0 && unlockCost > 0) {
+      return (Tuning.upOpen[type] ?? unlockCost) * Tuning.coinScale;
+    }
+    final base = Tuning.upBase[type] ?? baseCost;
+    final growth = Tuning.upGrowth[type] ?? costGrowth;
+    if (Upgrades.powerLines.contains(type)) {
+      // 쪼갠 줄 (D-312): 단계당 값 1/k, 증가율은 k제곱근
       final k = Tuning.powerSplit;
-      if (level == 0 && unlockCost > 0) return unlockCost * Tuning.coinScale;
-      return baseCost /
+      return base /
           k *
-          pow(costGrowth, level * Tuning.costSteep / k).toDouble() *
+          pow(growth, level * Tuning.costSteep / k).toDouble() *
           Tuning.coinScale;
     }
-    final k = Tuning.sparkSplit;
-    if ((k > 1 || Tuning.costSteep != 1) &&
-        Upgrades.sparkLines.contains(type)) {
-      // 쪼갠 반짝: 단계당 가격 1/k, 성장률은 k제곱근 (k 단계 합이 예전 한 단계와 비슷)
-      if (level == 0 && unlockCost > 0) return unlockCost * Tuning.coinScale;
-      return baseCost /
-          k *
-          pow(costGrowth, level * Tuning.costSteep / k).toDouble() *
-          Tuning.coinScale;
+    if (type != UpgradeType.basketTier) {
+      return base * pow(growth, level) * Tuning.coinScale;
     }
-    return _costAt(level);
+    return base *
+        pow(costGrowth, min(level, lateFrom)) *
+        pow(Tuning.basketLateGrowth, max(0, min(level, endFrom) - lateFrom)) *
+        pow(endGrowth, max(0, level - endFrom)) *
+        Tuning.coinScale;
   }
 
-  double _costAt(int level) =>
-      (level == 0 && unlockCost > 0
-          ? unlockCost
-          : baseCost *
-                pow(costGrowth, level) *
-                pow(
-                  (type == UpgradeType.basketTier
-                          ? Tuning.basketLateGrowth
-                          : lateGrowth) /
-                      costGrowth,
-                  max(0, level - lateFrom),
-                ) *
-                pow(
-                  endGrowth /
-                      (type == UpgradeType.basketTier
-                          ? Tuning.basketLateGrowth
-                          : lateGrowth),
-                  max(0, level - endFrom),
-                )) *
-      Tuning.coinScale;
   int levelFor(int nextLevel) {
     // 시뮬 조절 (D-312): 반짝 줄 · 바구니 늦은 계단
     final step = Upgrades.sparkLines.contains(type)
@@ -925,7 +884,7 @@ class Upgrades {
       Upgrades.endless,
       1000,
       1.22,
-      unlockCost: 20000,
+      unlockCost: 3e5,
       gateStart: 10,
     ),
     UpgradeDef(
@@ -934,7 +893,7 @@ class Upgrades {
       Upgrades.endless,
       1500,
       1.22,
-      unlockCost: 150000,
+      unlockCost: 2e7,
       gateStart: 15,
     ),
     // 전체 수익: 끝없음, 단계당 +3%, 가격 ×1.32
@@ -960,15 +919,11 @@ class Upgrades {
       UpgradeType.energyRegen,
       'timer',
       Upgrades.autoMax,
-      1500,
-      1.3,
+      4000,
+      1.7,
       unlockCost: 4000,
       gateStart: 6,
       gateStep: 0.75,
-      lateFrom: 20,
-      lateGrowth: 1.75,
-      endFrom: Upgrades.autoSoft,
-      endGrowth: 2.4,
     ),
     // 바구니 품질: 바구니 등급 계단으로 합쳐 더는 사지 않는다 (D-151). 예전에 산 단계 효과는 남는다
     UpgradeDef(
@@ -987,14 +942,12 @@ class Upgrades {
       UpgradeType.offlineCap,
       'moon',
       Upgrades.offlineMax,
-      500,
-      1.0974,
+      10000,
+      1.67,
       feature: Feature.offlineCap,
-      unlockCost: 4000,
+      unlockCost: 10000,
       gateStart: 8,
       gateStep: 0.75,
-      lateFrom: 40,
-      lateGrowth: 4.0,
       gateLateFrom: 40,
       gateLateStep: 2,
     ),
@@ -1003,36 +956,32 @@ class Upgrades {
       UpgradeType.autoMerge,
       'auto',
       Upgrades.autoMax,
-      5000,
-      1.7,
+      2000,
+      1.6,
       feature: Feature.autoMerge,
-      unlockCost: 20000,
+      unlockCost: 50000,
       gateStart: 6,
       gateStep: 0.75,
-      lateFrom: Upgrades.autoSoft,
-      lateGrowth: 2.4,
     ),
     // 자동 놓기 (자동 줄, D-059): 에너지로 바구니를 대신 누른다. 36초 → 60단계 약 7초
     UpgradeDef(
       UpgradeType.autoSpawn,
       'basket',
       Upgrades.autoMax,
-      8000,
-      1.7,
+      4000,
+      1.6,
       feature: Feature.autoSpawn,
-      unlockCost: 40000,
+      unlockCost: 200000,
       gateStart: 9,
       gateStep: 0.75,
-      lateFrom: Upgrades.autoSoft,
-      lateGrowth: 2.4,
     ),
     // 체인별 반짝 (D-151): 50단계
     UpgradeDef(
       UpgradeType.flowerSpark,
       'item:flower:6',
       50,
-      1500,
-      1.45,
+      1e4,
+      1.58,
       gateStart: GameConfig.specialMinLevel,
       gateStep: 1.5,
     ),
@@ -1040,8 +989,8 @@ class Upgrades {
       UpgradeType.snackSpark,
       'item:snack:6',
       50,
-      2000,
-      1.45,
+      1.2e4,
+      1.58,
       feature: Feature.snack,
       gateStart: GameConfig.specialMinLevel,
       gateStep: 1.5,
@@ -1050,9 +999,8 @@ class Upgrades {
       UpgradeType.teaSpark,
       'item:tea:6',
       50,
-      15000,
-      1.45,
-      unlockCost: 40000,
+      3e5,
+      1.55,
       gateStart: 12,
       gateStep: 1.5,
     ),
@@ -1060,9 +1008,8 @@ class Upgrades {
       UpgradeType.stardustSpark,
       'item:stardust:6',
       50,
-      60000,
-      1.45,
-      unlockCost: 300000,
+      3e6,
+      1.55,
       gateStart: 17,
       gateStep: 1.5,
     ),
@@ -1073,16 +1020,15 @@ class Upgrades {
       Upgrades.endless,
       2000,
       1.22,
-      unlockCost: 1000000,
+      unlockCost: 1e11,
       gateStart: 30,
     ),
     UpgradeDef(
       UpgradeType.fruitSpark,
       'item:fruit:6',
       50,
-      200000,
-      1.45,
-      unlockCost: 2000000,
+      2e9,
+      1.53,
       gateStart: 32,
       gateStep: 1.5,
     ),
@@ -1093,16 +1039,15 @@ class Upgrades {
       Upgrades.endless,
       2500,
       1.22,
-      unlockCost: 1000000,
+      unlockCost: 3e13,
       gateStart: 44,
     ),
     UpgradeDef(
       UpgradeType.mochiSpark,
       'item:mochi:8',
       50,
-      200000,
-      1.45,
-      unlockCost: 2000000,
+      3e13,
+      1.42,
       gateStart: 46,
       gateStep: 1.5,
     ),
@@ -1406,7 +1351,7 @@ class Renewal {
   /// 앞 회차에 이미 올려 본 강화 단계의 값 (D-404). 재단장 직후 수입을 앞 회차 수입으로 잘못 재던 탓에
   /// 업적 코인이 수천 배로 들어와 초반을 건너뛰던 것을 고치면, 그만큼 느려진 회차를 고르게 돌려준다.
   /// D-431: 0.2 → 0.25.
-  static const double reclimbCost = 0.25;
+  static double get reclimbCost => Tuning.reclimbCost;
 
   /// 8회차에 열 곳, 11회차에 열한 곳, 14회차에 열두 곳 (D-431: 아홉에서 멈춰 있어 회차가 며칠로 짧아졌다).
   static int needAreaBefore(int run) =>

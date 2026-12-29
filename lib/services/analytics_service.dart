@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/config.dart';
 import '../game/game_state.dart';
+import '../game/tuning.dart';
 import '../i18n/l10n.dart';
 import 'ad_ids.dart' show kRemoveAdsProductId;
 
@@ -292,6 +293,34 @@ class Analytics {
       'decor': g.decorCount,
       'friends': g.friends.length,
     });
+    log('econ_day', econDay(g, p));
+  }
+
+  /// 경제 모델과 견줄 하루 기록 (D-444). tool/bq_econ.py 가 읽는다. 큰 수는 자릿수(log10 × 100)로.
+  static Map<String, Object> econDay(GameState g, SharedPreferences p) {
+    int e(double v) => v < 1 ? 0 : (math.log(v) / math.ln10 * 100).round();
+    final today = g.stat(Stat.daysPlayed), life = g.lifetimeCoins;
+    final was = double.tryParse(p.getString('econ_life') ?? '');
+    final wasDay = p.getInt('econ_day');
+    unawaited(p.setString('econ_life', '$life'));
+    unawaited(p.setInt('econ_day', today));
+    return {
+      'rev': Tuning.econRev,
+      'day': today,
+      'run_day': today - (g.runStartDay ?? 0),
+      'renew': g.renewCount,
+      'level': g.level,
+      'area': g.currentArea + 1,
+      'top': g.areaTop + 1,
+      'bloom': g.bloom,
+      'life_e': e(life),
+      'coins_e': e(g.coins),
+      // 지난 기록 뒤로 하루에 번 코인. 다른 계정으로 바꿨거나 날이 안 지났으면 뺀다
+      if (was != null && wasDay != null && wasDay < today && life >= was)
+        'inc_e': e((life - was) / (today - wasDay)),
+      'up': UpgradeType.values.map(g.lv).join('.'),
+      'st': g.upgradeStates,
+    };
   }
 
   // ---- 상점 · 결제 퍼널 (D-044): 상점 열기 → 상품 누르기 → 결제 성공 · 취소 · 오류

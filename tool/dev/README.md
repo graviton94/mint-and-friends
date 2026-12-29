@@ -12,6 +12,7 @@
 | 전체 시험 / 줄바꿈 시험 / 고른 시험 | `tool/dev/test.sh all` / `wrap` / `test/….dart` |
 | GitHub 자동 작업 | `tool/dev/wf.sh run remote-config.yml values=show`, `tool/dev/wf.sh wait aab.yml "passed\|error"` |
 | 경제 시뮬레이션 | `tool/dev/sim.sh <이름> <A,B,C> <씨앗 수> <날 수>` |
+| 서버에 넣을 경제 값 시험 | `tool/dev/sim_econ.sh 90 "up_growth_autoMerge=1.62"` (네 유형, 약 1분 반) |
 | 이벤트 이야기 영상 | `tool/promo/events/make.sh onsen` |
 
 ## 미리보기 주소

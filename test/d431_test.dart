@@ -92,22 +92,6 @@ void main() {
   });
 
   group('값', () {
-    test('재단장하면 사라지는 편의 강화는 그 레벨 하루 수입의 일부', () {
-      const t = UpgradeType.energyRegen;
-      final d = Upgrades.of(t);
-      // 0단계는 여는 값이라 뺀다
-      for (var l = 1; l < d.maxLevel - 1; l++) {
-        expect(d.costAt(l + 1), greaterThanOrEqualTo(d.costAt(l) * 0.999));
-      }
-      expect(d.costAt(30), greaterThan(Econ.dayIncome(20) * 0.001));
-      for (var l = 2.0; l < 150; l += 0.5) {
-        expect(
-          Econ.dayIncome(l + 0.5),
-          greaterThanOrEqualTo(Econ.dayIncome(l)),
-        );
-      }
-    });
-
     test('남는 강화(랜드마크 · 친구 · 고급 디자인)는 수입이 올라도 값이 그대로', () {
       final g = _game()
         ..landmarks[0] = 5
@@ -142,13 +126,13 @@ void main() {
       }
     });
 
-    test('코인 강화는 재단장할 때마다 ×1.15, 하루 수입 줄은 그대로', () {
+    test('코인 강화는 재단장할 때마다 ×1.15', () {
       final g = _game(run: 5);
       const p = UpgradeType.flowerPower, e = UpgradeType.energyRegen;
       final a = g.upgradeCost(p), b = g.upgradeCost(e);
       g.priceRuns = 2;
       expect(g.upgradeCost(p), closeTo(a * 1.15 * 1.15, a * 1e-9));
-      expect(g.upgradeCost(e), b);
+      expect(g.upgradeCost(e), closeTo(b * 1.15 * 1.15, b * 1e-9));
     });
   });
 
