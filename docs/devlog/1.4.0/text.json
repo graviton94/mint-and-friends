@@ -1,0 +1,698 @@
+{
+ "ko": {
+  "mark": "업데이트 1.4.0",
+  "nav": "1.4.0 모은 코인이 갈 곳",
+  "title": "모은 코인이 정원에 남도록",
+  "img": "이미지",
+  "h": [
+   "땜질 대신 장부부터",
+   "벌수록 가까워지는 목표",
+   "재단장이 반가운 일이 되도록",
+   "다 꾸민 정원에 켜는 풍경",
+   "이미 가꾸던 정원은 그대로"
+  ],
+  "p": [
+   "지난 개발일지에 매일 몇 시간씩 플레이해도 성장이 체감되지 않는다고 적었습니다. 재단장할 때 무엇을 남겨야 할지 고민이라고도 했고요. 얼마나 빠르게, 무엇을 만나게 해 드릴지는 늘 제 고민이었습니다.",
+   "이번에는 고민으로 두지 않고 처음부터 다시 점검했어요. 그러다 깨달았습니다. 정원을 오래 가꿀수록 코인은 빠르게 불어나는데, 정작 그 코인이 갈 곳이 마땅치 않았어요. 강화는 벌이에 비해 터무니없이 쌌고, 코인으로 산 강화는 다시 코인을 더 벌어 줄 뿐이었습니다. 코인이 코인을 부르기만 하는 구조였어요.",
+   "값을 하나씩 고치면 다른 곳이 어긋납니다. 그래서 코인과 별, 황금 씨앗이 어디서 들어와 어디로 나가는지부터 모두 적었어요.",
+   "그 장부로 값을 다시 정하고, 가끔 들르는 경우부터 자주 들르는 경우까지 컴퓨터로 일 년을 돌려 봤습니다. 실제 플레이 기록이 아니라 시뮬레이션이에요.",
+   "뒤쪽 정원에 드는 별을 확 올리는 방법도 있었지만 고르지 않았습니다. 한 정원에 머무는 시간만 길어지니까요.",
+   "랜드마크 강화는 벌이가 늘면 값도 따라 올랐습니다. 아무리 벌어도 늘 같은 거리였어요. 이제는 값이 정해져 있어서 많이 벌수록 가까워집니다. 친구 레벨과 고급 디자인도 값이 정해져 있고, 셋 모두 재단장해도 남아요.",
+   "여행에도 코인으로 오래 키우는 강화가 둘 생겼습니다. 하나는 여행을 빨리 다녀오고, 하나는 선물을 더 가져와요.",
+   "비싸진 것도 있습니다. 재단장하면 사라지는 강화 가운데 거의 공짜였던 것들은 그 무렵 벌이에 맞춰 값을 올렸어요. 이벤트 정원의 장식은 가끔 들르는 분이 벌이에 비해 두세 배 비싸게 사고 있어서 바로잡았고, 재단장을 여러 번 한 분께는 전보다 별이 더 듭니다.",
+   "재단장하면 자동 기능이 8단계부터 시작합니다. 황금 씨앗으로 배우는 강화 도우미는 지난번에 올린 단계까지 한 번에 사 줘요. 같은 버튼을 여러 번 다시 누르지 않아도 됩니다.",
+   "별에도 새로 쓸 곳이 생겼습니다. 다 꾸민 정원마다 배경 효과를 하나씩 켤 수 있어요. 별빛 언덕에는 별똥별이 지나갑니다. 한 번 켠 효과는 재단장해도 남고, 계절 효과와 함께 볼 수 있어요.",
+   "제가 가장 먼저 켜 보고 싶은 곳은 아직 열리지 않은 버섯 숲입니다. 그곳의 배경 효과는 ‘빛나는 버섯’이에요.",
+   "열린 정원을 모두 꾸미고 나면 다음 정원의 모습과 남은 날도 미리 볼 수 있습니다.",
+   "코인, 별, 다이아, 레벨, 장식과 사진 카드는 그대로입니다. 없어지거나 바뀐 황금 씨앗 강화에 쓴 씨앗은 모두 돌려 드렸고, 몇 개인지 쪽지로 알려 드려요.",
+   "너무 급하게 가지 않으셔도 됩니다. 저도 작은 즐거움을 꾸준히 드리려고 노력하고 있어요. 즐겨 주셔서 감사합니다."
+  ],
+  "alt": [
+   "부탁, 정원 수입, 쉬는 동안, 여행에서 들어온 코인이 재단장해도 남는 곳과 사라지는 곳으로 나뉘어 가는 손그림",
+   "자주 들르는 사람과 가끔 들르는 사람의 정원이 일 년 동안 계단처럼 늘어나는 손그림 그래프",
+   "왼쪽은 벌이와 값이 나란히 올라 늘 먼 그래프, 오른쪽은 벌이가 정해진 값에 닿는 그래프",
+   "강화 창 위쪽에서 강화 도우미가 켜져 있고 지난 단계까지 한 번에 사는 중이라고 보이는 화면",
+   "황금 씨앗으로 심는 강화가 카드로 놓인 창. 여기서 심은 강화는 재단장해도 계속된다고 적혀 있다",
+   "별빛 언덕의 배경 효과 별똥별 밤을 별로 켜는 창",
+   "버섯 숲 그림 위에 며칠 뒤에 열리는지 적힌 나무 팻말이 걸린 창"
+  ],
+  "cap": [
+   "코인이 다니는 길을 간단히 옮긴 손그림",
+   "자주 와도 가끔 와도 걸음이 너무 벌어지지 않게. 예시로 그린 그림이에요",
+   "늘 먼 목표에서, 닿을 수 있는 목표로. 예시로 그린 그림이에요",
+   "지난 단계까지 한 번에, 강화 도우미",
+   "재단장해도 이어지는 황금 씨앗 강화",
+   "별빛 언덕의 배경 효과 ‘별똥별 밤’",
+   "다음에 열릴 버섯 숲"
+  ],
+  "note": "1.4.0 게임 화면 (테스트 세이브로 찍음). 손그림 그래프는 실제 수치가 아닌 예시예요.",
+  "sum": "한 줄 요약: 벌수록 가까워지는 목표, 재단장해도 남는 것들. 모은 코인과 별이 갈 곳을 다시 그렸어요.",
+  "meta": "1.4.0 업데이트는 지금 받을 수 있어요.",
+  "btn": "Google Play에서 업데이트하기",
+  "g": {
+   "ex": "예시로 그린 그림이에요",
+   "t1": "코인은 어디에서 와서 어디로 갈까",
+   "src": [
+    "부탁",
+    "정원 수입",
+    "쉬는 동안",
+    "여행"
+   ],
+   "coin": "코인",
+   "keep": "재단장해도 남는 곳",
+   "keepL": [
+    "친구 · 랜드마크",
+    "고급 디자인",
+    "여행 강화"
+   ],
+   "gone": "재단장하면 사라지는 곳",
+   "goneL": [
+    "바구니 등급",
+    "이번 정원의 강화"
+   ],
+   "t2": "일 년을 미리 걸어 보기",
+   "y": "꾸민 정원",
+   "x": "일 년",
+   "often": "자주 들르는 사람",
+   "rare": "가끔 들르는 사람",
+   "t3": "랜드마크 강화까지의 거리",
+   "before": "전에는",
+   "now": "이제",
+   "time": "시간",
+   "cost": "값",
+   "earn": "벌이",
+   "far": "늘 저만큼 멀다",
+   "near": "벌수록 가까워진다",
+   "hit": "닿았다!"
+  }
+ },
+ "en": {
+  "mark": "Update 1.4.0",
+  "nav": "1.4.0 Where your coins go",
+  "title": "Coins that leave something behind in your garden",
+  "img": "Image",
+  "h": [
+   "Starting with the books, not a patch",
+   "Goals that get closer as you earn",
+   "Making a renewal something to look forward to",
+   "Scenery for your finished gardens",
+   "The garden you already have stays as it is"
+  ],
+  "p": [
+   "In an earlier devlog, I wrote that even after playing for hours every day, I didn't feel much progress. I also wrote that I was still working out what should carry over after a renewal. How quickly you move forward, and what you find along the way, has always been on my mind.",
+   "This time I didn't leave it as a worry. I went back and checked everything from the start, and that's when I saw it. The longer you tend your garden, the faster your coins pile up, yet there was nowhere worthwhile for them to go. Upgrades were absurdly cheap next to what you earned, and all they did was earn you more coins. Coins only led to more coins.",
+   "Fix one price at a time and something else slips out of place. So I began by writing down where coins, stars and golden seeds come from, and where they all go.",
+   "With that ledger, I set the prices again and ran a full year on a computer, from people who drop by now and then to people who visit often. These were simulations, not real play records.",
+   "I could have sharply raised the stars needed for later gardens, but I chose not to. It would only have kept you in the same garden for longer.",
+   "The cost of upgrading a landmark used to rise along with your income. However much you earned, it stayed just as far away. Now the cost is fixed, so the more you earn, the closer you get. Friend levels and deluxe designs have fixed costs too, and all three stay with you after a renewal.",
+   "Friend trips have two new long-term upgrades you buy with coins. One brings your friends home sooner, and the other brings back more gifts.",
+   "Some things did get more expensive. A few upgrades that disappear on renewal were almost free, so I raised their costs to match what you earn at that point. Event garden decor was costing people who drop by now and then two to three times more, relative to their income, so I corrected that. If you've renewed many times, it now takes more stars than before.",
+   "After a renewal, auto features now start at Lv.8. The upgrade helper, which you unlock with golden seeds, buys everything back up to your last levels at once. No more tapping the same buttons over and over.",
+   "Stars have a new use as well. You can turn on one background effect in each garden you've finished. On Starlight Hill, shooting stars pass overhead. Once it's on, you keep it after a renewal, and it can run together with seasonal effects.",
+   "The one I most want to turn on is in the Mushroom Forest, which hasn't opened yet. Its background effect is called “Glowing mushrooms”.",
+   "Once you've finished every open garden, you can also see what the next one looks like and how many days are left.",
+   "Your coins, stars, diamonds, level, decor and photo cards are all unchanged. Every golden seed you spent on upgrades that were removed or changed has been returned, and a letter in your mail tells you how many.",
+   "There's no need to rush. I'm doing my best to keep bringing you small joys, too. Thank you for playing."
+  ],
+  "alt": [
+   "Hand-drawn picture of coins from requests, garden income, time away and trips splitting into things that stay after a renewal and things that disappear",
+   "Hand-drawn graph of gardens growing like stairs over a year for someone who visits often and someone who visits now and then",
+   "On the left, income and cost rise side by side and never meet. On the right, income reaches a fixed cost",
+   "Upgrade window with the upgrade helper switched on at the top, catching up to the last levels at once",
+   "Window with golden seed upgrades laid out as cards. It says upgrades planted here continue after a renewal",
+   "Window for turning on Starlight Hill's background effect, Shooting star night, with stars",
+   "Window showing the Mushroom Forest with a wooden sign that says how many days until it opens"
+  ],
+  "cap": [
+   "A simple sketch of the paths coins take",
+   "Whether you visit often or now and then, your steps shouldn't drift too far apart. Drawn as an example",
+   "From a goal that's always far away to one you can reach. Drawn as an example",
+   "Back to your last levels at once with the upgrade helper",
+   "Golden seed upgrades that continue after a renewal",
+   "“Shooting star night”, the background effect on Starlight Hill",
+   "The Mushroom Forest, opening next"
+  ],
+  "note": "In-game screenshots from version 1.4.0, captured using a test save · Korean interface. The hand-drawn graphs are examples, not real figures.",
+  "sum": "In short: Goals that get closer as you earn, and things that stay after a renewal. I've redrawn where your coins and stars go.",
+  "meta": "You can download the 1.4.0 update now.",
+  "btn": "Update on Google Play",
+  "g": {
+   "ex": "Drawn as an example",
+   "t1": "Where do coins come from, and where do they go?",
+   "src": [
+    "Requests",
+    "Garden",
+    "Time away",
+    "Trips"
+   ],
+   "coin": "Coins",
+   "keep": "Stays after a renewal",
+   "keepL": [
+    "Friends · Landmarks",
+    "Deluxe designs",
+    "Trip upgrades"
+   ],
+   "gone": "Gone after a renewal",
+   "goneL": [
+    "Basket tiers",
+    "This garden's upgrades"
+   ],
+   "t2": "Walking through a year in advance",
+   "y": "Finished gardens",
+   "x": "One year",
+   "often": "Visits often",
+   "rare": "Visits now and then",
+   "t3": "How far to the next landmark upgrade?",
+   "before": "Before",
+   "now": "Now",
+   "time": "Time",
+   "cost": "Cost",
+   "earn": "Income",
+   "far": "Always just as far",
+   "near": "Closer as you earn",
+   "hit": "Got there!"
+  }
+ },
+ "ja": {
+  "mark": "アップデート 1.4.0",
+  "nav": "1.4.0 集めたコインの行き先",
+  "title": "集めたコインが、お庭に残るように",
+  "img": "画像",
+  "h": [
+   "つぎはぎの前に、まず帳簿から",
+   "かせぐほど近づく目標",
+   "リニューアルがうれしいものになるように",
+   "完成したお庭に灯す風景",
+   "これまで育てたお庭はそのまま"
+  ],
+  "p": [
+   "以前の開発日誌に、毎日数時間遊んでも成長を実感しにくいと書きました。リニューアルのときに何を残すべきか考えている、とも書きました。どれくらいの速さで、何に出会っていただくかは、ずっと私の悩みでした。",
+   "今回は悩みのままにせず、最初から見直しました。そこで気づいたんです。お庭を長く育てるほどコインはどんどん増えるのに、肝心のコインの行き先がありませんでした。強化は収入に比べてあまりにも安く、コインで買った強化は、またコインを増やすだけ。コインがコインを呼ぶだけの仕組みになっていたんです。",
+   "値段を一つずつ直すと、別のところがずれてしまいます。そこで、コインと星、黄金の種がどこから入ってどこへ出ていくのかを、まずすべて書き出しました。",
+   "その帳簿をもとに値段を決め直し、ときどき遊ぶ場合からよく遊ぶ場合まで、コンピューターで一年分を動かしてみました。実際のプレイ記録ではなく、シミュレーションです。",
+   "後半のお庭に必要な星を一気に増やす方法もありましたが、選びませんでした。一つのお庭にとどまる時間が長くなるだけだからです。",
+   "ランドマークの強化は、収入が増えると値段も一緒に上がっていました。どれだけかせいでも、距離はいつも同じだったんです。これからは値段が決まっているので、かせぐほど近づきます。友だちレベルとデラックスデザインも値段が決まっていて、三つともリニューアルしても残ります。",
+   "おともだち旅行にも、コインで長く育てる強化が二つ増えました。一つは旅行から早く帰ってくる強化、もう一つはおみやげが増える強化です。",
+   "高くなったものもあります。リニューアルで消える強化のうち、ほとんど無料同然だったものは、その時期の収入に合わせて値段を上げました。イベントの庭の飾りは、ときどき遊ぶ方が収入のわりに二、三倍も高く買うことになっていたので直しました。リニューアルを何度もされた方は、以前より多くの星が必要になります。",
+   "リニューアルすると、自動機能がLv.8から始まります。黄金の種で覚える「強化おてつだい」は、前回の段階までまとめて買ってくれます。同じボタンを何度も押し直さなくて大丈夫です。",
+   "星にも新しい使い道ができました。完成したお庭ごとに、背景効果を一つずつつけられます。星あかりの丘では流れ星が通りすぎていきます。一度つけた効果はリニューアルしても残り、季節エフェクトと一緒に楽しめます。",
+   "私がいちばん先につけてみたいのは、まだ開いていない「きのこの森」です。そこの背景効果は「光るきのこ」といいます。",
+   "開いているお庭をすべて完成させると、次のお庭の様子と、あと何日で開くかも先に見られます。",
+   "コイン、星、ダイヤ、レベル、飾り、写真カードはそのままです。なくなった強化や変わった強化に使った黄金の種はすべてお返しし、何個かは手紙でお知らせします。",
+   "急がなくても大丈夫です。私も、小さな楽しみを少しずつお届けできるようにがんばっています。遊んでくださって、ありがとうございます。"
+  ],
+  "alt": [
+   "お願い、お庭の収入、お休み中、旅行で入ったコインが、リニューアルしても残るものと消えるものに分かれていく手描きの絵",
+   "よく遊ぶ人とときどき遊ぶ人のお庭が、一年のあいだに階段のように増えていく手描きのグラフ",
+   "左は収入と値段が並んで上がり、いつも遠いグラフ。右は収入が決まった値段に届くグラフ",
+   "強化の画面の上で強化おてつだいがオンになり、前回の段階までまとめて購入している様子",
+   "黄金の種で植える強化がカードで並ぶ画面。ここで植えた強化はリニューアルしても続くと書かれている",
+   "星あかりの丘の背景効果「流れ星の夜」を星でつける画面",
+   "きのこの森の絵の上に、あと何日で開くかを書いた木の札がかかった画面"
+  ],
+  "cap": [
+   "コインが通る道を簡単に描いた手描きの絵",
+   "よく遊んでも、ときどきでも、歩みが離れすぎないように。例として描いた絵です",
+   "いつも遠い目標から、届く目標へ。例として描いた絵です",
+   "前回の段階までまとめて、強化おてつだい",
+   "リニューアルしても続く黄金の種の強化",
+   "星あかりの丘の背景効果「流れ星の夜」",
+   "次に開く「きのこの森」"
+  ],
+  "note": "1.4.0のゲーム画面（テスト用セーブデータで撮影した韓国語版）。手描きのグラフは実際の数値ではなく、例です。",
+  "sum": "一言まとめ: かせぐほど近づく目標と、リニューアルしても残るもの。集めたコインと星の行き先を描き直しました。",
+  "meta": "1.4.0アップデートは配信中です。",
+  "btn": "Google Playでアップデートする",
+  "g": {
+   "ex": "例として描いた絵です",
+   "t1": "コインはどこから来て、どこへ行く？",
+   "src": [
+    "お願い",
+    "お庭の収入",
+    "お休み中",
+    "旅行"
+   ],
+   "coin": "コイン",
+   "keep": "リニューアルしても残る",
+   "keepL": [
+    "友だち・ランドマーク",
+    "デラックスデザイン",
+    "旅行の強化"
+   ],
+   "gone": "リニューアルで消える",
+   "goneL": [
+    "かごランク",
+    "このお庭の強化"
+   ],
+   "t2": "一年を先に歩いてみる",
+   "y": "完成したお庭",
+   "x": "一年",
+   "often": "よく遊ぶ人",
+   "rare": "ときどき遊ぶ人",
+   "t3": "ランドマーク強化までの距離",
+   "before": "これまで",
+   "now": "これから",
+   "time": "時間",
+   "cost": "値段",
+   "earn": "収入",
+   "far": "いつも同じだけ遠い",
+   "near": "かせぐほど近づく",
+   "hit": "届いた！"
+  }
+ },
+ "es": {
+  "mark": "Actualización 1.4.0",
+  "nav": "1.4.0 Adónde van tus monedas",
+  "title": "Para que las monedas dejen huella en tu jardín",
+  "img": "Imagen",
+  "h": [
+   "Primero las cuentas, no los parches",
+   "Metas que se acercan cuanto más ganas",
+   "Que renovar el jardín apetezca",
+   "Paisajes para los jardines terminados",
+   "El jardín que ya cuidabas sigue igual"
+  ],
+  "p": [
+   "En un diario anterior conté que, aun jugando varias horas al día, apenas notaba el progreso. También dije que seguía pensando qué debía conservarse al renovar el jardín. A qué ritmo avanzas y qué vas encontrando por el camino siempre ha sido mi gran duda.",
+   "Esta vez no quise dejarlo en una duda y lo revisé todo desde el principio. Entonces me di cuenta. Cuanto más tiempo cuidas el jardín, más rápido se acumulan las monedas, pero no tenían un buen lugar adonde ir. Las mejoras eran baratísimas en comparación con los ingresos, y lo único que hacían era darte todavía más monedas. Las monedas solo servían para conseguir más monedas.",
+   "Si corriges los precios uno a uno, otra cosa se descuadra. Por eso empecé por anotar de dónde vienen y adónde van las monedas, las estrellas y las semillas doradas.",
+   "Con esas cuentas volví a fijar los precios y simulé un año entero en el ordenador, desde quien entra de vez en cuando hasta quien entra a menudo. Son simulaciones, no registros de partidas reales.",
+   "También podía subir mucho las estrellas que piden los últimos jardines, pero no lo hice. Solo habría alargado el tiempo en un mismo jardín.",
+   "Antes, el precio de mejorar un monumento subía junto con tus ingresos. Por mucho que ganaras, siempre quedaba igual de lejos. Ahora el precio es fijo, así que cuanto más ganas, más cerca está. Los niveles de amigos y los diseños de lujo también tienen un precio fijo, y las tres cosas se conservan al renovar.",
+   "Los viajes de amigos tienen dos mejoras nuevas que se compran con monedas y crecen a largo plazo. Con una vuelven antes y con la otra traen más regalos.",
+   "También hay cosas que cuestan más. Algunas mejoras que desaparecen al renovar eran casi gratis, así que ajusté su precio a lo que se gana en ese momento. Los adornos del jardín de evento les salían dos o tres veces más caros, en proporción a sus ingresos, a quienes entran de vez en cuando, y lo he corregido. Si has renovado muchas veces, ahora necesitarás más estrellas que antes.",
+   "Al renovar, las funciones automáticas empiezan en Nv.8. El ayudante, que se consigue con semillas doradas, compra de golpe hasta tus niveles anteriores. Ya no hace falta tocar los mismos botones una y otra vez.",
+   "Las estrellas también tienen un nuevo uso. En cada jardín terminado puedes activar un efecto de fondo. En la Colina Estelar pasan estrellas fugaces. Una vez activado, el efecto se conserva al renovar y se puede ver junto con los efectos estacionales.",
+   "El primero que tengo ganas de activar es el del Bosque de Hongos, que todavía no ha abierto. Su efecto de fondo se llama «Setas luminosas».",
+   "Cuando termines todos los jardines abiertos, también podrás ver cómo es el siguiente y cuántos días faltan.",
+   "Tus monedas, estrellas, diamantes, nivel, adornos y cartas de foto siguen igual. Te devolvimos todas las semillas doradas que gastaste en mejoras eliminadas o cambiadas, y un mensaje en el correo del juego te dice cuántas son.",
+   "No hace falta ir con prisa. Yo también me esfuerzo por traerte pequeñas alegrías de forma constante. Gracias por jugar."
+  ],
+  "alt": [
+   "Dibujo a mano de las monedas que llegan de pedidos, jardín, tiempo fuera y viajes y se reparten entre lo que se conserva al renovar y lo que desaparece",
+   "Gráfico a mano de los jardines que crecen como escalones durante un año para quien entra a menudo y quien entra de vez en cuando",
+   "A la izquierda, ingresos y precio suben a la par y nunca se tocan. A la derecha, los ingresos alcanzan un precio fijo",
+   "Ventana de mejoras con el ayudante activado arriba, comprando hasta los niveles anteriores",
+   "Ventana con las mejoras de semillas doradas en tarjetas. Indica que lo plantado aquí continúa al renovar",
+   "Ventana para activar con estrellas el efecto de fondo de la Colina Estelar, Noche de estrellas fugaces",
+   "Ventana con el Bosque de Hongos y un cartel de madera que indica cuántos días faltan para que abra"
+  ],
+  "cap": [
+   "Un boceto sencillo del camino que siguen las monedas",
+   "Para que, entres a menudo o de vez en cuando, los pasos no se separen demasiado. Dibujo de ejemplo",
+   "De una meta siempre lejana a una que se puede alcanzar. Dibujo de ejemplo",
+   "Hasta tus niveles anteriores de golpe, con el ayudante",
+   "Mejoras de semillas doradas que continúan al renovar",
+   "«Noche de estrellas fugaces», el efecto de fondo de la Colina Estelar",
+   "El Bosque de Hongos, el próximo en abrir"
+  ],
+  "note": "Pantallas del juego 1.4.0 en coreano, capturadas con una partida de prueba. Los gráficos a mano son ejemplos, no cifras reales.",
+  "sum": "En resumen: Metas que se acercan cuanto más ganas y cosas que se conservan al renovar. He vuelto a trazar adónde van tus monedas y estrellas.",
+  "meta": "La actualización 1.4.0 ya está disponible.",
+  "btn": "Actualizar en Google Play",
+  "g": {
+   "ex": "Dibujo de ejemplo",
+   "t1": "¿De dónde vienen y adónde van las monedas?",
+   "src": [
+    "Pedidos",
+    "Jardín",
+    "Tiempo fuera",
+    "Viajes"
+   ],
+   "coin": "Monedas",
+   "keep": "Se conserva al renovar",
+   "keepL": [
+    "Amigos · Monumentos",
+    "Diseños de lujo",
+    "Mejoras de viaje"
+   ],
+   "gone": "Desaparece al renovar",
+   "goneL": [
+    "Nivel de cesta",
+    "Mejoras de este jardín"
+   ],
+   "t2": "Recorrer un año por adelantado",
+   "y": "Jardines terminados",
+   "x": "Un año",
+   "often": "Entra a menudo",
+   "rare": "Entra de vez en cuando",
+   "t3": "La distancia hasta mejorar un monumento",
+   "before": "Antes",
+   "now": "Ahora",
+   "time": "Tiempo",
+   "cost": "Precio",
+   "earn": "Ingresos",
+   "far": "Siempre igual de lejos",
+   "near": "Más cerca cuanto más ganas",
+   "hit": "¡Llegó!"
+  }
+ },
+ "id": {
+  "mark": "Pembaruan 1.4.0",
+  "nav": "1.4.0 Ke mana koinmu pergi",
+  "title": "Agar koin yang terkumpul tetap berbekas di kebun",
+  "img": "Gambar",
+  "h": [
+   "Mulai dari buku catatan, bukan tambal sulam",
+   "Tujuan yang makin dekat saat penghasilan naik",
+   "Agar renovasi terasa menyenangkan",
+   "Pemandangan untuk kebun yang sudah selesai",
+   "Kebun yang sudah kamu rawat tetap sama"
+  ],
+  "p": [
+   "Di catatan pengembangan sebelumnya, aku menulis bahwa perkembangan tidak begitu terasa meski bermain beberapa jam setiap hari. Aku juga menulis bahwa aku masih memikirkan apa yang perlu dipertahankan saat renovasi. Seberapa cepat kamu melangkah dan apa saja yang kamu temui selalu menjadi hal yang kupikirkan.",
+   "Kali ini aku tidak membiarkannya sekadar jadi pikiran dan memeriksa semuanya dari awal. Di situlah aku sadar. Makin lama kebun dirawat, makin cepat koin menumpuk, tetapi tidak ada tempat yang pas untuk memakainya. Peningkatan terlalu murah dibanding penghasilan, dan yang dibeli dengan koin hanya menghasilkan lebih banyak koin lagi. Koin hanya mendatangkan koin.",
+   "Kalau harga diperbaiki satu per satu, bagian lain jadi tidak pas. Karena itu, aku mulai dengan mencatat dari mana koin, bintang, dan Benih Emas datang dan ke mana semuanya pergi.",
+   "Dengan catatan itu aku menetapkan ulang harga, lalu menjalankan simulasi satu tahun di komputer, dari yang sesekali mampir sampai yang sering mampir. Ini simulasi, bukan catatan permainan sungguhan.",
+   "Aku juga bisa saja menaikkan drastis jumlah bintang untuk kebun-kebun akhir, tetapi aku tidak memilihnya. Itu hanya membuatmu lebih lama berada di kebun yang sama.",
+   "Dulu, harga peningkatan Ikon Kebun ikut naik saat penghasilan naik. Sebanyak apa pun penghasilanmu, jaraknya selalu sama. Sekarang harganya tetap, jadi makin besar penghasilanmu, makin dekat tujuannya. Tingkat pertemanan dan desain mewah juga berharga tetap, dan ketiganya tetap ada setelah renovasi.",
+   "Liburan teman juga mendapat dua peningkatan jangka panjang yang dibeli dengan koin. Yang satu membuat teman pulang lebih cepat, yang satu lagi membuat mereka membawa lebih banyak oleh-oleh.",
+   "Ada juga yang jadi lebih mahal. Beberapa peningkatan yang hilang saat renovasi dulu hampir gratis, jadi harganya kunaikkan sesuai penghasilan pada tahap itu. Hiasan taman acara ternyata dua sampai tiga kali lebih mahal, dibanding penghasilannya, bagi yang sesekali mampir, jadi itu kuperbaiki. Bagi yang sudah berkali-kali renovasi, bintang yang dibutuhkan kini lebih banyak dari sebelumnya.",
+   "Setelah renovasi, fitur otomatis dimulai dari Lv.8. Asisten Peningkatan yang didapat dengan Benih Emas langsung membeli sampai level sebelumnya sekaligus. Kamu tidak perlu mengetuk tombol yang sama berulang kali.",
+   "Bintang juga punya kegunaan baru. Di setiap kebun yang sudah selesai, kamu bisa menyalakan satu efek latar. Di Bukit Bintang, bintang jatuh melintas. Efek yang sudah dinyalakan tetap ada setelah renovasi dan bisa dinikmati bersama Efek Musiman.",
+   "Yang paling ingin kunyalakan lebih dulu adalah di Hutan Jamur, yang belum dibuka. Efek latarnya bernama “Jamur bercahaya”.",
+   "Setelah semua kebun yang terbuka selesai dihias, kamu juga bisa melihat kebun berikutnya dan berapa hari lagi dibuka.",
+   "Koin, bintang, berlian, level, hiasan, dan kartu foto tetap sama. Semua Benih Emas yang dipakai untuk peningkatan yang dihapus atau diubah sudah dikembalikan, dan jumlahnya kuberitahukan lewat surat di dalam gim.",
+   "Tidak perlu terburu-buru. Aku juga terus berusaha menghadirkan kegembiraan kecil sedikit demi sedikit. Terima kasih sudah bermain."
+  ],
+  "alt": [
+   "Gambar tangan koin dari permintaan, kebun, waktu istirahat, dan liburan yang terbagi ke hal yang tetap ada setelah renovasi dan yang hilang",
+   "Grafik gambar tangan tentang kebun yang bertambah seperti anak tangga selama satu tahun bagi yang sering mampir dan yang sesekali mampir",
+   "Di kiri, penghasilan dan harga naik berdampingan dan selalu berjauhan. Di kanan, penghasilan mencapai harga yang tetap",
+   "Jendela peningkatan dengan Asisten Peningkatan menyala di bagian atas, sedang mengejar level sebelumnya sekaligus",
+   "Jendela berisi kartu peningkatan Benih Emas. Tertulis bahwa peningkatan yang ditanam di sini berlanjut setelah renovasi",
+   "Jendela untuk menyalakan efek latar Bukit Bintang, Malam bintang jatuh, dengan bintang",
+   "Jendela Hutan Jamur dengan papan kayu yang menunjukkan berapa hari lagi dibuka"
+  ],
+  "cap": [
+   "Sketsa sederhana jalan yang dilalui koin",
+   "Sering atau sesekali mampir, langkahnya tidak terpaut terlalu jauh. Gambar ini hanya contoh",
+   "Dari tujuan yang selalu jauh menjadi tujuan yang bisa dicapai. Gambar ini hanya contoh",
+   "Langsung ke level sebelumnya dengan Asisten Peningkatan",
+   "Peningkatan Benih Emas yang berlanjut setelah renovasi",
+   "“Malam bintang jatuh”, efek latar Bukit Bintang",
+   "Hutan Jamur, kebun yang akan dibuka berikutnya"
+  ],
+  "note": "Tangkapan layar gim versi 1.4.0 (menggunakan simpanan uji coba) · antarmuka bahasa Korea. Grafik gambar tangan hanya contoh, bukan angka sebenarnya.",
+  "sum": "Ringkasnya: Tujuan yang makin dekat saat penghasilan naik, dan hal-hal yang tetap ada setelah renovasi. Aku menggambar ulang ke mana koin dan bintangmu pergi.",
+  "meta": "Pembaruan 1.4.0 sudah bisa diunduh.",
+  "btn": "Perbarui di Google Play",
+  "g": {
+   "ex": "Gambar ini hanya contoh",
+   "t1": "Dari mana koin datang dan ke mana perginya?",
+   "src": [
+    "Permintaan",
+    "Kebun",
+    "Saat istirahat",
+    "Liburan"
+   ],
+   "coin": "Koin",
+   "keep": "Tetap ada setelah renovasi",
+   "keepL": [
+    "Teman · Ikon Kebun",
+    "Desain mewah",
+    "Peningkatan liburan"
+   ],
+   "gone": "Hilang setelah renovasi",
+   "goneL": [
+    "Kelas keranjang",
+    "Peningkatan kebun ini"
+   ],
+   "t2": "Menjalani satu tahun lebih dulu",
+   "y": "Kebun yang selesai",
+   "x": "Satu tahun",
+   "often": "Sering mampir",
+   "rare": "Sesekali mampir",
+   "t3": "Jarak ke peningkatan Ikon Kebun",
+   "before": "Dulu",
+   "now": "Sekarang",
+   "time": "Waktu",
+   "cost": "Harga",
+   "earn": "Penghasilan",
+   "far": "Selalu sama jauhnya",
+   "near": "Makin lama makin dekat",
+   "hit": "Sampai!"
+  }
+ },
+ "vi": {
+  "mark": "Bản cập nhật 1.4.0",
+  "nav": "1.4.0 Xu của bạn đi về đâu",
+  "title": "Để những đồng xu còn đọng lại trong khu vườn",
+  "img": "Ảnh",
+  "h": [
+   "Lập sổ trước, thay vì chắp vá",
+   "Mục tiêu gần hơn khi bạn kiếm được nhiều hơn",
+   "Để việc làm mới vườn trở thành niềm vui",
+   "Khung cảnh cho những khu vườn đã hoàn thành",
+   "Khu vườn bạn đang chăm vẫn giữ nguyên"
+  ],
+  "p": [
+   "Trong nhật ký trước, mình từng viết rằng dù chơi vài tiếng mỗi ngày, mình vẫn không cảm nhận rõ sự tiến triển. Mình cũng nói rằng mình còn cân nhắc nên giữ lại gì khi làm mới vườn. Bạn sẽ đi nhanh đến đâu và gặp được những gì trên đường luôn là điều mình trăn trở.",
+   "Lần này mình không để nó chỉ là nỗi trăn trở nữa mà xem lại mọi thứ từ đầu. Và mình đã nhận ra. Càng chăm vườn lâu, xu tăng càng nhanh, nhưng lại chẳng có nơi nào đáng để dùng. Nâng cấp quá rẻ so với thu nhập, và những nâng cấp mua bằng xu cũng chỉ giúp kiếm thêm xu. Xu chỉ kéo theo xu mà thôi.",
+   "Nếu sửa từng mức giá một, chỗ khác sẽ bị lệch. Vì vậy, trước hết mình ghi lại xu, sao và hạt giống vàng đến từ đâu và đi về đâu.",
+   "Dựa vào cuốn sổ đó, mình định lại giá rồi cho máy tính chạy thử trọn một năm, từ người thỉnh thoảng ghé vườn đến người ghé thường xuyên. Đây là mô phỏng, không phải dữ liệu chơi thật.",
+   "Cũng có cách tăng mạnh số sao cần cho những khu vườn về sau, nhưng mình không chọn. Như thế chỉ khiến bạn ở lại một khu vườn lâu hơn.",
+   "Trước đây, giá nâng cấp công trình tăng theo thu nhập. Kiếm được bao nhiêu thì khoảng cách vẫn y như cũ. Bây giờ giá đã cố định, nên càng kiếm được nhiều, bạn càng đến gần. Cấp độ bạn bè và thiết kế cao cấp cũng có giá cố định, và cả ba đều được giữ lại sau khi làm mới.",
+   "Chuyến du lịch của các bạn thú cũng có thêm hai nâng cấp lâu dài mua bằng xu. Một cái giúp các bạn về sớm hơn, cái còn lại giúp mang về nhiều quà hơn.",
+   "Cũng có những thứ đắt hơn. Một số nâng cấp mất đi khi làm mới trước đây gần như miễn phí, nên mình đã tăng giá cho hợp với thu nhập ở giai đoạn đó. Đồ trang trí ở vườn sự kiện từng đắt gấp hai, ba lần so với thu nhập của người thỉnh thoảng mới ghé, nên mình đã chỉnh lại. Nếu bạn đã làm mới nhiều lần, giờ sẽ cần nhiều sao hơn trước.",
+   "Sau khi làm mới, các tính năng tự động bắt đầu từ Cấp 8. Trợ lý nâng cấp, mở bằng hạt giống vàng, sẽ mua ngay một lượt tới cấp lần trước. Bạn không cần chạm đi chạm lại cùng một nút nữa.",
+   "Sao cũng có thêm chỗ để dùng. Ở mỗi khu vườn đã hoàn thành, bạn có thể bật một hiệu ứng nền. Trên Đồi Ánh Sao, sao băng sẽ bay ngang qua. Hiệu ứng đã bật vẫn được giữ sau khi làm mới và có thể xem cùng hiệu ứng mùa.",
+   "Nơi mình muốn bật đầu tiên là Rừng Nấm, khu vườn chưa mở. Hiệu ứng nền ở đó tên là “Nấm phát sáng”.",
+   "Khi đã trang trí xong mọi khu vườn đang mở, bạn cũng có thể xem trước khu vườn tiếp theo và còn mấy ngày nữa sẽ mở.",
+   "Xu, sao, kim cương, cấp độ, đồ trang trí và thẻ ảnh đều giữ nguyên. Toàn bộ hạt giống vàng đã dùng cho những nâng cấp bị bỏ hoặc thay đổi đã được hoàn lại, và một lá thư trong game sẽ cho bạn biết số lượng.",
+   "Bạn không cần phải vội. Mình cũng đang cố gắng đều đặn mang đến những niềm vui nho nhỏ. Cảm ơn bạn đã chơi."
+  ],
+  "alt": [
+   "Hình vẽ tay: xu từ yêu cầu, khu vườn, lúc vắng mặt và du lịch chia thành phần còn lại sau khi làm mới và phần mất đi",
+   "Biểu đồ vẽ tay: khu vườn tăng dần như bậc thang trong một năm của người ghé thường xuyên và người thỉnh thoảng ghé",
+   "Bên trái, thu nhập và giá cùng tăng song song nên luôn xa. Bên phải, thu nhập chạm tới mức giá cố định",
+   "Cửa sổ nâng cấp với trợ lý nâng cấp đang bật ở phía trên, đang mua nhanh tới cấp lần trước",
+   "Cửa sổ các nâng cấp hạt giống vàng xếp thành thẻ, ghi rằng nâng cấp trồng ở đây vẫn tiếp tục sau khi làm mới",
+   "Cửa sổ dùng sao để bật hiệu ứng nền Đêm sao băng ở Đồi Ánh Sao",
+   "Cửa sổ có hình Rừng Nấm và tấm biển gỗ ghi còn mấy ngày nữa sẽ mở"
+  ],
+  "cap": [
+   "Hình phác đơn giản về đường đi của xu",
+   "Dù ghé thường xuyên hay thỉnh thoảng, bước đi cũng không cách nhau quá xa. Hình vẽ minh họa",
+   "Từ mục tiêu lúc nào cũng xa thành mục tiêu có thể chạm tới. Hình vẽ minh họa",
+   "Tới cấp lần trước trong một lượt với trợ lý nâng cấp",
+   "Nâng cấp hạt giống vàng vẫn tiếp tục sau khi làm mới",
+   "“Đêm sao băng”, hiệu ứng nền ở Đồi Ánh Sao",
+   "Rừng Nấm, khu vườn sắp mở"
+  ],
+  "note": "Ảnh chụp trong game phiên bản 1.4.0 từ dữ liệu lưu thử nghiệm · giao diện tiếng Hàn. Biểu đồ vẽ tay chỉ là minh họa, không phải số liệu thật.",
+  "sum": "Tóm lại: Mục tiêu gần hơn khi bạn kiếm được nhiều hơn, và những thứ còn lại sau khi làm mới. Mình đã vẽ lại nơi xu và sao của bạn sẽ đến.",
+  "meta": "Bạn có thể tải bản cập nhật 1.4.0 ngay bây giờ.",
+  "btn": "Cập nhật trên Google Play",
+  "g": {
+   "ex": "Hình vẽ minh họa",
+   "t1": "Xu đến từ đâu và đi về đâu?",
+   "src": [
+    "Yêu cầu",
+    "Khu vườn",
+    "Vắng mặt",
+    "Du lịch"
+   ],
+   "coin": "Xu",
+   "keep": "Còn lại sau khi làm mới",
+   "keepL": [
+    "Bạn bè · Công trình",
+    "Thiết kế cao cấp",
+    "Nâng cấp du lịch"
+   ],
+   "gone": "Mất đi khi làm mới",
+   "goneL": [
+    "Bậc giỏ",
+    "Nâng cấp vườn này"
+   ],
+   "t2": "Đi thử trước một năm",
+   "y": "Vườn đã xong",
+   "x": "Một năm",
+   "often": "Ghé thường xuyên",
+   "rare": "Thỉnh thoảng ghé",
+   "t3": "Khoảng cách tới nâng cấp công trình",
+   "before": "Trước đây",
+   "now": "Bây giờ",
+   "time": "Thời gian",
+   "cost": "Giá",
+   "earn": "Thu nhập",
+   "far": "Lúc nào cũng xa như vậy",
+   "near": "Càng kiếm càng gần",
+   "hit": "Tới rồi!"
+  }
+ },
+ "de": {
+  "mark": "Update 1.4.0",
+  "nav": "1.4.0 Wohin deine Münzen gehen",
+  "title": "Damit von den Münzen etwas im Garten bleibt",
+  "img": "Bild",
+  "h": [
+   "Erst Buch führen, dann Preise ändern",
+   "Ziele, die mit deinen Einnahmen näher rücken",
+   "Damit man sich auf die Erneuerung freut",
+   "Stimmung für fertige Gärten",
+   "Dein bisheriger Garten bleibt, wie er ist"
+  ],
+  "p": [
+   "In einem früheren Entwicklertagebuch schrieb ich, dass ich selbst nach mehreren Stunden Spielzeit am Tag kaum spürbar vorankam. Ich schrieb auch, dass ich noch überlege, was bei einer Erneuerung bleiben soll. Wie schnell es vorangeht und was man unterwegs entdeckt, hat mich immer beschäftigt.",
+   "Dieses Mal habe ich es nicht beim Grübeln belassen, sondern alles von Anfang an überprüft. Dabei wurde mir etwas klar. Je länger man seinen Garten pflegt, desto schneller vermehren sich die Münzen, aber es gab keinen Ort, an dem sie gut aufgehoben waren. Verbesserungen waren im Vergleich zu den Einnahmen viel zu billig, und sie brachten auch nur wieder mehr Münzen. Münzen führten bloß zu noch mehr Münzen.",
+   "Ändert man die Preise einzeln, gerät etwas anderes aus dem Gleichgewicht. Deshalb habe ich zuerst alles aufgeschrieben: woher Münzen, Sterne und Goldene Samen kommen und wohin sie gehen.",
+   "Mit diesem Buch habe ich die Preise neu festgelegt und am Computer ein ganzes Jahr durchgespielt, von Leuten, die ab und zu vorbeischauen, bis zu denen, die oft kommen. Das waren Simulationen, keine echten Spieldaten.",
+   "Ich hätte auch die Sterne für spätere Gärten stark erhöhen können, habe mich aber dagegen entschieden. Man würde dadurch nur länger im selben Garten bleiben.",
+   "Früher stieg der Preis für Verbesserungen an Wahrzeichen mit den Einnahmen. Egal wie viel man verdiente, das Ziel blieb immer gleich weit weg. Jetzt ist der Preis fest, und je mehr du verdienst, desto näher kommst du. Auch Freundesstufen und Deluxe-Designs haben feste Preise, und alle drei bleiben nach der Erneuerung erhalten.",
+   "Bei den Freundereisen gibt es zwei neue Verbesserungen, die du langfristig mit Münzen ausbaust. Mit der einen kommen die Freunde früher zurück, mit der anderen bringen sie mehr mit.",
+   "Manches ist auch teurer geworden. Einige Verbesserungen, die bei der Erneuerung verschwinden, waren fast umsonst. Ihre Preise habe ich an die Einnahmen in dieser Phase angepasst. Deko im Event-Garten kostete Leute, die nur ab und zu vorbeischauen, gemessen an ihren Einnahmen zwei- bis dreimal so viel. Das habe ich korrigiert. Wer schon oft erneuert hat, braucht jetzt mehr Sterne als vorher.",
+   "Nach der Erneuerung starten die automatischen Funktionen auf Lv.8. Der Kaufhelfer, den du mit Goldenen Samen freischaltest, kauft auf einmal alles bis zu deinen letzten Stufen. Du musst nicht mehr immer wieder dieselben Knöpfe antippen.",
+   "Auch für Sterne gibt es etwas Neues. In jedem fertigen Garten kannst du einen Hintergrundeffekt einschalten. Über den Sternenlichthügel ziehen dann Sternschnuppen. Ein eingeschalteter Effekt bleibt nach der Erneuerung erhalten und lässt sich zusammen mit Saisoneffekten ansehen.",
+   "Am meisten freue ich mich auf den Effekt im Pilzwald, der noch nicht geöffnet ist. Er heißt „Leuchtende Pilze“.",
+   "Wenn du alle offenen Gärten fertig gestaltet hast, siehst du außerdem schon den nächsten Garten und wie viele Tage es noch sind.",
+   "Münzen, Sterne, Diamanten, Level, Deko und Fotokarten bleiben unverändert. Alle Goldenen Samen, die du für entfernte oder geänderte Verbesserungen ausgegeben hast, bekommst du zurück. Wie viele es sind, steht in einem Brief in deiner Post im Spiel.",
+   "Du musst dich nicht beeilen. Auch ich gebe mir Mühe, dir immer wieder kleine Freuden zu bereiten. Danke, dass du spielst."
+  ],
+  "alt": [
+   "Handzeichnung: Münzen aus Wünschen, Garten, Offline-Zeit und Reisen teilen sich auf in das, was nach der Erneuerung bleibt, und das, was verschwindet",
+   "Handgezeichnetes Diagramm: Gärten wachsen im Lauf eines Jahres wie Treppenstufen, bei häufigen und bei gelegentlichen Besuchen",
+   "Links steigen Einnahmen und Preis nebeneinander und bleiben immer gleich weit entfernt. Rechts erreichen die Einnahmen einen festen Preis",
+   "Fenster für Verbesserungen, oben ist der Kaufhelfer eingeschaltet und kauft bis zu den letzten Stufen",
+   "Fenster mit Verbesserungen für Goldene Samen als Karten. Dort steht, dass sie nach der Erneuerung weiter wirken",
+   "Fenster, in dem man den Hintergrundeffekt Sternschnuppennacht auf dem Sternenlichthügel mit Sternen einschaltet",
+   "Fenster mit dem Pilzwald und einem Holzschild, das zeigt, in wie vielen Tagen er öffnet"
+  ],
+  "cap": [
+   "Eine einfache Skizze der Wege, die Münzen nehmen",
+   "Ob du oft oder ab und zu kommst, der Abstand soll nicht zu groß werden. Nur ein gezeichnetes Beispiel",
+   "Vom immer fernen Ziel zu einem, das man erreicht. Nur ein gezeichnetes Beispiel",
+   "Mit dem Kaufhelfer auf einmal bis zu deinen letzten Stufen",
+   "Verbesserungen mit Goldenen Samen, die nach der Erneuerung weiter wirken",
+   "„Sternschnuppennacht“, der Hintergrundeffekt auf dem Sternenlichthügel",
+   "Der Pilzwald öffnet als Nächstes"
+  ],
+  "note": "Spielbilder aus Version 1.4.0, mit einem Testspielstand aufgenommen · Koreanische Benutzeroberfläche. Die Handzeichnungen sind Beispiele, keine echten Zahlen.",
+  "sum": "Kurz gesagt: Ziele, die mit deinen Einnahmen näher rücken, und Dinge, die nach der Erneuerung bleiben. Ich habe neu gezeichnet, wohin Münzen und Sterne gehen.",
+  "meta": "Das Update 1.4.0 ist erhältlich.",
+  "btn": "Auf Google Play aktualisieren",
+  "g": {
+   "ex": "Nur ein gezeichnetes Beispiel",
+   "t1": "Woher kommen Münzen und wohin gehen sie?",
+   "src": [
+    "Wünsche",
+    "Garten",
+    "Offline-Zeit",
+    "Reisen"
+   ],
+   "coin": "Münzen",
+   "keep": "Bleibt nach der Erneuerung",
+   "keepL": [
+    "Freunde · Wahrzeichen",
+    "Deluxe-Designs",
+    "Reise-Verbesserungen"
+   ],
+   "gone": "Verschwindet bei Erneuerung",
+   "goneL": [
+    "Korbstufen",
+    "Upgrades dieses Gartens"
+   ],
+   "t2": "Ein Jahr im Voraus durchspielen",
+   "y": "Fertige Gärten",
+   "x": "Ein Jahr",
+   "often": "Kommt oft",
+   "rare": "Kommt ab und zu",
+   "t3": "Wie weit ist es bis zum Wahrzeichen-Upgrade?",
+   "before": "Früher",
+   "now": "Jetzt",
+   "time": "Zeit",
+   "cost": "Preis",
+   "earn": "Einnahmen",
+   "far": "Immer gleich weit weg",
+   "near": "Rückt immer näher",
+   "hit": "Geschafft!"
+  }
+ },
+ "tr": {
+  "mark": "1.4.0 güncellemesi",
+  "nav": "1.4.0 Altınların gittiği yer",
+  "title": "Biriktirdiğin altınlar bahçende iz bıraksın diye",
+  "img": "Görsel",
+  "h": [
+   "Yama yapmadan önce hesap defteri",
+   "Kazandıkça yaklaşan hedefler",
+   "Yenileme sevindiren bir şey olsun diye",
+   "Biten bahçelere yeni bir manzara",
+   "Baktığın bahçe olduğu gibi duruyor"
+  ],
+  "p": [
+   "Önceki bir geliştirici günlüğünde, her gün saatlerce oynasam da ilerlemeyi pek hissedemediğimi yazmıştım. Yenilemede nelerin kalması gerektiğini hâlâ düşündüğümü de söylemiştim. Ne kadar hızlı ilerleyeceğin ve yolda nelerle karşılaşacağın hep aklımdaydı.",
+   "Bu kez bunu bir düşünce olarak bırakmadım, her şeyi baştan gözden geçirdim. O zaman fark ettim. Bahçeye ne kadar uzun bakarsan altınlar o kadar hızlı artıyor, ama gidecek doğru düzgün bir yerleri yoktu. Geliştirmeler kazancına göre aşırı ucuzdu ve altınla alınan geliştirmeler de yalnızca daha çok altın kazandırıyordu. Altın sadece altın getiriyordu.",
+   "Fiyatları tek tek düzeltince başka bir yer bozuluyor. Bu yüzden önce altınların, yıldızların ve Altın Tohumların nereden gelip nereye gittiğini tek tek yazdım.",
+   "Bu defterle fiyatları yeniden belirledim ve bilgisayarda koca bir yılı çalıştırdım. Arada bir uğrayanları da sık uğrayanları da denedim. Bunlar gerçek oyun kayıtları değil, simülasyon.",
+   "Sonraki bahçelerin istediği yıldızları birden artırmak da bir yoldu, ama bunu seçmedim. Bu yalnızca aynı bahçede geçen süreyi uzatırdı.",
+   "Eskiden simgesel yapı geliştirmelerinin fiyatı, kazancın arttıkça yükseliyordu. Ne kadar kazanırsan kazan, hedef hep aynı uzaklıktaydı. Artık fiyat sabit, yani kazandıkça yaklaşıyorsun. Arkadaş seviyelerinin ve gelişmiş tasarımların fiyatı da sabit, üçü de yenilemeden sonra seninle kalıyor.",
+   "Arkadaş gezilerine de altınla uzun vadede büyüttüğün iki geliştirme eklendi. Biri dostlarını daha erken döndürüyor, diğeri daha çok hediye getirtiyor.",
+   "Pahalanan şeyler de var. Yenilemede kaybolan geliştirmelerin bazıları neredeyse bedavaydı, fiyatlarını o dönemki kazanca göre yükselttim. Etkinlik bahçesinin süsleri, arada bir uğrayanlara kazançlarına göre iki üç kat pahalıya geliyordu, bunu düzelttim. Birçok kez yenileme yaptıysan artık eskisinden daha çok yıldız gerekiyor.",
+   "Yenilemeden sonra otomatik özellikler Sv.8'den başlıyor. Altın Tohumlarla açılan Geliştirme yardımcısı, önceki seviyelerine kadar hepsini bir kerede alıyor. Aynı düğmelere tekrar tekrar dokunmana gerek kalmıyor.",
+   "Yıldızların da yeni bir kullanım yeri var. Bitirdiğin her bahçede bir arka plan efekti açabilirsin. Yıldızlı Tepe'de kayan yıldızlar geçiyor. Açtığın efekt yenilemeden sonra da kalıyor ve mevsimlik efektlerle birlikte görünebiliyor.",
+   "Benim ilk açmak istediğim yer, henüz açılmamış olan Mantar Ormanı. Oranın arka plan efektinin adı “Parlayan mantarlar”.",
+   "Açık olan bütün bahçeleri bitirdiğinde, sıradaki bahçeyi ve kaç gün kaldığını da önceden görebilirsin.",
+   "Altınların, yıldızların, elmasların, seviyen, süslerin ve fotoğraf kartların aynen duruyor. Kaldırılan ya da değişen geliştirmelere harcadığın bütün Altın Tohumlar iade edildi, kaç tane olduğunu oyundaki postana gelen mektupta görebilirsin.",
+   "Acele etmene gerek yok. Ben de küçük mutlulukları düzenli olarak sunmaya çalışıyorum. Oynadığın için teşekkür ederim."
+  ],
+  "alt": [
+   "İsteklerden, bahçeden, uzaktayken geçen süreden ve gezilerden gelen altınların, yenilemeden sonra kalanlar ve kaybolanlar olarak ayrıldığı el çizimi",
+   "Sık uğrayan ve arada bir uğrayan oyuncunun bahçelerinin bir yıl boyunca basamak basamak arttığını gösteren el çizimi grafik",
+   "Solda kazanç ve fiyat yan yana yükseliyor ve hep uzak kalıyor. Sağda kazanç sabit fiyata ulaşıyor",
+   "Üstte Geliştirme yardımcısı açık, önceki seviyelere kadar alım yapan geliştirme penceresi",
+   "Altın Tohum geliştirmelerinin kartlar hâlinde dizildiği pencere. Buraya ekilenlerin yenilemeden sonra da sürdüğü yazıyor",
+   "Yıldızlı Tepe'nin arka plan efekti Kayan yıldız gecesi'ni yıldızlarla açma penceresi",
+   "Mantar Ormanı resminin üstünde, kaç gün sonra açılacağını yazan ahşap tabelalı pencere"
+  ],
+  "cap": [
+   "Altınların izlediği yolun basit bir çizimi",
+   "Sık da uğrasan arada bir de uğrasan adımlar çok açılmasın diye. Örnek bir çizim",
+   "Hep uzak duran hedeften, ulaşılabilen hedefe. Örnek bir çizim",
+   "Geliştirme yardımcısıyla bir kerede önceki seviyelerine",
+   "Yenilemeden sonra da süren Altın Tohum geliştirmeleri",
+   "Yıldızlı Tepe'nin arka plan efekti “Kayan yıldız gecesi”",
+   "Sırada açılacak olan Mantar Ormanı"
+  ],
+  "note": "1.4.0 sürümünden oyun içi ekran görüntüleri, test kaydı kullanılarak çekildi · Korece arayüz. El çizimi grafikler örnektir, gerçek rakamlar değildir.",
+  "sum": "Kısacası: Kazandıkça yaklaşan hedefler ve yenilemeden sonra da kalanlar. Altınların ve yıldızların gideceği yeri yeniden çizdim.",
+  "meta": "1.4.0 güncellemesi yayımlandı, şimdi indirebilirsin.",
+  "btn": "Google Play’de güncelle",
+  "g": {
+   "ex": "Örnek bir çizim",
+   "t1": "Altınlar nereden gelip nereye gidiyor?",
+   "src": [
+    "İstekler",
+    "Bahçe",
+    "Uzaktayken",
+    "Geziler"
+   ],
+   "coin": "Altın",
+   "keep": "Yenilemeden sonra kalır",
+   "keepL": [
+    "Dostlar · Yapılar",
+    "Gelişmiş tasarımlar",
+    "Gezi geliştirmeleri"
+   ],
+   "gone": "Yenilemede kaybolur",
+   "goneL": [
+    "Sepet seviyesi",
+    "Bu bahçenin geliştirmeleri"
+   ],
+   "t2": "Bir yılı önceden yürümek",
+   "y": "Biten bahçeler",
+   "x": "Bir yıl",
+   "often": "Sık uğrayan",
+   "rare": "Arada bir uğrayan",
+   "t3": "Simgesel yapı geliştirmesine uzaklık",
+   "before": "Eskiden",
+   "now": "Şimdi",
+   "time": "Zaman",
+   "cost": "Fiyat",
+   "earn": "Kazanç",
+   "far": "Hep aynı uzaklıkta",
+   "near": "Kazandıkça yaklaşıyor",
+   "hit": "Ulaştı!"
+  }
+ }
+}

@@ -1,6 +1,8 @@
-<!doctype html><meta charset=utf-8><link rel=stylesheet href="package/700.css"><link rel=stylesheet href="package/korean-700.css">
-<!-- 손그림 그래프 세 장. 다른 언어는 글만 바꿔 다시 찍는다. 글꼴: npm pack @fontsource/gaegu (OFL) 를 이 폴더에 package/ 로 풀기 -->
-<style>body{margin:0;background:#888}svg{display:block;margin-bottom:20px}text{font-family:Gaegu;font-weight:700;fill:#3b4a44}</style><body><script>
+<!doctype html><meta charset=utf-8>
+<link rel=stylesheet href="fonts/gaegu/package/700.css"><link rel=stylesheet href="fonts/gaegu/package/korean-700.css">
+<link rel=stylesheet href="fonts/patrick-hand/package/index.css"><link rel=stylesheet href="fonts/yomogi/package/index.css"><link rel=stylesheet href="fonts/mali/package/500.css">
+<!-- 손그림 그래프 세 장. 글은 text.json, 찍는 법은 shoot.js 첫 줄. -->
+<style>body{margin:0;background:#888}svg{display:block;margin-bottom:20px}text{font-family:Gaegu;font-weight:700;fill:#3b4a44}text{stroke-width:0}html[lang=ja] text{font-family:Yomogi;font-weight:400;stroke-width:.8}html:not([lang=ko]):not([lang=ja]) text{font-family:'Patrick Hand';font-weight:400}html[lang=vi]:not([x]) body text{font-family:Mali;font-weight:500}</style><body><script>
 let sd=7;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};const J=a=>(R()-.5)*2*a;
 const INK='#3b4a44',G='#4f9270',O='#e0913f',B='#6d9dc5',P='#d98a94',Y='#eec04f';
 let o='';
@@ -10,7 +12,8 @@ function wob(pts,a=2.2){// 점 사이를 잘게 나눠 떨리게
 function line(pts,c=INK,w=6,a=2.2,dash=''){for(let k=0;k<2;k++)o+=`<path d="${wob(pts,a)}" fill="none" stroke="${c}" stroke-width="${k?w*.45:w}" stroke-linecap="round" stroke-linejoin="round" opacity="${k?.55:.92}" ${dash?`stroke-dasharray="${dash}"`:''}/>`}
 function curve(f,x0,x1,c,w=9,a=2.2,dash){const p=[];for(let x=x0;x<=x1;x+=18)p.push([x,f(x)]);line(p,c,w,a,dash)}
 function arrow(x,y,u,v,c=INK,w=6){line([[x,y],[u,v]],c,w,1.6);const t=Math.atan2(v-y,u-x);for(const s of[2.6,-2.6])line([[u,v],[u+26*Math.cos(t+s),v+26*Math.sin(t+s)]],c,w,.8)}
-function txt(s,x,y,z=46,c=INK,an='middle',r=0){o+=`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${an}" style="fill:${c}" transform="rotate(${r} ${x} ${y})">${s}</text>`}
+function txt(s,x,y,z=46,c=INK,an='middle',mw=0,r=0){o+=`<text data-w="${mw}" x="${x}" y="${y}" font-size="${z}" text-anchor="${an}" style="fill:${c};stroke:${c}" transform="rotate(${r} ${x} ${y})">${s}</text>`}
+const L=window.L;
 function blob(x,y,w,h,c,fill){const p=[];for(let i=0;i<=40;i++){const t=i/40*2*Math.PI+.4,k=.36;const cx=Math.sign(Math.cos(t))*Math.abs(Math.cos(t))**k,cy=Math.sign(Math.sin(t))*Math.abs(Math.sin(t))**k;p.push([x+cx*w/2,y+cy*h/2])}
  o+=`<path d="${wob(p,1.4)}Z" fill="${fill}" opacity=".55"/>`;line(p,c,5,1.6)}
 function hatch(x,y,w,h,c){for(let k=0;k<w+h;k+=17){const a=Math.max(0,k-h),b=Math.min(w,k);line([[x+a,y+k-a],[x+b,y+k-b]],c,4,1)}}
@@ -18,35 +21,37 @@ function paper(H=900){sd=11;o=`<rect width="1200" height="${H}" fill="#fffcf3"/>
 function coin(x,y,r=30){const p=[];for(let i=0;i<=24;i++)p.push([x+r*Math.cos(i/24*6.28),y+r*Math.sin(i/24*6.28)]);o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${Y}" opacity=".75"/>`;line(p,'#a8742a',4,1.2);for(let i=0;i<5;i++){const t=i*1.257-1.57;o+=`<circle cx="${x+r*.36*Math.cos(t)}" cy="${y+r*.36*Math.sin(t)}" r="${r*.2}" fill="#fff6d8"/>`}}
 function flower(x,y,r=15,c=P){for(let i=0;i<5;i++){const t=i*1.257-1.57;o+=`<circle cx="${x+r*Math.cos(t)}" cy="${y+r*Math.sin(t)}" r="${r*.68}" fill="${c}" opacity=".85"/>`}o+=`<circle cx="${x}" cy="${y}" r="${r*.55}" fill="${Y}"/>`}
 function out(id,H=900){document.body.insertAdjacentHTML('beforeend',`<svg id=${id} width=1200 height=${H} viewBox="0 0 1200 ${H}">${o}</svg>`)}
-const foot=(s,H=900)=>txt(s,1160,H-18,40,'#74827a','end');
+const foot=(s,H=900)=>txt(s,1160,H-13,38,'#74827a','end');
 
 // 1. 벌수록 가까워지는 목표
-paper();txt('랜드마크 강화까지의 거리',620,92,58);
-for(const[i,x]of[[0,110],[1,670]]){arrow(x,720,x,215);arrow(x,720,x+455,720);txt(i?'이제':'전에는',x+230,186,54,i?G:'#9a8f86');txt('시간',x+415,766,42)}
+paper();txt(L.t3,620,92,58,INK,'middle',1060);
+for(const[i,x]of[[0,110],[1,670]]){arrow(x,720,x,215);arrow(x,720,x+455,720);txt(i?L.now:L.before,x+230,186,54,i?G:'#9a8f86','middle',400);txt(L.time,x+455,774,42,INK,'end')}
 curve(x=>690-360*((x-110)/440)**1.5,125,520,Y,11);curve(x=>570-360*((x-110)/440)**1.5,125,520,P,9);
-txt('값',385,320,48,'#c06b78');txt('벌이',515,520,48,'#b98316');
+txt(L.cost,405,320,48,'#c06b78','end');txt(L.earn,568,612,48,'#b98316','end');
 for(const x of[215,330,440]){const a=690-360*((x-110)/440)**1.5,b=570-360*((x-110)/440)**1.5;line([[x,b+16],[x,a-16]],INK,4,1,'9 10')}
-txt('늘 저만큼 멀다',330,822,46);
-curve(x=>690-430*((x-670)/440)**1.7,685,1090,Y,11);line([[680,400],[1105,400]],P,9);txt('값',735,382,48,'#c06b78');txt('벌이',1105,515,48,'#b98316');
-{const x=670+440*(290/430)**(1/1.7);flower(x,398,21);arrow(x-75,275,x-20,360,INK,5);txt('닿았다!',x-110,262,50,G)}
-txt('벌수록 가까워진다',880,822,46);foot('예시로 그린 그림이에요');out('g1');
+txt(L.far,340,834,46,INK,'middle',480);
+curve(x=>690-430*((x-670)/440)**1.7,685,1090,Y,11);line([[680,400],[1105,400]],P,9);txt(L.cost,700,382,48,'#c06b78','start',150);txt(L.earn,1165,600,48,'#b98316','end');
+{const x=670+440*(290/430)**(1/1.7);flower(x,398,21);arrow(x-75,275,x-20,360,INK,5);txt(L.hit,x-110,262,50,G,'middle',300)}
+txt(L.near,890,834,46,INK,'middle',500);foot(L.ex);out('g1');
 
 // 2. 코인은 어디로 갈까
-paper();txt('코인은 어디에서 와서 어디로 갈까',620,92,58);
-[['부탁',245],['가게 수입',400],['쉬는 동안',555],['여행',710]].forEach(([s,y],i)=>{blob(225,y,235,92,B,'#d8e8f3');txt(s,225,y+16,46);arrow(356,y,478,430+(y-478)*.28,B,5)});
-coin(570,478,72);txt('코인',570,602,50);
-blob(935,300,440,265,G,'#dcefdd');txt('재단장해도 남는 곳',935,232,46,'#2f7050');txt('친구 · 랜드마크',935,300,46);txt('고급 디자인',935,354,46);txt('여행 강화',935,408,46);
-blob(935,665,440,200,O,'#fae5cc');txt('재단장하면 사라지는 곳',935,622,44,'#a8661f');txt('바구니 등급',935,680,46);txt('이번 정원의 강화',935,734,46);
+paper();txt(L.t1,620,92,58,INK,'middle',1060);
+[245,400,555,710].map((y,i)=>[L.src[i],y]).forEach(([s,y],i)=>{blob(225,y,235,92,B,'#d8e8f3');txt(s,225,y+16,46,INK,'middle',205);arrow(356,y,478,430+(y-478)*.28,B,5)});
+coin(570,478,72);txt(L.coin,570,602,50,INK,'middle',170);
+blob(935,300,440,265,G,'#dcefdd');txt(L.keep,935,232,46,'#2f7050','middle',385);L.keepL.forEach((s,i)=>txt(s,935,300+54*i,46,INK,'middle',385));
+blob(935,665,440,200,O,'#fae5cc');txt(L.gone,935,622,44,'#a8661f','middle',385);L.goneL.forEach((s,i)=>txt(s,935,680+54*i,46,INK,'middle',385));
 arrow(660,440,700,350,G,14);arrow(660,520,700,625,O,6);
-foot('예시로 그린 그림이에요');out('g2');
+foot(L.ex);out('g2');
 
 // 3. 일 년을 미리 걸어 보기
-paper();txt('일 년을 미리 걸어 보기',620,92,58);
-arrow(125,770,125,170);arrow(125,770,1130,770);txt('꾸민 정원',150,170,44,INK,'start');txt('일 년',1085,825,44);
+paper();txt(L.t2,620,92,58,INK,'middle',1060);
+arrow(125,770,125,170);arrow(125,770,1130,770);txt(L.y,150,170,44,INK,'start');txt(L.x,1130,825,44,INK,'end');
 const st=(n,x0,w,rise,c,ofs)=>{let p=[[x0,750]],x=x0,y=750;for(let i=0;i<n;i++){y-=rise;p.push([x+w*.42,y]);x+=w;p.push([x,y])}line(p,c,10,2.4);return[x,y]};
 {const a=st(6,140,142,83,G);const b=(()=>{let p=[[150,752]],x=150,y=752;for(let i=0;i<6;i++){y-=72;p.push([x+w2(i)*.8,y]);x+=w2(i);p.push([x,y])}line(p,O,10,2.4);return[x,y]})();
 function w2(i){return 158}
-txt('자주 들르는 사람',560,300,46,'#2f7050');arrow(640,318,682,372,G,5);txt('가끔 들르는 사람',905,640,46,'#a8661f');arrow(850,592,800,505,O,5);
+txt(L.often,560,300,46,'#2f7050','middle',420);arrow(640,318,682,372,G,5);txt(L.rare,905,640,46,'#a8661f','middle',420);arrow(850,592,800,505,O,5);
 flower(a[0]+18,a[1]-8,20);flower(b[0]+4,b[1]-22,20,'#e7a35f')}
-foot('예시로 그린 그림이에요');out('g3');
+foot(L.ex);out('g3');
+// 긴 글은 칸 너비에 맞춰 조금 줄인다
+window.fit=()=>{if(document.documentElement.lang=='vi')document.querySelectorAll('text').forEach(e=>e.setAttribute('font-size',e.getAttribute('font-size')*.88));document.querySelectorAll('text').forEach(e=>{const w=+e.dataset.w,b=e.getBBox().width;if(w&&b>w)e.setAttribute('font-size',e.getAttribute('font-size')*w/b)})};
 </script>
