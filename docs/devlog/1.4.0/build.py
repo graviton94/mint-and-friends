@@ -76,6 +76,24 @@ def review(l):
     return f'# 1.4.0 개발일지 번역 대조표: {l}\n\n고칠 곳은 `../text.json` 의 `{l}` 에서 고치고 `python3 build.py` 를 돌린다. 이 표는 저절로 만든 것이라 직접 고치지 않는다.\n\n| 자리 | 한국어 | {l} |\n|---|---|---|\n' + '\n'.join(r) + '\n'
 
 
+
+def latest_first(s):
+    """Keep the chapter/archive order, but show versioned release entries newest first."""
+    m = re.search(r'<main\b[^>]*>(.*?)</main>', s, re.S)
+    assert m, 'main not found'
+    body = m.group(1)
+    entry = re.compile(r'(?:<!-- Update entry: [^>]* -->)?<section\b[^>]*\bid="([^"]+)"[^>]*>.*?</section>', re.S)
+    matches = list(entry.finditer(body))
+    assert matches, 'sections not found'
+    for prev, nxt in zip(matches, matches[1:]):
+        assert not body[prev.end():nxt.start()].strip(), 'unexpected content between sections'
+    releases = [x for x in matches if re.fullmatch(r'v\d+(?:-\d+)+', x.group(1))]
+    chapters = [x for x in matches if x not in releases]
+    releases.sort(key=lambda x: tuple(map(int, x.group(1)[1:].split('-'))), reverse=True)
+    new = body[:matches[0].start()] + ''.join(x.group(0) for x in releases + chapters) + body[matches[-1].end():]
+    return s[:m.start(1)] + new + s[m.end(1):]
+
+
 def apply(site):
     for l in T:
         p = site / f'mintandfriends/{l}/devlog/index.html'
@@ -87,6 +105,7 @@ def apply(site):
         s = s[:m.end()] + nav(l) + s[m.end():].replace(f'<a href="#v1-3-3" {ON}>', '<a href="#v1-3-3">', 1)
         assert s.count('</main>') == 1, l
         s = s.replace('</main>', section(l) + '</main>')
+        s = latest_first(s)
         p.write_text(s)
         for i in range(7):
             q = site / src(l, i).lstrip('/')
