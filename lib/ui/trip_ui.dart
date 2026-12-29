@@ -1648,7 +1648,12 @@ String tripLine(List<String> keys, [Map<String, Object> args = const {}]) {
 
 /// 돌아왔을 때 친구가 하는 말 (성격 × 여행지 × 옷 × 첫 여행 · 인기 여행지).
 String tripDiary(TripResult r) => tripLine(
-  TripLines.back(r.trip, first: r.firstRecorded, recalled: r.recalled),
+  TripLines.back(
+    r.trip,
+    first: r.firstRecorded,
+    recalled: r.recalled,
+    tale: r.newTale,
+  ),
   {'place': areaName(Garden.byId(r.trip.dest))},
 );
 

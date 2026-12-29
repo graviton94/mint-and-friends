@@ -73,6 +73,9 @@ class Trips {
   /// 여행 수첩 (D-395): 여행지마다 다녀온 친구가 이만큼 모이면 다이아.
   static const List<(int, int)> bookMarks = [(3, 5), (6, 10), (10, 15)];
 
+  /// 친구마다 여행지에서 들려주는 이야기 수 (`trip.d.<친구>.<여행지>.<번호>`, D-451).
+  static const int tales = 2;
+
   /// 추억 점수 (다른 친구 − 1) + (다른 옷 − 1) + 인기 주간 엽서 수, 0~10.
   /// 이 점수 이상이면 반짝 · 황금. 여행 카드는 황금까지 (무지개는 출석 · 재단장만).
   static const int shinyScore = 5;
@@ -273,6 +276,9 @@ class TripResult {
   final TripReward got;
   final bool recalled;
   final bool firstRecorded;
+
+  /// 이번에 처음 들은 이야기 번호 (수첩에 남는다, 없으면 null).
+  final int? newTale;
   final int postcardsNow; // 이 여행지에 모인 엽서 (카드가 되면 0)
   final Object? card; // 만들어진 사진 카드 (PhotoCard)
   final List<Postcard> used; // 카드가 된 엽서 4장
@@ -281,6 +287,7 @@ class TripResult {
     required this.got,
     this.recalled = false,
     this.firstRecorded = false,
+    this.newTale,
     this.postcardsNow = 0,
     this.card,
     this.used = const [],
@@ -350,11 +357,14 @@ class TripLines {
     Trip t, {
     bool first = false,
     bool recalled = false,
+    int? tale,
   }) {
     final f = t.friend, d = t.dest;
     final seed = t.start.millisecondsSinceEpoch ~/ 1000 + f.length;
     return [
       if (first) 'trip.s.$f.first',
+      // 수첩에 새로 남는 두 번째 이야기는 돌아온 자리에서 바로 들려준다
+      if (tale != null && tale > 0) 'trip.d.$f.$d.$tale',
       if (t.look.isNotEmpty && fits(t.look, d)) 'trip.o.$f.${t.look}',
       if (t.popular && !recalled && seed.isEven) 'trip.s.$f.popular',
       'trip.d.$f.$d.${seed % 2}',

@@ -6632,6 +6632,28 @@ class GameState extends ChangeNotifier {
     return m != null && tripBeen(dest).length >= m.$1;
   }
 
+  /// 여행 이야기 (D-451): '친구|여행지' → 들은 이야기 수(두 개까지). 다녀올 때마다 맨 뒤로 옮겨 순서가 곧 최근 순.
+  final Map<String, int> tripTales = {};
+
+  /// 이 친구가 [dest] 에서 들려준 이야기 수 (0 ~ 2). 예전 기록은 수첩에 적힌 옷 가짓수로 센다.
+  int tripTale(String friend, String dest) {
+    final looks = tripBook
+        .where((k) => k.startsWith('$friend|') && k.endsWith('|$dest'))
+        .length;
+    return min(
+      Trips.tales,
+      max(tripTales[_tripPair(friend, dest)] ?? 0, looks),
+    );
+  }
+
+  /// [dest] 에 다녀온 친구, 최근 순.
+  List<String> tripLatest(String dest) => {
+    for (final k in tripTales.keys.toList().reversed)
+      if (k.endsWith('|$dest')) k.split('|').first,
+    for (final k in tripBook.toList().reversed)
+      if (k.endsWith('|$dest')) k.split('|').first,
+  }.toList();
+
   bool get tripBookDot =>
       tripsOpen && tripDests.any((a) => tripBookReady(a.id));
 
@@ -6923,6 +6945,8 @@ class GameState extends ChangeNotifier {
         s += 200;
         final next = tripBookNext(dest);
         if (next != null && next.$1 - been.length == 1) s += 200;
+      } else if (tripTale(friend, dest) < Trips.tales) {
+        s += 30; // 아직 못 들은 두 번째 이야기 (D-451)
       }
       if (kind == TripGift.postcard) {
         final plan = tripPostcardPlan(friend, dest);
@@ -7096,6 +7120,7 @@ class GameState extends ChangeNotifier {
     gems += got.gems;
     if (got.xp > 0) _gainXp(got.xp);
     var firstRecorded = false;
+    final told = tripTale(t.friend, t.dest);
     if (full) firstRecorded = _tripDone(t);
     PhotoCard? card;
     var used = <Postcard>[];
@@ -7124,6 +7149,7 @@ class GameState extends ChangeNotifier {
       got: got,
       recalled: !full,
       firstRecorded: firstRecorded,
+      newTale: full && told < Trips.tales ? told : null,
       postcardsNow: list.length,
       card: card,
       used: used,
@@ -7137,6 +7163,11 @@ class GameState extends ChangeNotifier {
   bool _tripDone(Trip t) {
     _bump(Stat.trips);
     _tripHearts(t.friend, Trips.hearts);
+    final pair = _tripPair(t.friend, t.dest);
+    final n = min(Trips.tales, tripTale(t.friend, t.dest) + 1);
+    tripTales
+      ..remove(pair)
+      ..[pair] = n;
     return t.first && tripBook.add('${t.friend}|${t.look}|${t.dest}');
   }
 
@@ -7210,6 +7241,7 @@ class GameState extends ChangeNotifier {
     if (tripWeekCount.isNotEmpty) 'tripWeek': tripWeek,
     if (tripWeekCount.isNotEmpty) 'tripWeekCount': tripWeekCount,
     if (tripBook.isNotEmpty) 'tripBook': tripBook.toList(),
+    if (tripTales.isNotEmpty) 'tripTales': tripTales,
     if (tripBookTaken.isNotEmpty) 'tripBookGot': tripBookTaken.toList(),
     if (postcards.values.any((l) => l.isNotEmpty))
       'postcards': {
@@ -7253,6 +7285,13 @@ class GameState extends ChangeNotifier {
       Econ.tripGiftMax,
     );
     _tripGemPart = (j['tripGemPart'] as num?)?.toDouble() ?? 0;
+    tripTales.clear();
+    final tales = j['tripTales'];
+    if (tales is Map) {
+      tales.forEach((k, v) {
+        if (k is String && v is num) tripTales[k] = v.toInt();
+      });
+    }
     tripWeekCount.clear();
     final w = j['tripWeekCount'];
     if (w is Map) {

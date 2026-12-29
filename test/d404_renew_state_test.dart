@@ -200,7 +200,7 @@ Map<String, dynamic> _rich() {
     'tripRest': {'bori': _ms(const Duration(hours: 1))},
     'tripGift': {'yard': 3}, 'tripWeek': Trips.weekOf(_at),
     'tripWeekCount': {'bori|yard': 1}, 'tripBook': ['bori||yard'],
-    'tripBookGot': ['yard:3'],
+    'tripBookGot': ['yard:3'], 'tripTales': {'bori|yard': 1},
     'postcards': {
       'yard': ['bori||0'],
     },
@@ -344,6 +344,9 @@ final Map<String, _Check> _turned = {
     expect(up(2), 2 * Friends.deliveriesPerAffection);
     expect(up(3), 0);
   },
+  // 다녀와 기다리던 여행은 이야기로도 남는다 (D-451)
+  'tripTales': (a, b, _) =>
+      expect(b['tripTales'], {...a['tripTales'] as Map, 'kwak|pond': 1}),
   'tripBook': (a, b, _) => expect(b['tripBook'], [
     ...a['tripBook'] as List,
     '${Friends.all[2].id}||pond',

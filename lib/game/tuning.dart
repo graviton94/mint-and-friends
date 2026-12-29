@@ -155,7 +155,7 @@ class Tuning {
   /// 한 주에 여행 사진 카드 최대(0 = 제한 없음, 다 차면 그 주 엽서 차례는 별로) · 카드 하나에 엽서 수.
   static int tripPostcardEvery = 2;
   static int tripPopularPostcards = 2;
-  static int tripCardsPerWeek = 1;
+  static int tripCardsPerWeek = 3;
   static int tripPostcardsPerCard = 4;
 
   // ---- 강화 값 (D-444): 앱을 고치지 않고 서버에서 조절한다. 비어 있으면 config.dart 의 값.
@@ -327,7 +327,7 @@ class Tuning {
     'trip_popular_shift': 0,
     'trip_postcard_every': 2,
     'trip_popular_postcards': 2,
-    'trip_cards_per_week': 1,
+    'trip_cards_per_week': 3,
     'trip_postcards_per_card': 4,
     'star_step_first': 0.003,
     'star_step_last': 0.008,

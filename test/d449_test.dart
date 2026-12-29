@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/game/trips.dart';
+import 'package:mint_and_friends/game/tuning.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
@@ -240,6 +242,64 @@ void main() {
         expect(Garden.seasonStyleFor(a), st);
         expect(Garden.seasonStyleFor(b), st);
       }
+    });
+  });
+
+  group('여행 이야기 (D-451)', () {
+    Trip trip(GameState g, String d) => Trip(
+      friend: 'bori',
+      look: '',
+      dest: d,
+      start: g.now.subtract(const Duration(hours: 9)),
+      cost: 1,
+      reward: const TripReward(energy: 1),
+    );
+
+    test('다녀올 때마다 하나씩 두 개까지, 저장해도 남는다', () {
+      final g = player();
+      final d = g.tripDests.first.id;
+      g.tripSlotsList;
+      expect(g.tripTale('bori', d), 0);
+      for (final (now, fresh) in [(1, 0), (2, 1), (2, null)]) {
+        g.trips[0] = trip(g, d);
+        expect(g.claimTrip(0)!.newTale, fresh);
+        expect(g.tripTale('bori', d), now);
+      }
+      final h = player()..loadJson(jsonDecode(jsonEncode(g.toJson())));
+      expect(h.tripTale('bori', d), 2);
+      expect(h.tripLatest(d).first, 'bori');
+    });
+
+    test('예전 저장: 수첩에 있으면 하나, 다른 옷으로도 갔으면 둘', () {
+      final g = player();
+      final d = g.tripDests.first.id;
+      g.tripBook.addAll(['bori||$d', 'kwak||$d', 'kwak|winter|$d']);
+      expect(g.tripTale('bori', d), 1);
+      expect(g.tripTale('kwak', d), 2);
+      g.tripSlotsList;
+      g.trips[0] = trip(g, d);
+      expect(g.claimTrip(0)!.newTale, 1);
+    });
+
+    test('일찍 부르면 이야기는 열리지 않는다', () {
+      final g = player();
+      final d = g.tripDests.first.id;
+      g.tripSlotsList;
+      g.trips[0] = Trip(
+        friend: 'bori',
+        look: '',
+        dest: d,
+        start: g.now.subtract(const Duration(minutes: 5)),
+        cost: 1,
+        reward: const TripReward(energy: 1),
+      );
+      expect(g.recallTrip(0)!.newTale, isNull);
+      expect(g.tripTale('bori', d), 0);
+    });
+
+    test('여행 사진 카드는 한 주에 세 장까지', () {
+      expect(Tuning.defaults['trip_cards_per_week'], 3);
+      expect(Tuning.tripCardsPerWeek, 3);
     });
   });
 }

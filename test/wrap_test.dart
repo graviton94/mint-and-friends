@@ -512,6 +512,10 @@ void main() {
         // 설명 · 여행 수첩 · 내일 인사 (D-395 · D-396)
         for (final e in Explain.values)
           'explain_${e.name}': (c, g, b) => showExplain(c, e),
+        'tripPage': (c, g, b) {
+          g.tripBook.add('bori||yard');
+          showTripPage(c, g, Garden.byId('yard'));
+        },
         'seasonBook': (c, g, b) {
           showSeasonInfo(c, g, 0, g.seasonStyleNow);
         },
