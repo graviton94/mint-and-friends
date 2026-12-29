@@ -8274,8 +8274,10 @@ class GameState extends ChangeNotifier {
     final same = mail.any(
       (m) => m.id.startsWith('update-') && m.args['version'] == versionName,
     );
+    final (name, from) = MailConfig.quietPatch;
+    final quiet = versionName == name && _updateSeen >= from;
     _updateSeen = versionCode;
-    if (fresh || same) return false;
+    if (fresh || same || quiet) return false;
     addMail(
       Mail(
         id: id,

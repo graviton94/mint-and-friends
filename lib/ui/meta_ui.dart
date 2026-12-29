@@ -890,6 +890,26 @@ class _CheckInTile extends StatelessWidget {
     final isToday = game.checkInReady && day == next;
     final r = game.checkInReward(day);
     final last = day == CheckIn.days - 1;
+    // 낮은 화면: 수량을 그림 옆에 적어 칸을 낮춘다. 그래야 아래 도장 보상 줄까지 한눈에 들어온다
+    final short = MediaQuery.sizeOf(context).height < 740;
+    // 큰 수(1.40K)는 그림을 조금 줄여 글자가 10 아래로 작아지지 않게
+    double side(String n) => short ? (n.length > 4 ? 18 : 24) : 40;
+    Widget art(String id, double size) => short && claimed
+        ? Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(opacity: 0.45, child: ArtImage(Art.icon(id), size: size)),
+              ArtImage(Art.icon('check'), size: size - 2),
+            ],
+          )
+        : ArtImage(Art.icon(id), size: size);
+    Widget amount(String n) => FitLine.oneLine(
+      n,
+      style: TextStyle(
+        fontSize: short ? 15 : 16,
+        color: Color(claimed && short ? 0x804E3B29 : 0xFF4E3B29),
+      ),
+    );
     final arts = [
       if (r.energy > 0) ('energy', '${r.energy}'),
       if (r.coins > 0)
@@ -908,7 +928,7 @@ class _CheckInTile extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         SizedBox(
-          height: 100,
+          height: short ? 56 : 100,
           child: RoundFrame(
             radius: 14,
             width: isToday ? 3 : 1.5,
@@ -959,30 +979,39 @@ class _CheckInTile extends StatelessWidget {
                   ),
                   Expanded(
                     child: Opacity(
-                      opacity: claimed ? 0.45 : 1,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (final (i, a) in arts.indexed) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Flexible(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  ArtImage(Art.icon(a.$1), size: 40),
-                                  const SizedBox(height: 2),
-                                  FitLine.oneLine(
-                                    a.$2,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      color: Color(0xFF4E3B29),
-                                    ),
-                                  ),
-                                ],
+                      opacity: claimed && !short ? 0.45 : 1,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: short ? 1 : 0,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (final (i, a) in arts.indexed) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              Flexible(
+                                child: short
+                                    ? Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          art(a.$1, side(a.$2)),
+                                          const SizedBox(width: 2),
+                                          Flexible(child: amount(a.$2)),
+                                        ],
+                                      )
+                                    : Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          art(a.$1, side(a.$2)),
+                                          const SizedBox(height: 2),
+                                          amount(a.$2),
+                                        ],
+                                      ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -991,7 +1020,7 @@ class _CheckInTile extends StatelessWidget {
             ),
           ),
         ),
-        if (claimed)
+        if (claimed && !short)
           Positioned.fill(
             top: 16,
             child: Center(child: ArtImage(Art.icon('check'), size: 34)),

@@ -818,6 +818,28 @@ void main() {
     expect(g2.addUpdateMail(1020, '1.0.5'), isFalse);
   });
 
+  test('같은 버전의 작은 수정: 쓰던 사람에게 쪽지 · 선물이 또 가지 않는다 (D-442)', () {
+    final (name, from) = MailConfig.quietPatch;
+    // 그 버전으로 새로 시작한 사람
+    final a = make();
+    expect(a.addUpdateMail(from, name), isFalse);
+    a.level = 10;
+    expect(a.addUpdateMail(from + 1, name), isFalse);
+    // 쪽지를 받고 지운 사람
+    final b = make()..level = 10;
+    b.addUpdateMail(from - 2, '1.3.8');
+    expect(b.addUpdateMail(from, name), isTrue);
+    b.deleteMail([for (final m in b.mail) m.id]);
+    final e = b.energy;
+    expect(b.addUpdateMail(from + 1, name), isFalse);
+    expect(b.energy, e);
+    // 예전 버전에서 바로 온 사람은 그 버전 안내를 한 번 받고, 다음 버전 안내는 그대로 온다
+    final c = make()..level = 10;
+    c.addUpdateMail(from - 2, '1.3.8');
+    expect(c.addUpdateMail(from + 1, name), isTrue);
+    expect(a.addUpdateMail(from + 2, '1.5.0'), isTrue);
+  });
+
   test('부탁 바꾸기: 하루 3번 무료', () {
     final g = make();
     for (var k = 0; k < OrderQuota.freeRerolls; k++) {

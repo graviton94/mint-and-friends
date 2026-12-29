@@ -1750,7 +1750,7 @@
   "stamp.today": "Permintaan bintang",
   "stamp.sub": "{n} permintaan bintang selesai hari ini",
   "stamp.bonus": "{n} benda berkilau emas + [[diamond]] {gems}",
-  "stamp.leftStars": "Selesaikan {n} permintaan bintang lagi hari ini untuk mendapat stempel dan [[star]] {s}!",
+  "stamp.leftStars": "{n} permintaan bintang lagi hari ini untuk stempel dan [[star]] {s}!",
   "stamp.got": "Stempel hari ini sudah didapat",
   "stamp.gotStars": "Stempel hari ini dan [[star]] {s} sudah didapat",
   "book.rowsNote": "Lengkapi satu baris berisi {per} benda untuk mendapat [[diamond]]!\nBaris dari Lv.{lv} juga menaikkan peluang kilau emas.",

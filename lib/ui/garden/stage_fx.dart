@@ -632,13 +632,14 @@ class StageFxPainter extends CustomPainter {
           base +
           u * 2.4 * sin(x * 5.2 + t * .22 + i * 1.9) +
           u * 1.2 * sin(x * 11 - t * .17 + i);
-      for (var k = 0; k <= 40; k++) {
-        final x = k / 40;
-        k == 0 ? q.moveTo(0, y(0)) : q.lineTo(x * s.width, y(x));
+      // 위아래 가장자리가 같은 물결이라 한 번만 셈한다
+      final ys = [for (var k = 0; k <= 40; k++) y(k / 40)];
+      q.moveTo(0, ys[0]);
+      for (var k = 1; k <= 40; k++) {
+        q.lineTo(k / 40 * s.width, ys[k]);
       }
       for (var k = 40; k >= 0; k--) {
-        final x = k / 40;
-        q.lineTo(x * s.width, y(x) - h);
+        q.lineTo(k / 40 * s.width, ys[k] - h);
       }
       c.drawPath(
         q..close(),

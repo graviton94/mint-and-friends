@@ -747,4 +747,8 @@ class MailConfig {
 
   /// 업데이트 안내 쪽지에 담는 작은 선물.
   static const int updateGiftEnergy = 30;
+
+  /// 버전 이름은 그대로 두고 다시 올린 작은 수정 (D-442): 이 빌드부터 쓰던 사람에게는
+  /// 업데이트 쪽지 · 선물이 또 가지 않는다 (새로 시작했거나 쪽지를 지운 사람도).
+  static const (String, int) quietPatch = ('1.4.0', 1130);
 }

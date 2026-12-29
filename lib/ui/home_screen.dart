@@ -334,6 +334,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _askRest?.cancel();
     _goalHold?.cancel();
     _idleT?.cancel();
+    _focusT?.cancel();
     if (StageBand.yard == _yard) StageBand.yard = null;
     game.removeListener(_checkNewTips);
     _resume.dispose();
@@ -559,7 +560,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 이벤트 정원 장식 (D-240): 일반 장식과 같은 축하. 다 꾸미면 카드 뒤 원래 구역으로
         sfx(Sfx.place);
         haptic(Haptic.big);
-        _showPlaced();
+        _showPlaced(garden.view, [slot]);
         setState(() => _viewArea = garden.view);
         if (done) {
           _eventGardenDone(garden.view);
@@ -577,7 +578,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         sfx(Sfx.place);
         haptic(Haptic.big);
         // 정원에 솟아오르는 모습을 먼저 보고 (D-323), 광고 · 이야기가 지나간 뒤 축하 창 (D-386)
-        _showPlaced();
+        _showPlaced(area, [slot]);
         setState(() => _viewArea = area);
         // 튜토리얼을 건너뛰어 미뤄 둔 첫 만남 일기는 첫 장식 뒤에 (D-211)
         if (_tut == _tutDone && !game.storyIntroSeen) {
@@ -604,7 +605,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         haptic(Haptic.big);
         setState(() => _viewArea = area);
         if (completed == null) {
-          _showPlaced();
+          _showPlaced(area, slots);
           if (_quiet(area)) {
             _quietRest();
           } else {
@@ -1050,16 +1051,52 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 방금 놓은 장식을 정원에서 보여 주는 동안 (D-323): 이야기 · 안내 · 광고는 기다린다.
   DateTime _placingUntil = DateTime(2000);
   bool get _placing => DateTime.now().isBefore(_placingUntil);
-  void _showPlaced() {
+  void _showPlaced(int area, List<int> slots) {
     // 직접 고른 첫 장식은 민트의 한마디까지 듣고 (D-327)
     final show = Duration(milliseconds: _say == null ? 1700 : 2900);
     _placingUntil = DateTime.now().add(show);
+    _peekPlaced(area, slots, show);
     // 첫 장식이면 다 보고 나서 정원 안내로
     if (_tut == 4) {
       Future.delayed(show, () {
         if (mounted && _tut == 4) _setTutorial(5);
       });
     }
+  }
+
+  /// 낮은 화면(360×640)은 정원 창이 위로 잘려 뒤쪽에 놓은 장식이 안 보인다.
+  /// 그럴 때만 솟아오르는 동안 그 장식이 보이게 정원을 내렸다가 되돌린다. 다 보이는 화면은 그대로.
+  /// 새로 놓거나 정원 · 화면 크기가 바뀌면 이전 것은 바로 버린다.
+  ({int area, Size screen, double focus})? _peek;
+  Timer? _focusT;
+  void _dropPeek() {
+    _focusT?.cancel();
+    _focusT = null;
+    _peek = null;
+  }
+
+  void _peekPlaced(int area, List<int> slots, Duration show) {
+    setState(_dropPeek);
+    final size = _kGarden.currentContext?.size;
+    if (size == null || slots.isEmpty) return;
+    final w = size.width - 6, h = size.height - 6; // 테두리 3
+    final canvas = w / GardenScene.aspect, cut = canvas - h;
+    if (cut <= 1) return;
+    final decor = Garden.areaAt(area).decor;
+    // 여럿을 한 번에 놓았으면 가장 뒤쪽 장식에 맞춘다
+    final back = slots.map((i) => decor[i].y).reduce(min) * canvas;
+    // 이름표(아래 끝이 위에서 46)에 머리 끝만 스치면 이미 보이는 것이니 그대로 둔다
+    if (back - w * GardenScene.decorK / 2 - cut >= 40) return;
+    setState(
+      () => _peek = (
+        area: area,
+        screen: MediaQuery.sizeOf(context),
+        focus: ((back - h * 0.62) / cut).clamp(0.0, 1.0),
+      ),
+    );
+    _focusT = Timer(show + const Duration(milliseconds: 600), () {
+      if (mounted) setState(_dropPeek);
+    });
   }
 
   /// 민트의 한마디 (D-327): 정원 창 아래에 잠깐. 놀이는 막지 않는다.
@@ -4380,7 +4417,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                             70.0 * GameConfig.cols + 10,
                           );
                           final natural = (w - 20) / GardenScene.aspect;
-                          final gardenH = (h - fixed - boardIdeal)
+                          // 낮은 폰: 칸을 48dp 까지만 줄여 정원에 높이를 나눠 준다 (정원이 다 보이면 그대로)
+                          final boardLow = w < 430
+                              ? min(boardIdeal, 48.0 * GameConfig.cols + 10)
+                              : boardIdeal;
+                          final gardenH = (h - fixed - boardLow)
                               .clamp(min(120.0, natural), natural)
                               .toDouble();
                           final boardW = min(
@@ -4702,6 +4743,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   /// 정원 창: 씬만 담는다 (메뉴 버튼은 아래 도구줄로 옮겨 장식 · 친구를 가리지 않는다).
   /// 정원 창: 배경 비율 그대로, 친구 머리 위에 부탁 말풍선. 구역 이름 · 크게 보기 · 코인 주머니가 겹쳐 있다.
   Widget _gardenWindow() {
+    // 보던 정원이나 화면 크기가 바뀌었으면 움직임 없이 제자리에서 시작한다
+    final peek = _peek;
+    if (peek != null &&
+        (peek.area != _viewArea || peek.screen != MediaQuery.sizeOf(context))) {
+      _dropPeek();
+    }
     return Container(
       key: _kGarden,
       decoration: BoxDecoration(
@@ -4715,49 +4762,53 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           ),
         ],
       ),
-      child: GardenScene(
-        game: game,
-        onLandmarkTap: (a) => a == FieldGarden.view
-            ? showFieldEditor(context, game)
-            : showLandmarkSheet(context, game, a),
-        area: _viewArea,
-        radius: 19,
-        focusY: 1.0,
-        markerScale: 1.1,
-        // 아래 두 모서리에 걸친 둥근 칸(46): 값 표가 그 밑에 깔려 안 보이던 것
-        corners: const Size(52, 38),
-        onSlotTap: _onSlotTap,
-        onVisitorTap: _onVisitorTap,
-        // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
-        onOrderTap: _onOrderTap,
-        orderTopInset: 50,
-        coachOrder:
-            _tut == 3 || (_hand?.on == _kOrders && _hand?.sig == _boardSig),
-        spots: _spots,
-        // 다녀온 친구 선물 (D-309)
-        onTripClaim: (slot) {
-          sfx(Sfx.tap);
-          final r = game.claimTrip(slot);
-          if (r != null) showTripResult(context, game, r);
-        },
-        overlay: [
-          // 오른쪽 크게 보기 버튼과 겹치지 않게 폭을 묶는다 (긴 구역 이름은 줄여서 한 줄)
-          Positioned(
-            left: 8,
-            top: 8,
-            right: 52,
-            child: Align(alignment: Alignment.topLeft, child: _areaPill()),
-          ),
-          Positioned(
-            right: 3,
-            top: 3,
-            child: _RoundButton(
-              label: 'expand',
-              icon: Icons.open_in_full_rounded,
-              onTap: _openGarden,
+      child: _GardenFocus(
+        focus: _peek?.focus ?? 1,
+        scope: (_viewArea, MediaQuery.sizeOf(context)),
+        builder: (focus) => GardenScene(
+          game: game,
+          onLandmarkTap: (a) => a == FieldGarden.view
+              ? showFieldEditor(context, game)
+              : showLandmarkSheet(context, game, a),
+          area: _viewArea,
+          radius: 19,
+          focusY: focus,
+          markerScale: 1.1,
+          // 아래 두 모서리에 걸친 둥근 칸(46): 값 표가 그 밑에 깔려 안 보이던 것
+          corners: const Size(52, 38),
+          onSlotTap: _onSlotTap,
+          onVisitorTap: _onVisitorTap,
+          // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
+          onOrderTap: _onOrderTap,
+          orderTopInset: 50,
+          coachOrder:
+              _tut == 3 || (_hand?.on == _kOrders && _hand?.sig == _boardSig),
+          spots: _spots,
+          // 다녀온 친구 선물 (D-309)
+          onTripClaim: (slot) {
+            sfx(Sfx.tap);
+            final r = game.claimTrip(slot);
+            if (r != null) showTripResult(context, game, r);
+          },
+          overlay: [
+            // 오른쪽 크게 보기 버튼과 겹치지 않게 폭을 묶는다 (긴 구역 이름은 줄여서 한 줄)
+            Positioned(
+              left: 8,
+              top: 8,
+              right: 52,
+              child: Align(alignment: Alignment.topLeft, child: _areaPill()),
             ),
-          ),
-        ],
+            Positioned(
+              right: 3,
+              top: 3,
+              child: _RoundButton(
+                label: 'expand',
+                icon: Icons.open_in_full_rounded,
+                onTap: _openGarden,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -5755,6 +5806,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       const nameStyle = TextStyle(fontSize: 15);
       const incomeStyle = TextStyle(fontSize: 13, color: Colors.black54);
       final pair = game.pairOf(idx);
+      // 버튼이 셋이면 안쪽 여백을 줄여 긴 글자(독일어)가 너무 작아지지 않게
+      final side = EdgeInsets.symmetric(horizontal: pair == null ? 10 : 6);
       final buttons = <Widget>[
         // 짝이 있으면 합치기가 먼저 (판매는 옆에 옅게)
         if (pair != null)
@@ -5786,7 +5839,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                 backgroundColor: const Color(0xFFE8739A),
                 minimumSize: const Size(40, 40),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: side,
               ),
             ),
             onPressed: () => _giftDialog(idx),
@@ -5806,7 +5859,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               foregroundColor: pair != null ? Palette.text : Colors.white,
               minimumSize: const Size(40, 40),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: side,
             ),
           ),
           onPressed: () {
@@ -5834,7 +5887,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                     : Palette.text,
                 minimumSize: const Size(40, 40),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: side,
               ),
             ),
             onPressed: () {
@@ -7937,5 +7990,55 @@ class _EnergyWay extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// 정원 창이 보여 주는 높이 (1 = 맨 아래). [focus] 가 바뀌면 부드럽게 옮긴다.
+/// [scope] (보는 정원 · 화면 크기)가 바뀌면 움직이던 것도 멈추고 첫 프레임부터 새 자리에 둔다.
+class _GardenFocus extends StatefulWidget {
+  const _GardenFocus({
+    required this.focus,
+    required this.scope,
+    required this.builder,
+  });
+  final double focus;
+  final Object scope;
+  final Widget Function(double focus) builder;
+
+  @override
+  State<_GardenFocus> createState() => _GardenFocusState();
+}
+
+class _GardenFocusState extends State<_GardenFocus>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    value: widget.focus,
+  );
+
+  @override
+  void didUpdateWidget(_GardenFocus old) {
+    super.didUpdateWidget(old);
+    if (old.scope != widget.scope) {
+      _c.value = widget.focus;
+    } else if (old.focus != widget.focus) {
+      _c.animateTo(
+        widget.focus,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (_, _) => widget.builder(_c.value),
   );
 }
