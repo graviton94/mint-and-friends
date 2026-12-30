@@ -4769,7 +4769,7 @@
   "event.tabGift": "Ödüller",
   "event.ahead": "{n} adım daha göster",
   "patch.1.4.1": "• Yeni Görünüm: arka planı ve tahtayı birlikte değiştir\n• Oynadıkça 8 arka plan, 9 çerçeve ve 8 arkadaş kıyafeti hediye kazan\n• Etkinlik penceresi artık Bugün, Ödüller ve Bilet olarak ayrıldı\n• Karlı Kaplıca Çay Partisi 1 Ocak'ta açılıyor. Etkinlik Bileti'nde 3 sınırlı kart var\n• Kıyafet giyen arkadaşların listede boş görünen bahçe resimleri düzeltildi",
-  "patch.1.4.2": "• Artık dört sürpriz misafir var! Rosehip ve üç yeni misafir sırayla hikâyelerini anlatıyor\n• Misafirler günde yaklaşık iki kez geliyor, hediyeler iki kat büyük\n• Dinlediğin hikâyeleri bahçıvanın günlüğünde yeniden izle\n• Etkinlik penceresindeki afiş ve ödül etiketleri düzenlendi",
+  "patch.1.4.2": "• Artık dört sürpriz misafir var! Rosehip ve üç yeni misafir sırayla hikâyelerini anlatıyor\n• Misafirler günde yaklaşık iki kez geliyor, hediyeler iki kat büyük. Bahçen büyüdükçe reklam hediyesindeki yıldızlar artıyor\n• Dinlediğin hikâyeleri bahçıvanın günlüğünde yeniden izle\n• Etkinlik penceresindeki afiş ve ödül etiketleri düzenlendi",
   "guest.visitor.0.t": "Hediye teslimatı!",
   "guest.visitor.0.go": "Bir dahakine çay içelim!",
   "guest.visitor.0.0": "Vak vak! Bak, Mint!\nŞu çalı yürüyor!",

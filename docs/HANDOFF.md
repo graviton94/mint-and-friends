@@ -59,7 +59,7 @@
 
 ## 코드 길잡이
 - **1.4.2 준비 (12-30, 출시 허락 전)**: 깜짝 손님 넷과 이야기 12편(D-455), 이벤트 창 배너와 이름표(D-456). 사용자가 12-30 안에 내는 것을 목표로 잡았다. 패치 노트는 `patch.1.4.2`.
-  - 손님: 규칙은 `game_state.dart` 의 '깜짝 손님 넷의 이야기', 장면은 `lib/ui/guest_scenes.dart`, 흐름은 `home_screen.dart` 의 `_onVisitorTap`, 시험은 `test/d455_guests_test.dart`. 저장에 `guestStep` · `guestThanks` · `guestAt` · `taleAt` 가 늘었다. 서버 · 원격 값 · 상품은 바뀐 것이 없다.
+  - 손님: 규칙은 `game_state.dart` 의 '깜짝 손님 넷의 이야기', 장면은 `lib/ui/guest_scenes.dart`, 흐름은 `home_screen.dart` 의 `_onVisitorTap`, 시험은 `test/d455_guests_test.dart`. 저장에 `guestStep` · `guestThanks` · `guestAt` · `taleAt` 가 늘었다. 서버 · 상품은 바뀐 것이 없다. 원격 열쇠 둘(`guest_star_share` · `guest_star_day`)이 늘었지만 서버에 넣지 않아도 기본값으로 돈다.
   - 1.4.1 까지 로즈힙을 만나 온 유저도 첫 편부터 듣는다 (첫 줄만 "그 덤불이 또 왔어!"로 다르다).
   - 업적 '손님맞이'는 손님이 드물어진 만큼 천천히 찬다. 목표 수는 그대로 두었다.
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).

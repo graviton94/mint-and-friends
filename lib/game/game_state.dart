@@ -6277,13 +6277,29 @@ class GameState extends ChangeNotifier {
       (1 + fx(SetEffect.visitorCoins)) *
       (withAd ? GameConfig.visitorAdMultiplier : 1);
 
+  /// 광고 선물의 별 (D-455): 지금 꾸미는 정원의 꾸미기 별 총합에 비례한다.
+  /// 재단장 직후처럼 총합이 작을 때는 하루 버는 별의 몫으로.
+  int get guestStars {
+    var total = 0;
+    for (var i = 0; i < Garden.slotsPerArea; i++) {
+      total += _decorCostOf(i);
+    }
+    return max(
+      GameConfig.visitorAdStars,
+      max(
+        total * Tuning.guestStarShare,
+        dailyStarIncome * Tuning.guestStarDay,
+      ).round(),
+    );
+  }
+
   /// 깜짝 손님 선물 받기. 광고를 봤으면 더 크게.
   ({double coins, int stars, int energy, BoostKind? boost})? claimVisitor({
     required bool withAd,
   }) {
     if (!visitorVisible) return null;
     final c = visitorCoins(withAd: withAd);
-    final s = withAd ? GameConfig.visitorAdStars : 0;
+    final s = withAd ? guestStars : 0;
     // 광고 선물에는 무작위 부스트 체험 (D-246)
     final bk = withAd && isUnlocked(Feature.boost)
         ? BoostKind.values[_rng.nextInt(BoostKind.values.length)]

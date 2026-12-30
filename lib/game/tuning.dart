@@ -107,6 +107,9 @@ class Tuning {
   /// 모두의 꽃에 물 한 번 주는 별 (D-436).
   static int bloomStars = 100000;
 
+  /// 깜짝 손님의 광고 선물 별 (D-455): 지금 정원 꾸미기 별 총합의 몫 · 적어도 하루 버는 별의 몫.
+  static double guestStarShare = 0.015, guestStarDay = 0.05;
+
   /// 친구 여행 (D-298): 켜기 · 비용(시간당 수입 × 시간) · 코인 선물 배율 · 인기 여행지 덮어쓰기.
   /// 비용 기준은 플레이 중 수입(earnRate)이라 하루 실제 수입이 1~1.5시간치 정도 (시뮬 A, D-298).
   /// 0.35(21분치)는 지갑에 1.5~2번치밖에 없어 너무 비쌌다 (가벼운 유저는 한 번도 못 보내는 날도) → 0.2(12분치), D-305
@@ -254,6 +257,8 @@ class Tuning {
     for (final id in areaDaysDefault.keys)
       'area_${id}_day': (0, 21000101, (v) => areaDays[id] = v.toInt()),
     'bloom_stars': (1000, 1000000, (v) => bloomStars = v.toInt()),
+    'guest_star_share': (0, 0.2, (v) => guestStarShare = v.toDouble()),
+    'guest_star_day': (0, 0.5, (v) => guestStarDay = v.toDouble()),
     'bed_share': (0, 3, (v) => bedShare = v.toDouble()),
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
@@ -318,6 +323,8 @@ class Tuning {
     'area_hot_spring_invite': 0,
     for (final e in areaDaysDefault.entries) 'area_${e.key}_day': e.value,
     'bloom_stars': 100000,
+    'guest_star_share': 0.015,
+    'guest_star_day': 0.05,
     'bed_share': 0.3,
     'trip_open': 1,
     'trip_cost_hours': 0.1,

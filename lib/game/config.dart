@@ -179,7 +179,7 @@ class GameConfig {
   static double visitorCoinsOf(int playerLevel, double incomePerSec) =>
       20.0 + 6 * playerLevel + incomePerSec * 1200; // 그냥 받기
   static const double visitorAdMultiplier = 2; // 광고 보고 받기
-  static const int visitorAdStars = 10;
+  static const int visitorAdStars = 10; // 적어도 이만큼 (GameState.guestStars)
 
   /// 구조 부탁(판에 막힌 고단계 아이템을 원하는 부탁) 최소 간격. 확률은 Tuning.rescueChance.
   static const Duration rescueOrderGap = Duration(minutes: 10);

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/tuning.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/ui/guest_scenes.dart';
 import 'package:mint_and_friends/ui/later_scenes.dart';
@@ -205,6 +206,36 @@ void main() {
       expect(b.energy, before + r.energy);
       b.visitorUntil = now.add(const Duration(minutes: 1));
       expect(b.claimVisitor(withAd: false)!.energy, 0);
+    });
+
+    test('광고 선물의 별은 지금 정원 꾸미기 별 총합에 비례하고, 적어도 하루 버는 별의 몫', () {
+      int total(GameState g) =>
+          [for (var i = 0; i < Garden.slotsPerArea; i++) g.decorCost(i)]
+              .reduce((a, b) => a + b);
+      var last = 0;
+      for (final a in [2, 3, 4]) {
+        final g = make()
+          ..currentArea = a
+          ..areaBest = a;
+        g.starDays['2027-01-04'] = 40;
+        final want = max(
+          GameConfig.visitorAdStars,
+          (total(g) * Tuning.guestStarShare).round(),
+        );
+        expect(g.guestStars, want, reason: '정원 $a');
+        expect(want, greaterThanOrEqualTo(last));
+        last = want;
+      }
+      expect(last, greaterThan(50));
+      // 재단장 직후: 첫 정원은 총합이 작아 하루 버는 별의 몫으로
+      final g = make()..starDays['2027-01-04'] = 1600;
+      expect(g.guestStars, (1600 * Tuning.guestStarDay).round());
+      g.visitorUntil = now.add(const Duration(minutes: 1));
+      final want = g.guestStars, before = g.stars;
+      expect(g.claimVisitor(withAd: true)!.stars, want);
+      expect(g.stars, before + want);
+      g.visitorUntil = now.add(const Duration(minutes: 1));
+      expect(g.claimVisitor(withAd: false)!.stars, 0);
     });
 
     test('예전 저장(로즈힙을 이미 여러 번 만남)도 첫 편부터, 망가진 값은 바로잡는다', () {
