@@ -1,0 +1,332 @@
+diff -ruN lib/art/art.dart b/lib/art/art.dart
+--- lib/art/art.dart	2026-12-29 02:38:57.405281649 +0000
++++ b/lib/art/art.dart	2026-12-30 04:48:47.271877962 +0000
+@@ -166,14 +166,16 @@
+   }
+ 
+   /// 고슴도치 손님. pose = idle · walk · happy · wave (D-081). 그 자세 그림이 아직 없으면 기본.
++  static String guest = 'visitor';
++  static String? guestStory;
+   static ArtRef visitor([String pose = 'idle']) {
+-    const base = ArtRef(
+-      'assets/art/friends/visitor_idle.webp',
++    final base = ArtRef(
++      'assets/art/friends/${guest}_idle.webp',
+       Friends.visitorEmoji,
+     );
+     if (pose == 'idle') return base;
+     final r = ArtRef(
+-      'assets/art/friends/visitor_$pose.webp',
++      'assets/art/friends/${guest}_$pose.webp',
+       Friends.visitorEmoji,
+     );
+     return r.available ? r : base;
+diff -ruN lib/game/config.dart b/lib/game/config.dart
+--- lib/game/config.dart	2026-12-29 13:26:38.686130506 +0000
++++ b/lib/game/config.dart	2026-12-30 04:48:47.271593444 +0000
+@@ -1645,7 +1645,7 @@
+   /// 처음부터 있던 친구 (그림 걱정 없이 도감에 보인다).
+   static const int coreCount = 8;
+ 
+-  static FriendDef byId(String id) => all.firstWhere((f) => f.id == id);
++  static FriendDef byId(String id) => const {'visitor', 'yuja', 'jasmine', 'clove'}.contains(id) ? FriendDef(id, visitorEmoji, all.first.buff, 0) : all.firstWhere((f) => f.id == id);
+ 
+   static const String starter = 'bori';
+   static const int maxAffection = 60;
+diff -ruN lib/ui/garden/garden_scene.dart b/lib/ui/garden/garden_scene.dart
+--- lib/ui/garden/garden_scene.dart	2026-12-29 23:27:30.301601722 +0000
++++ b/lib/ui/garden/garden_scene.dart	2026-12-30 04:48:47.272472394 +0000
+@@ -1310,7 +1310,7 @@
+               child: Column(
+                 mainAxisSize: MainAxisSize.min,
+                 children: [
+-                  ArtImage(Art.gift, size: sz * 0.55),
++                  ArtImage(Art.guestStory != null ? Art.icon('letter') : Art.gift, size: sz * 0.55),
+                   Transform.flip(
+                     flipX: !_vLeft,
+                     child: ArtImage(
+diff -ruN lib/ui/guest_scenes.dart b/lib/ui/guest_scenes.dart
+--- lib/ui/guest_scenes.dart	1970-01-01 00:00:00.000000000 +0000
++++ b/lib/ui/guest_scenes.dart	2026-12-30 04:57:50.085565780 +0000
+@@ -0,0 +1,138 @@
++import 'story_talk.dart';
++
++const String _g = TalkScene.garden;
++final List<TalkScene> guestScenes = [
++  const TalkScene(key: 'guest:visitor:0', prefix: 'guest.visitor.0', goKey: 'guest.visitor.0.go', picture: _g, area: 'pond', focus: {},
++    speakers: ['kwak', 'visitor', 'bori', 'visitor', 'visitor', 'bori'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {5},
++    stage: [
++      [StageItem('kwak', 0.27, .73, 0.44, pose: 'wave', move: StageMove.jump), StageItem('visitor', 0.8, .73, 0.38, pose: 'walk', move: StageMove.hop), ],
++      [StageItem('kwak', 0.21, .73, 0.38, pose: 'idle', move: StageMove.still), StageItem('visitor', 0.67, .73, 0.5, pose: 'gift', move: StageMove.jump), ],
++      [StageItem('bori', 0.25, .73, 0.44, pose: 'idle', move: StageMove.hop), StageItem('visitor', 0.72, .73, 0.46, pose: 'gift', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.4, pose: 'idle', move: StageMove.still), StageItem('u:gift', 0.44, .75, 0.17), StageItem('visitor', 0.72, .73, 0.47, pose: 'happy', move: StageMove.laugh), ],
++      [StageItem('bori', 0.22, .73, 0.4, pose: 'idle', move: StageMove.still), StageItem('u:gift', 0.46, .75, 0.17), StageItem('visitor', 0.76, .73, 0.45, pose: 'walk', move: StageMove.hop), ],
++      [StageItem('bori', 0.36, .73, 0.47, pose: 'idle', move: StageMove.look), StageItem('u:gift', 0.67, .75, 0.19), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:visitor:1', prefix: 'guest.visitor.1', goKey: 'guest.visitor.1.go', picture: _g, area: 'seaside', focus: {},
++    speakers: ['', 'bori', 'visitor', 'visitor', 'bori', 'visitor'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {1, 2, 3},
++    stage: [
++      [StageItem('visitor', 0.54, .73, 0.52, pose: 'sleep', move: StageMove.sleepy), ],
++      [StageItem('bori', 0.25, .73, 0.44, pose: 'idle', move: StageMove.look), StageItem('visitor', 0.72, .73, 0.46, pose: 'sleep', move: StageMove.sleepy), ],
++      [StageItem('bori', 0.23, .73, 0.4, pose: 'idle', move: StageMove.still), StageItem('visitor', 0.69, .73, 0.48, pose: 'gift', move: StageMove.jump), ],
++      [StageItem('bori', 0.23, .73, 0.4, pose: 'idle', move: StageMove.still), StageItem('visitor', 0.69, .73, 0.48, pose: 'gift', move: StageMove.sad), ],
++      [StageItem('bori', 0.26, .73, 0.46, pose: 'wave', move: StageMove.hop), StageItem('i:tea_26', 0.5, .75, 0.19), StageItem('visitor', 0.75, .73, 0.42, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.2, .73, 0.39, pose: 'happy', move: StageMove.still), StageItem('i:tea_26', 0.43, .75, 0.19), StageItem('visitor', 0.7, .73, 0.49, pose: 'happy', move: StageMove.shy), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:visitor:2', prefix: 'guest.visitor.2', goKey: 'guest.visitor.2.go', picture: _g, area: 'starry_hill', focus: {},
++    speakers: ['visitor', 'dubu', 'bori', 'visitor', 'visitor', 'bori'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {1, 2, 3},
++    stage: [
++      [StageItem('visitor', 0.56, .73, 0.52, pose: 'gift', move: StageMove.proud), ],
++      [StageItem('dubu', 0.27, .73, 0.47, pose: 'idle', move: StageMove.look), StageItem('visitor', 0.73, .73, 0.45, pose: 'gift', move: StageMove.still), ],
++      [StageItem('bori', 0.24, .73, 0.44, pose: 'idle', move: StageMove.look), StageItem('k:letter', 0.49, .75, 0.2), StageItem('visitor', 0.76, .73, 0.43, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.2, .73, 0.38, pose: 'happy', move: StageMove.still), StageItem('visitor', 0.65, .73, 0.53, pose: 'gift', move: StageMove.jump), ],
++      [StageItem('i:tea_17', 0.17, .75, 0.2), StageItem('i:tea_17', 0.38, .75, 0.2), StageItem('visitor', 0.71, .73, 0.49, pose: 'happy', move: StageMove.laugh), ],
++      [StageItem('bori', 0.26, .73, 0.46, pose: 'wave', move: StageMove.hop), StageItem('i:tea_17', 0.5, .75, 0.17), StageItem('visitor', 0.76, .73, 0.44, pose: 'happy', move: StageMove.still), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:yuja:0', prefix: 'guest.yuja.0', goKey: 'guest.yuja.0.go', picture: _g, area: 'seaside', focus: {},
++    speakers: ['visitor', 'yuja', 'bori', 'yuja', 'yuja', 'bori'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {1, 3, 4},
++    stage: [
++      [StageItem('yuja', 0.27, .73, 0.46, pose: 'idle', move: StageMove.still), StageItem('visitor', 0.72, .73, 0.48, pose: 'wave', move: StageMove.jump), ],
++      [StageItem('yuja', 0.54, .73, 0.56, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.25, .73, 0.44, pose: 'happy', move: StageMove.hop), StageItem('yuja', 0.72, .73, 0.47, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.51, pose: 'idle', move: StageMove.nod), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.51, pose: 'gift', move: StageMove.look), ],
++      [StageItem('bori', 0.27, .73, 0.47, pose: 'wave', move: StageMove.jump), StageItem('yuja', 0.72, .73, 0.46, pose: 'gift', move: StageMove.still), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:yuja:1', prefix: 'guest.yuja.1', goKey: 'guest.yuja.1.go', picture: _g, area: 'greenhouse', focus: {},
++    speakers: ['yuja', 'nabi', 'yuja', 'bori', 'nabi', 'yuja'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {0, 2},
++    stage: [
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'wave', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.51, pose: 'gift', move: StageMove.still), ],
++      [StageItem('nabi', 0.27, .73, 0.46, pose: 'idle', move: StageMove.look), StageItem('yuja', 0.72, .73, 0.47, pose: 'gift', move: StageMove.still), ],
++      [StageItem('nabi', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.52, pose: 'gift', move: StageMove.jump), ],
++      [StageItem('bori', 0.26, .73, 0.46, pose: 'happy', move: StageMove.hop), StageItem('yuja', 0.72, .73, 0.47, pose: 'gift', move: StageMove.still), ],
++      [StageItem('nabi', 0.27, .73, 0.47, pose: 'happy', move: StageMove.proud), StageItem('yuja', 0.72, .73, 0.46, pose: 'idle', move: StageMove.still), ],
++      [StageItem('nabi', 0.22, .73, 0.39, pose: 'happy', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.52, pose: 'happy', move: StageMove.sway), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:yuja:2', prefix: 'guest.yuja.2', goKey: 'guest.yuja.2.go', picture: _g, area: 'snow_village', focus: {},
++    speakers: ['bori', 'yuja', 'visitor', 'yuja', 'bori', 'yuja'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {1, 3, 5},
++    stage: [
++      [StageItem('bori', 0.26, .73, 0.45, pose: 'idle', move: StageMove.look), StageItem('u:gift', 0.49, .75, 0.17), StageItem('yuja', 0.75, .73, 0.44, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.51, pose: 'gift', move: StageMove.nod), ],
++      [StageItem('yuja', 0.24, .73, 0.41, pose: 'idle', move: StageMove.still), StageItem('visitor', 0.7, .73, 0.5, pose: 'gift', move: StageMove.jump), ],
++      [StageItem('yuja', 0.32, .73, 0.5, pose: 'idle', move: StageMove.still), StageItem('u:gift', 0.6, .75, 0.17), StageItem('visitor', 0.82, .73, 0.38, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.27, .73, 0.47, pose: 'happy', move: StageMove.jump), StageItem('u:gift', 0.5, .75, 0.17), StageItem('yuja', 0.75, .73, 0.44, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('yuja', 0.68, .73, 0.52, pose: 'wave', move: StageMove.nod), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:jasmine:0', prefix: 'guest.jasmine.0', goKey: 'guest.jasmine.0.go', picture: _g, area: 'pond', focus: {},
++    speakers: ['yuja', 'jasmine', 'bori', 'jasmine', 'bori', 'jasmine'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {0, 5},
++    stage: [
++      [StageItem('yuja', 0.3, .73, 0.48, pose: 'wave', move: StageMove.proud), StageItem('jasmine', 0.73, .73, 0.46, pose: 'idle', move: StageMove.still), ],
++      [StageItem('jasmine', 0.55, .73, 0.54, pose: 'wave', move: StageMove.hop), ],
++      [StageItem('bori', 0.27, .73, 0.46, pose: 'happy', move: StageMove.jump), StageItem('jasmine', 0.73, .73, 0.47, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'happy', move: StageMove.still), StageItem('jasmine', 0.68, .73, 0.51, pose: 'gift', move: StageMove.nod), ],
++      [StageItem('bori', 0.27, .73, 0.46, pose: 'happy', move: StageMove.hop), StageItem('jasmine', 0.73, .73, 0.47, pose: 'gift', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('jasmine', 0.68, .73, 0.51, pose: 'idle', move: StageMove.shy), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:jasmine:1', prefix: 'guest.jasmine.1', goKey: 'guest.jasmine.1.go', picture: _g, area: 'greenhouse', focus: {},
++    speakers: ['jasmine', 'jasmine', 'kwak', 'jasmine', 'dotori', 'jasmine'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {},
++    stage: [
++      [StageItem('jasmine', 0.55, .73, 0.54, pose: 'gift', move: StageMove.still), ],
++      [StageItem('kwak', 0.24, .73, 0.41, pose: 'idle', move: StageMove.still), StageItem('jasmine', 0.7, .73, 0.5, pose: 'gift', move: StageMove.look), ],
++      [StageItem('kwak', 0.29, .73, 0.5, pose: 'wave', move: StageMove.jump), StageItem('jasmine', 0.75, .73, 0.44, pose: 'idle', move: StageMove.still), ],
++      [StageItem('dotori', 0.24, .73, 0.41, pose: 'idle', move: StageMove.still), StageItem('jasmine', 0.7, .73, 0.5, pose: 'gift', move: StageMove.nod), ],
++      [StageItem('dotori', 0.29, .73, 0.5, pose: 'idle', move: StageMove.jump), StageItem('jasmine', 0.75, .73, 0.44, pose: 'happy', move: StageMove.still), ],
++      [StageItem('kwak', 0.18, .73, 0.36, pose: 'happy', move: StageMove.still), StageItem('dotori', 0.43, .73, 0.34, pose: 'happy', move: StageMove.still), StageItem('jasmine', 0.76, .73, 0.46, pose: 'happy', move: StageMove.sway), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:jasmine:2', prefix: 'guest.jasmine.2', goKey: 'guest.jasmine.2.go', picture: _g, area: 'snow_village', focus: {},
++    speakers: ['jasmine', 'bori', 'bori', 'jasmine', 'bori', 'jasmine'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {1, 2},
++    stage: [
++      [StageItem('bori', 0.24, .73, 0.41, pose: 'idle', move: StageMove.still), StageItem('jasmine', 0.7, .73, 0.5, pose: 'gift', move: StageMove.look), ],
++      [StageItem('bori', 0.28, .73, 0.47, pose: 'idle', move: StageMove.sad), StageItem('jasmine', 0.74, .73, 0.45, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.28, .73, 0.47, pose: 'idle', move: StageMove.look), StageItem('jasmine', 0.74, .73, 0.45, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('jasmine', 0.68, .73, 0.51, pose: 'gift', move: StageMove.nod), ],
++      [StageItem('bori', 0.27, .73, 0.47, pose: 'wave', move: StageMove.jump), StageItem('jasmine', 0.73, .73, 0.46, pose: 'idle', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'happy', move: StageMove.still), StageItem('jasmine', 0.68, .73, 0.52, pose: 'happy', move: StageMove.shy), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:clove:0', prefix: 'guest.clove.0', goKey: 'guest.clove.0.go', picture: _g, area: 'seaside', focus: {},
++    speakers: ['clove', 'visitor', 'clove', 'bori', 'clove', 'bori'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {4},
++    stage: [
++      [StageItem('clove', 0.55, .73, 0.54, pose: 'gift', move: StageMove.still), ],
++      [StageItem('visitor', 0.29, .73, 0.5, pose: 'idle', move: StageMove.jump), StageItem('clove', 0.75, .73, 0.46, pose: 'gift', move: StageMove.still), ],
++      [StageItem('visitor', 0.22, .73, 0.42, pose: 'idle', move: StageMove.still), StageItem('clove', 0.69, .73, 0.51, pose: 'gift', move: StageMove.nod), ],
++      [StageItem('bori', 0.27, .73, 0.47, pose: 'happy', move: StageMove.jump), StageItem('clove', 0.73, .73, 0.47, pose: 'gift', move: StageMove.still), ],
++      [StageItem('bori', 0.22, .73, 0.39, pose: 'idle', move: StageMove.still), StageItem('clove', 0.69, .73, 0.51, pose: 'idle', move: StageMove.shy), ],
++      [StageItem('bori', 0.26, .73, 0.46, pose: 'wave', move: StageMove.hop), StageItem('i:tea_26', 0.49, .75, 0.18), StageItem('clove', 0.75, .73, 0.45, pose: 'happy', move: StageMove.still), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:clove:1', prefix: 'guest.clove.1', goKey: 'guest.clove.1.go', picture: _g, area: 'pond', focus: {},
++    speakers: ['visitor', 'clove', 'visitor', 'clove', 'visitor', 'clove'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {2},
++    stage: [
++      [StageItem('visitor', 0.32, .73, 0.52, pose: 'wave', move: StageMove.jump), StageItem('clove', 0.77, .73, 0.43, pose: 'idle', move: StageMove.still), ],
++      [StageItem('visitor', 0.24, .73, 0.44, pose: 'idle', move: StageMove.still), StageItem('clove', 0.71, .73, 0.5, pose: 'idle', move: StageMove.look), ],
++      [StageItem('visitor', 0.32, .73, 0.52, pose: 'idle', move: StageMove.look), StageItem('clove', 0.77, .73, 0.43, pose: 'idle', move: StageMove.still), ],
++      [StageItem('visitor', 0.24, .73, 0.44, pose: 'idle', move: StageMove.still), StageItem('clove', 0.71, .73, 0.5, pose: 'wave', move: StageMove.nod), ],
++      [StageItem('i:flower_06', 0.15, .75, 0.18), StageItem('visitor', 0.45, .73, 0.5, pose: 'happy', move: StageMove.jump), StageItem('clove', 0.82, .73, 0.4, pose: 'walk', move: StageMove.still), ],
++      [StageItem('visitor', 0.25, .73, 0.43, pose: 'walk', move: StageMove.hop), StageItem('clove', 0.71, .73, 0.51, pose: 'walk', move: StageMove.hop), ],
++    ],
++  ),
++  const TalkScene(key: 'guest:clove:2', prefix: 'guest.clove.2', goKey: 'guest.clove.2.go', picture: _g, area: 'yard', focus: {},
++    speakers: ['jasmine', 'clove', 'bori', '', 'bori', 'yuja', 'visitor'], camera: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4], calm: {5},
++    stage: [
++      [StageItem('jasmine', 0.29, .73, 0.48, pose: 'gift', move: StageMove.hop), StageItem('clove', 0.74, .73, 0.47, pose: 'gift', move: StageMove.still), ],
++      [StageItem('clove', 0.55, .73, 0.54, pose: 'gift', move: StageMove.nod), ],
++      [StageItem('bori', 0.29, .73, 0.49, pose: 'wave', move: StageMove.jump), StageItem('clove', 0.75, .73, 0.45, pose: 'gift', move: StageMove.still), ],
++      [StageItem('i:flower_06', 0.5, .75, 0.34), ],
++      [StageItem('bori', 0.4, .73, 0.49, pose: 'happy', move: StageMove.shy), StageItem('i:flower_06', 0.69, .75, 0.19), ],
++      [StageItem('yuja', 0.32, .73, 0.5, pose: 'happy', move: StageMove.sway), StageItem('jasmine', 0.78, .73, 0.42, pose: 'happy', move: StageMove.still), ],
++      [StageItem('yuja', 0.14, .73, 0.32, pose: 'happy', move: StageMove.still), StageItem('visitor', 0.4, .73, 0.4, pose: 'happy', move: StageMove.jump), StageItem('clove', 0.67, .73, 0.34, pose: 'happy', move: StageMove.still), StageItem('jasmine', 0.88, .73, 0.32, pose: 'happy', move: StageMove.still), ],
++    ],
++  ),
++];
+diff -ruN lib/ui/home_screen.dart b/lib/ui/home_screen.dart
+--- lib/ui/home_screen.dart	2026-12-29 23:27:30.200373271 +0000
++++ b/lib/ui/home_screen.dart	2026-12-30 04:57:50.061153318 +0000
+@@ -1,3 +1,4 @@
++import 'story_talk.dart';
+ import 'dart:async';
+ import 'dart:math';
+ 
+@@ -3707,39 +3708,46 @@
+     // 창 · 광고가 떠 있는 동안 손님이 떠나지 않게 (떠나면 아무것도 못 받는다)
+     final release = RewardHold.visitor(game);
+     try {
++      final st = Art.guestStory;
++      if (st != null) {
++        await showTalkScene(context, TalkScene.byKey('guest:$st')!);
++        Art.guestStory = null;
++        _guestAfter = true;
++        _guestEnd = st.endsWith(':2');
++      }
+       await _visitorFlow();
+     } finally {
+       release();
+     }
+   }
+ 
++  bool _guestAfter = false, _guestEnd = false;
+   Future<void> _visitorFlow() async {
+     final base = game.visitorCoins(withAd: false);
+-    final hello = OneLiner.visitor.say();
++    final hello = tr(_guestAfter ? 'guest.open.${Art.guest}' : 'guest.say.${Art.guest}');
+     final withAd = await showDialog<bool>(
+       context: context,
+       builder: (ctx) => GameDialog(
+-        bg: 'snow_village',
++        bg: Garden.areaAt(game.currentArea).id,
+         banner: 'gold',
+-        title: IconText(tr('visitor.title'), textAlign: TextAlign.center),
++        title: IconText(tr('guest.gift', {'name': tr('friend.${Art.guest}.name')}), textAlign: TextAlign.center),
+         onClose: () => Navigator.pop(ctx),
+         stage: Row(
+           mainAxisSize: MainAxisSize.min,
+           crossAxisAlignment: CrossAxisAlignment.end,
+           children: [
+-            ArtImage(Art.visitor('wave'), size: 92),
+-            ArtImage(Art.gift, size: 56),
++            ArtImage(Art.visitor('gift'), size: 124),
+           ],
+         ),
+         content: Column(
+           mainAxisSize: MainAxisSize.min,
+           children: [
+-            OfferNote(hello),
++            GardenBubble(text: hello, size: 15, down: true),
+             const SizedBox(height: 10),
+             OfferPair(
+               plain: OfferChoice(
+                 title: tr('offer.plain'),
+-                items: [(Art.icon('coins_s'), fmt(base))],
++                items: [(Art.icon('coins_s'), fmt(base)), if (_guestEnd) (Art.icon('energy'), '+40')],
+                 button: tr('visitor.take'),
+                 onTap: () => Navigator.pop(ctx, false),
+               ),
+@@ -3751,6 +3759,7 @@
+                   (Art.icon('coins_l'), fmt(game.visitorCoins(withAd: true))),
+                   (Art.icon('star'), '+${GameConfig.visitorAdStars}'),
+                   if (game.isUnlocked(Feature.boost)) (Art.icon('boost'), ''),
++                  if (_guestEnd) (Art.icon('energy'), '+40'),
+                 ],
+                 button: tr('offer.watch'),
+                 best: true,
+@@ -3773,16 +3782,21 @@
+     }
+     final r = game.claimVisitor(withAd: ok); // 붙잡은 채로 받는다
+     if (r != null && mounted) {
+-      RewardPopup.show(
+-        context,
+-        Reward(coins: r.coins.round(), stars: r.stars),
+-        title: tr('reward.visitor'),
+-        sub: r.boost == null
+-            ? null
+-            : tr('boost.trialOn', {
+-                'name': tr('boost.${r.boost!.name}'),
+-                'n': Boosts.trial.inMinutes,
+-              }),
++      await showDialog<void>(
++        context: context,
++        builder: (ctx) => GameDialog(
++          bg: Garden.areaAt(game.currentArea).id,
++          title: IconText(tr('guest.gift', {'name': tr('friend.${Art.guest}.name')}), textAlign: TextAlign.center),
++          stage: ArtImage(Art.visitor('happy'), size: 124),
++          content: Column(mainAxisSize: MainAxisSize.min, children: [
++            GardenBubble(text: tr('guest.bye.${Art.guest}'), size: 15, down: true),
++            const SizedBox(height: 12),
++            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
++              for (final (a, t) in [(Art.icon('coins_l'), '+${fmt(r.coins)}'), if (r.stars > 0) (Art.icon('star'), '+${r.stars}'), if (_guestEnd) (Art.icon('energy'), '+40')])
++                Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Column(children: [ArtImage(a, size: 56), Text(t, style: const TextStyle(fontSize: 20, color: Color(0xFF5A3A22)))])),
++            ]),
++          ]),
++        ),
+       );
+     }
+   }
+diff -ruN lib/ui/story_talk.dart b/lib/ui/story_talk.dart
+--- lib/ui/story_talk.dart	2026-12-29 00:26:30.088006609 +0000
++++ b/lib/ui/story_talk.dart	2026-12-30 04:48:47.270048261 +0000
+@@ -12,6 +12,7 @@
+ import '../services/audio_service.dart';
+ import '../services/story_voice.dart';
+ import 'later_scenes.dart';
++import 'guest_scenes.dart';
+ import 'small_scenes.dart';
+ import 'story_fx.dart';
+ import 'story_scenes.dart';
+@@ -508,6 +509,7 @@
+ 
+   static TalkScene? byKey(String key) {
+     for (final s in [
++      ...guestScenes,
+       ...smallScenes,
+       ...laterScenes,
+       opening,
+@@ -551,6 +553,10 @@
+   'danbi': Color(0xFFC8622A),
+   'malang': Color(0xFFD9607F),
+   'dalong': Color(0xFF8A7488),
++  'visitor': Color(0xFFA85F3E),
++  'yuja': Color(0xFFC08A1E),
++  'jasmine': Color(0xFF9A78C4),
++  'clove': Color(0xFF4C5C92),
+ };
+ Color friendTagColor(String id) => _nameColors[id] ?? const Color(0xFF8A6A48);
+ 
+diff -ruN tool/promo/preview/main_preview.dart b/tool/promo/preview/main_preview.dart
+--- tool/promo/preview/main_preview.dart	2026-12-29 23:09:48.682568523 +0000
++++ b/tool/promo/preview/main_preview.dart	2026-12-30 04:53:13.706701880 +0000
+@@ -313,6 +313,7 @@
+   // 기사 · 홍보 원본 캡처: 이번 구역 장식을 모두 놓고(full=1) 한 디자인으로(dst=0 기본 · 1 고급 · 2 특별) 맞춘다
+   final qp = Uri.base.queryParameters;
+   if (qp['full'] == '1') game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
++  if (qp['g'] != null) { Art.guest = qp['g']!; Art.guestStory = qp['gs']; game.visitorUntil = game.now.add(const Duration(seconds: 300)); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } }
+   // D-414: beds=0~3 (모두 그 단계) · beds=mix (자리마다 다르게), lamp=1 (패스 쓰는 중: 이달의 등불)
+   if (qp['beds'] != null) { for (var a = 0; a < 12; a++) { for (var i = 0; i < 8; i++) { final st = int.tryParse(qp['beds']!) ?? (i % 4); if (st > 0) game.beds['$a:$i'] = st; } } }
+   if (qp['lamp'] == '1') game.passUntil = game.now.add(const Duration(days: 20));

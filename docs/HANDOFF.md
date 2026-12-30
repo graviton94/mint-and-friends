@@ -60,7 +60,7 @@
 ## 코드 길잡이
 - **깜짝 손님 새로 짜기 (시안 단계, 사용자 확인 전)**: 로즈힙이 켤 때마다 오는 까닭은 다음 방문 시각(`nextVisitorAt`)이 앱을 꺼 둔 동안에도 지나가서다. 안: 하루 두 번쯤(8~12시간) · 켜고 2~6분 뒤 · 선물 두 배.
   - 이야기는 로즈힙이 처음 온 날(레벨 7) 1편으로 시작한다. 그 뒤는 네 번째 정원부터, 새 이야기가 하루 비고 앞 손님 이야기에서 사흘 지나면 한 편씩. 차례: 로즈힙 → 유자(카피바라) → 재스민(알파카) → 클로브(거북이), 저마다 3편씩 모두 12편. 큰 줄기 "이 선물은 누가 보낼까?"
-  - 로즈힙 3편은 화면 시안까지. 나머지는 줄거리만. 그림 발주서(4장, 자세 6개씩)를 드렸다. 12장 대사에 '거북이' 소문이 나오니(`story.hot_spring1.0`) 클로브 글을 쓸 때 섞이지 않게 본다.
+  - 그림 4장을 모두 받았고 12편 시안과 선물 창 시안을 보여 드렸다 (답을 기다림). 받은 그림 · 성격과 말투 · 대사 · 순서는 `content/updates/guests/README.md`. 만들 때는 8개 언어, `personas.md` · `story_bible.md`, BIBLE D-455, 받은 뒤 다른 창이 바로 겹치지 않게 하기까지.
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).
 - 화면 `lib/ui/` : 첫 화면 `home_screen.dart`, 정원 `garden/garden_screen.dart` · `garden_scene.dart`, 큰 창 모음 `sheets.dart`, 이야기 `story_*.dart` · `later_scenes.dart`.
 - 1.3.6 에서 새로 생긴 것: `beds.dart` · `bed_panel.dart`(화단), `pass_lamp.dart`(정원 → 등불 번호와 자리), `music_place.dart`(지금 보이는 정원의 곡), `rest_ad_count.dart`(하루 전면 광고 수).
