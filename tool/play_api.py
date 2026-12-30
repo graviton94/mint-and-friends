@@ -3,7 +3,7 @@
       | feature <season> [--apply] [--only=phoneScreenshots]  (docs/store/season/<season>/<lang>.png 를 언어별 그래픽 이미지로, --apply 없으면 확인만)
 출시 노트는 assets/i18n/<lang>.json 의 patch.<versionName> 에서 가져온다."""
 import base64, hashlib
-import json, sys, time
+import json, os, re, sys, time
 import requests
 import google.auth
 from google.auth.transport.requests import AuthorizedSession
@@ -290,38 +290,108 @@ def products(apply=False):
     print('done' if apply else 'dry run: nothing changed')
 
 
-def product_price(sku, apply=False):
-    """이미 있는 상품 하나의 값을 docs/store/store.json 과 맞춘다 (D-402). 나라마다의 값은 Play 의 환산을 쓴다.
-    글과 다른 상품은 그대로. --apply 없으면 확인만."""
+REGION_FILE = 'docs/store/region_prices.json'
+
+
+def region_rates():
+    """물가 맞춤 비율 {나라: 퍼센트}. 없는 나라는 100 (환율 그대로)."""
+    if not os.path.exists(REGION_FILE):
+        return {}
+    tiers = json.load(open(REGION_FILE))['tiers']
+    return {rc: int(pct) for pct, codes in tiers.items() for rc in codes}
+
+
+def regional(krw, rates, cache={}):
+    """원화 값을 나라마다의 값으로: 비율만큼 낮춘 원화를 Play 가 환산 · 끝자리 정리한 값을 쓴다."""
+    def conv(won):
+        if won not in cache:
+            cache[won] = ok(s.post(f'{API}/pricing:convertRegionPrices',
+                                   json={'price': {'currencyCode': 'KRW', 'units': str(won)}}))
+        return cache[won]
+    base = conv(krw)
+    out = {rc: v['price'] for rc, v in base['convertedRegionPrices'].items()}
+    for rc, pct in rates.items():
+        if rc in out:
+            out[rc] = conv(round(krw * pct / 100))['convertedRegionPrices'][rc]['price']
+    return out, base
+
+
+def amount(p):
+    return int(p.get('units', 0)) + p.get('nanos', 0) / 1e9
+
+
+def store_krw():
     store = json.load(open('docs/store/store.json'))
-    want = next(int(p['price'].replace('₩', '').replace(',', '')) for p in store['products'] if p['id'] == sku)
+    return {p['id']: int(re.search(r'₩([0-9,]+)', p['price'])[1].replace(',', '')) for p in store['products']}
+
+
+def set_one_time(sku, want, apply):
     cur = ok(s.get(f'{API}/oneTimeProducts/{sku}'))
     opts = cur['purchaseOptions']
-    kr = [c['price'] for o in opts for c in o.get('regionalPricingAndAvailabilityConfigs', []) if c['regionCode'] == 'KR']
-    print(sku, 'options', [(o['purchaseOptionId'], o.get('state')) for o in opts], 'KR now', kr, 'want', want)
     if len(opts) != 1:
-        print('more than one purchase option: not changing'); sys.exit(1)
-    if kr and int(kr[0].get('units', 0)) == want:
-        print('same'); return
-    if not apply:
-        print('dry run: nothing changed'); return
-    conv = ok(s.post(f'{API}/pricing:convertRegionPrices',
-                     json={'price': {'currencyCode': 'KRW', 'units': str(want)}}))
-    new = conv['convertedRegionPrices']
+        print(sku, 'more than one purchase option: not changing'); sys.exit(1)
     o = opts[0]
+    new, base = regional(want, region_rates())
+    diff = []
     for c in o['regionalPricingAndAvailabilityConfigs']:
-        if c['regionCode'] in new:
-            c['price'] = new[c['regionCode']]['price']
-    other = conv.get('convertedOtherRegionsPrice', {})
+        n = new.get(c['regionCode'])
+        if n and (amount(n), n['currencyCode']) != (amount(c['price']), c['price']['currencyCode']):
+            diff.append((c['regionCode'], amount(c['price']), amount(n), n['currencyCode']))
+            c['price'] = n
+    print(sku, o.get('state'), 'KRW', want, 'changes', len(diff))
+    for rc, a, b, cur_code in diff:
+        print(f'CHANGE {sku} {rc} {a:g} -> {b:g} {cur_code}')
+    if not apply or not diff:
+        return
+    other = base.get('convertedOtherRegionsPrice', {})
     if o.get('newRegionsConfig') and other.get('usdPrice'):
         o['newRegionsConfig'].update(usdPrice=other['usdPrice'], eurPrice=other['eurPrice'])
     o.pop('state', None)
     ok(s.patch(f'{API}/onetimeproducts/{sku}', params={
-        'regionsVersion.version': conv['regionVersion']['version'], 'updateMask': 'purchaseOptions',
+        'regionsVersion.version': base['regionVersion']['version'], 'updateMask': 'purchaseOptions',
     }, json={'packageName': PKG, 'productId': sku, 'purchaseOptions': [o]}))
     back = ok(s.get(f'{API}/oneTimeProducts/{sku}'))['purchaseOptions'][0]
-    print('now', back.get('state'), [(c['regionCode'], c['price']) for c in back['regionalPricingAndAvailabilityConfigs']
-                                     if c['regionCode'] in ('KR', 'US', 'JP')])
+    print('now', back.get('state'), [(c['regionCode'], amount(c['price'])) for c in back['regionalPricingAndAvailabilityConfigs']
+                                     if c['regionCode'] in ('KR', 'US', 'ID', 'VN')])
+
+
+def product_price(sku, apply=False):
+    """이미 있는 상품 하나의 값을 docs/store/store.json 과 물가 맞춤 비율(region_prices.json)에 맞춘다 (D-402 · D-458).
+    글과 다른 상품은 그대로. --apply 없으면 확인만."""
+    set_one_time(sku, store_krw()[sku], apply)
+    print('done' if apply else 'dry run: nothing changed')
+
+
+def region_apply(apply=False):
+    """모든 상품과 구독을 물가 맞춤 비율에 맞춘다 (D-458). 이미 구독 중인 사람의 값은 바뀌지 않는다 (새로 시작하는 사람부터)."""
+    krw, rates = store_krw(), region_rates()
+    for p in ok(s.get(f'{API}/oneTimeProducts', params={'pageSize': 100})).get('oneTimeProducts', []):
+        if p['productId'] in krw:
+            set_one_time(p['productId'], krw[p['productId']], apply)
+        else:
+            print('skip', p['productId'], '(store.json 에 없음)')
+    for p in ok(s.get(f'{API}/subscriptions')).get('subscriptions', []):
+        want = krw.get(p['productId'])
+        if want is None or len(p.get('basePlans', [])) != 1:
+            print('skip', p['productId']); continue
+        new, base = regional(want, rates)
+        diff = []
+        for c in p['basePlans'][0]['regionalConfigs']:
+            n = new.get(c['regionCode'])
+            if n and (amount(n), n['currencyCode']) != (amount(c['price']), c['price']['currencyCode']):
+                diff.append((c['regionCode'], amount(c['price']), amount(n), n['currencyCode']))
+                c['price'] = n
+        print(p['productId'], 'KRW', want, 'changes', len(diff))
+        for rc, a, b, cur_code in diff:
+            print(f"CHANGE {p['productId']} {rc} {a:g} -> {b:g} {cur_code}")
+        if apply and diff:
+            for b in p['basePlans']:
+                b.pop('state', None)
+            ok(s.patch(f"{API}/subscriptions/{p['productId']}", params={
+                'updateMask': 'basePlans', 'regionsVersion.version': base['regionVersion']['version'],
+            }, json={'packageName': PKG, 'productId': p['productId'], 'basePlans': p['basePlans']}))
+            print('now', p['productId'], 'ok')
+    print('done' if apply else 'dry run: nothing changed')
 
 
 def region_prices():
@@ -550,6 +620,8 @@ if __name__ == '__main__':
         listing('--apply' in sys.argv)
     elif sys.argv[1] == 'product-texts':
         product_texts('--apply' in sys.argv)
+    elif sys.argv[1] == 'region-apply':
+        region_apply('--apply' in sys.argv)
     elif sys.argv[1] == 'region-prices':
         region_prices()
     elif sys.argv[1] == 'product-price':
