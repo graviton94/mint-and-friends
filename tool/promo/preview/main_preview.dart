@@ -320,6 +320,9 @@ Future<void> main() async {
     game.guestStep = n ?? GameState.guestTales;
     game.guestId = n == null ? qp['g']! : Friends.guests[n ~/ 3].id;
     game.visitorUntil = game.now.add(const Duration(seconds: 300));
+    final gc = int.tryParse(qp['gc'] ?? ''); // 카드도 들고 온 손님: gc=등급 0~3
+    if (gc != null) game.guestCard = PhotoCards.guest(game.guestId)[gc];
+    if (qp['thx'] == '1') game.guestThanks = true;
     game.markGardenPassPromo();
     for (final t in ['offlineCap', 'autoMerge', 'autoSpawn', 'upgrades', 'spawnLevel', 'vault']) { game.markTip(t); }
   }
@@ -713,6 +716,8 @@ Future<void> main() async {
         }
         if (scenario.startsWith('card') || scenario == 'bookrule' || scenario == 'evgarden') {
           final rng = Random(7);
+          // gc=all: 깜짝 손님 카드 열여섯 장만 (사진첩에서 보기)
+          if (Uri.base.queryParameters['gc'] == 'all') { for (final f in Friends.guests) { for (final c in PhotoCards.guest(f.id)) { game.addCard(c, 'card.src.guest'); } } if (scenario == 'cards') { showCardAlbum(ctx, game); return; } }
           for (var i = 0; i < 40; i++) { game.rollCard('card.src.stamp'); }
           game.addCard(const PhotoCard('dubu', '', 'starry_hill', CardGrade.rainbow, CardEffect.energyRegen), 'card.src.pack');
           game.addCard(const PhotoCard('dubu', '', 'starry_hill', CardGrade.rainbow, CardEffect.energyRegen), 'card.src.pack');

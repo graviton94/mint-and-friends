@@ -9,7 +9,6 @@ import '../game/format.dart';
 import '../game/photo_cards.dart';
 import '../game/trips.dart';
 import '../i18n/l10n.dart';
-import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import 'cards_ui.dart';
 import 'trip_ui.dart';
@@ -1415,7 +1414,7 @@ class _CardOpeningStageState extends State<CardOpeningStage>
                 child: Column(
                   children: [
                     FitLine.oneLine(
-                      '${friendName(c.friend)} · ${cardLookName(c)} · ${cardBgName(c.bg)}',
+                      '${cardWho(c)} · ${cardBgName(c.bg)}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 15,

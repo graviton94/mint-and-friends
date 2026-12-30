@@ -41,6 +41,7 @@ import 'dress_ui.dart';
 import 'event_ui.dart';
 import 'story_ui.dart';
 import 'field_ui.dart';
+import 'guest_offer.dart';
 import 'finale_ui.dart';
 import 'levelup_ui.dart';
 import 'next_way_ui.dart';
@@ -711,6 +712,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         break;
       // 여행 카드는 여행 결과 창이 보여 준다 (D-449: 여행 창을 닫으면 또 뜨던 것)
       case CardEvent(source: 'card.src.trip'):
+        break;
+      // 손님 카드는 선물 받은 창이 함께 보여 준다 (D-455)
+      case CardEvent(source: 'card.src.guest'):
         break;
       // 엔딩 카드는 엔딩 마지막 창이 보여 준다 (D-437)
       case CardEvent(source: 'card.src.ending'):
@@ -3731,14 +3735,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   Future<void> _visitorFlow({bool tale = false}) async {
     final id = game.guestId;
-    final base = game.visitorCoins(withAd: false);
     final hello = tale
         ? tr('guest.open.$id.${(game.guestPartsOf(id) - 1).clamp(0, 2)}')
         : OneLiner.guestSay[id]!.say();
-    // 세 편을 마친 손님의 답례
-    final thanks = game.guestThanks
-        ? (Art.icon('energy'), '+${GameState.episodeReward.energy}')
-        : null;
     final withAd = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
@@ -3755,29 +3754,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           children: [
             GardenBubble(text: hello, size: 15, down: true),
             const SizedBox(height: 10),
-            OfferPair(
-              plain: OfferChoice(
-                title: tr('offer.plain'),
-                items: [(Art.icon('coins_s'), fmt(base)), ?thanks],
-                button: tr('visitor.take'),
-                onTap: () => Navigator.pop(ctx, false),
-              ),
-              big: OfferChoice(
-                title: tr('offer.times', {
-                  'n': GameConfig.visitorAdMultiplier.toInt(),
-                }),
-                items: [
-                  (Art.icon('coins_l'), fmt(game.visitorCoins(withAd: true))),
-                  (Art.icon('star'), '+${fmt(game.guestStars.toDouble())}'),
-                  if (game.isUnlocked(Feature.boost)) (Art.icon('boost'), ''),
-                  ?thanks,
-                ],
-                button: tr('offer.watch'),
-                best: true,
-                lead: true,
-                ad: !adFree,
-                onTap: () => Navigator.pop(ctx, true),
-              ),
+            GuestOffer(
+              guest: id,
+              plain: game.guestGift(withAd: false),
+              big: game.guestGift(withAd: true),
+              ad: !adFree,
+              onPick: (big) => Navigator.pop(ctx, big),
             ),
           ],
         ),
@@ -3796,14 +3778,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (r != null && mounted) {
       await RewardPopup.showGuest(
         context,
-        Reward(coins: r.coins.round(), stars: r.stars, energy: r.energy),
+        Reward(
+          coins: r.coins.round(),
+          stars: r.stars,
+          energy: r.energy,
+          gems: r.gems,
+        ),
         guest: id,
+        card: r.card,
         say: OneLiner.guestBye[id]!.say(),
         sub: r.boost == null
             ? null
             : tr('boost.trialOn', {
                 'name': tr('boost.${r.boost!.name}'),
-                'n': GameState.visitorBoost.inMinutes,
+                'n': GameState.guestBoost.inMinutes,
               }),
       );
     }

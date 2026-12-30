@@ -499,6 +499,16 @@ class StampEvent extends GameEvent {
 
 /// 도장 7개: 그 주 친구 앨범 사진 (D-158).
 /// 사진 카드를 얻었다 (D-239). [count] = 얻은 뒤 같은 카드 장 수, [source] = 문구 키.
+/// 깜짝 손님의 선물 (D-455).
+typedef GuestGift = ({
+  double coins,
+  int stars,
+  int energy,
+  int gems,
+  BoostKind? boost,
+  PhotoCard? card,
+});
+
 class CardEvent extends GameEvent {
   final PhotoCard card;
   final int count;
@@ -1700,6 +1710,19 @@ class GameState extends ChangeNotifier {
   String guestId = 'visitor';
   int? guestTale;
 
+  /// 이번 손님이 들고 온 사진 카드 (광고 선물에 함께, 없으면 null). 올 때 정해지고 창에 그대로 보인다.
+  PhotoCard? guestCard;
+
+  /// 그 손님의 아직 없는 카드가 먼저, 넉 장을 다 모았으면 보통 카드 가운데서.
+  PhotoCard? _drawGuestCard() {
+    if (_rng.nextDouble() >= Tuning.guestCardRate) return null;
+    final left = [
+      for (final c in PhotoCards.guest(guestId))
+        if (!cards.containsKey(c.key)) c,
+    ];
+    return left.isEmpty ? _pickCard() : PhotoCards.pickOf(_rng, left);
+  }
+
   /// 이 손님의 이야기를 몇 편 들었는지 (0 ~ 3).
   int guestPartsOf(String id) =>
       (guestStep - Friends.guests.indexWhere((f) => f.id == id) * guestParts)
@@ -1722,6 +1745,11 @@ class GameState extends ChangeNotifier {
   }
 
   void _guestComes() {
+    _guestArrives();
+    guestCard = _drawGuestCard();
+  }
+
+  void _guestArrives() {
     visitorUntil = now.add(guestWait);
     if (_guestTaleDue) {
       guestTale = guestStep;
@@ -6293,33 +6321,45 @@ class GameState extends ChangeNotifier {
     );
   }
 
+  /// 광고 선물에 손님마다 다르게 얹는 것 (D-455): 로즈힙 코인 2배 30분 · 유자 에너지 · 재스민 별 두 배 · 클로브 다이아.
+  static const Duration guestBoost = Duration(minutes: 30);
+  static const int guestEnergy = 30, guestGems = 3, guestStarTimes = 2;
+
+  /// 지금 온 손님의 선물. 창에 보이는 것과 받는 것이 늘 같게 여기서만 셈한다.
+  GuestGift guestGift({required bool withAd}) => (
+    coins: visitorCoins(withAd: withAd),
+    stars: withAd
+        ? guestStars * (guestId == 'jasmine' ? guestStarTimes : 1)
+        : 0,
+    // 세 편을 마친 손님의 답례는 그냥 받아도 온다 (친구 이야기와 같은 선물)
+    energy:
+        (guestThanks ? episodeReward.energy : 0) +
+        (withAd && guestId == 'yuja' ? guestEnergy : 0),
+    gems: withAd && guestId == 'clove' ? guestGems : 0,
+    boost: withAd && guestId == 'visitor' && isUnlocked(Feature.boost)
+        ? BoostKind.coins
+        : null,
+    card: withAd ? guestCard : null,
+  );
+
   /// 깜짝 손님 선물 받기. 광고를 봤으면 더 크게.
-  ({double coins, int stars, int energy, BoostKind? boost})? claimVisitor({
-    required bool withAd,
-  }) {
+  GuestGift? claimVisitor({required bool withAd}) {
     if (!visitorVisible) return null;
-    final c = visitorCoins(withAd: withAd);
-    final s = withAd ? guestStars : 0;
-    // 광고 선물에는 무작위 부스트 체험 (D-246)
-    final bk = withAd && isUnlocked(Feature.boost)
-        ? BoostKind.values[_rng.nextInt(BoostKind.values.length)]
-        : null;
-    if (bk != null) grantBoostTrial(bk, visitorBoost, 'visitor');
-    _earn(c, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
-    stars += s;
-    // 세 편을 마친 손님의 답례 (친구 이야기와 같은 선물)
-    final thanks = guestThanks ? episodeReward : const Reward();
+    final gift = guestGift(withAd: withAd);
+    if (gift.boost case final k?) grantBoostTrial(k, guestBoost, 'visitor');
+    _earn(gift.coins, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
+    stars += gift.stars;
     guestThanks = false;
-    if (!thanks.isEmpty) _applyReward(thanks);
+    final more = Reward(energy: gift.energy, gems: gift.gems);
+    if (!more.isEmpty) _applyReward(more);
+    if (gift.card case final c?) addCard(c, 'card.src.guest');
+    guestCard = null;
     visitorUntil = null;
     nextVisitorAt = now.add(_randomVisitorGap());
     _bump(Stat.visitors);
     notifyListeners();
-    return (coins: c, stars: s, energy: thanks.energy, boost: bk);
+    return gift;
   }
-
-  /// 광고 선물에 함께 오는 부스트 체험.
-  static const Duration visitorBoost = Duration(minutes: 10);
 
   // ---------------------------------------------------------------- 누적 기록 · 업적
 
@@ -6703,14 +6743,16 @@ class GameState extends ChangeNotifier {
     return c;
   }
 
+  PhotoCard _pickCard() => PhotoCards.roll(
+    _rng,
+    PhotoCards.looks(),
+    PhotoCards.backgrounds(),
+    normalStreak: cardStreak,
+  );
+
   /// 무료 카드 (출석 · 재단장): 친구 · 옷 · 배경 · 등급 · 효과 모두 무작위.
   PhotoCard rollCard(String source, {CardGrade? atLeast}) {
-    var c = PhotoCards.roll(
-      _rng,
-      PhotoCards.looks(),
-      PhotoCards.backgrounds(),
-      normalStreak: cardStreak,
-    );
+    var c = _pickCard();
     if (atLeast != null && c.grade.index < atLeast.index) {
       c = PhotoCard(c.friend, c.look, c.bg, atLeast, c.effect);
     }
@@ -9863,6 +9905,7 @@ class GameState extends ChangeNotifier {
       if (guestStep > 0) 'guestStep': guestStep,
       if (visitorVisible) 'guestHere': guestId,
       if (visitorVisible && guestTale != null) 'guestTale': true,
+      if (visitorVisible) 'guestCard': ?guestCard?.key,
       if (guestThanks) 'guestThanks': true,
       'guestAt': ?lastGuestAt?.millisecondsSinceEpoch,
       'taleAt': ?lastTaleAt?.millisecondsSinceEpoch,
@@ -9999,7 +10042,7 @@ class GameState extends ChangeNotifier {
     // 떠 있던 게임이 재던 값은 버린다 (D-404): 다른 기기 저장으로 바꾸면 그 수입이 새 저장에 섞였다
     _clearScratch();
     _boostOn.clear();
-    visitorUntil = guestTale = null;
+    visitorUntil = guestTale = guestCard = null;
     guestId = 'visitor';
     coins = (j['coins'] as num).toDouble();
     _stars = (j['stars'] as num?)?.toInt() ?? 0;
@@ -10644,6 +10687,7 @@ class GameState extends ChangeNotifier {
     if (Friends.guests.any((f) => f.id == j['guestHere'])) {
       guestId = j['guestHere'] as String;
       visitorUntil = now.add(guestWait);
+      guestCard = PhotoCard.parse('${j['guestCard']}');
       if (j['guestTale'] == true && guestStep < guestTales) {
         guestTale = guestStep;
         guestId = Friends.guests[guestStep ~/ guestParts].id;

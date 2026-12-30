@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/trips.dart';
+import '../game/tuning.dart';
 import '../i18n/l10n.dart';
 import '../services/analytics_service.dart';
 import 'trip_ui.dart';
@@ -27,7 +28,7 @@ enum Explain {
 
   List<String> get icons => switch (this) {
     trip => [tripIcon, postcardIcon, 'garden_album'],
-    cards => ['stamp', postcardIcon, 'sparkle'],
+    cards => ['stamp', postcardIcon, 'gift', 'sparkle'],
     field => ['decorate', 'calendar', 'friends'],
     outfit => ['outfit', tripIcon, 'garden_album'],
   };
@@ -41,6 +42,7 @@ enum Explain {
     (trip, 1) => {'h': Trips.length.inHours},
     (trip, 3) || (cards, 2) => {'n': Trips.postcardsPerCard},
     (cards, 1) => {'n': CheckIn.stampAlbumAt},
+    (cards, 3) => {'p': (Tuning.guestCardRate * 100).round()},
     _ => const {},
   };
 }

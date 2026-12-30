@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/game/tuning.dart';
+import 'package:mint_and_friends/ui/cards_ui.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/ui/guest_scenes.dart';
 import 'package:mint_and_friends/ui/later_scenes.dart';
@@ -236,6 +238,115 @@ void main() {
       expect(g.stars, before + want);
       g.visitorUntil = now.add(const Duration(minutes: 1));
       expect(g.claimVisitor(withAd: false)!.stars, 0);
+    });
+
+    test('광고 선물은 손님마다 다르다: 창에 보인 그대로 받는다', () {
+      final seen = <String, Object>{};
+      for (final f in Friends.guests) {
+        final g = make()
+          ..guestStep = GameState.guestTales
+          ..guestId = f.id
+          ..visitorUntil = now.add(const Duration(minutes: 1));
+        final show = g.guestGift(withAd: true);
+        final plain = g.guestGift(withAd: false);
+        expect((plain.stars, plain.energy, plain.gems), (0, 0, 0));
+        expect(plain.boost, isNull);
+        expect(show.coins, plain.coins * GameConfig.visitorAdMultiplier);
+        final was = (g.stars, g.energy, g.gems);
+        final got = g.claimVisitor(withAd: true)!;
+        expect(got, show);
+        expect(
+          (g.stars, g.energy, g.gems),
+          (was.$1 + show.stars, was.$2 + show.energy, was.$3 + show.gems),
+        );
+        if (show.boost case final k?) {
+          expect(g.boostLeft(k), GameState.guestBoost);
+        }
+        seen[f.id] = (
+          show.boost,
+          show.energy,
+          show.stars ~/ g.guestStars,
+          show.gems,
+        );
+      }
+      expect(seen, {
+        'visitor': (BoostKind.coins, 0, 1, 0),
+        'yuja': (null, GameState.guestEnergy, 1, 0),
+        'jasmine': (null, 0, GameState.guestStarTimes, 0),
+        'clove': (null, 0, 1, GameState.guestGems),
+      });
+    });
+
+    test('카드: 열에 하나, 그 손님의 없는 카드가 먼저, 다 모으면 보통 카드. 껐다 켜도 같은 카드', () {
+      addTearDown(() => Tuning.guestCardRate = 0.1);
+      GameState at(String id, int seed) => make(seed: seed)
+        ..guestStep = GameState.guestTales
+        ..guestId = id;
+      // 확률
+      var n = 0;
+      final g = at('yuja', 5);
+      for (var i = 0; i < 1500; i++) {
+        meet(g);
+        if (g.guestCard != null) fail('받은 뒤에는 남지 않는다');
+        g.nextVisitorAt = now;
+        play(g, const Duration(minutes: 9), step: const Duration(minutes: 1));
+        if (g.guestCard != null) n++;
+        g.claimVisitor(withAd: false);
+      }
+      expect(n / 1500, closeTo(0.1, 0.03));
+      expect(g.cards, isEmpty); // 그냥 받기에는 카드가 없다
+
+      Tuning.guestCardRate = 1;
+      final h = make()..guestStep = GameState.guestTales;
+      final got = <String, List<CardGrade>>{};
+      while (got.values.fold(0, (a, b) => a + b.length) < 16) {
+        now = now.add(const Duration(hours: 13));
+        h.tick(1);
+        play(h, const Duration(minutes: 9), step: const Duration(minutes: 1));
+        final c = h.guestCard!;
+        final b = make()..load(h.encode());
+        expect(b.guestCard!.key, c.key);
+        final mine = got[h.guestId] ??= [];
+        if (mine.length < 4) {
+          expect(c.friend, h.guestId);
+          expect(mine, isNot(contains(c.grade)));
+          mine.add(c.grade);
+        } else {
+          expect(Friends.guests.any((f) => f.id == c.friend), isFalse);
+        }
+        final had = h.cards[c.key] ?? 0;
+        expect(h.claimVisitor(withAd: true)!.card, c);
+        expect(h.cards[c.key], had + 1);
+      }
+      expect(got.length, 4);
+      for (final f in Friends.guests) {
+        for (final c in PhotoCards.guest(f.id)) {
+          expect(PhotoCard.parse(c.key)!.key, c.key);
+          expect(
+            File('assets/art/friends/${c.friend}_${c.pose}.webp').existsSync(),
+            isTrue,
+          );
+        }
+      }
+    });
+
+    test('카드 효과 글자: 더한 값이 딱 떨어져도 점이 남지 않는다', () {
+      for (final (v, t) in [
+        (0.0, '+0%'),
+        (0.002, '+0.2%'),
+        (0.0025, '+0.25%'),
+        (0.01, '+1%'),
+        (0.0400000001, '+4%'),
+        (0.0399999999, '+4%'),
+        (0.039, '+3.9%'),
+        (0.1, '+10%'),
+        (0.2000001, '+20%'),
+        (0.125, '+12.5%'),
+        (1.0, '+100%'),
+      ]) {
+        expect(cardFxValue(CardEffect.coins, v), t);
+      }
+      expect(cardWho(PhotoCards.guest('yuja').first), isNot(contains('·')));
     });
 
     test('예전 저장(로즈힙을 이미 여러 번 만남)도 첫 편부터, 망가진 값은 바로잡는다', () {

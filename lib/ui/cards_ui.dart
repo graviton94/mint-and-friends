@@ -53,9 +53,8 @@ String cardFxValue(CardEffect e, double v) => switch (e) {
 
 String _pct(double v) {
   final p = v * 100;
-  return p >= 10 || p == p.roundToDouble()
-      ? p.toStringAsFixed(p == p.roundToDouble() ? 0 : 1)
-      : p.toStringAsFixed(p < 1 ? 2 : 1).replaceAll(RegExp(r'0$'), '');
+  // 뒤에 남는 0 과 점을 뗀다 (여럿을 더한 4.0000001 이 '4.' 로 보였다)
+  return p.toStringAsFixed(p < 1 ? 2 : 1).replaceFirst(RegExp(r'\.?0+$'), '');
 }
 
 /// '[[coin]] +0.5%' 처럼 짧게 (카드 아래 띠).
@@ -106,7 +105,10 @@ class PhotoCardView extends StatelessWidget {
     final ending = card.bg == Bloom.endBg;
     final def = ending
         ? null
-        : Friends.all.where((f) => f.id == card.friend).firstOrNull;
+        : [
+            ...Friends.all,
+            ...Friends.guests,
+          ].where((f) => f.id == card.friend).firstOrNull;
     final area = Garden.areas.where((a) => a.id == card.bg).firstOrNull;
     final bg = area == null
         ? ArtRef(
@@ -283,6 +285,11 @@ class PhotoCardView extends StatelessWidget {
 
 String cardLookName(PhotoCard c) =>
     c.look.isEmpty ? tr('card.lookBase') : tr('outfit.${c.look}');
+
+/// 친구 · 옷. 옷이 없는 깜짝 손님은 이름만.
+String cardWho(PhotoCard c) => Friends.guests.any((f) => f.id == c.friend)
+    ? friendName(c.friend)
+    : '${friendName(c.friend)} · ${cardLookName(c)}';
 
 String cardBgName(String id) {
   if (id == Bloom.endBg) return tr('bloom.title');
@@ -709,9 +716,7 @@ Future<void> showCardDetail(
         PhotoCardView(card: card, count: n, width: 180),
         const SizedBox(height: 10),
         FitLine.oneLine(
-          card.bg == Bloom.endBg
-              ? tr('bloom.gift2Sub')
-              : '${friendName(card.friend)} · ${cardLookName(card)}',
+          card.bg == Bloom.endBg ? tr('bloom.gift2Sub') : cardWho(card),
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 16),
         ),

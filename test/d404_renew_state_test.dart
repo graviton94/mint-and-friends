@@ -153,7 +153,8 @@ Map<String, dynamic> _rich() {
     'maxDay': 20270105, 'trustDay': 20270105,
     'visitorNext': _ms(const Duration(minutes: 9)), 'merges': 4000,
     'guestStep': 3, 'guestThanks': true, 'guestAt': _ms(),
-    'guestHere': 'yuja', 'guestTale': true, 'taleAt': _ms(),
+    'guestHere': 'yuja', 'guestTale': true,
+    'guestCard': 'yuja||pond|0|1|idle', 'taleAt': _ms(),
     'stats': {'orders': 900, 'daysPlayed': 40, 'orderStars': 5000, 'trips': 3},
     'spSeen': [1, 2], 'spGemDay': _today, 'spStarDay': _today, 'spStarN': 2,
     'spDay': _today, 'spToday': 3, 'ach': {'merges': 2}, 'achV': 2,
@@ -239,7 +240,7 @@ spSeen spGemDay spStarDay spStarN spDay spToday ach achV mornDay updateSeen fgNe
 seenHi lvOff savedAt tripRest tripGift tripWeek tripWeekCount tripBookGot postcards
 tripGemDay tripGemCount tripCards keeps tripFast tripGiftLv tripGemPart
 dress dressNew skin ring
-guestStep guestThanks guestAt taleAt guestHere guestTale
+guestStep guestThanks guestAt taleAt guestHere guestTale guestCard
 '''
         .trim()
         .split(RegExp(r'\s+'))

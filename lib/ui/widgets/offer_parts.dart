@@ -159,7 +159,6 @@ class OfferChoice {
     required this.onTap,
     this.best = false,
     this.ad = false,
-    this.lead = false,
   });
   final String title;
 
@@ -171,9 +170,6 @@ class OfferChoice {
 
   /// 광고를 보고 받는 쪽 (버튼에 광고 그림).
   final bool ad;
-
-  /// 둘째 것도 눈에 띄게 (깜짝 손님의 별, D-455).
-  final bool lead;
 }
 
 /// 그냥 받기 | 광고 보고 더 받기: 두 카드를 나란히 놓고 견준다.
@@ -234,15 +230,12 @@ class OfferPair extends StatelessWidget {
                     children: [
                       for (final (i, e) in o.items.skip(1).indexed) ...[
                         if (i > 0) const SizedBox(width: 7),
-                        ArtImage(e.$1, size: o.lead && i == 0 ? 36 : 24),
+                        ArtImage(e.$1, size: 24),
                         if (e.$2.isNotEmpty) ...[
                           const SizedBox(width: 3),
                           Text(
                             e.$2,
-                            style: TextStyle(
-                              fontSize: o.lead && i == 0 ? 24 : 16,
-                              color: _ink,
-                            ),
+                            style: const TextStyle(fontSize: 16, color: _ink),
                           ),
                         ],
                       ],

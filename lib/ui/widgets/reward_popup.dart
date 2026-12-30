@@ -8,7 +8,9 @@ import '../../game/config.dart';
 import '../../game/format.dart';
 import '../../game/meta.dart' show Reward;
 import '../../i18n/l10n.dart';
+import '../../game/photo_cards.dart';
 import '../../i18n/names.dart';
+import '../cards_ui.dart';
 import '../../services/audio_service.dart';
 import '../garden/garden_scene.dart' show GardenBubble;
 import 'confetti.dart';
@@ -99,6 +101,7 @@ class RewardPopup {
     Reward r, {
     required String guest,
     required String say,
+    PhotoCard? card,
     String? sub,
   }) async {
     final done = Completer<bool>();
@@ -109,8 +112,10 @@ class RewardPopup {
       sub: sub,
       guest: guest,
       say: say,
+      card: card,
       ok: tr('levelUp.ok'),
-      stay: const Duration(milliseconds: 4500),
+      // 카드가 있으면 누를 때까지 남는다
+      stay: card == null ? const Duration(milliseconds: 4500) : null,
       done: done,
     );
     await done.future;
@@ -155,6 +160,7 @@ class RewardPopup {
     bool party = false,
     String? guest,
     String? say,
+    PhotoCard? card,
     Completer<bool>? done,
   }) {
     final overlay =
@@ -201,6 +207,7 @@ class RewardPopup {
         party: party,
         guest: guest,
         say: say,
+        card: card,
         onClose: close,
         onAction: () => close(true),
       ),
@@ -240,10 +247,14 @@ class _RewardView extends StatelessWidget {
     this.party = false,
     this.guest,
     this.say,
+    this.card,
   });
 
   /// 선물을 준 손님과 그 인사.
   final String? guest, say;
+
+  /// 그 손님이 함께 준 사진 카드.
+  final PhotoCard? card;
   final String? ok;
   final bool gold;
 
@@ -260,7 +271,21 @@ class _RewardView extends StatelessWidget {
 
   /// 무대에 서는 그림: 산 물건(셋까지) · 주인공 그림 · 받은 재화와 수량.
   Widget _hero() {
-    if (guest case final g?) return ArtImage(Art.guest(g, 'happy'), size: 130);
+    if (guest case final g?) {
+      final face = ArtImage(Art.guest(g, 'happy'), size: 130);
+      return switch (card) {
+        null => face,
+        final c => Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            face,
+            const SizedBox(width: 10),
+            _Pop(delay: 160, child: PhotoCardView(card: c, width: 100)),
+          ],
+        ),
+      };
+    }
     if (goods.length == 1) return ArtImage(goods.first.art, size: 130);
     if (goods.isNotEmpty) {
       return Row(

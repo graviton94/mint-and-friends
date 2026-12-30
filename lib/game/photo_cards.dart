@@ -1,5 +1,5 @@
 // 친구 사진 카드 (D-239): 친구 × 옷 × 배경 × 등급 × 효과. 모을수록 효과가 쌓인다.
-// 확률로 나오는 것은 출석 도장 7개 · 재단장 선물뿐 (무료). 결제 묶음에 넣는 카드는 미리 정해 보여 준다 (확률 없음).
+// 확률로 나오는 것은 출석 도장 7개 · 재단장 선물 · 깜짝 손님(올 때 정해지고 받기 전에 보여 준다)뿐 (무료). 결제 묶음에 넣는 카드는 미리 정해 보여 준다 (확률 없음).
 import 'dart:math';
 
 import 'config.dart';
@@ -112,7 +112,8 @@ class PhotoCards {
         n += poses(f, l).length;
       }
     });
-    return n * backgrounds().length * CardGrade.values.length;
+    return n * backgrounds().length * CardGrade.values.length +
+        Friends.guests.length * CardGrade.values.length;
   }
 
   /// 예전 앨범 사진 ('친구:계절:구역번호') → 일반 카드 (효과는 사진마다 정해진 것).
@@ -231,6 +232,32 @@ class PhotoCards {
     final pose = ps.isEmpty ? '' : ps[rng.nextInt(ps.length)];
     return PhotoCard(f, look, bg, CardGrade.values[g], e, pose: pose);
   }
+
+  /// 깜짝 손님의 카드 (D-455): 손님마다 등급별 한 장씩 넉 장. 효과는 그 손님이 주는 선물과 같은 쪽.
+  static List<PhotoCard> guest(String id) {
+    final n = Friends.guests.indexWhere((f) => f.id == id);
+    const poses = ['idle', 'wave', 'sleep', 'gift'];
+    return [
+      for (final g in CardGrade.values)
+        PhotoCard(
+          id,
+          '',
+          Garden.areas[(n + g.index) % Garden.coreAreas].id,
+          g,
+          const [
+            CardEffect.coins,
+            CardEffect.energyRegen,
+            CardEffect.orderStars,
+            CardEffect.offline,
+          ][n],
+          pose: poses[g.index],
+        ),
+    ];
+  }
+
+  /// [left] 가운데 등급 확률대로 한 장.
+  static PhotoCard pickOf(Random rng, List<PhotoCard> left) =>
+      left[_pick(rng, [for (final c in left) gradeWeights[c.grade.index]])];
 
   static int _pick(Random rng, List<int> w) {
     var r = rng.nextInt(w.fold(0, (a, b) => a + b));
