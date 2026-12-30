@@ -170,7 +170,6 @@ class GameConfig {
   static const Duration visitorFirst = Duration(minutes: 20); // 새 게임의 첫 손님
   static const Duration visitorMinGap = Duration(hours: 8);
   static const Duration visitorMaxGap = Duration(hours: 12);
-  static const Duration visitorStay = Duration(minutes: 3);
 
   /// 앱을 켜자마자 오지 않는다: 켜고 2~6분 뒤.
   static const Duration visitorOpenMin = Duration(minutes: 2);

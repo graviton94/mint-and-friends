@@ -1686,8 +1686,8 @@ class GameState extends ChangeNotifier {
   static const Duration guestTaleGap = Duration(hours: 66);
   static const Duration guestQuiet = Duration(hours: 20);
 
-  /// 손님 이야기는 누를 때까지 기다린다.
-  static const Duration guestWait = Duration(days: 1);
+  /// 손님은 누를 때까지 기다린다: 하루 두 번뿐이라 못 보고 놓치면 아깝다.
+  static const Duration guestWait = Duration(days: 365);
 
   /// 지금까지 들은 손님 이야기 수 (0 ~ [guestTales]).
   int guestStep = 0;
@@ -1722,10 +1722,10 @@ class GameState extends ChangeNotifier {
   }
 
   void _guestComes() {
+    visitorUntil = now.add(guestWait);
     if (_guestTaleDue) {
       guestTale = guestStep;
       guestId = Friends.guests[guestStep ~/ guestParts].id;
-      visitorUntil = now.add(guestWait);
       return;
     }
     guestTale = null;
@@ -1741,8 +1741,6 @@ class GameState extends ChangeNotifier {
     guestId = others.isEmpty
         ? (met.firstOrNull ?? 'visitor')
         : others[_rng.nextInt(others.length)];
-    visitorUntil = now.add(GameConfig.visitorStay);
-    nextVisitorAt = visitorUntil!.add(_randomVisitorGap());
   }
 
   /// 이번 손님의 이야기를 끝까지 봤다. 선물은 그대로 남아 있다.
@@ -1765,7 +1763,7 @@ class GameState extends ChangeNotifier {
     );
     if (nextVisitorAt.isBefore(t)) nextVisitorAt = t;
     // 시계를 되돌린 폰에서 한참 안 오지 않게
-    final far = now.add(GameConfig.visitorMaxGap + GameConfig.visitorStay);
+    final far = now.add(GameConfig.visitorMaxGap);
     if (nextVisitorAt.isAfter(far)) nextVisitorAt = far;
   }
 
@@ -9847,6 +9845,8 @@ class GameState extends ChangeNotifier {
       if (_trustDay > 0) 'trustDay': _trustDay,
       'visitorNext': nextVisitorAt.millisecondsSinceEpoch,
       if (guestStep > 0) 'guestStep': guestStep,
+      if (visitorVisible) 'guestHere': guestId,
+      if (visitorVisible && guestTale != null) 'guestTale': true,
       if (guestThanks) 'guestThanks': true,
       'guestAt': ?lastGuestAt?.millisecondsSinceEpoch,
       'taleAt': ?lastTaleAt?.millisecondsSinceEpoch,
@@ -10624,6 +10624,15 @@ class GameState extends ChangeNotifier {
     guestStep = ((j['guestStep'] as num?)?.toInt() ?? 0).clamp(0, guestTales);
     guestThanks = j['guestThanks'] == true;
     lastGuestAt = ts('guestAt');
+    // 와 있던 손님은 앱을 껐다 켜도 그대로 있다
+    if (Friends.guests.any((f) => f.id == j['guestHere'])) {
+      guestId = j['guestHere'] as String;
+      visitorUntil = now.add(guestWait);
+      if (j['guestTale'] == true && guestStep < guestTales) {
+        guestTale = guestStep;
+        guestId = Friends.guests[guestStep ~/ guestParts].id;
+      }
+    }
     lastTaleAt = ts('taleAt');
     _guestAfterOpen();
     totalMerges = (j['merges'] as num?)?.toInt() ?? 0;

@@ -135,7 +135,7 @@ void main() {
       expect(ids.toSet(), {for (final f in Friends.guests) f.id});
     });
 
-    test('이야기 손님은 누를 때까지 기다리고, 저장하고 다시 켜도 같은 이야기로 온다', () {
+    test('이야기 손님은 누를 때까지 기다리고, 껐다 켜도 같은 이야기로 그대로 있다', () {
       final g = make();
       play(g, const Duration(days: 1));
       expect(g.guestTale, 0);
@@ -143,8 +143,38 @@ void main() {
       g.tick(1);
       expect(g.visitorVisible, isTrue);
       final b = make()..load(g.encode());
-      expect(b.visitorVisible, isFalse);
+      expect(b.visitorVisible, isTrue);
+      expect(b.guestTale, 0);
       expect(meet(b), 'guest:visitor:0');
+    });
+
+    test('선물만 가져온 손님도 누를 때까지 기다리고, 받으면 다음은 8시간 뒤부터', () {
+      final g = make();
+      meet(g);
+      play(g, const Duration(days: 1), step: const Duration(minutes: 1));
+      expect(g.guestTale, isNull);
+      expect(g.visitorVisible, isTrue);
+      final id = g.guestId;
+      // 켜 둔 채로도, 며칠 꺼 두었다 켜도 그대로
+      for (var i = 0; i < 12; i++) {
+        now = now.add(const Duration(hours: 1));
+        g.tick(1);
+      }
+      expect(g.visitorVisible, isTrue);
+      now = now.add(const Duration(days: 3));
+      final b = make()..load(g.encode());
+      b.tick(1);
+      expect(b.visitorVisible, isTrue);
+      expect(b.guestId, id);
+      expect(b.guestTale, isNull);
+      expect(b.claimVisitor(withAd: false), isNotNull);
+      expect(b.visitorVisible, isFalse);
+      expect(
+        b.nextVisitorAt.difference(now),
+        greaterThanOrEqualTo(GameConfig.visitorMinGap),
+      );
+      // 받은 뒤의 저장에는 남지 않는다
+      expect((make()..load(b.encode())).visitorVisible, isFalse);
     });
 
     test('이야기를 보고 선물을 안 받아도 선물은 남고, 이야기는 되풀이하지 않는다', () {
