@@ -118,6 +118,14 @@ report('매출 · 결제 (원화, 광고는 AdMob 추정)', [], ['activeUsers', 
                                          'purchaseRevenue', 'totalAdRevenue', 'totalRevenue'])
 report('결제 상품별', ['customEvent:product'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'iap_purchase'}}})
+report('결제 시도 · 취소 · 오류 (상품별)', ['eventName', 'customEvent:product'], ['eventCount', 'totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': ['iap_begin', 'iap_cancel', 'iap_error']}}})
+report('결제를 눌러 본 사람 (한국 | 그 외)', ['eventName', 'country'], ['totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': [
+           'shop_open', 'starter_view', 'offer_view', 'iap_begin', 'iap_cancel', 'iap_purchase']}}})
+report('다이아를 어디에 쓰나', ['customEvent:what'], ['eventCount', 'totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'gems_spend'}}},
+       order={'metric': {'metricName': 'eventCount'}, 'desc': True})
 report('결제 깔때기 (상점 → 노출 → 시도 → 성공)', ['eventName'], ['eventCount', 'totalUsers'],
        filt={'filter': {'fieldName': 'eventName', 'inListFilter': {'values': [
            'shop_open', 'offer_view', 'starter_view', 'iap_begin', 'iap_cancel', 'iap_error', 'iap_purchase']}}})
