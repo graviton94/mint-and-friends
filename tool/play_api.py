@@ -325,7 +325,8 @@ def store_krw():
     return {p['id']: int(re.search(r'₩([0-9,]+)', p['price'])[1].replace(',', '')) for p in store['products']}
 
 
-def set_one_time(sku, want, apply):
+def set_one_time(sku, want, apply, only=None):
+    """only 가 있으면 그 나라들만 바꾼다 (다른 나라가 환율 차이로 흔들리지 않게)."""
     cur = ok(s.get(f'{API}/oneTimeProducts/{sku}'))
     opts = cur['purchaseOptions']
     if len(opts) != 1:
@@ -334,7 +335,7 @@ def set_one_time(sku, want, apply):
     new, base = regional(want, region_rates())
     diff = []
     for c in o['regionalPricingAndAvailabilityConfigs']:
-        n = new.get(c['regionCode'])
+        n = new.get(c['regionCode']) if only is None or c['regionCode'] in only else None
         if n and (amount(n), n['currencyCode']) != (amount(c['price']), c['price']['currencyCode']):
             diff.append((c['regionCode'], amount(c['price']), amount(n), n['currencyCode']))
             c['price'] = n
@@ -344,7 +345,7 @@ def set_one_time(sku, want, apply):
     if not apply or not diff:
         return
     other = base.get('convertedOtherRegionsPrice', {})
-    if o.get('newRegionsConfig') and other.get('usdPrice'):
+    if only is None and o.get('newRegionsConfig') and other.get('usdPrice'):
         o['newRegionsConfig'].update(usdPrice=other['usdPrice'], eurPrice=other['eurPrice'])
     o.pop('state', None)
     ok(s.patch(f'{API}/onetimeproducts/{sku}', params={
@@ -363,11 +364,11 @@ def product_price(sku, apply=False):
 
 
 def region_apply(apply=False):
-    """모든 상품과 구독을 물가 맞춤 비율에 맞춘다 (D-458). 이미 구독 중인 사람의 값은 바뀌지 않는다 (새로 시작하는 사람부터)."""
+    """region_prices.json 에 있는 나라만, 모든 상품과 구독을 물가 맞춤 비율에 맞춘다 (D-458). 이미 구독 중인 사람의 값은 바뀌지 않는다 (새로 시작하는 사람부터)."""
     krw, rates = store_krw(), region_rates()
     for p in ok(s.get(f'{API}/oneTimeProducts', params={'pageSize': 100})).get('oneTimeProducts', []):
         if p['productId'] in krw:
-            set_one_time(p['productId'], krw[p['productId']], apply)
+            set_one_time(p['productId'], krw[p['productId']], apply, set(rates))
         else:
             print('skip', p['productId'], '(store.json 에 없음)')
     for p in ok(s.get(f'{API}/subscriptions')).get('subscriptions', []):
@@ -377,7 +378,7 @@ def region_apply(apply=False):
         new, base = regional(want, rates)
         diff = []
         for c in p['basePlans'][0]['regionalConfigs']:
-            n = new.get(c['regionCode'])
+            n = new.get(c['regionCode']) if c['regionCode'] in rates else None
             if n and (amount(n), n['currencyCode']) != (amount(c['price']), c['price']['currencyCode']):
                 diff.append((c['regionCode'], amount(c['price']), amount(n), n['currencyCode']))
                 c['price'] = n

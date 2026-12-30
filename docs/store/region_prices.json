@@ -1,0 +1,9 @@
+{
+ "note": "물가 맞춤 비율 (D-458). 숫자 = 환율 그대로의 몇 퍼센트. 없는 나라는 100. 바꾼 뒤 Store products 의 what=region-price",
+ "rule": "세계은행 물가 수준(PA.NUS.PRVT.PLI)을 한국과 견줘 55% 이하 50, 70% 이하 65, 88% 이하 80. 1인당 소득 15000달러 미만은 적어도 80. 25000달러 이상과 자료 없는 나라는 100",
+ "tiers": {
+  "50": ["AZ", "BD", "BF", "BJ", "BY", "DZ", "EG", "ET", "GM", "ID", "IN", "KG", "LA", "LK", "ML", "MM", "MN", "MY", "NG", "NP", "PK", "RW", "SL", "TH", "TJ", "TM", "TN", "TZ", "UA", "UZ", "VN", "ZM"],
+  "65": ["AM", "AO", "BO", "BW", "CG", "CI", "CM", "CO", "DO", "FJ", "GE", "GH", "GN", "GW", "IQ", "KE", "KH", "KZ", "LY", "MA", "MK", "MZ", "NA", "NE", "NI", "PH", "PY", "SN", "SO", "SR", "TD", "TG", "UG", "ZA"],
+  "80": ["AL", "AR", "BA", "BG", "BR", "BZ", "CD", "CF", "CL", "CV", "DJ", "DM", "EC", "FM", "GA", "GD", "GT", "HN", "HT", "JM", "JO", "KM", "LB", "LC", "LR", "MD", "MU", "MV", "MX", "OM", "PA", "PE", "PG", "RO", "RS", "SB", "SV", "TO", "TR", "VU", "WS", "ZW"]
+ }
+}
