@@ -58,6 +58,7 @@
 9. 굴뚝 오두막 고급 디자인(`chimney_cottage_b`)은 새 그림으로 바꿨다 (12-28). 작게 뜯긴 채 남은 그림: `reeds_winter` 줄기 · `malang_autumn_idle` 김 · `icepalace_3` 왼쪽 벽 (게임 크기에서는 거의 안 보임, 다음에 그림을 발주할 때 함께).
 
 ## 코드 길잡이
+- **깜짝 손님 새로 짜기 (시안 단계, 사용자 확인 전)**: 로즈힙이 켤 때마다 오는 까닭은 다음 방문 시각(`nextVisitorAt`)이 앱을 꺼 둔 동안에도 지나가서다. 안: 하루 두 번쯤(8~12시간) · 켜고 2~6분 뒤에 오고 선물은 두 배. 다섯 번째 정원부터, 이야기 장면이 이틀 비면 손님 사이드 스토리 하나. 로즈힙 첫 장면 시안을 보여 줬다.
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).
 - 화면 `lib/ui/` : 첫 화면 `home_screen.dart`, 정원 `garden/garden_screen.dart` · `garden_scene.dart`, 큰 창 모음 `sheets.dart`, 이야기 `story_*.dart` · `later_scenes.dart`.
 - 1.3.6 에서 새로 생긴 것: `beds.dart` · `bed_panel.dart`(화단), `pass_lamp.dart`(정원 → 등불 번호와 자리), `music_place.dart`(지금 보이는 정원의 곡), `rest_ad_count.dart`(하루 전면 광고 수).
