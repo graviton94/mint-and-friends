@@ -82,7 +82,7 @@ Play Console → 수익 창출 → 제품. 이름 55자 · 설명 200자 · 구�
 | 日本語 (ja-JP) | ダイヤ貯金箱 | お願いを終えるたびに貯まったダイヤ（最大900個）をまとめて受け取れます。 |
 | Español (es-419 · es-ES · es-US) | Alcancía de diamantes | Rompe la alcancía y recibe todos los diamantes ahorrados con tus pedidos (hasta 900). |
 
-### `energy_3900` · ₩3,900
+### `energy_3900` · ₩1,900 (12-30 전까지 ₩3,900)
 
 | 언어 | 이름 | 설명 |
 |---|---|---|

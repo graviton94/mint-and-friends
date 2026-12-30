@@ -2588,6 +2588,7 @@ class Offers {
   static const String piggy = 'piggy_5900';
 
   /// 에너지가 떨어졌을 때 묶음 (하루 한 번).
+  /// 상품 번호의 3900 은 처음 정한 값의 흔적이다. 지금 값은 1,900 (D-458).
   static const String energy = 'energy_3900';
 
   /// 새 구역 · 레벨 단계 묶음 (24시간 한정).
@@ -2616,7 +2617,7 @@ class Offers {
   ];
   static const Map<String, int> krw = {
     piggy: 5900,
-    energy: 3900,
+    energy: 1900,
     milestone: 4900,
     eventPass: 4900,
     eventPassDuo: 2900,

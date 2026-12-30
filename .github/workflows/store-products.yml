@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "create = 없는 상품 만들기, texts = 있는 상품 · 구독의 글, price = 상품 하나의 값"
+        description: "create = 없는 상품 만들기, texts = 있는 상품 · 구독의 글, price = 상품 하나의 값, regions = 나라별 값 보기만"
         required: false
         default: "create"
       id:
@@ -41,6 +41,7 @@ jobs:
           case "$WHAT" in
             texts) set -- product-texts ;;
             price) set -- product-price "$ID" ;;
+            regions) set -- region-prices; APPLY=false ;;
             *) set -- products ;;
           esac
           [ "$APPLY" = "true" ] && set -- "$@" --apply

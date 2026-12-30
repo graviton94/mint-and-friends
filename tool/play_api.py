@@ -324,6 +324,24 @@ def product_price(sku, apply=False):
                                      if c['regionCode'] in ('KR', 'US', 'JP')])
 
 
+def region_prices():
+    """읽기만: 상품 · 구독의 지금 나라별 값 (한 줄에 한 나라). 물가 맞춤 값을 정할 때 본다."""
+    def money(p):
+        return f"{int(p.get('units', 0)) + p.get('nanos', 0) / 1e9:g}{p['currencyCode']}"
+    table = {}
+    for p in ok(s.get(f'{API}/oneTimeProducts', params={'pageSize': 100})).get('oneTimeProducts', []):
+        for c in (p.get('purchaseOptions') or [{}])[0].get('regionalPricingAndAvailabilityConfigs', []):
+            table.setdefault(c['regionCode'], {})[p['productId']] = money(c['price'])
+    for p in ok(s.get(f'{API}/subscriptions')).get('subscriptions', []):
+        for b in p.get('basePlans', []):
+            for c in b.get('regionalConfigs', []):
+                table.setdefault(c['regionCode'], {})[p['productId']] = money(c['price'])
+    cols = sorted({k for r in table.values() for k in r})
+    print('PRICES region ' + ' '.join(cols))
+    for rc, r in sorted(table.items()):
+        print('PRICES', rc, ' '.join(r.get(c, '-') for c in cols))
+
+
 def product_texts(apply=False):
     """상품 · 구독의 이름 · 설명 · 혜택을 docs/store/store.json 과 맞춘다 (D-379). 가격과 다른 언어의 글은 그대로 둔다.
     --apply 없으면 무엇이 바뀌는지만 찍는다."""
@@ -532,6 +550,8 @@ if __name__ == '__main__':
         listing('--apply' in sys.argv)
     elif sys.argv[1] == 'product-texts':
         product_texts('--apply' in sys.argv)
+    elif sys.argv[1] == 'region-prices':
+        region_prices()
     elif sys.argv[1] == 'product-price':
         product_price(sys.argv[2], '--apply' in sys.argv)
     elif sys.argv[1] == 'products':
