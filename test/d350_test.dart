@@ -37,7 +37,7 @@ void main() {
         Offers.krw[Offers.energy]!,
         Deal.total(Deal.energyBundle('2026-12-24'), won),
       ),
-      42,
+      72, // ₩1,900 (D-458)
     );
     expect(Deal.pct(Offers.krw[Offers.piggy]!, won.gem * Piggy.cap), 65);
     // 비싸거나 같으면 도장을 찍지 않는다
