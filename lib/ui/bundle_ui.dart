@@ -95,9 +95,10 @@ class Bundle {
               LayoutBuilder(
                 builder: (_, c) => Align(
                   alignment: card
-                      ? const Alignment(0.42, 0.7)
-                      : const Alignment(0.02, 0.85),
-                  child: ArtImage(star!, size: c.maxHeight * 0.7),
+                      ? const Alignment(0.94, 0.9)
+                      // 배너 그림은 왼쪽이 비어 있다
+                      : const Alignment(-0.82, 0.9),
+                  child: ArtImage(star!, size: c.maxHeight * 0.76),
                 ),
               ),
           ],
@@ -371,7 +372,7 @@ Bundle eventDuoBundle(BillingService b, GameState g, EventDef def) {
     combo: true,
     lines: const [],
     banner: def.banner,
-    star: Art.outfitArt(Friends.byId(def.friend), def.outfit),
+    star: Art.eventStar(def),
     art: Art.icon('outfit'),
     colors: const [Color(0xFFFFF3C4), Color(0xFFFFE08A)],
     border: const Color(0xFFD9A21E),

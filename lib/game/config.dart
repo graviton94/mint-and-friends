@@ -166,16 +166,21 @@ class GameConfig {
   static const double friendTapCoins = 1;
   static const Duration friendTapCooldown = Duration(seconds: 30);
 
-  /// 깜짝 손님.
-  static const Duration visitorMinGap = Duration(minutes: 20);
-  static const Duration visitorMaxGap = Duration(minutes: 45);
-  static const Duration visitorStay = Duration(seconds: 60);
+  /// 깜짝 손님 (D-455): 하루 두 번쯤. 전에는 20~45분이라 앱을 켤 때마다 왔다.
+  static const Duration visitorFirst = Duration(minutes: 20); // 새 게임의 첫 손님
+  static const Duration visitorMinGap = Duration(hours: 8);
+  static const Duration visitorMaxGap = Duration(hours: 12);
+  static const Duration visitorStay = Duration(minutes: 3);
 
-  /// 손님 선물: 기본 + 지금 방치 수익 10분치.
+  /// 앱을 켜자마자 오지 않는다: 켜고 2~6분 뒤.
+  static const Duration visitorOpenMin = Duration(minutes: 2);
+  static const Duration visitorOpenMax = Duration(minutes: 6);
+
+  /// 손님 선물: 기본 + 지금 방치 수익 20분치 (D-455: 드물게 오는 만큼 두 배).
   static double visitorCoinsOf(int playerLevel, double incomePerSec) =>
-      10.0 + 3 * playerLevel + incomePerSec * 600; // 그냥 받기
+      20.0 + 6 * playerLevel + incomePerSec * 1200; // 그냥 받기
   static const double visitorAdMultiplier = 2; // 광고 보고 받기
-  static const int visitorAdStars = 5;
+  static const int visitorAdStars = 10;
 
   /// 구조 부탁(판에 막힌 고단계 아이템을 원하는 부탁) 최소 간격. 확률은 Tuning.rescueChance.
   static const Duration rescueOrderGap = Duration(minutes: 10);
@@ -1645,7 +1650,18 @@ class Friends {
   /// 처음부터 있던 친구 (그림 걱정 없이 도감에 보인다).
   static const int coreCount = 8;
 
-  static FriendDef byId(String id) => all.firstWhere((f) => f.id == id);
+  static FriendDef byId(String id) => all.firstWhere(
+    (f) => f.id == id,
+    orElse: () => guests.firstWhere((f) => f.id == id),
+  );
+
+  /// 정원에 놀러 오는 손님 넷 (D-455). 도감 · 부탁 · 여행에는 나오지 않는다. 처음 오는 차례대로.
+  static const List<FriendDef> guests = [
+    FriendDef('visitor', visitorEmoji, FriendBuff.income, 0), // 로즈힙
+    FriendDef('yuja', '🍋', FriendBuff.income, 0),
+    FriendDef('jasmine', '🦙', FriendBuff.income, 0),
+    FriendDef('clove', '🐢', FriendBuff.income, 0),
+  ];
 
   static const String starter = 'bori';
   static const int maxAffection = 60;

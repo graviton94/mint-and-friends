@@ -58,9 +58,10 @@
 9. 굴뚝 오두막 고급 디자인(`chimney_cottage_b`)은 새 그림으로 바꿨다 (12-28). 작게 뜯긴 채 남은 그림: `reeds_winter` 줄기 · `malang_autumn_idle` 김 · `icepalace_3` 왼쪽 벽 (게임 크기에서는 거의 안 보임, 다음에 그림을 발주할 때 함께).
 
 ## 코드 길잡이
-- **깜짝 손님 새로 짜기 (시안 단계, 사용자 확인 전)**: 로즈힙이 켤 때마다 오는 까닭은 다음 방문 시각(`nextVisitorAt`)이 앱을 꺼 둔 동안에도 지나가서다. 안: 하루 두 번쯤(8~12시간) · 켜고 2~6분 뒤 · 선물 두 배.
-  - 이야기는 로즈힙이 처음 온 날(레벨 7) 1편으로 시작한다. 그 뒤는 네 번째 정원부터, 새 이야기가 하루 비고 앞 손님 이야기에서 사흘 지나면 한 편씩. 차례: 로즈힙 → 유자(카피바라) → 재스민(알파카) → 클로브(거북이), 저마다 3편씩 모두 12편. 큰 줄기 "이 선물은 누가 보낼까?"
-  - 그림 4장을 모두 받았고 12편 시안과 선물 창 시안을 보여 드렸다 (답을 기다림). 받은 그림 · 성격과 말투 · 대사 · 순서는 `content/updates/guests/README.md`. 만들 때는 8개 언어, `personas.md` · `story_bible.md`, BIBLE D-455, 받은 뒤 다른 창이 바로 겹치지 않게 하기까지.
+- **1.4.2 준비 (12-30, 출시 허락 전)**: 깜짝 손님 넷과 이야기 12편(D-455), 이벤트 창 배너와 이름표(D-456). 사용자가 12-30 안에 내는 것을 목표로 잡았다. 패치 노트는 `patch.1.4.2`.
+  - 손님: 규칙은 `game_state.dart` 의 '깜짝 손님 넷의 이야기', 장면은 `lib/ui/guest_scenes.dart`, 흐름은 `home_screen.dart` 의 `_onVisitorTap`, 시험은 `test/d455_guests_test.dart`. 저장에 `guestStep` · `guestThanks` · `guestAt` · `taleAt` 가 늘었다. 서버 · 원격 값 · 상품은 바뀐 것이 없다.
+  - 1.4.1 까지 로즈힙을 만나 온 유저도 첫 편부터 듣는다 (첫 줄만 "그 덤불이 또 왔어!"로 다르다).
+  - 업적 '손님맞이'는 손님이 드물어진 만큼 천천히 찬다. 목표 수는 그대로 두었다.
 - 규칙과 숫자 `lib/game/` : 상태는 `game_state.dart`, 정원 · 장식 표는 `config.dart`, 원격으로 바꾸는 값은 `tuning.dart` + `lib/services/remote_tuning.dart` + `tool/remote_config_set.py` (셋을 함께).
 - 화면 `lib/ui/` : 첫 화면 `home_screen.dart`, 정원 `garden/garden_screen.dart` · `garden_scene.dart`, 큰 창 모음 `sheets.dart`, 이야기 `story_*.dart` · `later_scenes.dart`.
 - 1.3.6 에서 새로 생긴 것: `beds.dart` · `bed_panel.dart`(화단), `pass_lamp.dart`(정원 → 등불 번호와 자리), `music_place.dart`(지금 보이는 정원의 곡), `rest_ad_count.dart`(하루 전면 광고 수).

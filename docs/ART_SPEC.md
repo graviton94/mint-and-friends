@@ -69,7 +69,7 @@ python3 tool/slice_sheet.py yard.png 1 1 assets/art/areas/yard_bg.webp --keep-bg
 | `mochi_idle.png`, `mochi_happy.png` | 모찌 (판다) |
 | `danpung_idle.png`, `danpung_happy.png` | 단풍 (여우) |
 | `kongtteok_idle.png`, `kongtteok_happy.png` | 콩떡 (햄스터) |
-| `visitor_idle.png` | 깜짝 손님 (고슴도치) |
+| `visitor` · `yuja` · `jasmine` · `clove` 의 `_idle` `_walk` `_happy` `_wave` `_sleep` `_gift` | 깜짝 손님 넷 (512, D-455) |
 
 `idle` 은 기본 표정, `happy` 는 눈을 감고 웃는 표정 + 양팔을 든 자세. 두 장의 크기와 위치가 같아야 바꿔 그려도 흔들리지 않습니다.
 

@@ -1,9 +1,8 @@
-# 깜짝 손님 넷 (시안 · 사용자 확인 전)
+# 깜짝 손님 넷 (1.4.2 에 들어감, D-455)
 
-게임에는 아직 들어가지 않았다. 확인받은 뒤 만든다 (D-123).
-
-- `art/` 받은 그림을 자른 것 (512, 손님마다 여섯 자세). 로즈힙(visitor)은 가방을 멘 새 그림
-- `script.json` 12편 대사 · `gen_scenes.py` 대사와 장면을 만드는 글 · `draft.patch` 시안 코드 (그대로 쓰지 말고 참고만)
+- 글은 `assets/i18n/*.json` 의 `guest.*`, 장면은 `lib/ui/guest_scenes.dart`, 규칙은 `lib/game/game_state.dart` 의 '깜짝 손님 넷의 이야기', 시험은 `test/d455_guests_test.dart`.
+- `script.json` · `gen_scenes.py` 는 처음 만들 때 쓴 대사와 도구 (기록). 고칠 때는 위의 앱 파일을 고친다.
+- 사진 찍기: `s=main&day=20&plv=20&gs=3` (이야기와 함께, 0~11), `g=yuja` (선물만), 이야기만은 `s=talk&k=guest:yuja:0`.
 
 ## 성격과 말투
 | 손님 | 하는 일 | 말투 | 버릇 | 속마음 |

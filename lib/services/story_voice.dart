@@ -14,8 +14,14 @@ class StoryVoice {
   static const double volume = .42;
 
   /// 몸집이 크고 느긋한 친구는 낮게, 작고 빠른 친구는 높게.
-  static const Set<String> _low = {'dubu', 'mochi', 'bogeul', 'kongtteok'};
-  static const Set<String> _high = {'dotori', 'bangul', 'porong', 'malang'};
+  static const Set<String> _low = {
+    'dubu', 'mochi', 'bogeul', 'kongtteok', //
+    'yuja', 'clove',
+  };
+  static const Set<String> _high = {
+    'dotori', 'bangul', 'porong', 'malang', //
+    'jasmine',
+  };
 
   static String assetOf(String who) =>
       'audio/talk_${_low.contains(who)

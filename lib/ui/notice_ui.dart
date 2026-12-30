@@ -304,7 +304,7 @@ Future<void> showEventNotice(
     context,
     track: 'event:${def.id}',
     banner: def.banner,
-    star: look,
+    star: Art.eventStar(def),
     tag: tr('notice.eventTag'),
     title: tr('event.name.${def.id}'),
     period: tr('notice.period', {
@@ -346,7 +346,7 @@ Future<void> showEventLastDay(
     context,
     track: 'last:${def.id}',
     banner: def.banner,
-    star: look,
+    star: Art.eventStar(def),
     tag: tr('notice.lastTag'),
     title: tr('event.name.${def.id}'),
     period: _endDay(def),
@@ -382,8 +382,6 @@ Future<void> showEventPassPromo(
   EventDef def, {
   VoidCallback? onGo,
 }) {
-  final f = Friends.byId(def.friend);
-  final look = Art.outfitArt(f, def.outfit);
   final gems = EventPass.premium
       .where((r) => r.kind == RewardKind.gems)
       .fold<int>(0, (a, r) => a + r.amount);
@@ -392,7 +390,7 @@ Future<void> showEventPassPromo(
     context,
     track: 'pass:${def.id}',
     banner: def.banner,
-    star: look,
+    star: Art.eventStar(def),
     tag: tr('event.passTitle'),
     title: tr('notice.passTitle'),
     period: tr('notice.passWaiting', {

@@ -313,6 +313,16 @@ Future<void> main() async {
   // 기사 · 홍보 원본 캡처: 이번 구역 장식을 모두 놓고(full=1) 한 디자인으로(dst=0 기본 · 1 고급 · 2 특별) 맞춘다
   final qp = Uri.base.queryParameters;
   if (qp['full'] == '1') game.placed = {0, 1, 2, 3, 4, 5, 6, 7};
+  // 깜짝 손님 (D-455): g=yuja 는 선물만, gs=4 는 그 번째 이야기(0~11)와 함께 온다
+  if (qp['g'] != null || qp['gs'] != null) {
+    final n = int.tryParse(qp['gs'] ?? '');
+    game.guestTale = n;
+    game.guestStep = n ?? GameState.guestTales;
+    game.guestId = n == null ? qp['g']! : Friends.guests[n ~/ 3].id;
+    game.visitorUntil = game.now.add(const Duration(seconds: 300));
+    game.markGardenPassPromo();
+    for (final t in ['offlineCap', 'autoMerge', 'autoSpawn', 'upgrades', 'spawnLevel', 'vault']) { game.markTip(t); }
+  }
   // D-414: beds=0~3 (모두 그 단계) · beds=mix (자리마다 다르게), lamp=1 (패스 쓰는 중: 이달의 등불)
   if (qp['beds'] != null) { for (var a = 0; a < 12; a++) { for (var i = 0; i < 8; i++) { final st = int.tryParse(qp['beds']!) ?? (i % 4); if (st > 0) game.beds['$a:$i'] = st; } } }
   if (qp['lamp'] == '1') game.passUntil = game.now.add(const Duration(days: 20));
@@ -722,6 +732,8 @@ Future<void> main() async {
         if (scenario == 'ccfull') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == 'cocoa'); if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['cocoa'] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, 'cocoa'); }
         if (scenario == 'evfull') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'nlast') { EventPass.debugEvent = EventPass.events.first; showEventLastDay(ctx, game, EventPass.events.first, onGo: () {}); }
+        // 정원 패스 구독 중의 이벤트 패스 할인: duo = 창, duocard = 상점 카드
+        if (scenario == 'duo' || scenario == 'duocard') { game.passUntil = game.now.add(const Duration(days: 20)); final e = EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (scenario == 'duo') { showBundle(ctx, billing, game, (b, g) => eventDuoBundle(b, g, e)); } else { showDialog<void>(context: ctx, builder: (_) => Center(child: SizedBox(width: 330, child: Material(type: MaterialType.transparency, child: BundleCard(eventDuoBundle(billing, game, e), billing: billing))))); } }
         if (scenario == 'npass') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; showEventPassPromo(ctx, game, EventPass.debugEvent!, onGo: () {}); }
         if (scenario == 'ngp') { showGardenPassPromo(ctx, billing, game); }
         if (scenario == 'notice') { EventPass.debugEvent = EventPass.events.first; showEventNotice(ctx, EventPass.events.first, onGo: () {}); }

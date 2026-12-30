@@ -662,7 +662,10 @@ class Sim {
         _ad(AdKind.coinBag)) {
       track('coinBag', () => g.grantCoinBag());
     }
-    if (g.visitorVisible) track('visitor', () => g.claimVisitor(withAd: true));
+    if (g.visitorVisible) {
+      g.finishGuestTale();
+      track('visitor', () => g.claimVisitor(withAd: true));
+    }
     for (var c = 0; c < g.board.length; c++) {
       final it = g.board[c];
       if (it != null && it.isBubble) g.popBubble(c);

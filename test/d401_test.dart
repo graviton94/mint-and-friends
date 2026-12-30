@@ -119,7 +119,12 @@ void main() {
   test('여덟 언어: 한마디는 모두 다르고, 바로 앞 말은 되풀이하지 않는다', () async {
     for (final lang in L10n.supported.keys) {
       await L10n.instance.setLanguage(lang);
-      for (final o in [OneLiner.visitor, OneLiner.back, OneLiner.offline]) {
+      for (final o in [
+        ...OneLiner.guestSay.values,
+        ...OneLiner.guestBye.values,
+        OneLiner.back,
+        OneLiner.offline,
+      ]) {
         final all = {for (var i = 0; i < o.count; i++) tr('${o.key}.$i')};
         expect(all.length, o.count, reason: '$lang ${o.key}');
         expect(all.any((s) => s.startsWith(o.key)), isFalse, reason: lang);

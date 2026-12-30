@@ -345,6 +345,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       t.cancel();
     }
     _goalHold?.cancel();
+    _guestRest?.cancel();
     _idleT?.cancel();
     _focusT?.cancel();
     if (StageBand.yard == _yard) StageBand.yard = null;
@@ -1232,6 +1233,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _levelDialogOpen ||
       _levelUps.isNotEmpty ||
       _guiding ||
+      _guesting ||
+      (_guestRest?.isActive ?? false) ||
       HomeScreen.welcomePending ||
       RewardPopup.showing ||
       (ModalRoute.of(context)?.isCurrent == false);
@@ -3703,43 +3706,59 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
+  /// 손님과 있는 동안과 그 뒤 잠깐: 장식 권유 같은 다른 창이 바로 이어 뜨지 않게 (D-455).
+  bool _guesting = false;
+  Timer? _guestRest;
+
   Future<void> _onVisitorTap() async {
+    if (_guesting) return;
+    _guestRest?.cancel();
+    _guesting = true;
     // 창 · 광고가 떠 있는 동안 손님이 떠나지 않게 (떠나면 아무것도 못 받는다)
     final release = RewardHold.visitor(game);
     try {
-      await _visitorFlow();
+      // 이야기가 있으면 이야기 먼저, 마지막 버튼이 그대로 선물 창으로 이어진다
+      final tale = game.guestTale != null;
+      if (tale && !await showGuestTale(context, game)) return;
+      if (mounted) await _visitorFlow(tale: tale);
     } finally {
       release();
+      _guesting = false;
+      _calmSec = 0;
+      if (mounted) _guestRest = Timer(const Duration(seconds: 8), () {});
     }
   }
 
-  Future<void> _visitorFlow() async {
+  Future<void> _visitorFlow({bool tale = false}) async {
+    final id = game.guestId;
     final base = game.visitorCoins(withAd: false);
-    final hello = OneLiner.visitor.say();
+    final hello = tale
+        ? tr('guest.open.$id.${(game.guestPartsOf(id) - 1).clamp(0, 2)}')
+        : OneLiner.guestSay[id]!.say();
+    // 세 편을 마친 손님의 답례
+    final thanks = game.guestThanks
+        ? (Art.icon('energy'), '+${GameState.episodeReward.energy}')
+        : null;
     final withAd = await showDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
-        bg: 'snow_village',
+        bg: StageBand.here,
         banner: 'gold',
-        title: IconText(tr('visitor.title'), textAlign: TextAlign.center),
-        onClose: () => Navigator.pop(ctx),
-        stage: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            ArtImage(Art.visitor('wave'), size: 92),
-            ArtImage(Art.gift, size: 56),
-          ],
+        title: IconText(
+          tr('guest.gift', {'name': friendName(id)}),
+          textAlign: TextAlign.center,
         ),
+        onClose: () => Navigator.pop(ctx),
+        stage: ArtImage(Art.guest(id, 'gift'), size: 124),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            OfferNote(hello),
+            GardenBubble(text: hello, size: 15, down: true),
             const SizedBox(height: 10),
             OfferPair(
               plain: OfferChoice(
                 title: tr('offer.plain'),
-                items: [(Art.icon('coins_s'), fmt(base))],
+                items: [(Art.icon('coins_s'), fmt(base)), ?thanks],
                 button: tr('visitor.take'),
                 onTap: () => Navigator.pop(ctx, false),
               ),
@@ -3751,6 +3770,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   (Art.icon('coins_l'), fmt(game.visitorCoins(withAd: true))),
                   (Art.icon('star'), '+${GameConfig.visitorAdStars}'),
                   if (game.isUnlocked(Feature.boost)) (Art.icon('boost'), ''),
+                  ?thanks,
                 ],
                 button: tr('offer.watch'),
                 best: true,
@@ -3773,15 +3793,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     final r = game.claimVisitor(withAd: ok); // 붙잡은 채로 받는다
     if (r != null && mounted) {
-      RewardPopup.show(
+      await RewardPopup.showGuest(
         context,
-        Reward(coins: r.coins.round(), stars: r.stars),
-        title: tr('reward.visitor'),
+        Reward(coins: r.coins.round(), stars: r.stars, energy: r.energy),
+        guest: id,
+        say: OneLiner.guestBye[id]!.say(),
         sub: r.boost == null
             ? null
             : tr('boost.trialOn', {
                 'name': tr('boost.${r.boost!.name}'),
-                'n': Boosts.trial.inMinutes,
+                'n': GameState.visitorBoost.inMinutes,
               }),
       );
     }

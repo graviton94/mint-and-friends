@@ -57,10 +57,7 @@ class FrameBox extends StatelessWidget {
       ref.path,
       center,
       corner / Art.frameInset(frame),
-      pill:
-          frame.startsWith('button_') ||
-          frame.startsWith('capsule') ||
-          frame.startsWith('tag_'),
+      pill: frame.startsWith('button_') || frame.startsWith('capsule'),
       // 버튼은 둥근 끝 + 왼쪽 반짝이까지 끝 조각에 넣는다 (가운데 늘림에 반짝이가 뭉개지지 않게, D-093)
       capK: frame.startsWith('button_') ? 0.85 : 0.5,
       tint: tint,

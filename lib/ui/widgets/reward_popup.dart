@@ -8,7 +8,9 @@ import '../../game/config.dart';
 import '../../game/format.dart';
 import '../../game/meta.dart' show Reward;
 import '../../i18n/l10n.dart';
+import '../../i18n/names.dart';
 import '../../services/audio_service.dart';
+import '../garden/garden_scene.dart' show GardenBubble;
 import 'confetti.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
@@ -91,6 +93,29 @@ class RewardPopup {
     return done.future;
   }
 
+  /// 깜짝 손님의 선물 (D-455): 받은 것과 그 손님의 인사를 한 창에. 닫히면 끝난다.
+  static Future<void> showGuest(
+    BuildContext context,
+    Reward r, {
+    required String guest,
+    required String say,
+    String? sub,
+  }) async {
+    final done = Completer<bool>();
+    _open(
+      context,
+      r,
+      title: tr('guest.gift', {'name': friendName(guest)}),
+      sub: sub,
+      guest: guest,
+      say: say,
+      ok: tr('levelUp.ok'),
+      stay: const Duration(milliseconds: 4500),
+      done: done,
+    );
+    await done.future;
+  }
+
   /// 노력해서 받은 큰 보상 (이야기 완성 · 이벤트 마지막 칸 · 출석 7일째):
   /// 산 것과 같은 축하. 꽃가루가 터지고, 누를 때까지 남는다.
   static Future<bool> showBig(
@@ -128,6 +153,8 @@ class RewardPopup {
     String? ok,
     bool gold = false,
     bool party = false,
+    String? guest,
+    String? say,
     Completer<bool>? done,
   }) {
     final overlay =
@@ -172,6 +199,8 @@ class RewardPopup {
         ok: ok,
         gold: gold,
         party: party,
+        guest: guest,
+        say: say,
         onClose: close,
         onAction: () => close(true),
       ),
@@ -209,7 +238,12 @@ class _RewardView extends StatelessWidget {
     this.ok,
     this.gold = false,
     this.party = false,
+    this.guest,
+    this.say,
   });
+
+  /// 선물을 준 손님과 그 인사.
+  final String? guest, say;
   final String? ok;
   final bool gold;
 
@@ -226,6 +260,7 @@ class _RewardView extends StatelessWidget {
 
   /// 무대에 서는 그림: 산 물건(셋까지) · 주인공 그림 · 받은 재화와 수량.
   Widget _hero() {
+    if (guest case final g?) return ArtImage(Art.guest(g, 'happy'), size: 130);
     if (goods.length == 1) return ArtImage(goods.first.art, size: 130);
     if (goods.isNotEmpty) {
       return Row(
@@ -318,10 +353,15 @@ class _RewardView extends StatelessWidget {
                           children: [
                             StageBand(
                               // 산 것 · 큰 축하는 꽃 아치, 보통 보상은 무지개 구름
-                              bg: goods.isNotEmpty || party
+                              bg: guest != null
+                                  ? StageBand.here
+                                  : goods.isNotEmpty || party
                                   ? 'renew_studio'
                                   : 'cloud_garden',
-                              pop: goods.length == 1 || art != null,
+                              pop:
+                                  goods.length == 1 ||
+                                  art != null ||
+                                  guest != null,
                               child: _hero(),
                             ),
                             const PaperFade(from: 0.8),
@@ -343,6 +383,16 @@ class _RewardView extends StatelessWidget {
                                 color: Color(0xFF5A3B1E),
                               ),
                             ),
+                            if (say case final t?) ...[
+                              const SizedBox(height: 6),
+                              Center(
+                                child: GardenBubble(
+                                  text: t,
+                                  size: 15,
+                                  down: true,
+                                ),
+                              ),
+                            ],
                             if (goods.length == 1) ...[
                               const SizedBox(height: 4),
                               FitLine(

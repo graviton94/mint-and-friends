@@ -11,6 +11,7 @@ import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/audio_service.dart';
 import '../services/story_voice.dart';
+import 'guest_scenes.dart';
 import 'later_scenes.dart';
 import 'small_scenes.dart';
 import 'story_fx.dart';
@@ -510,6 +511,7 @@ class TalkScene {
     for (final s in [
       ...smallScenes,
       ...laterScenes,
+      ...guestScenes,
       opening,
       scrap,
       join,
@@ -551,11 +553,21 @@ const Map<String, Color> _nameColors = {
   'danbi': Color(0xFFC8622A),
   'malang': Color(0xFFD9607F),
   'dalong': Color(0xFF8A7488),
+  'visitor': Color(0xFFA85F3E),
+  'yuja': Color(0xFFB07A12),
+  'jasmine': Color(0xFF9170BC),
+  'clove': Color(0xFF4C5C92),
 };
 Color friendTagColor(String id) => _nameColors[id] ?? const Color(0xFF8A6A48);
 
 /// 장면을 끝까지 보면 true (중간에 닫혀도 마지막 줄까지 갔으면 true).
-Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {
+/// [lines]: 줄 번호 → 이번에만 바꿔 말할 글 키. [area]: 장면의 정원에 아직 못 가 봤을 때 대신할 정원.
+Future<bool> showTalkScene(
+  BuildContext context,
+  TalkScene scene, {
+  Map<int, String> lines = const {},
+  String? area,
+}) async {
   sfx(Sfx.unlock);
   final done = await AudioService.instance.duringStory(
     () => showGeneralDialog<bool>(
@@ -565,12 +577,12 @@ Future<bool> showTalkScene(BuildContext context, TalkScene scene) async {
       transitionDuration: const Duration(milliseconds: 350),
       pageBuilder: (ctx, _, _) => Material(
         type: MaterialType.transparency,
-        child: _TalkView(scene: scene),
+        child: _TalkView(scene: scene, lines: lines, area: area),
       ),
       transitionBuilder: (ctx, a, _, child) =>
           FadeTransition(opacity: a, child: child),
     ),
-    place: scene.area,
+    place: area ?? scene.area,
   );
   return done ?? false;
 }
@@ -580,8 +592,10 @@ AreaDef _areaOf(String id) =>
     Garden.byId(id);
 
 class _TalkView extends StatefulWidget {
-  const _TalkView({required this.scene});
+  const _TalkView({required this.scene, this.lines = const {}, this.area});
+  final String? area;
   final TalkScene scene;
+  final Map<int, String> lines;
 
   @override
   State<_TalkView> createState() => _TalkViewState();
@@ -598,13 +612,14 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
   TalkScene get s => widget.scene;
+  String get _at => widget.area ?? s.area;
   int get _n => s.speakers.length;
   bool get _last => _i == _n - 1;
   int? _pick;
   bool get _asking => _i == s.choiceAt && _pick == null;
   String get _textKey => _last && s.choiceAt != null
       ? '${s.prefix}.r${_pick ?? 0}'
-      : '${s.prefix}.$_i';
+      : widget.lines[_i] ?? '${s.prefix}.$_i';
   String get _who => s.speakers[_i];
   String get _picture => s.pictures?[_i] ?? s.picture;
   static final RegExp _past = RegExp(r'^ch[1-6]$');
@@ -619,7 +634,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  StageSet get _set => s.set ?? StageSet.of(s.area);
+  StageSet get _set => s.set ?? StageSet.of(_at);
 
   /// 말하는 친구가 무대에서 입은 옷 (얼굴 그림도 같은 옷).
   String? _lookOf(int i) => [
@@ -709,7 +724,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
           outfit: _lookOf(i),
         ),
       if ((s.pictures?[i] ?? s.picture) == TalkScene.garden)
-        Art.areaBackground(_areaOf(s.area))
+        Art.areaBackground(_areaOf(_at))
       else
         Art.story(s.pictures?[i] ?? s.picture),
       for (final p in _set.pieces) StageItem(p.id, 0, 0, 0).artOf(''),
@@ -823,9 +838,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
     final bare = _picture == TalkScene.garden;
-    final pic = bare
-        ? Art.areaBackground(_areaOf(s.area))
-        : Art.story(_picture);
+    final pic = bare ? Art.areaBackground(_areaOf(_at)) : Art.story(_picture);
     // 대화창(246) 뒤까지 그림이 이어지게
     final artH = max(
       size.height * .7,
@@ -861,7 +874,7 @@ class _TalkViewState extends State<_TalkView> with TickerProviderStateMixin {
                       drops: s.drops[_i] ?? const [],
                       air: s.key.startsWith('ending')
                           ? StageAir.petal
-                          : StageAir.of(s.area),
+                          : StageAir.of(_at),
                       back: bare && pic.available
                           ? StageBackdrop(
                               key: ValueKey(_picture),

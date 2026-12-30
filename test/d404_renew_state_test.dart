@@ -152,6 +152,7 @@ Map<String, dynamic> _rich() {
     'clockFloor': _ms(const Duration(hours: -1)),
     'maxDay': 20270105, 'trustDay': 20270105,
     'visitorNext': _ms(const Duration(minutes: 9)), 'merges': 4000,
+    'guestStep': 3, 'guestThanks': true, 'guestAt': _ms(), 'taleAt': _ms(),
     'stats': {'orders': 900, 'daysPlayed': 40, 'orderStars': 5000, 'trips': 3},
     'spSeen': [1, 2], 'spGemDay': _today, 'spStarDay': _today, 'spStarN': 2,
     'spDay': _today, 'spToday': 3, 'ach': {'merges': 2}, 'achV': 2,
@@ -237,6 +238,7 @@ spSeen spGemDay spStarDay spStarN spDay spToday ach achV mornDay updateSeen fgNe
 seenHi lvOff savedAt tripRest tripGift tripWeek tripWeekCount tripBookGot postcards
 tripGemDay tripGemCount tripCards keeps tripFast tripGiftLv tripGemPart
 dress dressNew skin ring
+guestStep guestThanks guestAt taleAt
 '''
         .trim()
         .split(RegExp(r'\s+'))
@@ -477,7 +479,7 @@ void main() {
       // 손에 든 것 · 한 번 알림 · 손님 · 쉬는 시간 (금방 지나간다)
       '_holdAt', '_holdCell', '_emptyReported', '_lastBubble', '_lastRescue',
       '_friendTapReady', '_doneDay', '_backDue', '_fieldGuest', '_boostOn',
-      'visitorUntil',
+      'visitorUntil', 'guestId', 'guestTale',
     };
     expect(
       loose.difference({...scratch, ...stays, ...saved}),

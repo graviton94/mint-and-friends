@@ -165,19 +165,19 @@ class Art {
     return r.available ? r : null;
   }
 
-  /// 고슴도치 손님. pose = idle · walk · happy · wave (D-081). 그 자세 그림이 아직 없으면 기본.
-  static ArtRef visitor([String pose = 'idle']) {
-    const base = ArtRef(
-      'assets/art/friends/visitor_idle.webp',
-      Friends.visitorEmoji,
-    );
-    if (pose == 'idle') return base;
-    final r = ArtRef(
-      'assets/art/friends/visitor_$pose.webp',
-      Friends.visitorEmoji,
-    );
-    return r.available ? r : base;
+  /// 이벤트 배너 · 알림 · 패스에 서는 이달의 친구: 이벤트 옷을 입고 손을 흔든다.
+  static ArtRef eventStar(EventDef def) {
+    final f = Friends.byId(def.friend);
+    return friendPose(f, 'wave', outfit: def.outfit) ??
+        outfitArt(f, def.outfit);
   }
+
+  /// 깜짝 손님 ([Friends.guests], D-455). pose = idle · walk · happy · wave · sleep · gift(선물을 안은 모습).
+  static ArtRef guest(String id, [String pose = 'idle']) =>
+      ArtRef('assets/art/friends/${id}_$pose.webp', Friends.byId(id).emoji);
+
+  /// 메뉴 · 업적에서 '손님'을 나타내는 로즈힙.
+  static ArtRef visitor([String pose = 'idle']) => guest('visitor', pose);
 
   /// 장식 그림. style 1 = 고급(_b), 2 = 특별(_c). 그 그림이 아직 없으면 기본 그림.
   static ArtRef decor(DecorDef d, {int style = 0}) {

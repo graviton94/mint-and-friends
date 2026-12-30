@@ -254,7 +254,12 @@ class _GardenSceneState extends State<GardenScene>
       return;
     }
     _vWalking = true;
-    const speed = 0.055; // 화면 폭 / 초 (친구보다 조금 느리게)
+    // 화면 폭 / 초: 로즈힙은 종종걸음, 클로브는 느릿느릿 (D-455)
+    final speed = switch (game.guestId) {
+      'visitor' => 0.075,
+      'clove' => 0.03,
+      _ => 0.05,
+    };
     final step = min(d.distance, speed * dt);
     _vPos = _vPos! + d / d.distance * step;
     if (d.dx.abs() > 0.002) _vLeft = d.dx < 0;
@@ -1304,17 +1309,21 @@ class _GardenSceneState extends State<GardenScene>
           height: sz * 1.9,
           child: _cache(
             'visitor',
-            (_vLeft, _vWalking, _vPose, sz),
+            (_vLeft, _vWalking, _vPose, sz, game.guestId, game.guestTale),
             () => GestureDetector(
               onTap: () => widget.onVisitorTap(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ArtImage(Art.gift, size: sz * 0.55),
+                  // 들려줄 이야기가 있으면 편지, 아니면 선물
+                  ArtImage(
+                    game.guestTale == null ? Art.gift : Art.icon('letter'),
+                    size: sz * 0.55,
+                  ),
                   Transform.flip(
                     flipX: !_vLeft,
                     child: ArtImage(
-                      Art.visitor(_vWalking ? 'walk' : _vPose),
+                      Art.guest(game.guestId, _vWalking ? 'walk' : _vPose),
                       size: sz,
                     ),
                   ),

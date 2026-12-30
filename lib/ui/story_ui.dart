@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
+import '../game/config.dart';
 import '../game/event_pass.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
@@ -235,10 +236,72 @@ Future<void> showDiarySheet(BuildContext context, GameState game) =>
                   ),
                 ),
               ),
+            // 만난 손님의 이야기 다시 보기 (D-455)
+            for (final f in Friends.guests)
+              if (game.guestPartsOf(f.id) case final n when n > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _GuestTaleRow(game: game, id: f.id, parts: n),
+                ),
           ],
         ),
       ),
     );
+
+class _GuestTaleRow extends StatelessWidget {
+  const _GuestTaleRow({
+    required this.game,
+    required this.id,
+    required this.parts,
+  });
+  final GameState game;
+  final String id;
+  final int parts;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () async {
+      for (var i = 0; i < parts; i++) {
+        if (!context.mounted) return;
+        final s = TalkScene.byKey('guest:$id:$i')!;
+        final seen = await showTalkScene(context, s, area: _guestArea(game, s));
+        if (!seen) return;
+      }
+    },
+    child: Container(
+      height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8E6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD9BE8F), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          ArtImage(Art.guest(id), size: 42),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FitLine(
+              tr('guest.tales', {'name': friendName(id)}),
+              style: const TextStyle(fontSize: 16, color: Color(0xFF5A3A22)),
+            ),
+          ),
+          Text(
+            '$parts/${GameState.guestParts}',
+            style: const TextStyle(fontSize: 15, color: Color(0xFF8A7660)),
+          ),
+          const SizedBox(width: 8),
+          ArtImage(
+            Art.icon('diary_page').available
+                ? Art.icon('diary_page')
+                : Art.icon('letter'),
+            size: 26,
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 /// 이야기 큰 그림 (가로 3:2, 둥근 모서리).
 /// [memory]: 1부 일기 그림은 정원사의 '지난 기억'이라, 빛바랜 사진처럼 종이 테두리 · 살짝 바랜 색 · 기울기.
@@ -461,6 +524,30 @@ Future<Reward> showChapterEnd(
     }
   }
   return gift;
+}
+
+/// 아직 못 가 본 정원은 미리 보여 주지 않는다: 별빛 언덕에서 이야기한다.
+String? _guestArea(GameState game, TalkScene s) =>
+    Garden.areas.indexWhere((a) => a.id == s.area) > game.areaTop
+    ? 'starry_hill'
+    : null;
+
+/// 깜짝 손님의 이야기 (D-455). 끝까지 봤으면 true: 그다음 선물 창이 이어진다.
+Future<bool> showGuestTale(BuildContext context, GameState game) async {
+  final step = game.guestTale;
+  if (step == null) return true;
+  final scene = TalkScene.byKey(GameState.guestSceneOf(step))!;
+  final done = await showTalkScene(
+    context,
+    scene,
+    area: _guestArea(game, scene),
+    // 예전부터 로즈힙을 만나 온 유저에게는 처음 본 척하지 않는다
+    lines: step == 0 && game.stat(Stat.visitors) > 0
+        ? const {0: 'guest.visitor.0.0b'}
+        : const {},
+  );
+  if (done) game.finishGuestTale();
+  return done;
 }
 
 /// 새 친구 환영 (장식을 놓아 친구가 합류할 때, D-206 → D-329).

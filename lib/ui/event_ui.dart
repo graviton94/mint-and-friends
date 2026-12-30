@@ -299,7 +299,7 @@ void claimAllEvent(BuildContext context, GameState game) {
   );
 }
 
-/// 배너 (D-401): 왼쪽에 남은 날 · 지금 몇 칸 · 막대, 이벤트 친구가 옷을 입고 서 있다.
+/// 배너 (D-401): 왼쪽에 이벤트 친구가 옷을 입고 서서 손을 흔들고, 옆에 남은 날 · 지금 몇 칸 · 막대.
 /// 이름은 창 제목에 있으니 되풀이하지 않는다.
 class _Banner extends StatelessWidget {
   const _Banner({required this.def, required this.game});
@@ -310,7 +310,9 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     final days = game.eventEnds.difference(game.now).inHours ~/ 24 + 1;
     final n = min(game.eventStep, EventPass.steps);
-    final look = Art.outfitArt(Friends.byId(def.friend), def.outfit);
+    final look = Art.eventStar(def);
+    // 배너 그림은 왼쪽이 비어 있다: 친구가 거기에 온몸으로 서고, 글과 막대는 그 옆에
+    const side = 112.0;
     return RoundFrame(
       radius: 18,
       width: 2.5,
@@ -325,16 +327,39 @@ class _Banner extends StatelessWidget {
             else
               const ColoredBox(color: Color(0xFFE6F2DC)),
             if (look.available)
-              Positioned(left: 78, bottom: 36, child: ArtImage(look, size: 82)),
+              Positioned(
+                left: 4,
+                top: 4,
+                bottom: 4,
+                width: side - 8,
+                child: Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    // 발밑 그림자
+                    Container(
+                      width: 58,
+                      height: 10,
+                      margin: const EdgeInsets.only(bottom: 3),
+                      decoration: const BoxDecoration(
+                        borderRadius: BorderRadius.all(
+                          Radius.elliptical(29, 5),
+                        ),
+                        color: Color(0x33402A4A),
+                      ),
+                    ),
+                    ArtImage(look, size: side - 8),
+                  ],
+                ),
+              ),
             Positioned(
-              left: 10,
-              top: 10,
+              left: side,
+              top: 12,
               child: TagRibbon(tr('event.daysLeft', {'n': days}), size: 13),
             ),
             Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
+              left: side,
+              right: 10,
+              bottom: 12,
               child: Container(
                 height: 30,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -655,7 +680,7 @@ class _PassBuy extends StatelessWidget {
     final gems = EventPass.premium
         .where((r) => r.kind == RewardKind.gems)
         .fold<int>(0, (a, r) => a + r.amount);
-    final outfit = Art.outfitArt(Friends.byId(def.friend), def.outfit);
+    final outfit = Art.eventStar(def);
     final rays = Art.frame('rays');
     Widget tile(String icon, String value) => Expanded(
       child: RewardTile(
@@ -984,20 +1009,24 @@ class _LadderState extends State<_Ladder> {
   // 머리 띠: 무료 = 이벤트 색, 패스 = 금색. 패스가 없으면 아래에 '패스로 열려요' (누르면 패스 카드로).
   Widget _head(String icon, String label, bool pass) {
     final locked = pass && !widget.game.hasEventPass;
-    // 게임 공통 태그 띠 (tag_green · tag_gold, D-198)
+    // 휘어진 띠 그림이라 조각으로 늘리면 이음매가 어긋난다: 그림을 통째로, 두 띠를 같은 크기로
     const outline = Color(0xFF5A3A1E);
-    final ribbon = FrameBox(
-      frame: pass ? 'tag_gold' : 'tag_green',
-      corner: 14,
-      fallback: BoxDecoration(
-        color: pass ? const Color(0xFFF2B33D) : const Color(0xFF4FB25C),
-        borderRadius: BorderRadius.circular(16),
+    final ribbon = Container(
+      width: 124,
+      height: 124 * 96 / 350,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 3),
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage(Art.frame(pass ? 'tag_gold' : 'tag_green').path),
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.medium,
+        ),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 3, 14, 7),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ArtImage(Art.icon(icon), size: 26),
+          ArtImage(Art.icon(icon), size: 24),
           const SizedBox(width: 3),
           Flexible(
             child: FitLine.oneLine(

@@ -714,7 +714,7 @@ class GameState extends ChangeNotifier {
        _mono = monotonic ? (Stopwatch()..start()) : null {
     lastSeen = _clock();
     startedAt = lastSeen;
-    nextVisitorAt = _clock().add(GameConfig.visitorMinGap);
+    nextVisitorAt = _clock().add(GameConfig.visitorFirst);
     // 새 게임만 (D-211): 저장을 불러오면 fromJson 이 저장 값(없으면 false)으로 덮는다
     firstOrderBonus = true;
     _fillOrders();
@@ -1675,6 +1675,100 @@ class GameState extends ChangeNotifier {
   late DateTime lastSeen;
   late DateTime nextVisitorAt;
   DateTime? visitorUntil;
+
+  // ---- 깜짝 손님 넷의 이야기 (D-455): 로즈힙 → 유자 → 재스민 → 클로브, 저마다 세 편
+  static const int guestParts = 3;
+
+  static int get guestTales => Friends.guests.length * guestParts;
+
+  /// 둘째 편부터: 네 번째 정원부터, 다른 새 이야기가 하루쯤 없고 앞 손님 이야기에서 사흘쯤 지났을 때.
+  static const int guestFromArea = 3;
+  static const Duration guestTaleGap = Duration(hours: 66);
+  static const Duration guestQuiet = Duration(hours: 20);
+
+  /// 손님 이야기는 누를 때까지 기다린다.
+  static const Duration guestWait = Duration(days: 1);
+
+  /// 지금까지 들은 손님 이야기 수 (0 ~ [guestTales]).
+  int guestStep = 0;
+  DateTime? lastGuestAt, lastTaleAt;
+
+  /// 세 편을 마친 손님의 답례가 다음 선물에 함께 온다.
+  bool guestThanks = false;
+
+  /// 지금 와 있는 (마지막으로 왔던) 손님과, 이번에 들려줄 이야기 (없으면 선물만).
+  String guestId = 'visitor';
+  int? guestTale;
+
+  /// 이 손님의 이야기를 몇 편 들었는지 (0 ~ 3).
+  int guestPartsOf(String id) =>
+      (guestStep - Friends.guests.indexWhere((f) => f.id == id) * guestParts)
+          .clamp(0, guestParts);
+
+  static String guestSceneOf(int step) =>
+      'guest:${Friends.guests[step ~/ guestParts].id}:${step % guestParts}';
+
+  /// 첫 이야기에는 바질이 나온다: 바질을 만난 뒤부터 손님이 온다.
+  bool get _guestsReady =>
+      isUnlocked(Feature.visitor) &&
+      (guestStep > 0 || friends.contains('kwak'));
+
+  bool get _guestTaleDue {
+    if (guestStep >= guestTales) return false;
+    if (guestStep == 0) return true;
+    return areaTop >= guestFromArea &&
+        _gapPassed(lastGuestAt, guestTaleGap) &&
+        _gapPassed(lastTaleAt, guestQuiet);
+  }
+
+  void _guestComes() {
+    if (_guestTaleDue) {
+      guestTale = guestStep;
+      guestId = Friends.guests[guestStep ~/ guestParts].id;
+      visitorUntil = now.add(guestWait);
+      return;
+    }
+    guestTale = null;
+    // 만난 손님이 번갈아 온다
+    final met = [
+      for (final f in Friends.guests)
+        if (guestPartsOf(f.id) > 0) f.id,
+    ];
+    final others = [
+      for (final id in met)
+        if (id != guestId) id,
+    ];
+    guestId = others.isEmpty
+        ? (met.firstOrNull ?? 'visitor')
+        : others[_rng.nextInt(others.length)];
+    visitorUntil = now.add(GameConfig.visitorStay);
+    nextVisitorAt = visitorUntil!.add(_randomVisitorGap());
+  }
+
+  /// 이번 손님의 이야기를 끝까지 봤다. 선물은 그대로 남아 있다.
+  void finishGuestTale() {
+    if (guestTale == null) return;
+    final key = guestSceneOf(guestTale!);
+    guestTale = null;
+    guestStep++;
+    lastGuestAt = lastTaleAt = now;
+    if (guestStep % guestParts == 0) guestThanks = true;
+    _trace('guest', key);
+    notifyListeners();
+  }
+
+  /// 앱을 막 켰다: 손님은 조금 놀고 난 뒤에 온다.
+  void _guestAfterOpen() {
+    const a = GameConfig.visitorOpenMin, b = GameConfig.visitorOpenMax;
+    final t = now.add(
+      a + Duration(seconds: _rng.nextInt((b - a).inSeconds + 1)),
+    );
+    if (nextVisitorAt.isBefore(t)) nextVisitorAt = t;
+    // 시계를 되돌린 폰에서 한참 안 오지 않게
+    final far = now.add(GameConfig.visitorMaxGap + GameConfig.visitorStay);
+    if (nextVisitorAt.isAfter(far)) nextVisitorAt = far;
+  }
+
   int totalMerges = 0;
 
   /// 마지막 저장 시각 (클라우드 동기화 시 최신 판단용).
@@ -3231,11 +3325,12 @@ class GameState extends ChangeNotifier {
       }
     }
 
-    if (isUnlocked(Feature.visitor) &&
-        !visitorVisible &&
-        !now.isBefore(nextVisitorAt)) {
-      visitorUntil = now.add(GameConfig.visitorStay);
-      nextVisitorAt = visitorUntil!.add(_randomVisitorGap());
+    // 한참 닫아 두었던 앱을 다시 켰다
+    if (now.difference(lastSeen) > const Duration(minutes: 10)) {
+      _guestAfterOpen();
+    }
+    if (_guestsReady && !visitorVisible && !now.isBefore(nextVisitorAt)) {
+      _guestComes();
     }
 
     lastSeen = now;
@@ -5264,7 +5359,7 @@ class GameState extends ChangeNotifier {
       } else {
         _events.add(EpisodeEvent(friendId, episodeStep));
       }
-      lastEpisodeAt = now;
+      lastEpisodeAt = lastTaleAt = now;
       return;
     }
     if (stat(Stat.orders) < episodeMinOrders ||
@@ -5277,7 +5372,7 @@ class GameState extends ChangeNotifier {
         if (friends.contains(d.id)) d.id,
     ].where(_episodeReady).firstOrNull;
     if (f == null) return;
-    lastEpisodeAt = now;
+    lastEpisodeAt = lastTaleAt = now;
     final part = episodePartsOf(f);
     if (part == episodeLevels.length) return _secondEpisode(f);
     if (part == episodeLevels.length - 1) return _finishEpisode(f);
@@ -5428,8 +5523,15 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 이야기 장면의 키 (알림 · 안내를 봤다는 표시가 아닌 것).
+  static final RegExp _taleKey = RegExp(
+    r'^(meet|reunion|mid|end|re|ending):|^\w+:(0|1a|1|2)$|^scrap$',
+  );
+
   void markEventStorySeen(String key) {
-    if (eventStorySeen.add(key)) notifyListeners();
+    if (!eventStorySeen.add(key)) return;
+    if (_taleKey.hasMatch(key)) lastTaleAt = now;
+    notifyListeners();
   }
 
   /// 오늘 날짜 키 (하루 한 번 상품의 정해진 카드 등).
@@ -6178,7 +6280,7 @@ class GameState extends ChangeNotifier {
       (withAd ? GameConfig.visitorAdMultiplier : 1);
 
   /// 깜짝 손님 선물 받기. 광고를 봤으면 더 크게.
-  ({double coins, int stars, BoostKind? boost})? claimVisitor({
+  ({double coins, int stars, int energy, BoostKind? boost})? claimVisitor({
     required bool withAd,
   }) {
     if (!visitorVisible) return null;
@@ -6188,14 +6290,22 @@ class GameState extends ChangeNotifier {
     final bk = withAd && isUnlocked(Feature.boost)
         ? BoostKind.values[_rng.nextInt(BoostKind.values.length)]
         : null;
-    if (bk != null) grantBoostTrial(bk, Boosts.trial, 'visitor');
+    if (bk != null) grantBoostTrial(bk, visitorBoost, 'visitor');
     _earn(c, live: false); // 보너스는 플레이 수입 측정에서 뺀다 (D-145)
     stars += s;
+    // 세 편을 마친 손님의 답례 (친구 이야기와 같은 선물)
+    final thanks = guestThanks ? episodeReward : const Reward();
+    guestThanks = false;
+    if (!thanks.isEmpty) _applyReward(thanks);
     visitorUntil = null;
+    nextVisitorAt = now.add(_randomVisitorGap());
     _bump(Stat.visitors);
     notifyListeners();
-    return (coins: c, stars: s, boost: bk);
+    return (coins: c, stars: s, energy: thanks.energy, boost: bk);
   }
+
+  /// 광고 선물에 함께 오는 부스트 체험.
+  static const Duration visitorBoost = Duration(minutes: 10);
 
   // ---------------------------------------------------------------- 누적 기록 · 업적
 
@@ -6231,6 +6341,7 @@ class GameState extends ChangeNotifier {
     'buy': 'market_buy',
     'featured': 'featured_buy',
     'gift': 'max_gift',
+    'guest': 'guest_tale',
     'quota': 'quota_ad',
     'vault': 'vault_buy',
     'upgrade': 'upgrade_buy',
@@ -9735,6 +9846,10 @@ class GameState extends ChangeNotifier {
       'maxDay': _maxDay,
       if (_trustDay > 0) 'trustDay': _trustDay,
       'visitorNext': nextVisitorAt.millisecondsSinceEpoch,
+      if (guestStep > 0) 'guestStep': guestStep,
+      if (guestThanks) 'guestThanks': true,
+      'guestAt': ?lastGuestAt?.millisecondsSinceEpoch,
+      'taleAt': ?lastTaleAt?.millisecondsSinceEpoch,
       'merges': totalMerges,
       'stats': {for (final e in stats.entries) e.key.name: e.value},
       if (specialSeen.isNotEmpty) 'spSeen': specialSeen.toList(),
@@ -9868,7 +9983,8 @@ class GameState extends ChangeNotifier {
     // 떠 있던 게임이 재던 값은 버린다 (D-404): 다른 기기 저장으로 바꾸면 그 수입이 새 저장에 섞였다
     _clearScratch();
     _boostOn.clear();
-    visitorUntil = null;
+    visitorUntil = guestTale = null;
+    guestId = 'visitor';
     coins = (j['coins'] as num).toDouble();
     _stars = (j['stars'] as num?)?.toInt() ?? 0;
     if (econ < 2) _stars *= 4;
@@ -10504,7 +10620,12 @@ class GameState extends ChangeNotifier {
     _clockFloor = ts('clockFloor');
     // 저장한 때보다 기기 시계가 뒤에 있으면 그때부터 (위 now 규칙과 같다)
     if (_maxSeen == null || lastSeen.isAfter(_maxSeen!)) _maxSeen = lastSeen;
-    nextVisitorAt = ts('visitorNext') ?? now.add(GameConfig.visitorMinGap);
+    nextVisitorAt = ts('visitorNext') ?? now.add(GameConfig.visitorFirst);
+    guestStep = ((j['guestStep'] as num?)?.toInt() ?? 0).clamp(0, guestTales);
+    guestThanks = j['guestThanks'] == true;
+    lastGuestAt = ts('guestAt');
+    lastTaleAt = ts('taleAt');
+    _guestAfterOpen();
     totalMerges = (j['merges'] as num?)?.toInt() ?? 0;
     specialSeen
       ..clear()

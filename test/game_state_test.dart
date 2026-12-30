@@ -295,6 +295,8 @@ void main() {
     g.tick(0.1);
     expect(g.visitorVisible, isFalse);
     g.level = Leveling.unlockLevel[Feature.visitor]!;
+    g.friends.add('kwak'); // 첫 이야기에 바질이 나온다 (D-455)
+    now = now.add(GameConfig.visitorOpenMax);
     g.tick(0.1);
     expect(g.visitorVisible, isTrue);
     expect(g.claimVisitor(withAd: true)!.stars, GameConfig.visitorAdStars);

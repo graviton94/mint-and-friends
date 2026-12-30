@@ -25,6 +25,10 @@
 | 진저 (`danbi`) · 아직 안 나옴 | 레서판다 | 톡 쏘는 생강차 연구가 | 신나는 반말. "후후, 내 차는 톡 쏘지!" | 가는 곳마다 새 차를 섞어 봐요. 꼬리를 목도리처럼 둘러요. | 대나무 찻집을 혼자 지키며 같이 차 마실 친구를 기다렸어요. 말차와는 라이벌이자 단짝. |
 | 히비스커스 (`malang`) · 아직 안 나옴 | 아기 돼지 | 축제 대장 단것 박사 | 들뜬 반말, 신나면 "꿀꿀!" | 뭐든 맛보고 "별 다섯 개!"로 점수를 매겨요. 어디서든 축제를 열어요. | 축제가 끝나고 혼자 치우는 시간이 조금 쓸쓸해요. |
 | 루이보스 (`dalong`) · 아직 안 나옴 | 아기 원숭이 | 수다쟁이 온천 지킴이 | 친근한 반말, 첫마디는 "있잖아!" | 꼬리로 나무에 매달려요. 머리에 온천 수건을 얹어요. 마을 소문은 다 알아요. | 모두가 한자리에 모이는 날을 누구보다 기다려요. |
+| 로즈힙 (`visitor`) · 손님 | 고슴도치 | 늘 뛰어다니는 배달꾼 | 급한 반말. "금방 갈게!" | 선물 가방을 안고 꾸벅꾸벅 졸아요. | 주기만 해서 받는 게 어색해요. 쉬는 법을 몰라요. |
+| 유자 (`yuja`) · 손님 | 카피바라 | 덤덤한 포장 장인 | 짧고 덤덤한 반말. "나 지금 신난 거야." | 표정이 안 바뀌어 기분을 말로 알려 줘요. 기쁜 날은 리본을 두 번 묶어요. | 마음이 안 보일까 걱정해요. |
+| 재스민 (`jasmine`) · 손님 | 알파카 | 마음을 색으로 보는 리본 장인 | 나긋한 존댓말. "아침 이슬 색이네요." | 무엇이든 색으로 불러요. | 남의 색은 다 보이는데 자기 색만 몰랐어요. 민트가 '저녁 창문 색'이라고 알려 줬어요. |
+| 클로브 (`clove`) · 손님 | 거북이 | 세상에서 제일 느린 배달꾼 | 옛이야기 하듯 "~다네" "~하더군". "오는 길에 말이지," | 길에서 본 것을 들려줘요. | 너무 늦어서 아무도 안 기다릴까 걱정했어요. |
 
 ## 언어별 이름 · 말버릇
 
@@ -48,6 +52,10 @@
 | 진저 | Ginger | ジンジャー | Jengibre | Ginger | Ginger | "후후" · 톡 쏘는 차 자랑 / en "Heh heh," · ja "ふふん" · es "Je, je," |
 | 히비스커스 | Hibiscus | ハイビスカス | Hibisco | Hibiscus | Hibiscus | "꿀꿀!" · "별 다섯 개!" / en "Oink!" "Five stars!" · ja "ブヒッ!" "星五つ!" · es "¡Oinc!" "¡Cinco estrellas!" · vi "Ụt ịt!" · id "Oink!" |
 | 루이보스 | Rooibos | ルイボス | Rooibos | Rooibos | Rooibos | 첫마디 "있잖아!" / en "Guess what!" · ja "ねえねえ!" · es "¡Oye, oye!" · vi "Nè nè!" · id "Eh, tahu nggak!" |
+| 로즈힙 (손님) | Rosehip | ローズヒップ | Rosa Mosqueta | Rosehip | Rosehip | "금방 갈게!" / en "Gotta dash!" · ja "すぐ行くね!" (ぼく) · es "¡Me voy volando!" · vi "Mình chạy đây!" · id "Aku buru-buru, ya!" · de "Ich muss los!" · tr "Hemen kaçtım!" |
+| 유자 (손님) | Yuzu | ユズ | Yuzu | Yuzu | Yuzu | "나 지금 ~ 중이야" / en "I'm … right now." · ja "今、…" · es "Ahora mismo…" · vi "Giờ mình đang…" · id "Sekarang aku…" · de "Ich … gerade." · tr "Şu an…" |
+| 재스민 (손님) | Jasmine | ジャスミン | Jazmín | Jasmine | Jasmine | "~ 색이에요" / ja です・ます · es "color …" · vi "tôi … ạ" · id "saya" · de "…farben" · tr "… rengi" |
+| 클로브 (손님) | Clove | クローブ | Clavo | Clove | Clove | "오는 길에 말이지," / en "On the way here, you see," · ja "来る道でのう、" "〜じゃよ" · es "Por el camino, verás," · vi "Trên đường tới đây ấy mà," (ta · cháu) · id "Di jalan tadi, begini," · de "Unterwegs, weißt du," · tr "Yolda gelirken, bak şimdi," |
 
 ## 10~12장 구역 이름 (앱에 있음, 원격으로 연다)
 
