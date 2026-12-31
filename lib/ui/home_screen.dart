@@ -654,6 +654,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         } else {
           _storyNext(() => showFriendJoined(context, friendId));
         }
+        // 첫 회차는 바질을 만나고 연못을 조금 꾸며 본 뒤에: 그달 이벤트가 먼저, 파는 창은 쉬고 나서 (D-462)
+        _eventSoon();
         if (game.starterDue) _starterSoon();
       case ScrapFoundEvent():
         _sceneAt = DateTime.now();
@@ -954,14 +956,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           if (!mounted) return;
           _catchUpReunion();
           _areaFlow = false;
-          // 두 번째 구역에 처음 들어선 새 유저: 이때 그달 이벤트가 열린다 (D-244)
-          // 연못의 첫 만남 장면을 보고 조금 꾸며 본 다음에 (D-404)
-          if (_tut == _tutDone && _eventNoticeDue) {
-            _ask('event', () async {
-              await _eventNotice();
-              return true;
-            }, gap: 20);
-          }
+          _eventSoon();
         });
       case LevelUpEvent():
         sfx(Sfx.levelup);
@@ -3910,7 +3905,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 패키지로 받은 기간제 패스: 사흘 전 · 하루 전 · 끝난 날 한 번씩
     final offer = !gift && !_beforeFirstDecor;
     if (game.passNoticeDue != null) return _offered(_passNotice);
-    // 새 달 이벤트 첫 접속 (D-237 · D-240): 그달 한 번. 첫 구역 유저는 두 번째 구역에 들어설 때 (D-244)
+    // 새 달 이벤트 첫 접속 (D-237 · D-240): 그달 한 번. 첫 회차 유저는 연못에서 바질을 만난 뒤 (D-462)
     if (_eventNoticeDue) return _offered(_eventNotice);
     // 기간 한정 묶음 마감 알림은 하루 한 번 규칙과 따로 (D-244)
     if (offer && game.offerEndingDue != null) return _offered(_offerEnding);
@@ -3938,8 +3933,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final ev = game.currentEvent;
     return game.level >= 3 &&
         !_beforeFirstDecor &&
+        !game.beforeBasil &&
         ev != null &&
         !game.eventStorySeen.contains('${ev.id}:notice');
+  }
+
+  /// 그달 이벤트를 아직 모르는 유저: 장면이 다 지나가고 한숨 돌린 뒤에 알린다 (D-244 · D-404).
+  void _eventSoon() {
+    if (_tut != _tutDone || !_eventNoticeDue) return;
+    _ask('event', () async {
+      if (!_eventNoticeDue) return false;
+      await _eventNotice();
+      return true;
+    }, gap: 20);
   }
 
   /// 그달 이벤트 큰 알림 → '참여하기' 로 이벤트 정원 · 1막 이야기 (D-240).

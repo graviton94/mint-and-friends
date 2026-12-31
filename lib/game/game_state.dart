@@ -9353,7 +9353,8 @@ class GameState extends ChangeNotifier {
   Duration get starterOfferLeft =>
       starterOfferActive ? starterOfferUntil!.difference(now) : Duration.zero;
 
-  /// 첫 회차에 연못의 바질을 만나기 전 (D-462): 앞마당 뒤 가장 많이 그만두는 때라 파는 창을 저절로 띄우지 않는다.
+  /// 첫 회차에 연못의 바질을 만나기 전 (D-462): 앞마당 뒤 가장 많이 그만두는 때라 파는 창과
+  /// 그달 이벤트 알림을 띄우지 않는다 (알림을 보면 첫 화면 정원이 별이 많이 드는 이벤트 정원으로 바뀐다).
   bool get beforeBasil =>
       renewCount <= 1 && areaBest <= 1 && !friends.contains('kwak');
 

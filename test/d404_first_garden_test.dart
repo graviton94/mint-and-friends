@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/art/art.dart';
 import 'package:mint_and_friends/game/config.dart';
+import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/game_state.dart';
 import 'package:mint_and_friends/i18n/l10n.dart';
 import 'package:mint_and_friends/i18n/names.dart';
@@ -164,6 +165,41 @@ void main() {
     await home(t, g);
     await calm(t, 40);
     expect(g.starterShows, 0);
+    await end(t);
+  });
+
+  testWidgets('이달 이벤트: 첫 회차는 바질을 만나기 전에는 알리지 않는다 (D-462)', (t) async {
+    EventPass.debugEvent = EventPass.byId('onsen');
+    addTearDown(() => EventPass.debugEvent = null);
+    final g = fresh(level: 3, placed: {0})
+      ..currentArea = 1
+      ..areaBest = 1
+      ..landmarks[0] = 1
+      ..starterShows = 2
+      ..stars = 40;
+    met(g);
+    g.diaryFound.add(0);
+    g.markTripNotice();
+    g.markGardenPassPromo();
+    g.eventStorySeen.addAll([
+      for (var i = 0; i < 13; i++) 'meet:$i',
+      for (final a in Garden.areas)
+        for (final n in [1, 2]) 'mid:${a.id}:$n',
+    ]);
+    await home(t, g);
+    await calm(t, 40);
+    expect(g.eventStorySeen, isNot(contains('onsen:notice')));
+    expect(g.homeArea, 1);
+    // 수련을 놓으면 바질이 온다 → 환영 창을 닫고 한숨 돌리면 알림
+    expect(g.placeDecor(1), isTrue);
+    expect(g.beforeBasil, isFalse);
+    for (var i = 0; i < 90; i++) {
+      if (g.eventStorySeen.contains('onsen:notice')) break;
+      await live(t, 1000);
+      final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+      if (nav.canPop()) nav.pop();
+    }
+    expect(g.eventStorySeen, contains('onsen:notice'));
     await end(t);
   });
 
