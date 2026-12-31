@@ -573,7 +573,7 @@ class PerkPaper extends StatelessWidget {
                         ],
                       ),
                     ),
-                  if (was case final w?) ...[
+                  if (was case final w? when w.$2 > 0) ...[
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: _Dots(),
@@ -643,7 +643,7 @@ class PerkPaper extends StatelessWidget {
               bottom: 0,
               child: SaleStamp.text(v.$3, v.$4, size: 72),
             ),
-          if (was case final w?)
+          if (was case final w? when w.$2 > 0)
             Positioned(right: 8, bottom: 0, child: SaleStamp(w.$2, size: 72)),
         ],
       );

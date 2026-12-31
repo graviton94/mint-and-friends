@@ -370,12 +370,14 @@ def product_price(sku, apply=False):
     print('done' if apply else 'dry run: nothing changed')
 
 
-def region_apply(apply=False):
-    """region_prices.json 에 있는 나라만, 모든 상품과 구독을 물가 맞춤 비율에 맞춘다 (D-458). 이미 구독 중인 사람의 값은 바뀌지 않는다 (새로 시작하는 사람부터)."""
+def region_apply(apply=False, only=None):
+    """region_prices.json 에 있는 나라만, 모든 상품과 구독을 물가 맞춤 비율에 맞춘다 (D-458). 이미 구독 중인 사람의 값은 바뀌지 않는다 (새로 시작하는 사람부터).
+    only 를 주면 그 나라들만 (환율이 움직여 다른 나라 값까지 조금씩 바뀌는 것을 막는다)."""
     krw, rates = store_krw(), region_rates()
+    pick = set(only) if only else set(rates)
     for p in ok(s.get(f'{API}/oneTimeProducts', params={'pageSize': 100})).get('oneTimeProducts', []):
         if p['productId'] in krw:
-            set_one_time(p['productId'], krw[p['productId']], apply, set(rates))
+            set_one_time(p['productId'], krw[p['productId']], apply, pick)
         else:
             print('skip', p['productId'], '(store.json 에 없음)')
     for p in ok(s.get(f'{API}/subscriptions')).get('subscriptions', []):
@@ -385,7 +387,7 @@ def region_apply(apply=False):
         new, base = regional(want, rates)
         diff = []
         for c in p['basePlans'][0]['regionalConfigs']:
-            n = new.get(c['regionCode']) if c['regionCode'] in rates else None
+            n = new.get(c['regionCode']) if c['regionCode'] in pick else None
             if n and (amount(n), n['currencyCode']) != (amount(c['price']), c['price']['currencyCode']):
                 diff.append((c['regionCode'], amount(c['price']), amount(n), n['currencyCode']))
                 c['price'] = n
@@ -629,7 +631,8 @@ if __name__ == '__main__':
     elif sys.argv[1] == 'product-texts':
         product_texts('--apply' in sys.argv)
     elif sys.argv[1] == 'region-apply':
-        region_apply('--apply' in sys.argv)
+        only = [a for a in sys.argv[2:] if not a.startswith('--')]
+        region_apply('--apply' in sys.argv, only[0].split(',') if only else None)
     elif sys.argv[1] == 'region-prices':
         region_prices()
     elif sys.argv[1] == 'product-price':

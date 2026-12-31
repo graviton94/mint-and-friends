@@ -1,8 +1,10 @@
 // D-350: 묶음 상품 영수증 (따로 살 때 값 · 할인율 · 나라별 값 모양).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/deal.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/ui/widgets/deal_ui.dart';
 
 void main() {
   const won = Money();
@@ -93,5 +95,23 @@ void main() {
     expect(kept(before: true), 500);
     final g = GameState()..grantStarter();
     expect(g.toJson()['starterMore'], isTrue);
+  });
+
+  testWidgets('할인이 없으면(0%) 지운 값과 도장을 그리지 않는다 (D-458)', (tester) async {
+    Future<int> stamps(int pct) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PerkPaper(const [('diamond', 'x')], was: ('₲10.000', pct)),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      return tester.widgetList(find.byType(SaleStamp)).length;
+    }
+
+    expect(await stamps(40), 1);
+    expect(await stamps(0), 0);
+    expect(find.byType(StrikePrice), findsNothing);
   });
 }

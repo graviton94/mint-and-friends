@@ -12,7 +12,7 @@ on:
         required: false
         default: "create"
       id:
-        description: "what=price 일 때 상품 번호"
+        description: "what=price 일 때 상품 번호, what=region-price 일 때 나라 (ET,KE 처럼, 비우면 모두)"
         required: false
         default: ""
       apply:
@@ -42,7 +42,7 @@ jobs:
             texts) set -- product-texts ;;
             price) set -- product-price "$ID" ;;
             regions) set -- region-prices; APPLY=false ;;
-            region-price) set -- region-apply ;;
+            region-price) set -- region-apply $ID ;;
             *) set -- products ;;
           esac
           [ "$APPLY" = "true" ] && set -- "$@" --apply
