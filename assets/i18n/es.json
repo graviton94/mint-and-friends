@@ -3249,6 +3249,7 @@
   "idle.upItem": "¡Ya tenemos [[coin]]monedas!\n¡Vamos a tocar este!",
   "idle.place": "Toca aquí\n¡y lo ponemos en el jardín!",
   "idle.trip": "Mientras esperamos,\n¡mandemos a un amigo de viaje!",
+  "idle.event": "¡Vamos a tocar aquí!\n¡Hay un regalo cada día!",
   "giftBox.wait": "Se abre mañana",
   "giftBox.open": "¡Ábreme!",
   "idle.back": "¡Nos faltan [[star]]estrellas!\n¡Volvamos a reunir más!",

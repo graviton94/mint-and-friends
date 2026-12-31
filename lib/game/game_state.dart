@@ -5571,6 +5571,12 @@ class GameState extends ChangeNotifier {
     if (eventStorySeen.add('$id:notice')) notifyListeners();
   }
 
+  /// 이벤트 창을 한 번이라도 열어 봤는지 (D-464). 이야기만 보고 정원으로 간 사람은 아직 모른다.
+  bool eventSheetSeen(String id) => eventStorySeen.contains('$id:sheet');
+  void markEventSheet(String id) {
+    if (eventStorySeen.add('$id:sheet')) notifyListeners();
+  }
+
   // ---- 큰 알림 창 (D-243): 그달 첫 알림 말고는 하루에 하나만
 
   /// 마지막으로 큰 알림을 띄운 날.

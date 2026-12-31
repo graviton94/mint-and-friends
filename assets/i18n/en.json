@@ -3249,6 +3249,7 @@
   "idle.upItem": "We have enough [[coin]]coins!\nLet's tap this one!",
   "idle.place": "Tap this\nand it goes in our garden!",
   "idle.trip": "While we wait,\nlet’s send a friend on a trip!",
+  "idle.event": "Let's tap here!\nThere's an event gift every day!",
   "giftBox.wait": "Opens tomorrow",
   "giftBox.open": "Open me!",
   "idle.back": "We need more [[star]]stars!\nLet's go collect some!",

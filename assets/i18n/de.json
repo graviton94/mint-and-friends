@@ -3249,6 +3249,7 @@
   "idle.upItem": "Genug [[coin]] Münzen!\nKomm, tipp hier drauf!",
   "idle.place": "Tipp hier drauf,\ndann steht es im Garten!",
   "idle.trip": "Während wir warten,\nschicken wir jemanden auf Reisen!",
+  "idle.event": "Komm, tipp hier drauf!\nJeden Tag gibt es ein Eventgeschenk!",
   "giftBox.wait": "Morgen offen",
   "giftBox.open": "Mach mich auf!",
   "idle.back": "Wir brauchen [[star]] Sterne!\nKomm, wir sammeln!",

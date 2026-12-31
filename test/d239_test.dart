@@ -329,11 +329,17 @@ void main() {
     expect(g.eventBase('onsen'), 300);
     final g2 = make()..loadJson(g.toJson());
     expect(g2.eventBase('onsen'), 300);
-    // 모아 둔 별이 하루 수입의 다섯 배면 첫 장식에 그 절반이 얹히고, 별을 쓰면 다시 보통 값
+    // 하루치까지는 얹지 않고(D-464), 하루 수입의 다섯 배면 넘는 만큼의 절반이 얹힌다. 별을 쓰면 다시 보통 값
+    expect(EventGardens.costAt(EventGardens.baseOf(300, saved: 300), 0), 240);
     expect(
       EventGardens.costAt(EventGardens.baseOf(300, saved: 1500), 0),
-      240 + 750,
+      240 + 600,
     );
+    // 이야기만 본 사람은 이벤트 창을 아직 모른다 (D-464). 저장에도 남는다
+    g.markEventStorySeen('onsen:0');
+    expect(g.eventSheetSeen('onsen'), isFalse);
+    g.markEventSheet('onsen');
+    expect((make()..loadJson(g.toJson())).eventSheetSeen('onsen'), isTrue);
     // 기록이 없는 새 유저는 지금 구역 장식 평균, 하한 60
     final g3 = make();
     expect(g3.dailyStarIncome, greaterThan(0));

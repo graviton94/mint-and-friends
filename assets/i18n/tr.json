@@ -3249,6 +3249,7 @@
   "idle.upItem": "[[coin]] Altınımız birikti!\nHaydi, şuna dokunalım!",
   "idle.place": "Buna dokun,\nbahçemize koyalım!",
   "idle.trip": "Beklerken\nbir arkadaşı geziye gönderelim!",
+  "idle.event": "Haydi, buraya dokunalım!\nHer gün bir etkinlik hediyesi var!",
   "giftBox.wait": "Yarın açılır",
   "giftBox.open": "Aç beni!",
   "idle.back": "Daha çok [[star]] yıldız lazım!\nHaydi, dönüp toplayalım!",

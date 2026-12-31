@@ -73,8 +73,12 @@ class AreaReveal extends StatefulWidget {
     required this.cast,
     this.more = false,
     this.again = false,
+    this.note,
   });
   final AreaDef def;
+
+  /// 이름 아래 한 줄. 비우면 정원 소개 글 (이벤트 정원은 끝나는 날, D-464).
+  final String? note;
 
   /// 그림 앞에 서는 친구와 입은 옷 (둘까지). 하나면 가운데에 크게.
   final List<(String, String?)> cast;
@@ -209,7 +213,7 @@ class _AreaRevealState extends State<AreaReveal> with TickerProviderStateMixin {
       ),
       title: areaName(widget.def),
       titleSize: 28,
-      subtitle: L10n.instance.has(tag) ? tr(tag) : null,
+      subtitle: widget.note ?? (L10n.instance.has(tag) ? tr(tag) : null),
       body: const [SizedBox(height: 4)],
       cta: tr(widget.more ? 'area.next' : 'area.newGo'),
       onCta: () {

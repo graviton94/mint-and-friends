@@ -56,11 +56,12 @@ class EventGardens {
   /// 본 정원에 쓰려고 모아 둔 별이 많으면 그 절반을 다음 장식 값에 얹는다 (D-355): 하루 수입의 몇 배를
   /// 들고 시작한 유저도 하루 이틀 만에 끝나지 않게. 두세 개 놓으면 모아 둔 별이 줄어 보통 값이 된다.
   static const double savedShare = 0.5;
+
+  /// 하루 수입만큼은 누구나 들고 있으니 얹지 않는다 (D-464): 첫 장식만 유난히 비싸 보이던 것.
   static int baseOf(int dailyStars, {int saved = 0}) =>
-      (dailyStars + saved * savedShare / steps.first).round().clamp(
-        baseMin,
-        baseMax,
-      );
+      (dailyStars + max(0, saved - dailyStars) * savedShare / steps.first)
+          .round()
+          .clamp(baseMin, baseMax);
 
   /// n번째 장식 값 (5 단위).
   static int costAt(int base, int n) =>

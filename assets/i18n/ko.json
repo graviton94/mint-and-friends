@@ -3250,6 +3250,7 @@
   "idle.upItem": "[[coin]]코인이 모였어!\n이걸 눌러서 더 힘내게 해 주자!",
   "idle.place": "이걸 누르면\n정원에 놓을 수 있어!",
   "idle.trip": "기다리는 동안\n친구를 여행 보내자!",
+  "idle.event": "여기를 눌러 보자!\n날마다 이벤트 선물이 있어!",
   "giftBox.wait": "내일 열려요",
   "giftBox.open": "열어 보기!",
   "idle.back": "[[star]]별이 더 있어야 해!\n돌아가서 같이 모으자!",

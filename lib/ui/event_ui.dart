@@ -55,6 +55,7 @@ Future<void> showEventSheet(
       }
     });
   }
+  game.markEventSheet(def.id);
   Analytics.instance.log('event_open', {
     'event': def.id,
     'step': game.eventStep,

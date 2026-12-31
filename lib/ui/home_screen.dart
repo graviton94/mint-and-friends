@@ -252,6 +252,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'vault': () => _vaultDialog(GameConfig.coinCells),
       'bubble': () => _bubbleFlow(itemCell),
       'restHint': _restHint,
+      'eventEnter': () {
+        final ev = EventPass.debugEvent ??= EventPass.events.first;
+        game.markEventNotice(ev.id);
+        if (game.eventGardenActive case final g?) _enterEvent(ev, g);
+      },
       'visitor': _visitorFlow,
       'order': () => _orderInfo(0),
       'newArea': () => showNewAreaDialog(context, game, game.currentArea),
@@ -3970,10 +3975,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           );
           return;
         }
-        setState(() => _viewArea = g.view);
-        if (!game.eventStorySeen.contains('${ev.id}:0')) {
-          showEventStory(context, game, ev, '0').then((_) => _holdGoal());
-        }
+        _enterEvent(ev, g);
       },
     );
   }
@@ -3995,6 +3997,32 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       await showMilestoneOffer(context, widget.billing, game, ending: true);
     }
   }
+
+  /// 이벤트 정원에 처음 들어간다 (D-464): 이야기 → 정원 공개 → 이벤트 칸을 손으로 짚기.
+  Future<void> _enterEvent(EventDef ev, EventGardenDef g) async {
+    if (!game.eventStorySeen.contains('${ev.id}:0')) {
+      await showEventStory(context, game, ev, '0');
+      if (!mounted) return;
+    }
+    setState(() {
+      _viewArea = g.view;
+      _eventGuide = !game.eventSheetSeen(ev.id);
+    });
+    await showEventReveal(context, game, ev, g);
+    if (!mounted) return;
+    _holdGoal();
+    if (_eventGuide) {
+      _whenIdle(() {
+        if (mounted && _eventGuide) {
+          _showHand(null, null, on: _kEventSlot, say: 'idle.event');
+        }
+      }, delay: const Duration(milliseconds: 700));
+    }
+  }
+
+  /// 이벤트 칸을 짚어 주는 동안은 왼쪽 아래 칸이 다른 것으로 넘어가지 않는다.
+  bool _eventGuide = false;
+  final _kEventSlot = GlobalKey();
 
   void _holdGoal() {
     if (!mounted) return;
@@ -4583,6 +4611,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                               // 왼쪽 아래 한 칸 (D-201): 이달의 이벤트 (남은 날 · 받을 보상 점).
                               // 오른쪽 저금통 칸과 짝. 선물함 안에 있어 두 번 눌러야 들어가던 것
                               Positioned(
+                                key: _kEventSlot,
                                 left: 4,
                                 top: _hudH + gardenH - 36,
                                 child: _OfferSlotHost(
@@ -5012,7 +5041,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         game.quotaTotal && game.quotaActive || game.ordersDoneToday || firstDay;
     // 여행 (D-309): 다녀온 친구가 있으면 그 칸에 고정 + 빨간 점, 여행 중이면 함께 돌아가며
     final trip = _tripSlot(beat);
+    if (ev.$1 != null && _eventGuide) return ev;
     if (trip.$1 != null && game.tripsReady > 0) return trip;
+    // 아직 안 열어 본 이벤트는 열어 볼 때까지 그 칸에 (D-464). 오늘 별을 다 받았으면 함께 돌아가며
+    if (ev.$1 != null && _eventFresh && !game.ordersDoneToday && !firstDay) {
+      return ev;
+    }
     final all = [
       if (ev.$1 != null) ev,
       if (showQuota) firstDay ? _firstDaySlot() : _quotaSlot(beat),
@@ -5095,6 +5129,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     );
   }
 
+  bool get _eventFresh {
+    final def = game.currentEvent;
+    return def != null && !game.eventSheetSeen(def.id);
+  }
+
   /// 정원 왼쪽 아래 이벤트 칸 (D-201). 이벤트가 없는 달은 null.
   (Widget?, String) _eventSlot(int beat) {
     final def = game.currentEvent;
@@ -5102,7 +5141,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final days = game.eventEnds.difference(game.now).inHours ~/ 24 + 1;
     final claim = game.eventClaimable;
     // D-237: 아직 안 열어 본 이벤트는 '시작!' + 빨간 점, 열어 본 뒤엔 오늘 퀘스트 진행 (한 칸 오르면 남은 날)
-    final fresh = !game.eventStorySeen.contains('${def.id}:0');
+    // 이야기만 보고 정원으로 간 사람에게는 아직 새것 (D-464)
+    final fresh = _eventFresh;
     final today =
         !fresh && !game.eventSteppedToday && game.eventStep < EventPass.steps;
     final c = fresh
@@ -5706,13 +5746,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       () => _hand = (from: from, to: to, on: on, say: say, sig: _boardSig),
     );
     Future.delayed(Duration(milliseconds: say == null ? stay : 10000), () {
-      if (mounted && n == _handSeq) setState(() => _hand = null);
+      if (mounted && n == _handSeq) {
+        setState(() {
+          _hand = null;
+          _eventGuide = false;
+        });
+      }
     });
   }
 
   Widget? get _handOverlay {
     final h = _hand;
-    if (h == null || h.sig != _boardSig) return null;
+    if (h == null) return null;
+    // 이벤트 칸은 판과 상관없다 (자동으로 합쳐지는 사람은 판이 늘 바뀐다)
+    if (h.sig != _boardSig && h.on != _kEventSlot) return null;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return null;
     // 부탁 말풍선은 정원 창이 스스로 짚는다 (coachOrder)
     if (h.on == _kOrders) return _handSay(h.say);
@@ -5729,19 +5776,29 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     return Positioned.fill(
       child: h.say == null
           ? hand
-          : Stack(children: [?_handSay(h.say, garden: true), hand]),
+          : Stack(
+              children: [
+                ?_handSay(
+                  h.say,
+                  garden: h.on != _kEventSlot,
+                  // 이벤트 칸을 짚는 손 아래로 (달력과 새 정원을 가리지 않게)
+                  gap: h.on == _kEventSlot ? 62 : 16,
+                ),
+                hand,
+              ],
+            ),
     );
   }
 
   /// 손 옆의 한마디: 판이나 버튼을 짚으면 정원 위에, 정원(부탁)을 짚으면 판 위에.
-  Widget? _handSay(String? say, {bool garden = false}) {
+  Widget? _handSay(String? say, {bool garden = false, double gap = 16}) {
     final g = _rectOf(_kGarden);
     if (say == null || g == null) return null;
     return Positioned(
       left: 12,
       right: 12,
       // 정원 아래쪽에 붙여 부탁 말풍선을 가리지 않는다
-      top: garden ? g.bottom - 96 : g.bottom + 16,
+      top: garden ? g.bottom - 96 : g.bottom + gap,
       child: CoachSay(text: tr(say)),
     );
   }
@@ -5914,6 +5971,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       _restUp = false;
       _tripTap = h.on == _kMenu;
       setState(() => _hand = null);
+      return;
+    }
+    if (h.on == _kEventSlot) {
+      setState(() {
+        _hand = null;
+        _eventGuide = false;
+      });
       return;
     }
     if (h.say == null) return;
@@ -7661,6 +7725,26 @@ Future<void> showNewAreaDialog(
     await _showBaskets(context, baskets);
   }
 }
+
+/// 이벤트 정원 공개 (D-464): 다른 정원과 같은 장면. 그달의 친구가 맞이하고, 끝나는 날을 알려 준다.
+Future<void> showEventReveal(
+  BuildContext context,
+  GameState game,
+  EventDef ev,
+  EventGardenDef g,
+) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  barrierColor: const Color(0xAA1E1A14),
+  builder: (_) => AreaReveal(
+    def: g.area,
+    cast: [(ev.friend, ev.outfit)],
+    note: tr('notice.endsOn', {
+      'm': ev.month,
+      'd': DateTime(ev.year, ev.month + 1, 0).day,
+    }),
+  ),
+);
 
 /// 레벨이 올라 바구니만 새로 열렸을 때 (구역은 이미 열려 있던 경우).
 Future<void> showNewBasketDialog(BuildContext context, List<int> baskets) {
