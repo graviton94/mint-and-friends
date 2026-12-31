@@ -2430,9 +2430,6 @@ class Gems {
   static const int marketGemPrice = 12;
   static const int marketGemLevelUp = 4;
   static const int marketAdLevelUp = 3;
-
-  /// 비눗방울 바로 열기: 남은 20초마다 1개, 최소 2개.
-  static int bubbleCost(Duration left) => max(2, (left.inSeconds / 20).ceil());
 }
 
 // ------------------------------------------------------------------ 출석 · 오늘의 시장

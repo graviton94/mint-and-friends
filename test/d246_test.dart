@@ -55,6 +55,33 @@ void main() {
     expect(g.boosted(BoostKind.energy), isTrue);
   });
 
+  test('비눗방울에서 꺼낸 아이템은 황금 반짝, 합치면 선물 (D-460)', () {
+    final g = make();
+    final free = [
+      for (var i = 0; i < g.board.length; i++)
+        if (g.board[i] == null && g.isCellOpen(i)) i,
+    ];
+    g.board[free[0]] = Item(
+      998,
+      Chain.flower,
+      5,
+      bubbleUntil: now.add(const Duration(seconds: 30)),
+    );
+    expect(g.popBubble(free[0]), isTrue);
+    expect(g.board[free[0]]!.special, 1);
+    // 저장 · 불러오기에서도 남는다
+    final back = Item.fromJson(
+      jsonDecode(jsonEncode(g.board[free[0]]!.toJson()))
+          as Map<String, dynamic>,
+    );
+    expect(back.special, 1);
+    g.board[free[1]] = Item(997, Chain.flower, 5);
+    final used = g.stat(Stat.specials);
+    g.move(free[1], free[0]);
+    expect(g.stat(Stat.specials), used + 1);
+    expect(g.board[free[0]]!.level, 6);
+  });
+
   test('맛보기: 세 가지 모두 10분, 한 번만', () {
     final g = make();
     expect(g.boostTrialDue, isTrue);

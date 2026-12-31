@@ -51,24 +51,8 @@ void main() {
     expect(g.board[open[0]]!.isBubble, isFalse);
   });
 
-  test('다이아로 꺼낼 때는 원래 남은 시간으로 값을 매기고, 시간이 지났어도 꺼내진다', () {
+  test('꺼내지 않고 닫은 비눗방울은 원래대로 터진다', () {
     final g = make();
-    g.gems = 100;
-    g.board[open[0]] = Item(
-      1,
-      Chain.flower,
-      5,
-      bubbleUntil: now.add(const Duration(seconds: 3)),
-    );
-    final cost = g.bubbleGemCost(open[0]);
-    final release = RewardHold.bubble(g, open[0]);
-    now = now.add(const Duration(seconds: 40));
-    g.tick(0.01);
-    release();
-    expect(g.bubbleGemCost(open[0]), lessThanOrEqualTo(cost));
-    expect(g.popBubbleWithGems(open[0]), isTrue);
-    expect(g.gems, greaterThanOrEqualTo(100 - cost));
-    // 꺼내지 않고 닫았으면 다음 tick 에 원래대로 터진다
     g.board[open[1]] = Item(
       2,
       Chain.flower,

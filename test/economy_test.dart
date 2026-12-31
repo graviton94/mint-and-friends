@@ -102,24 +102,6 @@ void main() {
     expect(g.buyEnergyRefill(), isFalse);
   });
 
-  test('다이아: 비눗방울 바로 열기는 남은 시간에 비례', () {
-    final g = make();
-    final cell = g.unlockedCells.first;
-    g.board[cell] = Item(
-      1,
-      Chain.flower,
-      5,
-      bubbleUntil: now.add(const Duration(seconds: 60)),
-    );
-    expect(g.bubbleGemCost(cell), 3);
-    g.gems = 2;
-    expect(g.popBubbleWithGems(cell), isFalse);
-    g.gems = 5;
-    expect(g.popBubbleWithGems(cell), isTrue);
-    expect(g.gems, 2);
-    expect(g.board[cell]!.isBubble, isFalse);
-  });
-
   test('다이아 팩: 큰 팩일수록 보너스가 크고, 저장 후에도 다이아가 남는다', () {
     for (var i = 1; i < Gems.packs.length; i++) {
       expect(Gems.packs[i].bonusPct, greaterThan(Gems.packs[i - 1].bonusPct));

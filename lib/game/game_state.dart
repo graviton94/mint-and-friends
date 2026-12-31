@@ -3861,6 +3861,8 @@ class GameState extends ChangeNotifier {
           b.level,
           bubbleUntil: now.add(GameConfig.bubbleLife),
           boost: boostIn,
+          // 꺼낸 아이템은 황금 반짝 (D-460)
+          special: boostIn == null ? 1 : 0,
         );
         _trace('bubble', '${b.chain.name},${b.level}');
         _events.add(BubbleEvent(cell));
@@ -3882,6 +3884,7 @@ class GameState extends ChangeNotifier {
       return true;
     }
     it.bubbleUntil = null;
+    it.special = 1; // 황금 반짝 (D-460)
     _bump(Stat.bubblesPopped);
     notifyListeners();
     return true;
@@ -8563,20 +8566,6 @@ class GameState extends ChangeNotifier {
     energy += Gems.refillEnergy;
     notifyListeners();
     return true;
-  }
-
-  int bubbleGemCost(int cell) {
-    final it = board[cell];
-    final until = it?.bubbleUntil;
-    if (until == null) return 0;
-    final left = until.difference(now);
-    return Gems.bubbleCost(left.isNegative ? Duration.zero : left);
-  }
-
-  bool popBubbleWithGems(int cell) {
-    final cost = bubbleGemCost(cell);
-    if (cost <= 0 || !_spendGems(cost, 'bubble')) return false;
-    return popBubble(cell);
   }
 
   // ---------------------------------------------------------------- 쪽지

@@ -25,7 +25,6 @@ class RewardHold {
     final it = g.board[cell];
     final until = it?.bubbleUntil;
     if (it == null || until == null) return () {};
-    // 비용은 남은 시간으로 매기므로, 늘린 시간은 되돌린 뒤에 계산된다
     it.bubbleUntil = g.now.add(grace);
     var done = false;
     return () {

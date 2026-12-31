@@ -167,12 +167,10 @@ void main() {
               }
             }
           }
-          // 비눗방울: 다이아가 넉넉하면 가끔 연다
+          // 비눗방울: 광고로 가끔 꺼낸다
           for (var c = 0; c < g.board.length; c++) {
             final it = g.board[c];
-            if (it != null && it.isBubble && g.gems > 200) {
-              if (g.popBubbleWithGems(c)) used.add('bubbleGems');
-            }
+            if (it != null && it.isBubble && g.popBubble(c)) used.add('bubble');
           }
           final slots = [
             for (var s = 0; s < Garden.slotsPerArea; s++)

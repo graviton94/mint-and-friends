@@ -24,7 +24,6 @@ void main() {
   test('다이아 소비는 모두 확인 창을 거친다', () {
     const spends = [
       'buyEnergyRefill',
-      'popBubbleWithGems',
       'buyBoost',
       'buyCoinPack',
       'buySurprise',

@@ -250,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'allDone': _allDoneDialog,
       'quotaTotal': _quotaTotalDialog,
       'vault': () => _vaultDialog(GameConfig.coinCells),
-      'bubble': () => _bubbleFlow(itemCell, 50, () {}),
+      'bubble': () => _bubbleFlow(itemCell),
       'visitor': _visitorFlow,
       'order': () => _orderInfo(0),
       'newArea': () => showNewAreaDialog(context, game, game.currentArea),
@@ -3550,17 +3550,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   Future<void> _onBubble(int cell) async {
-    final cost = game.bubbleGemCost(cell);
     // 창 · 광고가 떠 있는 동안 비눗방울이 터지지 않게 (터지면 아무것도 못 받는다)
     final release = RewardHold.bubble(game, cell);
     try {
-      await _bubbleFlow(cell, cost, release);
+      await _bubbleFlow(cell);
     } finally {
       release();
     }
   }
 
-  Future<void> _bubbleFlow(int cell, int cost, void Function() release) async {
+  Future<void> _bubbleFlow(int cell) async {
     final bk = game.board[cell]?.boost;
     final pick = await showDialog<String>(
       context: context,
@@ -3593,16 +3592,23 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      ArtImage(
-                        Art.item(
+                      // 꺼내면 황금 반짝 (D-460)
+                      SpecialArt(
+                        kind: 1,
+                        art: Art.item(
                           game.board[cell]!.chain,
                           game.board[cell]!.level,
                         ),
                         size: 62,
                       ),
                       Opacity(
-                        opacity: 0.55,
+                        opacity: 0.35,
                         child: ArtImage(Art.bubble, size: 96),
+                      ),
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: ArtImage(Art.icon('free_gift'), size: 30),
                       ),
                     ],
                   ),
@@ -3614,10 +3620,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                   'name': tr('boost.${bk.name}'),
                   'n': Boosts.trial.inMinutes,
                 })
-              : itemName(
-                  Chains.item(game.board[cell]!.chain, game.board[cell]!.level),
-                ),
-          note: bk != null ? tr('bubble.boostNote') : tr('bubble.note'),
+              : tr('special.foundGift'),
+          note: tr(bk != null ? 'bubble.boostNote' : 'special.foundGift.sub'),
         ),
         actionsAlignment: MainAxisAlignment.center,
         onClose: () => Navigator.pop(ctx),
@@ -3627,19 +3631,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             adFree: adFree,
             onTap: () => Navigator.pop(ctx, 'ad'),
           ),
-          // 부스트 방울은 광고로만 (D-246)
-          if (bk == null)
-            FilledButton(
-              style: framedButton(
-                FilledButton.styleFrom(minimumSize: const Size(110, 48)),
-                'button_green',
-              ),
-              onPressed: () => Navigator.pop(ctx, 'gems'),
-              child: IconText(
-                '[[diamond]] $cost',
-                style: const TextStyle(fontSize: 17),
-              ),
-            ),
+          // 광고로만 꺼낸다 (D-246 · D-460): 무엇이 나올지 모르는 선물을 다이아로 팔지 않는다
         ],
       ),
     );
@@ -3650,32 +3642,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (bk != null) {
           _showBoostTrial(bk, Boosts.trial);
         } else {
-          _showFreed(cell, tr('reward.ad'));
+          _showFreed(cell);
         }
-      }
-    } else if (pick == 'gems') {
-      release(); // 비용은 원래 남은 시간으로 (판에서는 아직 안 터졌다)
-      final it = game.board[cell];
-      if (it == null || !it.isBubble) return; // 사라졌으면 상점을 열 일이 아니다
-      final need = game.bubbleGemCost(cell);
-      // 다이아를 쓰기 전에 한 번 확인 (D-143)
-      if (!mounted) return;
-      if (game.gems >= need &&
-          !await confirmPurchase(
-            context,
-            art: Art.item(it.chain, it.level),
-            title: itemName(Chains.item(it.chain, it.level)),
-            price: '[[diamond]] $need',
-          )) {
-        return;
-      }
-      if (!mounted) return;
-      if (game.popBubbleWithGems(cell)) {
-        sfx(Sfx.unlock);
-        _showFreed(cell, tr('reward.bought'));
-      } else if (game.gems < need) {
-        _toast(tr('shop.notEnough'));
-        _openShop(gems: true);
       }
     }
   }
@@ -3696,17 +3664,17 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 비눗방울에서 꺼낸 아이템을 그림 · 이름으로 알려 준다.
-  void _showFreed(int cell, String title) {
+  void _showFreed(int cell) {
     final it = game.board[cell];
     if (it == null || !mounted) return;
+    final name = itemName(Chains.item(it.chain, it.level));
     RewardPopup.show(
       context,
       const Reward(),
-      title: title,
+      title: tr('reward.ad'),
       art: Art.item(it.chain, it.level),
-      sub: tr('reward.bubble', {
-        'name': itemName(Chains.item(it.chain, it.level)),
-      }),
+      sub:
+          '${tr('reward.bubble', {'name': name})}\n${tr('special.foundGift.sub')}',
     );
   }
 

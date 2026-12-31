@@ -91,7 +91,7 @@ Future<void> main() async {
   final lv = [1,1,2,3,1,4,2,5,6,1,3,7,2,4,1,4];
   final cells = (game.unlockedCells.toList()..sort());
   for (var i = 0; i < lv.length && i < cells.length; i++) { game.board[cells[i]] = Item(i + 1, i.isEven ? Chain.flower : Chain.snack, lv[i]); }
-  game.board[cells.last] = Item(99, Chain.flower, 6, bubbleUntil: now.add(const Duration(seconds: 42)));
+  game.board[cells.last] = Item(99, Chain.flower, 6, special: 1, bubbleUntil: now.add(const Duration(seconds: 42)));
   game.coins = 48210; game.stars = 1240; game.gems = 85;
   if (Uri.base.queryParameters['orchard'] == '1') Tuning.orchardOpen = true;
   if (Uri.base.queryParameters['forest'] == '1') { Tuning.orchardOpen = true; Tuning.forestOpen = true; game.friends.addAll(['monggeul', 'bangul']); game.eventStorySeen.add('meet:8'); game.markGardenPassPromo(); for (final t in ['offlineCap','autoMerge','autoSpawn','upgrades','spawnLevel']) { game.markTip(t); } game.placed = {0,1,2,3,4,5,6,7}; }

@@ -950,7 +950,7 @@ class ItemTile extends StatelessWidget {
     final art = item.boost != null
         // 부스트 방울 (D-246): 아이템 대신 부스트 그림
         ? ArtImage(Art.icon(boostIcon(item.boost!)), size: size * 0.6)
-        : item.special != 0 && !bubble
+        : item.special != 0
         ? SpecialArt(
             kind: item.special,
             art: Art.item(item.chain, item.level),
@@ -998,21 +998,12 @@ class ItemTile extends StatelessWidget {
             child: bubble ? Opacity(opacity: 0.92, child: art) : art,
           ),
         ),
-        // 반짝 표시: 오른쪽 위 작은 그림 (선물 · 반짝)
-        if (item.special != 0 && !bubble)
-          Positioned(
-            right: size * 0.04,
-            top: size * 0.03,
-            child: ArtImage(
-              Art.icon(item.special == 1 ? 'free_gift' : 'sparkle'),
-              size: size * 0.3,
-            ),
-          ),
         if (bubble)
           Art.bubble.available
               // 방울 그림이 거의 불투명해서 안의 아이템이 안 보였다 → 반쯤 비치게 (D-132)
               ? Opacity(
-                  opacity: 0.5,
+                  // 황금 반짝이 든 방울은 더 비치게 (D-460)
+                  opacity: item.special != 0 ? 0.35 : 0.5,
                   child: ArtImage(Art.bubble, size: size * 0.92),
                 )
               : Container(
@@ -1032,6 +1023,16 @@ class ItemTile extends StatelessWidget {
                     ),
                   ),
                 ),
+        // 반짝 표시: 오른쪽 위 작은 그림 (선물 · 반짝). 방울 안이어도 보이게 방울 위에
+        if (item.special != 0)
+          Positioned(
+            right: size * 0.04,
+            top: size * 0.03,
+            child: ArtImage(
+              Art.icon(item.special == 1 ? 'free_gift' : 'sparkle'),
+              size: size * 0.3,
+            ),
+          ),
         // 배치 (D-213): 레벨 왼쪽 위 · (?) 와 부탁 편지 오른쪽 위 · 시간당 코인 오른쪽 아래 (서로 겹치지 않게)
         Positioned(
           left: size * 0.05,
