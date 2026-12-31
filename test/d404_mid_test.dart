@@ -13,6 +13,7 @@ import 'package:mint_and_friends/i18n/names.dart';
 import 'package:mint_and_friends/services/ads_service.dart';
 import 'package:mint_and_friends/services/billing_service.dart';
 import 'package:mint_and_friends/services/social_service.dart';
+import 'package:mint_and_friends/ui/pass_ui.dart';
 import 'package:mint_and_friends/ui/dress_ui.dart';
 import 'package:mint_and_friends/ui/cards_ui.dart';
 import 'package:mint_and_friends/ui/event_ui.dart';
@@ -422,43 +423,70 @@ void main() {
       await end(t);
     });
 
-    testWidgets('칸 달성 알림: 보상을 받아 본 사람에게는 이번 보상', (t) async {
-      for (final known in [false, true]) {
-        final g = eventPlayer(4);
-        g.eventStorySeen.addAll(['onsen:notice', 'onsen:g']);
-        if (known) g.eventClaimedFree.add(0);
-        await init(t);
-        await t.pumpWidget(
-          MaterialApp(
-            theme: buildTheme(),
-            home: HomeScreen(
-              key: UniqueKey(),
-              game: g,
-              ads: AdsService(isAdFree: () => true),
-              billing: BillingService(),
-              openSettings: (_) {},
-            ),
+    testWidgets('하루 한 칸: 도장 창에서 바로 받는다 (D-465)', (t) async {
+      final g = eventPlayer(4);
+      g.eventStorySeen.addAll(['onsen:notice', 'onsen:g', 'onsen:sheet']);
+      await init(t);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: HomeScreen(
+            key: UniqueKey(),
+            game: g,
+            ads: AdsService(isAdFree: () => true),
+            billing: BillingService(),
+            openSettings: (_) {},
           ),
-        );
-        await pumps(t, 4);
-        for (final k in QuestKind.values) {
-          for (var i = 0; i < EventPass.target[k]!; i++) {
-            g.debugQuest(k);
-          }
+        ),
+      );
+      await pumps(t, 4);
+      for (final k in QuestKind.values) {
+        for (var i = 0; i < EventPass.target[k]!; i++) {
+          g.debugQuest(k);
         }
-        await pumps(t, 4);
-        expect(g.eventStep, 5);
-        expect(says('이벤트 5칸 달성'), findsWidgets);
-        expect(says(tr('event.stepSub')), known ? findsNothing : findsWidgets);
-        final (_, label) = rewardShow(
-          g,
-          g.currentEvent!,
-          EventPass.free[4],
-          false,
-        );
-        if (known) expect(says(label), findsWidgets);
-        await end(t);
       }
+      await pumps(t, 24);
+      expect(g.eventStep, 5);
+      expect(says(tr('event.dayTitle', {'n': 5})), findsWidgets);
+      expect(says(tr('event.passLocked')), findsWidgets);
+      expect(g.eventClaimedFree, isEmpty);
+      await t.tap(says(tr('trip.take')).last);
+      await pumps(t, 2);
+      expect(g.eventClaimedFree, {0, 1, 2, 3, 4});
+      expect(g.eventClaimable, 0);
+      await end(t);
+    });
+
+    testWidgets('패스를 산 직후: 창 → 카드 뒤집기 → 지나온 칸 모두 받기 (D-465)', (t) async {
+      final g = eventPlayer(4);
+      await init(t);
+      late BuildContext ctx;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: Builder(
+            builder: (c) {
+              ctx = c;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      g.grantEventPass();
+      final done = showEventPassOpened(ctx, g, g.currentEvent!);
+      await pumps(t, 5);
+      expect(says(tr('pass.opened')), findsWidgets);
+      await t.tap(says(tr('trip.take')).last);
+      await pumps(t, 12);
+      expect(says(tr('card.flip')), findsWidgets);
+      await t.tapAt(const Offset(180, 330));
+      await pumps(t, 24);
+      expect(g.eventClaimedPrem, isEmpty);
+      await t.tap(says(tr('trip.take')).last);
+      await pumps(t, 2);
+      await done;
+      expect(g.eventClaimedPrem, {0, 1, 2, 3});
+      await end(t);
     });
   });
 

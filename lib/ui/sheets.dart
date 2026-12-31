@@ -7030,6 +7030,7 @@ class SheetFrame extends StatelessWidget {
     required this.child,
     this.wallet = const [],
     this.pinned,
+    this.bottom,
     this.icon,
     this.lead,
     this.help,
@@ -7056,6 +7057,9 @@ class SheetFrame extends StatelessWidget {
 
   /// 제목 아래에 고정하는 줄 (상점의 바로가기 탭, D-109). 스크롤해도 보인다.
   final Widget? pinned;
+
+  /// 맨 아래에 고정하는 줄 (패스 값 버튼, D-465). 스크롤해도 보인다.
+  final Widget? bottom;
 
   /// 제목 오른쪽에 고정하는 보유 재화 캡슐 (이 화면에서 쓰는 재화, D-080). 예: '[[star]]1240'
   final List<String> wallet;
@@ -7160,6 +7164,7 @@ class SheetFrame extends StatelessWidget {
               const SizedBox(height: 6),
               if (pinned != null) ...[pinned!, const SizedBox(height: 8)],
               Flexible(
+                fit: fill && bottom != null ? FlexFit.tight : FlexFit.loose,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(14),
                   child: SproutScrollbar(
@@ -7180,6 +7185,7 @@ class SheetFrame extends StatelessWidget {
                   ),
                 ),
               ),
+              ?bottom,
             ],
           ),
         ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mint_and_friends/art/art.dart';
+import 'package:mint_and_friends/ui/pass_ui.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/dress.dart';
 import 'package:mint_and_friends/ui/dress_ui.dart';
@@ -568,6 +569,25 @@ void main() {
             }
             showEventSheet(c, b, g, tab: tab);
           },
+        // D-464 · D-465: 정원 공개 · 하루 한 칸 · 패스를 산 직후
+        for (final (k, run)
+            in <(String, void Function(BuildContext, GameState, EventDef))>[
+              (
+                'eventReveal',
+                (c, g, e) =>
+                    showEventReveal(c, g, e, EventGardens.forEvent(e)!),
+              ),
+              ('eventDay', (c, g, e) => showEventDay(c, g, e)),
+              ('passOpened', (c, g, e) => showEventPassOpened(c, g, e)),
+            ])
+          k: (c, g, b) {
+            final e = EventPass.debugEvent = EventPass.events.first;
+            g.currentEvent;
+            g.eventStep = 12;
+            run(c, g, e);
+          },
+        'gardenPassOpened': (c, g, b) =>
+            showGardenPassOpened(c, note: tr('passMonth.bought')),
       };
 
   Future<void> loadFonts() async {

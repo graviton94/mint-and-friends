@@ -10,7 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'art/art.dart';
-import 'ui/bundle_ui.dart';
+import 'ui/pass_ui.dart';
 import 'ui/widgets/reward_popup.dart';
 import 'ui/widgets/design_width.dart';
 import 'ui/widgets/calm.dart';
@@ -346,7 +346,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         game.grantPassMonth();
         save.saveLocal(game);
         save.upload(game);
-        _celebratePass(tr('passMonth.title'), tr('passMonth.bought'));
+        _celebratePass(tr('passMonth.bought'));
         return;
       } else if (Offers.isEventPass(id)) {
         game.grantEventPass(duo: id == Offers.eventPassDuo);
@@ -356,18 +356,8 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
         if (game.lastPurchaseGems == 0 && def != null && ctx != null) {
           save.saveLocal(game);
           save.upload(game);
-          final art = Art.outfitArt(Friends.byId(def.friend), def.outfit);
-          RewardPopup.showGoods(
-            ctx,
-            title: tr('reward.purchase'),
-            goods: [
-              Goods(
-                art.available ? art : Art.icon('outfit'),
-                tr('event.passTitle'),
-              ),
-            ],
-            sub: tr('event.passBought'),
-          ).then((_) => _offerOtherPass());
+          _passBought();
+          showEventPassOpened(ctx, game, def);
           return;
         }
         r = Reward(gems: game.lastPurchaseGems);
@@ -387,8 +377,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       save.upload(game);
       _celebrateGoods(r);
     };
-    widget.billing.onAdFree = () =>
-        _celebratePass(tr('menu.removeAds'), tr('reward.adFree'));
+    widget.billing.onAdFree = () => _celebratePass();
     auth.addListener(_onAuthChanged);
     save.onCloudLoaded = _onCloudLoaded;
     _start();
@@ -990,29 +979,17 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   }
 
   /// 정원 패스를 산 축하 (정기 결제 · 30일).
-  void _celebratePass(String name, String sub) {
+  void _celebratePass([String? note]) {
     final ctx = _navKey.currentContext;
     if (ctx == null) return;
-    RewardPopup.showGoods(
-      ctx,
-      title: tr('reward.purchase'),
-      goods: [
-        Goods(
-          Art.frame('pass_join_hero').available
-              ? Art.frame('pass_join_hero')
-              : Art.icon('no_ads'),
-          name,
-        ),
-      ],
-      sub: sub,
-    ).then((_) => _offerOtherPass());
+    _passBought();
+    showGardenPassOpened(ctx, note: note);
   }
 
-  /// 두 패스 가운데 하나를 샀으면 다른 하나의 할인을 한 번 보여 준다 (D-402).
-  void _offerOtherPass() {
-    final ctx = _navKey.currentContext;
-    if (ctx == null || !ctx.mounted) return;
-    showPassDeal(ctx, widget.billing, game);
+  /// 산 날에는 다른 큰 알림을 띄우지 않는다. 다른 패스 할인은 다음 날부터 (D-465).
+  void _passBought() {
+    final id = game.currentEvent?.id;
+    game.markBigNotice(id == null ? '' : '$id:passBuy');
   }
 
   /// 결제로 받은 재화: 그림 줄 + 지금 가진 다이아 (D-231, 저절로 닫히지 않는다).

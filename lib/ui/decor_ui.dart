@@ -625,9 +625,13 @@ class GardenShot extends StatelessWidget {
     this.hide = const {},
     this.zoom = 1.25,
     this.landmark = false,
+    this.full = false,
   });
   final GameState game;
   final int area;
+
+  /// 아직 안 놓은 자리까지 모두 그린다 (다 꾸민 모습 미리 보기, D-465).
+  final bool full;
   final double width, height, zoom;
   final int? focus;
 
@@ -648,7 +652,7 @@ class GardenShot extends StatelessWidget {
     final bg = Art.areaBackground(def);
     final order = [
       for (var i = 0; i < def.decor.length; i++)
-        if (game.isPlaced(area, i) && !hide.contains(i)) i,
+        if ((full || game.isPlaced(area, i)) && !hide.contains(i)) i,
     ]..sort((a, b) => def.decor[a].y.compareTo(def.decor[b].y));
     final lv = landmark ? game.landmarkLook(area) : 0;
     final lm = lv > 0 ? Art.landmark(area, lv) : null;

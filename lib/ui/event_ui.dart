@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'offers_ui.dart' show RefundLine;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../art/art.dart';
@@ -16,18 +14,21 @@ import '../services/analytics_service.dart';
 import '../services/audio_service.dart';
 import '../services/billing_service.dart';
 import 'bundle_ui.dart';
-import 'cards_ui.dart';
 import 'event_garden_ui.dart';
+import 'cards_ui.dart';
+import 'decor_ui.dart' show GardenShot;
+import 'garden/garden_scene.dart' show GardenScene;
+import 'pass_ui.dart';
 import 'sheets.dart';
 import 'social_ui.dart' show SheetTabs;
 import 'story_ui.dart';
 import 'theme.dart';
-import 'widgets/deal_ui.dart';
 import 'widgets/frame_box.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/offer_parts.dart';
 import 'widgets/reward_popup.dart';
+import 'widgets/rich_dialog.dart';
 import 'widgets/round_frame.dart';
 import 'widgets/why_tap.dart';
 
@@ -84,8 +85,14 @@ Future<void> showEventSheet(
     seen();
   }
 
+  var had = game.hasEventPass;
   return showGameSheet(context, Listenable.merge([billing, game, turn]), () {
     final sell = !game.hasEventPass;
+    // 막 샀으면 금빛 칸이 열린 보상 탭으로 (다른 패스 할인이 먼저 보이던 것, D-465)
+    if (!sell && !had) {
+      had = true;
+      at = 1;
+    }
     final passTab = sell || game.passMonthOffer;
     // 패스를 사면 패스 탭이 없어지고, 열린 금빛 칸이 있는 보상으로
     if (at == 2 && !passTab) at = 1;
@@ -108,6 +115,7 @@ Future<void> showEventSheet(
           onTap: go,
         ),
       ),
+      bottom: at == 2 && sell ? PassBuyBar(billing: billing, game: game) : null,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -160,7 +168,7 @@ Future<void> showEventSheet(
               ],
               _ => [
                 if (sell)
-                  _PassBuy(billing: billing, game: game, def: def)
+                  PassShop(billing: billing, game: game, def: def)
                 else
                   BundleCard(passMonthBundle(billing, game), billing: billing),
               ],
@@ -277,7 +285,19 @@ void claimAllEvent(BuildContext context, GameState game) {
         RewardKind.stars,
         RewardKind.gems,
       }.contains(r.kind)) {
-        items.add(Goods(art, label));
+        // '60분'만으로는 무엇인지 모른다: 부스트 이름을 함께
+        final boost = switch (r.kind) {
+          RewardKind.boostCoins => BoostKind.coins,
+          RewardKind.boostEnergy => BoostKind.energy,
+          RewardKind.boostLucky => BoostKind.lucky,
+          _ => null,
+        };
+        items.add(
+          Goods(
+            art,
+            boost == null ? label : '${tr('boost.${boost.name}')} $label',
+          ),
+        );
       }
     }
   }
@@ -394,7 +414,6 @@ class _Banner extends StatelessWidget {
 
 const _ink = Color(0xFF4E3B29);
 const _soft = Color(0xFF7A6650);
-const _gold = Color(0xFFB0640A);
 const _line = Color(0xFFE2D3B5);
 
 class _Bar extends StatelessWidget {
@@ -661,205 +680,6 @@ BoxDecoration _cellBox(bool premium, {bool can = false}) => BoxDecoration(
     width: can ? 2.5 : 1.5,
   ),
 );
-
-/// 패스 사기 (D-115 단순하게 → D-401): 옷 입은 친구가 선 무대 + 받는 것 세 칸 + 사진 카드 + 가격.
-class _PassBuy extends StatelessWidget {
-  const _PassBuy({
-    required this.billing,
-    required this.game,
-    required this.def,
-  });
-  final BillingService billing;
-  final GameState game;
-  final EventDef def;
-
-  @override
-  Widget build(BuildContext context) {
-    final sku = billing.eventPassSku(withGarden: game.passActive);
-    final duo = sku == Offers.eventPassDuo;
-    final d = billing.offerProducts[sku];
-    final gems = EventPass.premium
-        .where((r) => r.kind == RewardKind.gems)
-        .fold<int>(0, (a, r) => a + r.amount);
-    final outfit = Art.eventStar(def);
-    final rays = Art.frame('rays');
-    Widget tile(String icon, String value) => Expanded(
-      child: RewardTile(
-        art: ArtImage(Art.icon(icon), size: 38),
-        value: value,
-        size: 40,
-        small: true,
-      ),
-    );
-    return RoundFrame(
-      radius: 18,
-      width: 2.5,
-      line: const Color(0xFFD9A21E),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(color: Color(0xFFFFFBEF)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 무대: 금빛 바탕에 한정 의상을 입은 친구
-            Container(
-              height: 122,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFFE08A), Color(0xFFFFF6DC)],
-                ),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 128,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        if (rays.available)
-                          Positioned.fill(
-                            child: Opacity(
-                              opacity: 0.5,
-                              child: Transform.scale(
-                                scale: 1.35,
-                                child: Image.asset(rays.path),
-                              ),
-                            ),
-                          ),
-                        ArtImage(
-                          outfit.available ? outfit : Art.icon('outfit'),
-                          size: 108,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(2, 8, 12, 8),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: TagRibbon(
-                              tr(duo ? 'deal.withGarden' : 'event.passTag'),
-                              tone: duo ? TagTone.red : TagTone.gold,
-                              size: duo ? 15 : 12,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          FitLine.oneLine(
-                            tr('event.passTitle'),
-                            style: const TextStyle(fontSize: 23, color: _ink),
-                          ),
-                          const SizedBox(height: 2),
-                          FitLine(
-                            tr('event.passHow'),
-                            maxLines: 2,
-                            minScale: 0.92,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.2,
-                              color: _gold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      tile('outfit', tr('event.passOutfit')),
-                      const SizedBox(width: 8),
-                      tile('diamond', '$gems'),
-                      const SizedBox(width: 8),
-                      tile('boost', tr('event.passMore')),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _PassCards(def: def, game: game),
-                  const SizedBox(height: 10),
-                  if (duo)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            tr('deal.regular'),
-                            style: const TextStyle(fontSize: 14, color: _soft),
-                          ),
-                          const SizedBox(width: 8),
-                          StrikePrice(billing.offerPrice(Offers.eventPass)),
-                        ],
-                      ),
-                    ),
-                  FilledButton(
-                    style: framedButton(
-                      FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                      'button_green',
-                    ),
-                    onPressed: d == null || billing.purchasing
-                        ? null
-                        : () => billing.buyOffer(sku),
-                    child: IconText(
-                      billing.purchasing
-                          ? tr('shop.connecting')
-                          : billing.offerPrice(sku),
-                      style: const TextStyle(fontSize: 19),
-                    ),
-                  ),
-                  // 정원 패스를 쓰면 얼마인지: 누르면 정원 패스 창
-                  if (!game.passActive &&
-                      billing.offerProducts.containsKey(Offers.eventPassDuo))
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        sfx(Sfx.tap);
-                        Analytics.instance.log('notice_view', {
-                          'id': 'gpass_event',
-                        });
-                        showBundle(context, billing, game, passBundle);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 9, 0, 3),
-                        child: FitLine.oneLine(
-                          '[[garden_pass]] ${tr('event.passDuo', {'price': billing.offerPrice(Offers.eventPassDuo)})} ›',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            color: Palette.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 5),
-                  FitLine.oneLine(
-                    tr('event.passOnce'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, color: _soft),
-                  ),
-                  const RefundLine(),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// 사다리 (D-115 → D-401): 세로로 이어지는 진행 막대 + 칸 메달, 왼쪽 = 무료 보상, 오른쪽 = 패스 보상.
 /// 다음에 오를 칸은 밝은 띠로 짚고, 다 받은 지난 칸은 접어 둔다.
@@ -1417,143 +1237,339 @@ class _GardenEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = game.eventPlaced(garden.event).length;
+    final max = garden.decor.length;
+    final done = n >= max;
+    final card = PhotoCards.eventGarden(EventPass.byId(garden.event)!);
     return GestureDetector(
       onTap: () => openEventGarden(context, game, garden.event),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE8D2AE), width: 1.5),
-        ),
-        child: Row(
-          children: [
-            ArtImage(Art.icon('area_${garden.id}'), size: 46),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FitLine.oneLine(
-                    tr('evg.enter', {
-                      'name': tr('event.${garden.event}.garden'),
-                    }),
-                    style: const TextStyle(
-                      fontSize: 17,
-                      color: Color(0xFF5A3A22),
+      child: RoundFrame(
+        radius: 18,
+        width: 2.5,
+        line: const Color(0xFF7A5230),
+        child: ColoredBox(
+          color: const Color(0xFFFFFBEF),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 다 꾸민 모습을 먼저 보여 준다 (D-465)
+              LayoutBuilder(
+                builder: (_, b) => Stack(
+                  children: [
+                    SizedBox(
+                      height: b.maxWidth / GardenScene.aspect,
+                      width: b.maxWidth,
+                      child: GardenShot(
+                        game: game,
+                        area: garden.view,
+                        width: b.maxWidth,
+                        height: b.maxWidth / GardenScene.aspect,
+                        zoom: 1,
+                        full: true,
+                      ),
                     ),
-                  ),
-                  FitLine.oneLine(
-                    tr('evg.progress', {'n': n, 'max': garden.decor.length}),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF8A6A3A),
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: TagRibbon(
+                        tr(done ? 'evg.mine' : 'evg.preview'),
+                        tone: TagTone.gold,
+                        size: 13,
+                      ),
                     ),
-                  ),
-                  // 다 꾸미면 무지개 카드 · 재단장해도 남는다
-                  FitLine(
-                    n >= garden.decor.length
-                        ? tr('evg.doneGot')
-                        : tr('evg.done'),
-                    maxLines: 2,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      height: 1.15,
-                      color: Color(0xFF8A6A3A),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (n < garden.decor.length &&
-                game.stars >= game.eventDecorCost(garden.event))
-              Container(
-                width: 10,
-                height: 10,
-                margin: const EdgeInsets.only(right: 6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFD8392A),
-                  shape: BoxShape.circle,
+                  ],
                 ),
               ),
-            ArtImage(Art.icon('chevron'), size: 20),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FitLine.oneLine(
+                            tr('evg.enter', {
+                              'name': tr('event.${garden.event}.garden'),
+                            }),
+                            style: const TextStyle(fontSize: 18, color: _ink),
+                          ),
+                          const SizedBox(height: 3),
+                          FitLine(
+                            done ? tr('evg.doneGot') : tr('evg.done'),
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.2,
+                              color: _soft,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _Bar(
+                                  value: n / max,
+                                  height: 10,
+                                  done: done,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$n/$max',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: _ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    PhotoCardView(card: card, width: 58),
+                    const SizedBox(width: 6),
+                    ArtImage(Art.icon('chevron'), size: 20),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// 패스로 받는 한정 카드 (D-446): 사면 바로 · 10칸 · 20칸. 한 장뿐인 달은 예전처럼 한 줄로.
-class _PassCards extends StatelessWidget {
-  const _PassCards({required this.def, required this.game});
+/// 이벤트 정원에서 하는 일 세 가지 (D-465): 공개 창에서 한눈에.
+class EventPerks extends StatelessWidget {
+  const EventPerks(this.def, {super.key});
   final EventDef def;
-  final GameState game;
 
   @override
   Widget build(BuildContext context) {
-    final cards = PhotoCards.passCards(def);
-    if (cards.length == 1) {
-      return PackCardLine(card: cards.first.$2, owned: game.cards);
-    }
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6BD62), width: 1.5),
+    Widget one(Widget art, String key) =>
+        RewardTile(art: art, value: tr(key), size: 48, small: true);
+    return RewardTiles([
+      one(ArtImage(Art.icon('star'), size: 42), 'evg.perkStar'),
+      one(
+        PhotoCardView(card: PhotoCards.eventGarden(def), width: 38),
+        'evg.perkCard',
       ),
-      child: Column(
-        children: [
-          FitLine(
-            tr('event.passCards', {'n': cards.length}),
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, color: _ink),
+      one(
+        ArtImage(
+          Art.icon('event_calendar').available
+              ? Art.icon('event_calendar')
+              : Art.icon('party'),
+          size: 42,
+        ),
+        'evg.perkDay',
+      ),
+    ]);
+  }
+}
+
+/// 하루 한 칸 올랐다 (D-465): 칸에 도장이 찍히고, 오늘 보상을 그 자리에서 받는다.
+/// 이벤트 창을 찾아 들어가야 받을 수 있던 것. 하루에 한 번뿐이다.
+Future<void> showEventDay(
+  BuildContext context,
+  GameState game,
+  EventDef def, {
+  VoidCallback? onPass,
+}) {
+  final step = game.eventStep, i = step - 1;
+  final pass = game.hasEventPass;
+  final from = (step - 3).clamp(0, EventPass.steps - 5);
+  final left = EventPass.steps - step;
+  sfx(Sfx.unlock);
+  haptic(Haptic.big);
+  Widget tile(BuildContext ctx, bool premium) {
+    final r = (premium ? EventPass.premium : EventPass.free)[i];
+    final (art, label) = rewardShow(game, def, r, premium);
+    final locked = premium && !pass;
+    return GestureDetector(
+      onTap: locked
+          ? () {
+              Navigator.pop(ctx);
+              onPass?.call();
+            }
+          : null,
+      child: Container(
+        height: 116,
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
+        decoration: BoxDecoration(
+          color: premium ? const Color(0xFFFFEFB8) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: premium ? const Color(0xFFE0A93A) : const Color(0xFF9CCB7A),
+            width: 2,
           ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, (at, card)) in cards.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _one(context, at, card)),
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ArtImage(
+                  Art.icon(
+                    locked
+                        ? 'event_gold_lock'
+                        : premium
+                        ? 'event_crown'
+                        : 'event_sprout',
+                  ),
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: FitLine.oneLine(
+                    tr(
+                      locked
+                          ? 'event.passLocked'
+                          : premium
+                          ? 'event.passTrack'
+                          : 'event.freeTrack',
+                    ),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: premium
+                          ? const Color(0xFF9A6A12)
+                          : const Color(0xFF3E7A38),
+                    ),
+                  ),
+                ),
               ],
-            ],
-          ),
-        ],
+            ),
+            Expanded(child: Center(child: ArtImage(art, size: 44))),
+            FitLine.oneLine(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, color: _ink),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _one(BuildContext context, int at, PhotoCard card) {
-    final now = at == 0;
-    return GestureDetector(
-      onTap: () =>
-          showCardDetail(context, card, game.cards[card.key] ?? 1, game.cards),
-      child: Column(
-        children: [
-          LayoutBuilder(
-            builder: (_, b) => PhotoCardView(card: card, width: b.maxWidth),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: const Color(0xAA1E1A14),
+    builder: (ctx) => RichDialog(
+      band: eventScene(def, tag: true),
+      party: true,
+      closable: false,
+      tag: tr('event.name.${def.id}'),
+      title: tr('event.dayTitle', {'n': step}),
+      body: [
+        const SizedBox(height: 8),
+        _Road(from: from, step: step),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: tile(ctx, false)),
+            const SizedBox(width: 10),
+            Expanded(child: tile(ctx, true)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FitLine(
+          left > 0
+              ? tr('event.dayNext', {
+                  'name': rewardShow(game, def, EventPass.free.last, false).$2,
+                  'n': left,
+                })
+              : tr('event.allDone'),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, height: 1.2, color: _soft),
+        ),
+      ],
+      cta: tr('trip.take'),
+      onCta: () => Navigator.pop(ctx, true),
+    ),
+  ).then((take) {
+    if (take == true && context.mounted) claimAllEvent(context, game);
+  });
+}
+
+/// 가로로 이어진 다섯 칸: 지나온 칸은 초록, 오늘 칸에는 도장이 찍힌다.
+class _Road extends StatelessWidget {
+  const _Road({required this.from, required this.step});
+  final int from, step;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 56,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned(
+          left: 24,
+          right: 24,
+          child: Container(
+            height: 12,
             decoration: BoxDecoration(
-              color: now ? const Color(0xFFE5533D) : const Color(0xFFE9D3A0),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFEDE2C8),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFB99A6B), width: 1.5),
             ),
-            child: FitLine.oneLine(
-              now ? tr('event.cardNow') : tr('event.cardStep', {'n': at}),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.15,
-                color: now ? Colors.white : const Color(0xFF6B4A1E),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: ((step - 1 - from) / 4).clamp(0.0, 1.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7CCB4E),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
               ),
             ),
           ),
-        ],
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = from; i < from + 5; i++)
+              i == step - 1
+                  ? TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 900),
+                      curve: const Interval(0.45, 1, curve: Curves.easeOutBack),
+                      builder: (_, v, child) => Transform.scale(
+                        scale: 1.8 - 0.8 * v,
+                        child: Opacity(opacity: v.clamp(0, 1), child: child),
+                      ),
+                      child: ArtImage(Art.icon('stamp'), size: 54),
+                    )
+                  : _medal(i),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _medal(int i) {
+    final on = i < step;
+    return Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage(
+            Art.frame(on ? 'event_step_on' : 'event_step').path,
+          ),
+        ),
+      ),
+      child: Text(
+        '${i + 1}',
+        style: TextStyle(
+          fontSize: 15,
+          color: on ? Colors.white : const Color(0xFF8A7660),
+        ),
       ),
     );
   }

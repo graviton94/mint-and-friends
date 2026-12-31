@@ -6019,10 +6019,14 @@ class GameState extends ChangeNotifier {
   }
 
   /// 패스 칸 [step](0 = 산 순간)에 걸린 한정 카드 (D-446).
-  void _grantPassCard(EventDef def, int step) {
+  void _grantPassCard(
+    EventDef def,
+    int step, {
+    String source = 'card.src.pack',
+  }) {
     for (final (at, card) in PhotoCards.passCards(def)) {
       if (at == step && !cards.containsKey(card.key)) {
-        addCard(card, 'card.src.pack');
+        addCard(card, source);
       }
     }
   }
@@ -6048,7 +6052,8 @@ class GameState extends ChangeNotifier {
       eventPasses.add(def.id);
       if (!duo && !passActive) passDealEvent = def.id;
       lastPurchaseGems = 0;
-      _grantPassCard(def, 0);
+      // 산 직후 창이 직접 뒤집어 보여 준다 (D-465)
+      _grantPassCard(def, 0, source: 'card.src.eventPass');
     }
     _trace('eventPass', def?.id ?? '-');
     notifyListeners();

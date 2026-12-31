@@ -41,6 +41,7 @@ import 'ui/field_ui.dart';
 import 'ui/photo_studio.dart';
 import 'ui/offers_ui.dart';
 import 'ui/event_ui.dart';
+import 'ui/pass_ui.dart';
 import 'ui/story_ui.dart';
 import 'ui/story_talk.dart';
 import 'game/event_pass.dart';
@@ -737,7 +738,12 @@ Future<void> main() async {
           if (scenario == 'bookrule') showCollectionSheet(ctx, game);
           if (scenario == 'evgarden') openEventGarden(ctx, game, 'onsen');
         }
-        if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.stars = 90; game.eventStorySeen.add('${EventPass.debugEvent!.id}:0'); showEventSheet(ctx, billing, game, watchAd: (_) async => true); }
+        if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.stars = 90; game.eventStorySeen.add('${EventPass.debugEvent!.id}:0'); game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? game.eventStep; showEventSheet(ctx, billing, game, watchAd: (_) async => true, tab: int.tryParse(Uri.base.queryParameters['tab'] ?? '')); }
+        // 패스를 산 직후 (D-465): step=지나온 칸, passgarden = 정원 패스
+        if (scenario == 'passbuy') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 6; game.grantEventPass(); showEventPassOpened(ctx, game, EventPass.debugEvent!); }
+        // 하루 한 칸 (D-465): step=오른 칸, pass=1
+        if (scenario == 'evday') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 1; for (var i = 0; i < game.eventStep - 1; i++) { game.claimEventStep(i, premium: false); } if (Uri.base.queryParameters['pass'] == '1') game.grantEventPass(); showEventDay(ctx, game, EventPass.debugEvent!); }
+        if (scenario == 'passgarden') showGardenPassOpened(ctx);
         if (scenario == 'starter') showStarterOffer(ctx, billing, game);
         if (scenario == 'evhome') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 2, 5}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'ccfull') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == 'cocoa'); if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['cocoa'] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, 'cocoa'); }
@@ -951,6 +957,7 @@ class _Wins extends NavigatorObserver {
 void _storePrices(BillingService b, String? cur) {
   const ids = ['gems_100', 'gems_430', 'gems_900', 'gems_2000', 'gems_6000', 'gems_14000', 'garden_pass_1m', 'starter_2900', 'energy_3900', 'milestone_4900', 'piggy_5900', 'event_pass_5900', 'event_pass_2900', 'garden_pass_30d_3900'];
   const table = {
+    'KR': ('KRW', '₩', ',', [2200, 6900, 12000, 22000, 45000, 99000, 5900, 2900, 1900, 4900, 5900, 4900, 2900, 3900]),
     'ID': ('IDR', 'Rp', '.', [13000, 41000, 69000, 129000, 259000, 590000, 41000, 20000, 13000, 34000, 41000, 34000, 20000, 27000]),
     'VN': ('VND', '₫', '.', [18000, 57000, 96000, 185000, 370000, 768000, 57000, 28000, 18000, 48000, 57000, 48000, 28000, 38000]),
   };
@@ -958,7 +965,7 @@ void _storePrices(BillingService b, String? cur) {
   if (t == null) return;
   for (final (i, id) in ids.indexed) {
     final n = '${t.$4[i]}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}${t.$3}');
-    final d = ProductDetails(id: id, title: id, description: '', price: cur == 'VN' ? '$n ${t.$2}' : '${t.$2} $n', rawPrice: t.$4[i].toDouble(), currencyCode: t.$1);
+    final d = ProductDetails(id: id, title: id, description: '', price: cur == 'VN' ? '$n ${t.$2}' : '${t.$2}${cur == 'KR' ? '' : ' '}$n', rawPrice: t.$4[i].toDouble(), currencyCode: t.$1);
     if (id.startsWith('gems_')) { b.gemProducts[id] = d; } else if (id == 'garden_pass_1m') { b.product = d; } else if (id == 'starter_2900') { b.starter = d; } else { b.offerProducts[id] = d; }
   }
 }

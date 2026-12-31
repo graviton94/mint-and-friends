@@ -725,6 +725,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       // 손님 카드는 선물 받은 창이 함께 보여 준다 (D-455)
       case CardEvent(source: 'card.src.guest'):
         break;
+      // 패스 카드는 패스를 산 직후 창이 보여 준다 (D-465)
+      case CardEvent(source: 'card.src.eventPass'):
+        break;
       // 엔딩 카드는 엔딩 마지막 창이 보여 준다 (D-437)
       case CardEvent(source: 'card.src.ending'):
         break;
@@ -797,25 +800,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
             });
           }
         }
-        // 보상을 받아 본 사람에게는 받는 곳 대신 이번 칸의 보상을 보여 준다
-        final prize =
-            def != null &&
-                game.eventClaimedFree.isNotEmpty &&
-                step <= EventPass.steps
-            ? rewardShow(game, def, EventPass.free[step - 1], false)
-            : null;
-        TopToast.celebrate(
-          context,
-          art: ArtImage(
-            prize?.$1 ??
-                (Art.icon('event_flag').available
-                    ? Art.icon('event_flag')
-                    : Art.icon('calendar')),
-            size: 52,
-          ),
-          title: tr('event.stepUp', {'n': step}),
-          sub: prize?.$2 ?? tr('event.stepSub'),
-        );
+        // 하루 한 칸: 도장을 찍고 그 자리에서 바로 받는다 (D-465)
+        if (def != null) {
+          _afterDeliver(
+            () => _whenIdle(() {
+              if (game.eventStep == step && game.eventClaimable > 0) {
+                showEventDay(
+                  context,
+                  game,
+                  def,
+                  onPass: () => showEventSheet(
+                    context,
+                    widget.billing,
+                    game,
+                    watchAd: _rewardedCapped,
+                    tab: 2,
+                  ),
+                );
+              }
+            }, delay: const Duration(milliseconds: 700)),
+          );
+        }
       case EpisodeEvent(
         :final friendId,
         :final step,
@@ -4079,6 +4084,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       return () {
         game.markBigNotice('${ev.id}:gpassLast');
         return showPassDeal(context, widget.billing, game, from: 'ending');
+      };
+    }
+    // 패스를 산 날은 받은 것만 보여 주고, 다른 패스 할인은 다음 날부터 한 번 (D-465)
+    if (ev != null &&
+        (game.passMonthOffer &&
+                widget.billing.offerProducts.containsKey(Offers.passMonth) ||
+            game.eventPassDuoOffer &&
+                widget.billing.offerProducts.containsKey(
+                  Offers.eventPassDuo,
+                )) &&
+        game.eventStorySeen.contains('${ev.id}:passBuy') &&
+        !game.eventStorySeen.contains('${ev.id}:combo')) {
+      return () {
+        game.markBigNotice('${ev.id}:combo');
+        return showPassDeal(context, widget.billing, game, from: 'next_day');
       };
     }
     if (ev != null && game.eventPassPromoDue) {
@@ -7743,6 +7763,7 @@ Future<void> showEventReveal(
       'm': ev.month,
       'd': DateTime(ev.year, ev.month + 1, 0).day,
     }),
+    extra: EventPerks(ev),
   ),
 );
 
