@@ -743,6 +743,7 @@ Future<void> main() async {
         if (scenario == 'passbuy') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 6; game.grantEventPass(); showEventPassOpened(ctx, game, EventPass.debugEvent!); }
         // 하루 한 칸 (D-465): step=오른 칸, pass=1
         if (scenario == 'evday') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 1; for (var i = 0; i < game.eventStep - 1; i++) { game.claimEventStep(i, premium: false); } if (Uri.base.queryParameters['pass'] == '1') game.grantEventPass(); showEventDay(ctx, game, EventPass.debugEvent!); }
+        if (scenario == 'newyear') showNewYear(ctx, game);
         if (scenario == 'passgarden') showGardenPassOpened(ctx);
         if (scenario == 'starter') showStarterOffer(ctx, billing, game);
         if (scenario == 'evhome') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 2, 5}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }

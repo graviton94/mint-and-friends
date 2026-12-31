@@ -5589,6 +5589,23 @@ class GameState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 새해 인사 선물 (D-466): 2027년 1월 1일 ~ 7일, 한 번.
+  static const String newYearKey = 'newyear:2027';
+  static const Reward newYearGift = Reward(gems: 20, energy: 100);
+  bool get newYearDue =>
+      now.year == 2027 &&
+      now.month == 1 &&
+      now.day <= 7 &&
+      !eventStorySeen.contains(newYearKey);
+
+  /// 받기를 눌러야 준다. 창이 떠 있을 때 앱이 꺼지면 다음에 다시 보인다.
+  bool claimNewYear() {
+    if (!newYearDue) return false;
+    _applyReward(newYearGift);
+    markBigNotice(newYearKey);
+    return true;
+  }
+
   /// 친구 여행 소개 (D-298 · D-345): 정말 보낼 수 있게 됐을 때 한 번.
   /// 예전에 '첫 재단장을 하면 열려요' 창만 본 유저에게는 열렸다고 다시 알린다.
   static const String tripNotice = 'trip:notice', tripOpened = 'trip:open';

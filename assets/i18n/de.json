@@ -3970,6 +3970,8 @@
   "pass.opened": "Der Event-Pass ist offen!",
   "pass.gotTitle": "Deine Geschenke jetzt",
   "pass.gardenOpened": "Der Gartenpass ist offen!",
+  "newYear.title": "Frohes neues Jahr!",
+  "newYear.take": "Geschenk annehmen",
   "event.passDuo": "{price} mit Gartenpass",
   "deal.withGarden": "Gartenpass-Kombi-Rabatt!",
   "deal.withEvent": "Event-Pass-Kombi-Rabatt!",

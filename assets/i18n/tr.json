@@ -3970,6 +3970,8 @@
   "pass.opened": "Etkinlik Bileti açıldı!",
   "pass.gotTitle": "Şimdiki hediyelerin",
   "pass.gardenOpened": "Bahçe Bileti açıldı!",
+  "newYear.title": "Mutlu yıllar!",
+  "newYear.take": "Hediyeyi al",
   "event.passDuo": "Bahçe Bileti ile {price}",
   "deal.withGarden": "Bahçe Bileti kombo indirimi!",
   "deal.withEvent": "Etkinlik Bileti kombo indirimi!",

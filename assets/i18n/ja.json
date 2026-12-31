@@ -3970,6 +3970,8 @@
   "pass.opened": "イベントパスがひらきました!",
   "pass.gotTitle": "いまもらえる贈りもの",
   "pass.gardenOpened": "ガーデンパスがひらきました!",
+  "newYear.title": "あけましておめでとう!",
+  "newYear.take": "贈りものを受けとる",
   "event.passDuo": "ガーデンパス利用中なら{price}",
   "deal.withGarden": "ガーデンパス コンボ割引！",
   "deal.withEvent": "イベントパス コンボ割引！",

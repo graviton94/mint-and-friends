@@ -490,6 +490,25 @@ void main() {
     });
   });
 
+  test('새해 선물: 1월 1일 ~ 7일에 한 번만 (D-466)', () {
+    var t = DateTime(2026, 12, 31, 23, 59);
+    final g = GameState(random: Random(5), clock: () => t)..setTutorial(99);
+    final gems = g.gems, energy = g.energy;
+    expect(g.claimNewYear(), isFalse);
+    t = DateTime(2027, 1, 1);
+    expect(g.newYearDue, isTrue);
+    expect(g.claimNewYear(), isTrue);
+    expect(g.claimNewYear(), isFalse);
+    expect(g.gems - gems, GameState.newYearGift.gems);
+    expect(g.energy - energy, GameState.newYearGift.energy);
+    // 저장했다 불러와도 다시 주지 않는다
+    final h = GameState(random: Random(5), clock: () => t)
+      ..loadJson(g.toJson());
+    expect(h.newYearDue, isFalse);
+    final k = GameState(random: Random(5), clock: () => DateTime(2027, 1, 8));
+    expect(k.newYearDue, isFalse);
+  });
+
   testWidgets('사진첩: 가진 등급만 고를 수 있다', (t) async {
     final g = player();
     PhotoCard card(int grade) => PhotoCard(

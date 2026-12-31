@@ -4040,6 +4040,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 큰 소식 (D-243): 여행 소개 → 이벤트 끝 하루 전. 없으면 null.
   Future<void> Function()? _news() {
+    // 새해 인사 선물 (D-466)
+    if (game.newYearDue) return () => showNewYear(context, game);
     // 1.2.0 새 기능 (D-298): 친구 여행 소개 한 번
     if (game.tripNoticeDue) {
       return () {

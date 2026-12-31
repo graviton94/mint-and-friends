@@ -586,6 +586,7 @@ void main() {
             g.eventStep = 12;
             run(c, g, e);
           },
+        'newYear': (c, g, b) => showNewYear(c, g),
         'gardenPassOpened': (c, g, b) =>
             showGardenPassOpened(c, note: tr('passMonth.bought')),
       };

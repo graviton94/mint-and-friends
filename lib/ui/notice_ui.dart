@@ -12,6 +12,7 @@ import '../game/photo_cards.dart';
 import '../i18n/l10n.dart';
 import '../i18n/names.dart';
 import '../services/analytics_service.dart';
+import '../services/audio_service.dart';
 import 'cards_ui.dart';
 import '../services/billing_service.dart';
 import 'bundle_ui.dart' show passBundle, passPerks, showBundle;
@@ -484,5 +485,114 @@ Future<void> showPassEndNotice(
             },
       later: tr('pass.notice.later'),
     ),
+  );
+}
+
+/// 새해 인사 (D-466): 친구들 그림을 크게, 아래에 선물 두 가지. 받기를 눌러야 닫힌다.
+Future<void> showNewYear(BuildContext context, GameState game) {
+  Analytics.instance.log('notice_view', {'id': GameState.newYearKey});
+  sfx(Sfx.area);
+  const gift = GameState.newYearGift;
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: const Color(0xCC1E1A14),
+    builder: (ctx) {
+      final size = MediaQuery.sizeOf(ctx);
+      final w = min(size.width - (size.width < 360 ? 24 : 40), 400.0);
+      // 그림 비율 그대로, 화면이 짧으면 아래 눈밭부터 가린다
+      final h = min(w * 1672 / 941, size.height * 0.92 - 176);
+      Widget item(String icon, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ArtImage(Art.icon(icon), size: 34),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: const TextStyle(fontSize: 21, color: Color(0xFF4E3B29)),
+          ),
+        ],
+      );
+      return PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.zero,
+          child: SizedBox(
+            width: w,
+            child: RoundFrame(
+              radius: 24,
+              line: const Color(0xFFF0D9A0),
+              shadow: const [
+                BoxShadow(color: Color(0x55000000), blurRadius: 24),
+              ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: h,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          'assets/art/events/newyear_2027.webp',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                        const PaperFade(from: 0.88),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FitLine.oneLine(
+                          tr('newYear.title'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            color: Color(0xFF5A3B1E),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            item('diamond', '+${gift.gems}'),
+                            const SizedBox(width: 28),
+                            item('energy', '+${gift.energy}'),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton(
+                            onPressed: () {
+                              if (game.claimNewYear()) {
+                                sfx(Sfx.unlock);
+                                haptic(Haptic.big);
+                              }
+                              Navigator.pop(ctx);
+                            },
+                            child: FitLine.oneLine(
+                              tr('newYear.take'),
+                              style: const TextStyle(fontSize: 19),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
   );
 }
