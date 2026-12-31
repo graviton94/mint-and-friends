@@ -1004,10 +1004,11 @@ class _FriendRow extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned.fill(child: _FriendGarden(profile: p)),
-                    // 친구에서 빼기 (D-414: 길게 누르기는 알아채는 사람이 없었다)
+                    // 친구에서 빼기 (D-414: 길게 누르기는 알아채는 사람이 없었다).
+                    // 이름표와 겹치지 않게 그 위 빈자리에 작게, 왼쪽 줄을 이름표와 맞춘다
                     Positioned(
-                      left: 4,
-                      top: 4,
+                      left: 0,
+                      top: 0,
                       child: Semantics(
                         button: true,
                         label: tr('social.removeYes'),
@@ -1015,10 +1016,10 @@ class _FriendRow extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           onTap: onRemove,
                           child: Padding(
-                            padding: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                             child: Container(
-                              width: 32,
-                              height: 32,
+                              width: 28,
+                              height: 28,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: const Color(0xF2FFFBF0),
@@ -1030,7 +1031,7 @@ class _FriendRow extends StatelessWidget {
                               ),
                               child: const Icon(
                                 Icons.more_horiz_rounded,
-                                size: 22,
+                                size: 20,
                                 color: Color(0xFF7A5230),
                               ),
                             ),
