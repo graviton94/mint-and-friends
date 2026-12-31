@@ -102,4 +102,4 @@ jobs:
         with:
           name: promo-out
           path: promo-out/
-          retention-days: 3
+          retention-days: 1

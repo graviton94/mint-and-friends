@@ -117,12 +117,6 @@ jobs:
         if: failure()
         run: grep -E "error|Error|FAILURE|What went wrong" -A3 build.log | head -150 || true
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MintAndFriends-aab
-          path: out/*.aab
-          retention-days: 3
-
       - name: Draft release with the AAB
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,6 +126,15 @@ jobs:
           gh release create "$T" out/*.aab out/store-assets.zip docs/store/icon_512.png --draft --target "$GITHUB_SHA" \
             --title "Mint & Friends ${{ inputs.version }} (${CODE}) for Play" \
             --notes "Upload this AAB in Play Console (closed testing). Version code ${CODE}, from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}."
+
+      # 같은 AAB 가 위 릴리스에 붙는다. 임시 파일(한도 500MB)은 릴리스를 못 만들었을 때만 하루 남긴다 (D-459)
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: MintAndFriends-aab
+          path: out/*.aab
+          if-no-files-found: ignore
+          retention-days: 1
 
       # ---- Play 출시 (선택): 서비스 계정 (Play Console 앱 권한) 으로 트랙에 올리고, 원격 설정 최신 버전 갱신
       - uses: google-github-actions/auth@v2

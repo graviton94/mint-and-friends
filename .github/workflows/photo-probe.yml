@@ -70,4 +70,4 @@ jobs:
         with:
           name: photo-probe-${{ matrix.api }}
           path: probe/
-          retention-days: 3
+          retention-days: 1
