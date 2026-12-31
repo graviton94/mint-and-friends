@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/game_state.dart';
@@ -320,7 +322,7 @@ Future<void> showTripPage(BuildContext context, GameState game, AreaDef area) {
   final strip = ScrollController(
     initialScrollOffset: max(0, fs.indexOf(cur) - 1) * 72.0,
   );
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {

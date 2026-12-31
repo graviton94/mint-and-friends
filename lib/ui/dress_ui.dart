@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/dress.dart';
@@ -447,7 +449,7 @@ Future<void> showDressGift(
     }
     return;
   }
-  final use = await showDialog<bool>(
+  final use = await popDialog<bool>(
     context: context,
     builder: (c) => GameDialog(
       banner: 'gold',

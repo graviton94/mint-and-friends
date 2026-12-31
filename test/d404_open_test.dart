@@ -304,7 +304,8 @@ void main() {
     RewardPopup.show(at, const Reward(gems: 5));
     await pumps(t, 1);
     expect(RewardPopup.showing, isTrue);
-    await pumps(t, 3);
+    // 저절로 닫히고, 다이아가 칸으로 날아갈 때까지 (D-467)
+    await pumps(t, 4);
     expect(RewardPopup.showing, isFalse);
     RewardPopup.showBig(at, const Reward(gems: 5), title: 'big');
     await pumps(t, 6);

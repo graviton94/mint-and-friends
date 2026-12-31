@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../i18n/l10n.dart';
@@ -576,7 +578,7 @@ Future<bool?> showSaveConflict(
   SaveSummary local,
   SaveSummary cloud,
 ) {
-  return showDialog<bool>(
+  return popDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => GameDialog(
@@ -707,7 +709,7 @@ Future<void> showLoginFailed(
     }),
   );
   if (!context.mounted) return;
-  await showDialog<void>(
+  await popDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       title: IconText(tr('login.failTitle'), textAlign: TextAlign.center),

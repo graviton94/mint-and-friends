@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/field_theme.dart';
@@ -856,7 +858,7 @@ Future<void> showFieldTheme(
   BuildContext context,
   GameState game,
   FieldTheme t,
-) => showDialog<void>(
+) => popDialog<void>(
   context: context,
   builder: (ctx) {
     final done = game.fieldThemeClaimed;

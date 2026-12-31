@@ -101,11 +101,11 @@ void main() {
     expect(says('선물 받기').hitTestable(), findsWidgets);
     final e = g.energy;
     await t.tap(says('선물 받기').hitTestable().first);
-    await pumps(t, 6);
+    await pumps(t, 20); // 상자가 열리고 다 나올 때까지 (D-467)
     expect(g.energy, e + FieldThemes.reward.energy);
     expect(says('${tr(theme.nameKey)} 완성!'), findsWidgets);
     expect(says('월요일'), findsWidgets);
-    await t.tap(says('좋아요!').hitTestable().first);
+    await t.tap(says(tr('trip.take')).hitTestable().last);
     await pumps(t, 4);
     expect(says('선물 받기'), findsNothing);
     expect(t.takeException(), isNull);

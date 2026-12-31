@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import 'widgets/reward_popup.dart';
 
 import '../art/art.dart';
@@ -490,7 +492,7 @@ Future<void> showCheckInSheet(
   BuildContext context,
   GameState game, {
   int? stampAt,
-}) => showDialog<void>(
+}) => popDialog<void>(
   context: context,
   barrierColor: const Color(0xAA1E1A14),
   builder: (c) => ListenableBuilder(

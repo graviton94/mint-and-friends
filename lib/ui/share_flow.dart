@@ -5,6 +5,9 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, MethodChannel;
 import 'package:material_ui/material_ui.dart';
+
+import 'widgets/pop_dialog.dart';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -65,7 +68,7 @@ Future<void> showShareDialog(
   // 친구 사진관에서 찍은 사진: 제목과 단추가 다르다 (저장 · 자랑하기)
   final photo = kind == ShareKind.photo;
   var busy = false;
-  await showDialog<void>(
+  await popDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: 'renew_studio',

@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/dress.dart';
@@ -221,7 +223,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
   });
 
   Future<void> _rename() async {
-    final name = await showDialog<String>(
+    final name = await popDialog<String>(
       context: context,
       builder: (_) => _RenameDialog(initial: social.me?.name ?? ''),
     );
@@ -235,7 +237,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
     final me = social.me;
     if (me == null) return;
     sfx(Sfx.tap);
-    final picked = await showDialog<String>(
+    final picked = await popDialog<String>(
       context: context,
       builder: (_) => AvatarPicker(
         options: avatarOptions(game),
@@ -257,7 +259,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
   }
 
   Future<void> _remove(SocialFriend f) async {
-    final ok = await showDialog<bool>(
+    final ok = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'yard',
@@ -1731,7 +1733,7 @@ Future<void> showVisitSheet(
   SocialFriend friend,
 ) {
   sfx(Sfx.open);
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     barrierColor: const Color(0x991E1A14),
     builder: (_) => _VisitWindow(social: social, game: game, friend: friend),
@@ -1983,7 +1985,7 @@ Future<void> _report(
   SocialService social,
   SocialFriend friend,
 ) async {
-  final pick = await showDialog<(String, bool)>(
+  final pick = await popDialog<(String, bool)>(
     context: context,
     builder: (_) => _ReportDialog(name: friend.profile.name),
   );

@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
@@ -706,7 +708,7 @@ Future<void> showRenewStart(BuildContext context, GameState game) async {
   final art = Art.frame('renew_start').available
       ? Art.frame('renew_start')
       : Art.frame('renew_done');
-  final go = await showDialog<bool>(
+  final go = await popDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => GameDialog(

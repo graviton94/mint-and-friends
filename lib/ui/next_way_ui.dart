@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
@@ -28,7 +30,7 @@ enum NextWay { renew, path }
 /// 닫으면 null: 이 정원에 더 머문다.
 Future<NextWay?> showNextWay(BuildContext context, GameState game) {
   sfx(Sfx.open);
-  return showDialog<NextWay>(
+  return popDialog<NextWay>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
     builder: (_) => NextWayDialog(game: game),
@@ -40,7 +42,7 @@ Future<bool> showRoadEnd(BuildContext context, GameState game) async {
   sfx(Sfx.open);
   final can = game.canRenew, fin = game.endingSeen;
   final conds = renewConds(game);
-  return await showDialog<bool>(
+  return await popDialog<bool>(
         context: context,
         barrierColor: const Color(0xAA1E1A14),
         builder: (ctx) => RichDialog(
@@ -123,7 +125,7 @@ enum WaitPick { renew, event }
 /// 새 정원을 기다리는 창 (D-433): 다 꾸민 다음 정원을 미리 보여 주고, 나무 팻말에 남은 날. 닫으면 null.
 Future<WaitPick?> showWaiting(BuildContext context, GameState game) {
   sfx(Sfx.open);
-  return showDialog<WaitPick>(
+  return popDialog<WaitPick>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
     builder: (_) => WaitDialog(game: game),
@@ -518,7 +520,7 @@ Future<bool> askBuildLandmark(
   int area,
 ) async {
   sfx(Sfx.open);
-  return await showDialog<bool>(
+  return await popDialog<bool>(
         context: context,
         barrierColor: const Color(0xAA1E1A14),
         builder: (ctx) => RichDialog(

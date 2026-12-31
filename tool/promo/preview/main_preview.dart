@@ -842,6 +842,7 @@ Future<void> main() async {
         }
         if (scenario == 'renew') { game.currentArea = game.renewNeedArea; game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'd178merge') { showNewBasketDialog(ctx, [4]); }
+        if (scenario == 'decormix') { for (var i = 0; i < 8; i++) { if (game.isPlaced(0, i)) { final st = const [1, 0, 2, 3, 2, 1, 0, 2][i]; if (st > 0) { game.ownedStyles.add('0:$i:$st'); game.decorStyle['0:$i'] = st; } } } showDecorSheet(ctx, game, view: 0); }
         if (scenario == 'd178album') { game.renewCount = 3; game.level = 30; game.areaBest = 3; game.gardens.add(const GardenSnap(run: 1, areas: 2, placed: [0, 1, 2], day: '2026-12-01', styles: {})); game.gardens.add(const GardenSnap(run: 2, areas: 3, placed: [], day: '2026-12-05', styles: {})); showGardenAlbum(ctx, game); }
         if (scenario == 'd178card') { game.renewCount = 3; game.upgrades[UpgradeType.basketTier] = 17; game.lifetimeCoins = 4.6e12; game.gardens.add(const GardenSnap(run: 2, areas: 3, placed: [], day: '2026-12-05', styles: {})); showUpgradesSheet(ctx, game, onRenew: () {}); }
         if (scenario == 'renews') { game.upgrades[UpgradeType.basketTier] = 11; game.lifetimeCoins = 4.6e12; game.currentArea = game.renewNeedArea; game.renew(); showRenewStart(ctx, game); }

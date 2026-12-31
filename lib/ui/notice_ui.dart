@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
@@ -17,10 +19,12 @@ import 'cards_ui.dart';
 import '../services/billing_service.dart';
 import 'bundle_ui.dart' show passBundle, passPerks, showBundle;
 import 'widgets/deal_ui.dart' show PerkPaper;
+import 'widgets/confetti.dart';
 import 'widgets/fit_line.dart';
 import 'widgets/icon_text.dart';
 import 'widgets/why_tap.dart';
 import 'sheets.dart' show PassTotals;
+import 'widgets/reward_popup.dart';
 import 'widgets/rich_dialog.dart';
 import 'widgets/round_frame.dart';
 
@@ -42,7 +46,7 @@ Future<void> showBigNotice(
 }) {
   // 측정 (D-245): 어떤 큰 알림을 봤고 · 눌렀는지
   if (track.isNotEmpty) Analytics.instance.log('notice_view', {'id': track});
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
     builder: (ctx) {
@@ -454,7 +458,7 @@ Future<void> showPassEndNotice(
 }) {
   Analytics.instance.log('notice_view', {'id': 'pass_end$stage'});
   final hasTotals = game.passAdsSkipped > 0 || game.passGemsGiven > 0;
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
     builder: (ctx) => RichDialog(
@@ -488,111 +492,256 @@ Future<void> showPassEndNotice(
   );
 }
 
-/// 새해 인사 (D-466): 친구들 그림을 크게, 아래에 선물 두 가지. 받기를 눌러야 닫힌다.
-Future<void> showNewYear(BuildContext context, GameState game) {
+/// 새해 인사 (D-466 · D-467): 친구들 그림에 눈이 내리고 전구가 반짝인다.
+/// 선물 상자가 달린 버튼을 누르면 상자를 여는 장면으로 이어진다. 눌러야 닫힌다.
+Future<void> showNewYear(BuildContext context, GameState game) async {
   Analytics.instance.log('notice_view', {'id': GameState.newYearKey});
   sfx(Sfx.area);
-  const gift = GameState.newYearGift;
-  return showDialog<void>(
+  final take = await popDialog<bool>(
     context: context,
     barrierDismissible: false,
     barrierColor: const Color(0xCC1E1A14),
-    builder: (ctx) {
-      final size = MediaQuery.sizeOf(ctx);
-      final w = min(size.width - (size.width < 360 ? 24 : 40), 400.0);
-      // 그림 비율 그대로, 화면이 짧으면 아래 눈밭부터 가린다
-      final h = min(w * 1672 / 941, size.height * 0.92 - 176);
-      Widget item(String icon, String text) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ArtImage(Art.icon(icon), size: 34),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 21, color: Color(0xFF4E3B29)),
-          ),
-        ],
-      );
-      return PopScope(
-        canPop: false,
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: EdgeInsets.zero,
-          child: SizedBox(
-            width: w,
-            child: RoundFrame(
-              radius: 24,
-              line: const Color(0xFFF0D9A0),
-              shadow: const [
-                BoxShadow(color: Color(0x55000000), blurRadius: 24),
-              ],
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: h,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.asset(
-                          'assets/art/events/newyear_2027.webp',
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                        const PaperFade(from: 0.88),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FitLine.oneLine(
-                          tr('newYear.title'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 23,
-                            color: Color(0xFF5A3B1E),
+    builder: (_) => const _NewYearCard(),
+  );
+  if (take != true || !context.mounted || !game.claimNewYear()) return;
+  await RewardPopup.showBig(
+    context,
+    GameState.newYearGift,
+    title: tr('newYear.gift'),
+  );
+}
+
+class _NewYearCard extends StatefulWidget {
+  const _NewYearCard();
+
+  @override
+  State<_NewYearCard> createState() => _NewYearCardState();
+}
+
+class _NewYearCardState extends State<_NewYearCard>
+    with TickerProviderStateMixin {
+  late final _in = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1700),
+  )..forward();
+  late final _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _loop.dispose();
+    super.dispose();
+  }
+
+  double _seg(double a, double b, [Curve c = Curves.linear]) =>
+      c.transform(((_in.value * 1700 - a) / (b - a)).clamp(0.0, 1.0));
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final w = min(size.width - (size.width < 360 ? 24 : 40), 400.0);
+    // 그림 비율 그대로, 화면이 짧으면 아래 눈밭부터 가린다
+    final h = min(w * 1672 / 941, size.height * 0.92 - 142);
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: SizedBox(
+          width: w,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Positioned(
+                top: -120,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(child: ConfettiBurst(width: 230)),
+                ),
+              ),
+              RoundFrame(
+                radius: 24,
+                line: const Color(0xFFF0D9A0),
+                shadow: const [
+                  BoxShadow(color: Color(0x55000000), blurRadius: 24),
+                ],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: h,
+                      child: ClipRect(
+                        child: RepaintBoundary(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // 카메라가 한 걸음 물러나듯
+                              AnimatedBuilder(
+                                animation: _in,
+                                builder: (_, child) => Transform.scale(
+                                  scale:
+                                      1.16 -
+                                      0.16 * _seg(0, 1700, Curves.easeOutCubic),
+                                  child: child,
+                                ),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.asset(
+                                      'assets/art/events/newyear_2027.webp',
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.topCenter,
+                                      filterQuality: FilterQuality.medium,
+                                    ),
+                                    CustomPaint(painter: _NewYearFx(_loop)),
+                                  ],
+                                ),
+                              ),
+                              const PaperFade(from: 0.9),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                      ),
+                    ),
+                    AnimatedBuilder(
+                      animation: Listenable.merge([_in, _loop]),
+                      builder: (_, _) => Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            item('diamond', '+${gift.gems}'),
-                            const SizedBox(width: 28),
-                            item('energy', '+${gift.energy}'),
+                            Transform.scale(
+                              scale: _seg(420, 860, Curves.easeOutBack),
+                              child: FitLine.oneLine(
+                                tr('newYear.title'),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  color: Color(0xFF5A3B1E),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _openButton(),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 52,
-                          child: FilledButton(
-                            onPressed: () {
-                              if (game.claimNewYear()) {
-                                sfx(Sfx.unlock);
-                                haptic(Haptic.big);
-                              }
-                              Navigator.pop(ctx);
-                            },
-                            child: FitLine.oneLine(
-                              tr('newYear.take'),
-                              style: const TextStyle(fontSize: 19),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// 버튼 왼쪽에 선물 상자가 걸터앉아 가끔 들썩인다.
+  Widget _openButton() {
+    final v = _seg(760, 1250, Curves.easeOutBack);
+    // 2.4초마다 한 번 들썩
+    final k = (_loop.value * 5) % 1;
+    final r = k < 0.3 ? sin(k / 0.3 * pi * 5) * (1 - k / 0.3) : 0.0;
+    return Transform.scale(
+      scale: 0.6 + 0.4 * v,
+      child: Opacity(
+        opacity: v.clamp(0.0, 1.0),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            SizedBox(
+              height: 56,
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 44),
+                  child: FitLine.oneLine(
+                    tr('newYear.take'),
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 4,
+              bottom: 6,
+              child: IgnorePointer(
+                child: Transform.rotate(
+                  angle: 0.16 * r,
+                  alignment: Alignment.bottomCenter,
+                  child: ArtImage(Art.icon('renew_gift_closed'), size: 68),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 새해 그림 위의 움직임: 내리는 눈, 하나씩 밝아졌다 어두워지는 전구와 등불, 트리 꼭대기 별.
+class _NewYearFx extends CustomPainter {
+  _NewYearFx(this.loop) : super(repaint: loop);
+  final Animation<double> loop;
+
+  /// 그림(941×1672) 안의 전구 자리와 크기.
+  static const _lamps = <(double, double, double)>[
+    (100, 128, 46), (174, 95, 46), (250, 64, 46), (346, 48, 46), //
+    (190, 522, 90), (56, 575, 120), (627, 590, 80), (122, 1480, 130),
+    (525, 793, 40), (458, 894, 40), (586, 1026, 42), (530, 1059, 42),
+    (470, 1076, 42), (398, 1090, 42), (618, 985, 42),
+    (245, 919, 44), (206, 966, 40), (192, 1011, 40), (221, 1060, 40),
+    (820, 672, 40), (868, 672, 40), (925, 682, 40),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 941, t = loop.value * 2 * pi;
+    void glow(double x, double y, double r, double a) {
+      final c = Offset(x, y) * k;
+      canvas.drawCircle(
+        c,
+        r * k,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFFFD873).withValues(alpha: a),
+              const Color(0x00FFD873),
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: r * k)),
       );
-    },
-  );
+    }
+
+    for (final (i, (x, y, r)) in _lamps.indexed) {
+      final p = 0.5 + 0.5 * sin(t * (5 + i % 3) + i * 1.9);
+      glow(x, y, r * (1 + 0.25 * p), 0.08 + 0.42 * p);
+    }
+    // 트리 꼭대기 별이 크게 숨 쉰다
+    final s = 0.5 + 0.5 * sin(t * 6);
+    glow(499, 694, 130 + 50 * s, 0.25 + 0.4 * s);
+
+    final snow = Paint()..color = const Color(0xE6FFFFFF);
+    for (var i = 0; i < 46; i++) {
+      final seed = i * 0.61803 % 1, fast = 1 + i % 3;
+      final y = (i * 0.137 + loop.value * fast) % 1.0;
+      final x = (seed + 0.03 * sin(t * (2 + i % 3) + i)) * size.width;
+      canvas.drawCircle(
+        Offset(x, y * (size.height + 12) - 6),
+        1.3 + (i % 4) * 0.7,
+        snow,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NewYearFx old) => false;
 }

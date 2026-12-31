@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
@@ -30,7 +32,7 @@ Future<void> showDecorThanks(
   required List<int> slots,
   int paid = 0,
   List<String> back = const [],
-}) => showDialog<void>(
+}) => popDialog<void>(
   context: context,
   barrierColor: const Color(0x991E1A14),
   builder: (_) =>
@@ -43,7 +45,7 @@ Future<bool?> askDecorReady(
   BuildContext context,
   GameState game,
   ({int area, int slot}) ready,
-) => showDialog<bool>(
+) => popDialog<bool>(
   context: context,
   barrierColor: const Color(0x991E1A14),
   builder: (_) =>
@@ -55,7 +57,7 @@ Future<bool?> askPlaceDecor(
   BuildContext context,
   GameState game,
   ({int area, int slot}) ready,
-) => showDialog<bool>(
+) => popDialog<bool>(
   context: context,
   barrierColor: const Color(0x991E1A14),
   builder: (_) => DecorStage(

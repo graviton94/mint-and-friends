@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/finale.dart';
@@ -79,7 +81,7 @@ Future<bool> showStageFxBuy(
   int area,
 ) async {
   sfx(Sfx.open);
-  return await showDialog<bool>(
+  return await popDialog<bool>(
         context: context,
         barrierColor: const Color(0xAA1E1A14),
         builder: (_) => StageFxDialog(game: game, area: area),

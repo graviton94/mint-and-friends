@@ -4,6 +4,9 @@ import 'dart:math';
 import 'package:flutter/services.dart'
     show SystemNavigator, SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
+
+import 'widgets/pop_dialog.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../art/art.dart';
@@ -68,6 +71,7 @@ import 'widgets/tap_guard.dart';
 import 'widgets/top_toast.dart';
 import 'widgets/confetti.dart';
 import 'widgets/why_tap.dart';
+import 'widgets/reward_fly.dart';
 import 'widgets/reward_popup.dart';
 import 'widgets/stage_band.dart';
 
@@ -166,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         _levelUps.add(LevelUpEvent(4, [Feature.coinBag], 1234, 12, 30, 15));
         _showLevelUps();
       },
-      'firstPick': () => showDialog<void>(
+      'firstPick': () => popDialog<void>(
         context: context,
         builder: (_) => Material(
           type: MaterialType.transparency,
@@ -177,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           ),
         ),
       ),
-      'mintLines': () => showDialog<void>(
+      'mintLines': () => popDialog<void>(
         context: context,
         builder: (_) => Material(
           type: MaterialType.transparency,
@@ -319,6 +323,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     unawaited(Analytics.instance.funnel('home_view'));
     super.initState();
     StageBand.yard = _yard;
+    RewardFly.target = _flyTarget;
+    RewardFly.hold = _flyHold;
     _armIdle();
     // 대표 정원이 있으면 그 구역부터 (D-224)
     _viewArea = game.homeArea;
@@ -342,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   @override
   void dispose() {
+    if (RewardFly.hold == _flyHold) RewardFly.target = RewardFly.hold = null;
     if (HomeScreen.ask == _ask) {
       HomeScreen.ask = null;
       HomeScreen.idle = null;
@@ -1689,7 +1696,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (!game.boostTrialDue || !mounted) return false;
     // 설치한 날에는 광고 없이 선물로 (D-389)
     final gift = game.onInstallDay;
-    final go = await showDialog<bool>(
+    final go = await popDialog<bool>(
       context: context,
       barrierColor: const Color(0xAA1E1A14),
       builder: (ctx) => RichDialog(
@@ -1775,7 +1782,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (!mounted) return;
     final intro = _introAt(e.level, e.unlocked);
     final next = _nextIntro(e.level);
-    await showDialog<void>(
+    await popDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
         banner: 'gold',
@@ -2450,18 +2457,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final r = game.claimMail(m.id);
     if (r == null) return;
     Analytics.instance.log('gift_box_open', {'id': m.id});
-    RewardPopup.show(
-      context,
-      r,
-      title: tr(m.titleKey),
-      art: Art.icon('renew_gift_open'),
-    );
+    RewardPopup.showBig(context, r, title: tr(m.titleKey));
   }
 
   /// 첫날 에너지 선물 (D-314): 민트가 에너지를 나눠 준다. 마지막 선물이면 내일 선물 안내.
   Future<void> _freeRefillDialog() async {
     final last = game.lastFreeRefill;
-    final ok = await showDialog<bool>(
+    final ok = await popDialog<bool>(
       context: context,
       builder: (ctx) => TapGuard(
         child: GameDialog(
@@ -2515,7 +2517,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (offer) {
       Analytics.instance.offerView(Offers.energy, 'energy_dialog');
     }
-    final watch = await showDialog<Object>(
+    final watch = await popDialog<Object>(
       context: context,
       builder: (ctx) => ListenableBuilder(
         listenable: game,
@@ -2782,7 +2784,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     if (it == null) return;
     final list = game.friends.toList()
       ..sort((a, b) => game.affection(a).compareTo(game.affection(b)));
-    final pick = await showDialog<String>(
+    final pick = await popDialog<String>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'candy_village',
@@ -2865,7 +2867,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   }
 
   /// 레벨 배지를 누르면: 경험치를 어떻게 얻는지.
-  Future<void> _xpInfo() => showDialog<void>(
+  Future<void> _xpInfo() => popDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: 'orchard',
@@ -3103,7 +3105,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       ),
     );
     const rule = Divider(height: 10, thickness: 1.2, color: Color(0xFFE2D3B5));
-    return showDialog<void>(
+    return popDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'greenhouse',
@@ -3212,13 +3214,14 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       }),
       ok: tr('season.ok'),
       gold: true,
+      box: false,
     );
   }
 
   Future<void> _quotaDialog(String friendId, {bool allDone = false}) async {
     if (game.quotaTotal) return _quotaTotalDialog();
     final f = Friends.byId(friendId);
-    final watch = await showDialog<bool>(
+    final watch = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'greenhouse',
@@ -3304,7 +3307,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 아직 남았으면 '끝' 대신 남은 수 (D-262: 남았는데 '오늘 별 부탁 끝!' 이 떴다)
     final left = game.starOrdersLeftToday;
     final canAd = left <= 0 && game.adsLeft(AdKind.quota) > 0;
-    final watch = await showDialog<bool>(
+    final watch = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'renew_meadow',
@@ -3384,7 +3387,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   Future<void> _vaultDialog(int cell) async {
     final cost = game.vaultCostNext;
     final enough = game.gems >= cost;
-    final ok = await showDialog<bool>(
+    final ok = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'seaside',
@@ -3529,7 +3532,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
     final cost = game.nextCellCost;
     final enough = game.coins >= cost;
-    final ok = await showDialog<bool>(
+    final ok = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'yard',
@@ -3586,7 +3589,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   Future<void> _bubbleFlow(int cell) async {
     final bk = game.board[cell]?.boost;
-    final pick = await showDialog<String>(
+    final pick = await popDialog<String>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: 'cloud_garden',
@@ -3731,7 +3734,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final hello = tale
         ? tr('guest.open.$id.${(game.guestPartsOf(id) - 1).clamp(0, 2)}')
         : OneLiner.guestSay[id]!.say();
-    final withAd = await showDialog<bool>(
+    final withAd = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: StageBand.here,
@@ -4268,6 +4271,27 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final box = _kGarden.currentContext?.findRenderObject() as RenderBox?;
     if (g == null || box == null) return null;
     return g.topLeft + box.globalToLocal(global);
+  }
+
+  /// 보상 창에서 날아올 재화의 칸 (화면 좌표, D-467).
+  Rect? _flyTarget(ArtRef art) {
+    final key = art.path == Art.icon('diamond').path
+        ? _kGems
+        : art.path == Art.star.path
+        ? _kStarPill
+        : art.path == Art.icon('energy').path
+        ? _kSpawner
+        : _kCoinPill;
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+  }
+
+  void _flyHold(Reward r, int sign) {
+    if (mounted) setState(() => _held = _plus(_held, r, sign));
   }
 
   /// 보상 그림 [n]개가 [from] 에서 그 재화 칸으로 (D-159 · D-344).
@@ -5270,7 +5294,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     // 아직 한 번도 못 만들어 본 것이면 만드는 순서를 보여 준다. 만들어 본 것은 지금처럼 도감 한 줄
     final learn = o.level > (game.highest[o.chain] ?? 1);
     final stars = game.orderGivesStars(o);
-    final change = await showDialog<bool>(
+    final change = await popDialog<bool>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: StageBand.here,
@@ -7732,7 +7756,7 @@ Future<void> showNewAreaDialog(
             .take(2)
       : fresh;
   final baskets = game.takeNewBaskets();
-  await showDialog<void>(
+  await popDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierColor: const Color(0xAA1E1A14),
@@ -7754,7 +7778,7 @@ Future<void> showEventReveal(
   GameState game,
   EventDef ev,
   EventGardenDef g,
-) => showDialog<void>(
+) => popDialog<void>(
   context: context,
   barrierDismissible: false,
   barrierColor: const Color(0xAA1E1A14),
@@ -7776,7 +7800,7 @@ Future<void> showNewBasketDialog(BuildContext context, List<int> baskets) {
 }
 
 Future<void> _showBaskets(BuildContext context, List<int> baskets) =>
-    showDialog<void>(
+    popDialog<void>(
       context: context,
       builder: (ctx) => _PagedDialog(
         title: tr('basket.newTitle'),

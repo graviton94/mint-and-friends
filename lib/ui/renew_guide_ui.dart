@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/finale.dart';
@@ -38,7 +40,7 @@ Future<void> showRenewGuide(
   BuildContext context,
   GameState game, {
   required VoidCallback onRenew,
-}) => showDialog<void>(
+}) => popDialog<void>(
   context: context,
   barrierColor: _dim,
   builder: (ctx) => SheetRebuilder(
@@ -702,7 +704,7 @@ class _Short extends StatelessWidget {
 
 /// 회차 기념품 모두 보기: 받은 것은 또렷하게, 다음 것은 금빛으로. 누르면 어디에 쓰는지 한 줄.
 Future<void> showKeepsakes(BuildContext context, GameState game) =>
-    showDialog<void>(
+    popDialog<void>(
       context: context,
       barrierColor: _dim,
       builder: (ctx) {
@@ -861,7 +863,7 @@ Future<bool?> showRenewConfirm(
   final n = game.renewSeedsWith(ad: false);
   final adN = game.renewSeedsWith(ad: true);
   var open = game.renewCount == 1;
-  return showDialog<bool>(
+  return popDialog<bool>(
     context: context,
     barrierColor: _dim,
     builder: (ctx) => StatefulBuilder(
@@ -961,7 +963,7 @@ Future<bool> showRenewSure(
   int? seeds,
 }) async {
   final got = seeds ?? game.renewSeedsWith(ad: ad);
-  return await showDialog<bool>(
+  return await popDialog<bool>(
         context: context,
         barrierColor: _dim,
         builder: (ctx) => GameDialog(

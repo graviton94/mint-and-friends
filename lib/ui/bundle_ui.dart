@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/deal.dart';
@@ -449,7 +451,7 @@ Future<void> showBundle(
   GameState g,
   Bundle Function(BillingService, GameState) of, {
   String? tag,
-}) => showDialog<void>(
+}) => popDialog<void>(
   context: context,
   barrierColor: const Color(0xAA1E1A14),
   builder: (ctx) => ListenableBuilder(

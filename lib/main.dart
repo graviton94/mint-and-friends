@@ -6,6 +6,9 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'ui/widgets/pop_dialog.dart';
+
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -239,7 +242,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     widget.billing.onBlocked = () {
       final ctx = _navKey.currentContext;
       if (ctx == null) return;
-      showDialog<void>(
+      popDialog<void>(
         context: ctx,
         builder: (c) => GameDialog(
           title: IconText(tr('refund.blockTitle'), textAlign: TextAlign.center),
@@ -271,7 +274,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
       CrashService.issue('purchase_invalid', {'product': product});
       final ctx = _navKey.currentContext;
       if (ctx == null) return;
-      showDialog<void>(
+      popDialog<void>(
         context: ctx,
         builder: (c) => GameDialog(
           title: IconText(tr('buy.invalidTitle'), textAlign: TextAlign.center),
@@ -542,7 +545,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
     unawaited(save.upload(game));
     final ctx = _navKey.currentContext;
     if (ctx != null && ctx.mounted) {
-      await showDialog<void>(
+      await popDialog<void>(
         context: ctx,
         builder: (c) => GameDialog(
           title: IconText(tr('refund.title'), textAlign: TextAlign.center),
@@ -1061,7 +1064,7 @@ class _GameAppState extends State<GameApp> with WidgetsBindingObserver {
   }
 
   Future<void> _deleteAccount(BuildContext sheetCtx) async {
-    final ok = await showDialog<bool>(
+    final ok = await popDialog<bool>(
       context: sheetCtx,
       builder: (ctx) => GameDialog(
         content: IconText(tr('account.deleteConfirm')),

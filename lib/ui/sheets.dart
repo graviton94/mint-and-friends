@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import 'widgets/top_toast.dart';
 import 'widgets/why_tap.dart';
 import 'field_ui.dart';
@@ -741,7 +743,7 @@ Future<void> showLandmarkGrowth(BuildContext context, int area, int level) {
   final pct = p < 10 && (p - p.round()).abs() > 0.05
       ? p.toStringAsFixed(1)
       : '${p.round()}';
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: Garden.areaAt(area).id,
@@ -1528,7 +1530,7 @@ Future<void> showUpgradeHelp(
   UpgradeType t,
 ) {
   final why = whyUpgrade(game, t);
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: 'candy_village',
@@ -1572,7 +1574,7 @@ Future<void> showUpgradeAmount(
   UpgradeType t,
 ) {
   var pick = -1; // -1: 처음 (살 수 있으면 최대, 아니면 +1)
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     builder: (ctx) => ListenableBuilder(
       listenable: game,
@@ -3031,6 +3033,43 @@ class _DecorGrid extends StatelessWidget {
   }
 }
 
+/// 장식이 입은 디자인 표 (D-468): 기본은 연한 표, 고급 초록 · 특별 보라(세트 효과 칸과 같은 색) · 계절은 계절색.
+class StyleTag extends StatelessWidget {
+  const StyleTag(this.style, {super.key});
+  final int style;
+
+  static Color colorOf(int style) => switch (style) {
+    1 => const Color(0xFF5E9E2C),
+    2 => const Color(0xFF9A5FD0),
+    3 => const Color(0xFF3F8FCB),
+    4 => const Color(0xFFDB6A98),
+    5 => const Color(0xFFDB8410),
+    6 => const Color(0xFFBF5F26),
+    _ => const Color(0xFFCDBB98),
+  };
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+    decoration: BoxDecoration(
+      color: style == 0 ? const Color(0xF2FFFBF0) : colorOf(style),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: style == 0 ? colorOf(0) : Colors.white,
+        width: 1.5,
+      ),
+    ),
+    child: Text(
+      tr('style.$style'),
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.1,
+        color: style == 0 ? const Color(0xFF6B5638) : Colors.white,
+      ),
+    ),
+  );
+}
+
 class _DecorCard extends StatelessWidget {
   const _DecorCard({
     required this.game,
@@ -3049,7 +3088,8 @@ class _DecorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = area.decor[slot];
     final placed = game.isPlaced(at, slot);
-    final can = game.canPlaceAt(at, slot);
+    // 지난 정원에서는 지금 정원의 자리로 재므로, 놓은 것은 먼저 뺀다
+    final can = !placed && game.canPlaceAt(at, slot);
     final yardFirst =
         at != 0 ||
         !List.generate(slot, (i) => i).any((i) => !game.isPlaced(at, i));
@@ -3064,7 +3104,9 @@ class _DecorCard extends StatelessWidget {
       line: can
           ? const Color(0xFFE9A92B)
           : placed
-          ? const Color(0xFFA9C99A)
+          ? game.styleOf(at, slot) > 0
+                ? StyleTag.colorOf(game.styleOf(at, slot))
+                : const Color(0xFFA9C99A)
           : const Color(0xFFE2D3B5),
       color: placed ? const Color(0xFFEFF6E9) : Colors.white,
       child: Column(
@@ -3123,6 +3165,13 @@ class _DecorCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
+                // 지금 입은 디자인 (D-468)
+                if (placed && Art.decorStyles(d).length > 1)
+                  Positioned(
+                    left: 6,
+                    top: 6,
+                    child: StyleTag(game.styleOf(at, slot)),
                   ),
                 if (placed)
                   Positioned(
@@ -3658,10 +3707,7 @@ class _StyleCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            tr('style.$style'),
-            style: const TextStyle(fontSize: 14, color: Color(0xFF6B5638)),
-          ),
+          StyleTag(style),
           const SizedBox(height: 4),
           ArtImage(
             style == 0 ? Art.decor(d) : Art.decorStyle(d, style),
@@ -4956,7 +5002,7 @@ Future<void> showSeasonInfo(
   GameState game,
   int area,
   int st,
-) => showDialog<void>(
+) => popDialog<void>(
   context: context,
   builder: (ctx) => ListenableBuilder(
     listenable: game,
@@ -5150,7 +5196,7 @@ Future<void> showItemInfo(
   int level,
   bool found, {
   int bonus = 0,
-}) => showDialog<void>(
+}) => popDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
     bg: _chainBg(chain),
@@ -5796,7 +5842,7 @@ Future<bool> confirmPurchase(
   String? heading,
   String? okLabel,
 }) async {
-  final ok = await showDialog<bool>(
+  final ok = await popDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: 'candy_village',
@@ -7201,7 +7247,7 @@ Future<void> showReportDialog(
   GameState? game,
 }) async {
   final c = TextEditingController();
-  final text = await showDialog<String>(
+  final text = await popDialog<String>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: 'renew_meadow',

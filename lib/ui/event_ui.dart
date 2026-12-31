@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
@@ -307,11 +309,6 @@ void claimAllEvent(BuildContext context, GameState game) {
     stars: game.stars - b.$3,
     coins: (game.coins - b.$4).round(),
   );
-  sfx(Sfx.unlock);
-  if (items.isEmpty) {
-    RewardPopup.show(context, got, title: tr('reward.got'));
-    return;
-  }
   RewardPopup.showGoods(
     context,
     goods: [...items, ...goodsOf(got)],
@@ -1452,7 +1449,7 @@ Future<void> showEventDay(
     );
   }
 
-  return showDialog<bool>(
+  return popDialog<bool>(
     context: context,
     barrierDismissible: false,
     barrierColor: const Color(0xAA1E1A14),

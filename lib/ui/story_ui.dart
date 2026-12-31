@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_pass.dart';
@@ -87,7 +89,7 @@ Future<void> showDiaryPage(
   ];
   if (found) sfx(Sfx.unlock);
   return AudioService.instance.duringStory(
-    () => showDialog<void>(
+    () => popDialog<void>(
       context: context,
       builder: (ctx) => GameDialog(
         bg: GameState.diaryAreas[page],

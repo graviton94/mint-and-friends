@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/finale.dart';
@@ -703,7 +705,7 @@ Future<void> showCardDetail(
   PhotoCard card,
   int n,
   Map<String, int> owned,
-) => showDialog<void>(
+) => popDialog<void>(
   context: context,
   builder: (ctx) => GameDialog(
     bg: 'renew_studio',

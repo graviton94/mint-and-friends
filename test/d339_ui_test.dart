@@ -177,7 +177,8 @@ void main() {
     );
     claimAllEvent(ctx, g);
     await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
+    // 상자가 열리고 다 튀어나올 때까지 (D-467)
+    await t.pump(const Duration(seconds: 4));
     expect(t.takeException(), isNull);
     expect(g.eventClaimable, 0);
     expect(

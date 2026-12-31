@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/game_state.dart';
 import '../i18n/l10n.dart';
@@ -38,7 +40,7 @@ Future<bool> checkNotifyThanks(GameState game) async {
 }
 
 Future<bool?> showNotifyAsk(BuildContext context, {required bool reward}) =>
-    showDialog<bool>(
+    popDialog<bool>(
       context: context,
       barrierColor: const Color(0xAA1E1A14),
       builder: (ctx) => RichDialog(

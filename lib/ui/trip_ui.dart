@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
@@ -773,7 +775,7 @@ Future<void> confirmTripSend(
   final place = areaName(Garden.byId(dest));
   final back = game.now.add(game.tripLength);
   // 코인 · 시간이 드니 늘 한 번 묻는다 (사용자 요청). 이번 주에 또 가면 친구가 말로 알려 준다
-  final ok = await showDialog<bool>(
+  final ok = await popDialog<bool>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: dest, // 고른 여행지 (전에는 어디를 골라도 바닷가)
@@ -1443,7 +1445,7 @@ class _Chips extends StatelessWidget {
 Future<void> showTripRecall(BuildContext context, GameState game, int slot) {
   final t = game.tripSlotsList[slot];
   if (t == null) return Future.value();
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     builder: (ctx) => GameDialog(
       bg: t.dest,

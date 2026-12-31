@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_garden.dart';
@@ -53,7 +55,7 @@ Future<bool> showNextGarden(
   final next = Garden.areaAt(game.nextArea ?? game.currentArea);
   final can = game.canBuildPath, need = game.pathStars;
   sfx(Sfx.open);
-  return await showDialog<bool>(
+  return await popDialog<bool>(
         context: context,
         barrierColor: const Color(0xAA1E1A14),
         builder: (ctx) => RichDialog(

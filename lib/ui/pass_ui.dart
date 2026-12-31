@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/event_pass.dart';
@@ -449,7 +451,7 @@ Future<void> showEventPassOpened(
   final now = PhotoCards.passCards(def).where((c) => c.$1 == 0).firstOrNull;
   final past = passGoods(game, def, 0, game.eventStep);
   sfx(Sfx.area);
-  await showDialog<void>(
+  await popDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierColor: const Color(0xCC1E1A14),
@@ -513,7 +515,7 @@ Future<void> showEventPassOpened(
 /// 정원 패스를 산 직후 (D-465): 오늘부터 켜지는 혜택을 그대로 보여 준다.
 Future<void> showGardenPassOpened(BuildContext context, {String? note}) {
   sfx(Sfx.area);
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierColor: const Color(0xCC1E1A14),

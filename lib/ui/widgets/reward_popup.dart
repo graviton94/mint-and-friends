@@ -17,7 +17,10 @@ import 'confetti.dart';
 import 'fit_line.dart';
 import 'frame_box.dart';
 import 'icon_text.dart';
+import 'gift_stage.dart';
 import 'offer_parts.dart';
+import 'pop_dialog.dart';
+import 'reward_fly.dart';
 import 'round_frame.dart';
 import 'sprout_scrollbar.dart';
 import 'stage_band.dart';
@@ -27,34 +30,78 @@ import 'stage_band.dart';
 /// 아무 데나 누르거나 2.8초 지나면 닫힌다. 창 · 시트 위에도 보인다.
 /// 산 물건 하나: 그림 + 이름 (구매 결과 창에 차례로 튀어 나온다, D-229).
 class Goods {
-  const Goods(this.art, this.label);
+  const Goods(
+    this.art,
+    this.label, {
+    this.count,
+    this.of,
+    this.pay = const Reward(),
+  });
   final ArtRef art;
   final String label;
+
+  /// 재화면 수량과 그 글: 0 부터 올라가며 보인다 (D-467).
+  final int? count;
+  final String Function(int n)? of;
+
+  /// 닫힐 때 위쪽 칸으로 날아갈 재화.
+  final Reward pay;
 }
 
 /// 재화 보상을 그림 줄로 (D-231): 다이아 · 코인 · 에너지 · 별. [gemArt] 는 다이아 팩 그림.
-List<Goods> goodsOf(Reward r, {ArtRef? gemArt}) => [
-  if (r.gems > 0)
-    Goods(gemArt ?? Art.icon('dia_2'), tr('goods.gems', {'n': fmtInt(r.gems)})),
-  if (r.coins > 0)
-    Goods(
-      Art.icon('coins_l'),
-      tr('goods.coins', {'n': fmt(r.coins.toDouble())}),
-    ),
-  if (r.energy > 0)
-    Goods(
-      Art.icon('energy_crate'),
-      tr('goods.energy', {'n': fmtInt(r.energy)}),
-    ),
-  if (r.stars > 0)
-    Goods(Art.icon('star_jar'), tr('goods.stars', {'n': fmtInt(r.stars)})),
-];
+List<Goods> goodsOf(Reward r, {ArtRef? gemArt}) {
+  Goods one(ArtRef art, int n, String Function(int) of, Reward pay) =>
+      Goods(art, of(n), count: n, of: of, pay: pay);
+  return [
+    if (r.gems > 0)
+      one(
+        gemArt ?? Art.icon('dia_2'),
+        r.gems,
+        (n) => tr('goods.gems', {'n': fmtInt(n)}),
+        Reward(gems: r.gems),
+      ),
+    if (r.coins > 0)
+      one(
+        Art.icon('coins_l'),
+        r.coins,
+        (n) => tr('goods.coins', {'n': fmt(n.toDouble())}),
+        Reward(coins: r.coins),
+      ),
+    if (r.energy > 0)
+      one(
+        Art.icon('energy_crate'),
+        r.energy,
+        (n) => tr('goods.energy', {'n': fmtInt(n)}),
+        Reward(energy: r.energy),
+      ),
+    if (r.stars > 0)
+      one(
+        Art.icon('star_jar'),
+        r.stars,
+        (n) => tr('goods.stars', {'n': fmtInt(n)}),
+        Reward(stars: r.stars),
+      ),
+  ];
+}
 
 class RewardPopup {
   static OverlayEntry? _live;
+  static VoidCallback? _shut;
 
   /// 축하 창이 떠 있는지 (이야기 장면이 그 뒤에 오게, D-315).
-  static bool get showing => _live?.mounted ?? false;
+  /// 받은 것이 위쪽 칸으로 다 날아갈 때까지도 떠 있는 것으로 친다 (D-467).
+  static bool get showing =>
+      (_live?.mounted ?? false) || _opening || RewardFly.flying;
+
+  /// 넣고 첫 프레임이 그려지기 전: 그 틈에 다음 창이 뒤에서 뜨지 않게.
+  static bool _opening = false;
+  static void _insert(OverlayState overlay, OverlayEntry e) {
+    _opening = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _opening = false)
+      ..scheduleFrame();
+    overlay.insert(e);
+  }
 
   static void show(
     BuildContext context,
@@ -69,6 +116,7 @@ class RewardPopup {
   }
 
   /// 구매 결과 창 (D-229): 산 것을 그림으로 하나씩 보여 주고 꽃가루를 터뜨린다. 저절로 닫히지 않는다.
+  /// 선물 상자를 여는 장면([GiftStage])으로 보인다. [box] = false 면 받은 선물이 아닌 축하(계절 세트).
   /// [action] 이 있으면 '나중에' 와 [action] 두 버튼 (예: 모두 입히기) 이고, [action] 을 누르면 true.
   static Future<bool> showGoods(
     BuildContext context, {
@@ -79,6 +127,7 @@ class RewardPopup {
     String? action,
     String? ok,
     bool gold = false,
+    bool box = true,
   }) {
     final done = Completer<bool>();
     _open(
@@ -90,6 +139,7 @@ class RewardPopup {
       action: action,
       ok: ok,
       gold: gold,
+      box: box && action == null,
       done: done,
     );
     return done.future;
@@ -138,9 +188,10 @@ class RewardPopup {
       title: title,
       sub: sub,
       goods: goods,
-      ok: tr('levelUp.ok'),
+      ok: tr('trip.take'),
       gold: true,
       party: true,
+      box: true,
       done: done,
     );
     return done.future;
@@ -158,6 +209,7 @@ class RewardPopup {
     String? ok,
     bool gold = false,
     bool party = false,
+    bool box = false,
     String? guest,
     String? say,
     PhotoCard? card,
@@ -171,7 +223,40 @@ class RewardPopup {
       done?.complete(false);
       return;
     }
-    _live?.remove();
+    // 앞 창이 남아 있으면 먼저 닫는다 (날려 보낼 재화도 함께)
+    _shut?.call();
+    if (box && (goods.isNotEmpty || !r.isEmpty)) {
+      final all = [...goods, ...goodsOf(r)];
+      for (final g in all) {
+        RewardFly.keep(g.pay, 1);
+      }
+      late OverlayEntry e;
+      void close() {
+        if (_live == e) _live = _shut = null;
+        if (e.mounted) e.remove();
+        if (done != null && !done.isCompleted) done.complete(false);
+      }
+
+      e = OverlayEntry(
+        builder: (_) => GiftStage(
+          title: title ?? tr('reward.got'),
+          goods: all,
+          sub: sub,
+          ok: ok ?? tr('trip.take'),
+          gold: gold,
+          onClose: close,
+        ),
+      );
+      _live = e;
+      _shut = () {
+        for (final g in all) {
+          RewardFly.keep(g.pay, -1);
+        }
+        close();
+      };
+      _insert(overlay, e);
+      return;
+    }
     sfx(
       party
           ? Sfx.cardShine
@@ -179,18 +264,38 @@ class RewardPopup {
           ? Sfx.coin
           : Sfx.levelup,
     );
-    final items = <(ArtRef, String)>[
-      if (r.coins > 0) (Art.coin, fmt(r.coins.toDouble())),
-      if (r.energy > 0) (Art.icon('energy'), '${r.energy}'),
-      if (r.stars > 0) (Art.icon('star'), fmt(r.stars.toDouble())),
-      if (r.gems > 0) (Art.icon('diamond'), '${r.gems}'),
+    final pays = RewardFly.split(r);
+    for (final p in pays) {
+      RewardFly.keep(p, 1);
+    }
+    final items = <(ArtRef, int, GlobalKey)>[
+      for (final p in pays)
+        (
+          RewardFly.artOf(p),
+          p.coins + p.energy + p.stars + p.gems,
+          GlobalKey(),
+        ),
     ];
     late OverlayEntry e;
     Timer? t;
+    final closing = ValueNotifier(false);
     void close([bool picked = false]) {
+      if (closing.value) return;
       t?.cancel();
-      if (_live == e) _live = null;
-      if (e.mounted) e.remove();
+      if (_live == e) _live = _shut = null;
+      final from = <(Reward, Rect)>[];
+      for (final (i, p) in pays.indexed) {
+        final ro = items[i].$3.currentContext?.findRenderObject();
+        final at = ro is RenderBox && ro.hasSize && ro.attached
+            ? MatrixUtils.transformRect(
+                ro.getTransformTo(null),
+                Offset.zero & ro.size,
+              )
+            : null;
+        at == null ? RewardFly.keep(p, -1) : from.add((p, at));
+      }
+      RewardFly.go(overlay, from);
+      closing.value = true;
       if (done != null && !done.isCompleted) done.complete(picked);
     }
 
@@ -208,12 +313,17 @@ class RewardPopup {
         guest: guest,
         say: say,
         card: card,
+        closing: closing,
+        onGone: () {
+          if (e.mounted) e.remove();
+        },
         onClose: close,
         onAction: () => close(true),
       ),
     );
+    _shut = close;
     _live = e;
-    overlay.insert(e);
+    _insert(overlay, e);
     if (stay == null) return;
     // 광고 · 결제 화면에서 돌아오는 중이면 앱이 다시 보일 때부터 시간을 잰다
     // (안 그러면 보이기도 전에 저절로 닫혀 '받았다' 창을 못 본다)
@@ -248,7 +358,13 @@ class _RewardView extends StatelessWidget {
     this.guest,
     this.say,
     this.card,
+    required this.closing,
+    required this.onGone,
   });
+
+  /// 닫히는 중: 살짝 줄며 사라진 뒤 [onGone].
+  final ValueNotifier<bool> closing;
+  final VoidCallback onGone;
 
   /// 선물을 준 손님과 그 인사.
   final String? guest, say;
@@ -263,7 +379,7 @@ class _RewardView extends StatelessWidget {
   final String title;
   final ArtRef? art;
   final String? sub;
-  final List<(ArtRef, String)> items;
+  final List<(ArtRef, int, GlobalKey)> items;
   final List<Goods> goods;
   final String? action;
   final VoidCallback onClose;
@@ -333,19 +449,9 @@ class _RewardView extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onClose,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 460),
-        curve: Curves.easeOutBack,
-        builder: (_, v, child) => ColoredBox(
-          color: Color.fromRGBO(30, 26, 20, 0.6 * v.clamp(0.0, 1.0)),
-          child: Center(
-            child: Transform.scale(
-              scale: 0.7 + 0.3 * v,
-              child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
-            ),
-          ),
-        ),
+      child: _InOut(
+        closing: closing,
+        onGone: onGone,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
@@ -454,7 +560,12 @@ class _RewardView extends StatelessWidget {
                                   for (final (i, e) in items.indexed)
                                     _Pop(
                                       delay: 160 + i * 110,
-                                      child: _Chip(icon: e.$1, value: e.$2),
+                                      child: _Chip(
+                                        key: e.$3,
+                                        icon: e.$1,
+                                        value: e.$2,
+                                        delay: 160 + i * 110,
+                                      ),
                                     ),
                                 ],
                               ),
@@ -465,10 +576,15 @@ class _RewardView extends StatelessWidget {
                                 for (final (i, e) in items.indexed)
                                   _Pop(
                                     delay: 220 + i * 110,
-                                    child: RewardTile(
-                                      art: ArtImage(e.$1, size: 48),
-                                      size: 48,
-                                      value: '+${e.$2}',
+                                    child: _CountUp(
+                                      key: e.$3,
+                                      n: e.$2,
+                                      delay: 220 + i * 110,
+                                      builder: (v) => RewardTile(
+                                        art: ArtImage(e.$1, size: 48),
+                                        size: 48,
+                                        value: '+${_num(e.$1, v)}',
+                                      ),
                                     ),
                                   ),
                               ]),
@@ -556,9 +672,14 @@ class _RewardView extends StatelessWidget {
 
 /// 물건과 함께 받은 재화: 작은 그림 + 수량 한 줄.
 class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.value});
+  const _Chip({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.delay,
+  });
   final ArtRef icon;
-  final String value;
+  final int value, delay;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -573,11 +694,103 @@ class _Chip extends StatelessWidget {
       children: [
         ArtImage(icon, size: 30),
         const SizedBox(width: 6),
-        Text(
-          '+$value',
-          style: const TextStyle(fontSize: 19, color: Color(0xFFB0640A)),
+        _CountUp(
+          n: value,
+          delay: delay,
+          builder: (v) => Text(
+            '+${_num(icon, v)}',
+            style: const TextStyle(fontSize: 19, color: Color(0xFFB0640A)),
+          ),
         ),
       ],
+    ),
+  );
+}
+
+/// 코인 · 별은 줄여 쓰고 에너지 · 다이아는 그대로.
+String _num(ArtRef a, int v) =>
+    a.path == Art.coin.path || a.path == Art.star.path
+    ? fmt(v.toDouble())
+    : '$v';
+
+/// 0 부터 받은 수까지 올라가는 숫자 (D-467).
+class _CountUp extends StatelessWidget {
+  const _CountUp({
+    super.key,
+    required this.n,
+    required this.delay,
+    required this.builder,
+  });
+  final int n, delay;
+  final Widget Function(int v) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: Duration(milliseconds: delay + 520),
+    curve: Interval(delay / (delay + 520), 1, curve: Curves.easeOut),
+    builder: (_, v, _) => builder((n * v).round()),
+  );
+}
+
+/// 보상 창이 뜨고 지는 움직임 (D-467): 다른 창과 같이 튀어 오르고, 닫힐 때 줄며 사라진다.
+class _InOut extends StatefulWidget {
+  const _InOut({
+    required this.closing,
+    required this.onGone,
+    required this.child,
+  });
+  final ValueNotifier<bool> closing;
+  final VoidCallback onGone;
+  final Widget child;
+
+  @override
+  State<_InOut> createState() => _InOutState();
+}
+
+class _InOutState extends State<_InOut> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+    reverseDuration: const Duration(milliseconds: 160),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _c
+      ..addStatusListener((s) {
+        if (s == AnimationStatus.dismissed) widget.onGone();
+      })
+      ..forward();
+    widget.closing.addListener(_close);
+  }
+
+  void _close() {
+    if (_c.value == 0) return widget.onGone();
+    setState(() {});
+    _c.reverse();
+  }
+
+  @override
+  void dispose() {
+    widget.closing.removeListener(_close);
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: widget.closing.value,
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => ColoredBox(
+        color: Color.fromRGBO(30, 26, 20, 0.6 * _c.value),
+        child: child,
+      ),
+      child: Center(
+        child: PopMotion(animation: _c, child: widget.child),
+      ),
     ),
   );
 }

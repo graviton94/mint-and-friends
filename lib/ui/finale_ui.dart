@@ -2,6 +2,8 @@
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/finale.dart';
@@ -35,7 +37,7 @@ Widget _photo(String path, {Alignment at = Alignment.center, int? cache}) =>
 /// 모두의 꽃 창. 물을 주면 true.
 Future<bool> showBloom(BuildContext context, GameState game) async {
   sfx(Sfx.open);
-  return await showDialog<bool>(
+  return await popDialog<bool>(
         context: context,
         barrierColor: _barrier,
         builder: (_) => BloomDialog(game: game),
@@ -44,7 +46,7 @@ Future<bool> showBloom(BuildContext context, GameState game) async {
 }
 
 /// 물을 준 순간: 그 정원의 친구가 찾아와 추억 사진이 한 장 붙는다.
-Future<void> showPour(BuildContext context, int n) => showDialog<void>(
+Future<void> showPour(BuildContext context, int n) => popDialog<void>(
   context: context,
   barrierDismissible: false,
   barrierColor: _barrier,
@@ -53,7 +55,7 @@ Future<void> showPour(BuildContext context, int n) => showDialog<void>(
 
 /// 꽃이 피려고 한다: 엔딩을 보러 가면 true.
 Future<bool> showBloomReady(BuildContext context) async =>
-    await showDialog<bool>(
+    await popDialog<bool>(
       context: context,
       barrierDismissible: false,
       barrierColor: _barrier,
@@ -82,7 +84,7 @@ Future<void> showEnding(BuildContext context, GameState game) async {
   if (!context.mounted) return;
   game.finishEnding();
   sfx(Sfx.levelup);
-  final again = await showDialog<bool>(
+  final again = await popDialog<bool>(
     context: context,
     barrierDismissible: false,
     barrierColor: _barrier,

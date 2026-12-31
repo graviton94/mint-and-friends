@@ -45,16 +45,37 @@ void main() {
       title: tr('checkIn.week'),
       sub: tr('checkIn.weekSub'),
     );
+    await t.pump();
+    // 떨어지고 들썩이는 동안은 아직, 열리는 순간 터진다 (D-467)
     await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(ConfettiBurst), findsNothing);
+    await t.pump(const Duration(milliseconds: 700));
+    await t.pump();
     expect(find.byType(ConfettiBurst), findsOneWidget);
     await t.pump(const Duration(seconds: 8));
     final ok = find.byWidgetPredicate(
-      (w) => w is IconText && w.text == tr('levelUp.ok'),
+      (w) => w is IconText && w.text == tr('trip.take'),
     );
     expect(ok, findsOneWidget);
     await t.tap(ok);
+    await t.pump();
     await t.pump(const Duration(milliseconds: 600));
+    await t.pump();
     expect(ok, findsNothing);
+  });
+
+  testWidgets('보상 창은 넣자마자 떠 있는 것으로 친다: 뒤에서 다른 창이 뜨지 않게', (t) async {
+    final ctx = await _home(t);
+    RewardPopup.showBig(ctx, const Reward(gems: 20), title: 'big');
+    expect(RewardPopup.showing, isTrue); // 첫 프레임 전 (D-467)
+    await t.pump();
+    expect(RewardPopup.showing, isTrue);
+    await t.pump(const Duration(seconds: 5));
+    await t.tap(find.byType(GestureDetector).last);
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    await t.pump();
+    expect(RewardPopup.showing, isFalse);
   });
 
   testWidgets('매일 받는 작은 보상은 꽃가루 없이 저절로 닫힌다', (t) async {

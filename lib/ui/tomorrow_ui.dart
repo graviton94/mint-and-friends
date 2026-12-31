@@ -1,6 +1,8 @@
 // 내일 또 만나자 (D-396): 1 · 2일째에 내일 받을 선물과 곧 만날 친구를 미리 보여 준다.
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/game_state.dart';
@@ -32,7 +34,7 @@ Future<bool> showTomorrow(
   Analytics.instance.log('tomorrow_view', {'from': from});
   final friend = game.nextFriendDue;
   final leaving = from != 'box';
-  final bye = await showDialog<bool>(
+  final bye = await popDialog<bool>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
     builder: (c) => RichDialog(

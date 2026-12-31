@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/format.dart';
@@ -25,7 +27,7 @@ Future<bool?> showOfflineWelcome(
 }) {
   // 창이 다시 그려져도 인사가 바뀌지 않게 먼저 고른다
   final hello = OneLiner.offline.say();
-  return showDialog<bool>(
+  return popDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (ctx) {

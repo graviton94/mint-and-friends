@@ -1,6 +1,8 @@
 // 그림 설명 창 (D-395): 창 제목 옆 물음표를 누르면 뜬다. 민트 한마디 + 그림 셋.
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pop_dialog.dart';
+
 import '../art/art.dart';
 import '../game/config.dart';
 import '../game/trips.dart';
@@ -60,7 +62,7 @@ Future<void> showExplain(
     bg: e.bg,
     child: ArtImage(Art.icon(e.hero), size: 120),
   );
-  return showDialog<void>(
+  return popDialog<void>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
     builder: (c) => RichDialog(
