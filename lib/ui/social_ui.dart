@@ -1016,7 +1016,7 @@ class _FriendRow extends StatelessWidget {
                           behavior: HitTestBehavior.opaque,
                           onTap: onRemove,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                            padding: const EdgeInsets.fromLTRB(8, 3, 8, 9),
                             child: Container(
                               width: 28,
                               height: 28,
