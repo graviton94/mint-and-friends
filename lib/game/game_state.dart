@@ -2446,7 +2446,7 @@ class GameState extends ChangeNotifier {
   /// 첫 정원만 가장 싼 장식 값 (D-394: 처음 온 사람이 완성 앞에서 오래 멈추지 않게).
   int landmarkBuildStars(int area) => max(
     1,
-    (Garden.decorCost(area, area == 0 ? 0 : Garden.slotsPerArea - 1) *
+    (Garden.decorBase(area, area == 0 ? 0 : Garden.slotsPerArea - 1) *
             (area == currentArea && revisitArea ? _revisitCost(area) : 1))
         .round(),
   );
@@ -6523,7 +6523,7 @@ class GameState extends ChangeNotifier {
     final r = d.rewardFor(tier);
     final minutes = min(12, 3 + tier) * GameConfig.incomeRewardScale;
     final c = max(r.coins.toDouble(), hourlyIncome * minutes / 60);
-    final decor = Garden.decorCost(currentArea, 0).toDouble();
+    final decor = Garden.decorBase(currentArea, 0).toDouble();
     final st = r.stars <= 0 ? 0 : max(r.stars, (decor * 0.03).round());
     return Reward(
       coins: min(c, 9e18).round(),
@@ -8750,7 +8750,7 @@ class GameState extends ChangeNotifier {
         : Reward(
             stars: max(
               4 + level,
-              (Garden.decorCost(currentArea, 0) * 0.12).round(),
+              (Garden.decorBase(currentArea, 0) * 0.12).round(),
             ),
           );
     // 버섯 숲 세트 (D-280): 깜짝 선물이 그만큼 크다
@@ -9352,6 +9352,18 @@ class GameState extends ChangeNotifier {
       starterOfferUntil!.isAfter(now);
   Duration get starterOfferLeft =>
       starterOfferActive ? starterOfferUntil!.difference(now) : Duration.zero;
+
+  /// 첫 회차에 연못의 바질을 만나기 전 (D-462): 앞마당 뒤 가장 많이 그만두는 때라 파는 창을 저절로 띄우지 않는다.
+  bool get beforeBasil =>
+      renewCount <= 1 && areaBest <= 1 && !friends.contains('kwak');
+
+  /// 새싹 패키지를 처음 보여 줄 때: 바질을 만난 뒤 연못을 꾸미는 동안.
+  bool get starterDue =>
+      renewCount <= 1 &&
+      areaBest == 1 &&
+      friends.contains('kwak') &&
+      !starterBought &&
+      starterShows == 0;
 
   /// 팝업으로 보여 줄 때 (처음이면 48시간 타이머 시작). 보여 줄 차례가 아니면 false.
   bool showStarterOffer() {

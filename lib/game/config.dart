@@ -441,11 +441,11 @@ class Leveling {
   /// 구역별 입장 레벨. 별이 있어도 레벨이 낮으면 다음 구역을 꾸밀 수 없다.
   static const List<int> _areaLevels = [
     1,
-    4,
+    3,
     10,
     15,
     20,
-  ]; // 연못 5 → 4 (D-315: 첫날 앞마당 뒤 막히지 않게)
+  ]; // 연못 5 → 4 (D-315) → 3 (D-462: 앞마당을 끝내면 레벨 3 이라 바로 꾸밀 수 있게)
   static int areaLevel(int area) => area < _areaLevels.length
       ? _areaLevels[area]
       : _areaLevels.last + (area - _areaLevels.length + 1) * 4;
@@ -2113,7 +2113,17 @@ class Garden {
   }
 
   /// 장식 별 비용: 구역 안에서 2 → 5, 구역마다 (1 + 구역) 배. 앞마당 28, 연못 56, 온실 84 …
-  static int decorCost(int area, int slot) =>
+  /// 연못만 앞 두 개를 싸게, 뒤로 갈수록 그만큼 비싸게 (D-462): 앞마당 뒤 첫 장식까지 부탁이 갑자기
+  /// 다섯 배로 늘어 막히던 것. 정원 하나를 다 꾸미는 별은 그대로다.
+  static int decorCost(int area, int slot) => area == 1
+      ? max(1, (areaStars(area) * _pondWeights[slot] / 28).round())
+      : decorBase(area, slot);
+  static const List<double> _pondWeights = [
+    0.9, 1.3, 3.0, 3.5, 4.4, 4.7, 5.1, 5.1, //
+  ];
+
+  /// 고르게 오르는 원래 값: 고급 디자인 · 랜드마크 · 선물 별처럼 장식 값에 기대는 것들의 기준.
+  static int decorBase(int area, int slot) =>
       max(1, (areaStars(area) * (2 + slot ~/ 2) / 28).round());
 
   /// 구역 하나를 다 꾸미는 데 드는 별 (하루 에너지 약 480 → 별 약 120 기준).
@@ -2190,7 +2200,7 @@ class Garden {
   static const int seasonGems = 40;
   static const int seasonSetGems = 250;
   static int styleCoins(int area, int slot) =>
-      (decorCost(area, slot) * 120 * Tuning.coinScale).round();
+      (decorBase(area, slot) * 120 * Tuning.coinScale).round();
 
   /// 큰 세트는 낱개 합보다 25% 싸게 (D-111: 큰 다이아 팩을 쓸 곳).
   static const double setDiscount = 0.75;

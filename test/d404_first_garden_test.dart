@@ -155,11 +155,35 @@ void main() {
     await end(t);
   });
 
-  testWidgets('새싹 패키지: 첫 정원을 끝내고 껐다 켜도 구경한 뒤 한 번', (t) async {
+  testWidgets('새싹 패키지: 첫 정원을 끝낸 직후에는 뜨지 않는다 (D-462)', (t) async {
     final g = fresh(level: 3, placed: {for (var i = 0; i < 8; i++) i})
       ..landmarks[0] = 1;
     met(g);
     expect(g.areaFull, isTrue);
+    expect(g.beforeBasil, isTrue);
+    await home(t, g);
+    await calm(t, 40);
+    expect(g.starterShows, 0);
+    await end(t);
+  });
+
+  testWidgets('새싹 패키지: 바질을 만난 뒤 한숨 돌리고 한 번 (D-462)', (t) async {
+    final g = fresh(level: 4, placed: {0, 1})
+      ..currentArea = 1
+      ..areaBest = 1
+      ..landmarks[0] = 1;
+    met(g);
+    g.friends.add('kwak');
+    g.diaryFound.add(0);
+    g.markTripNotice();
+    g.markGardenPassPromo();
+    g.markEventNotice('onsen');
+    g.eventStorySeen.addAll([
+      for (var i = 0; i < 13; i++) 'meet:$i',
+      for (final a in Garden.areas)
+        for (final n in [1, 2]) 'mid:${a.id}:$n',
+    ]);
+    expect(g.starterDue, isTrue);
     await home(t, g);
     await calm(t, 14);
     expect(g.starterShows, 0);

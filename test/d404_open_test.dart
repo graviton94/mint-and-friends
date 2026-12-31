@@ -33,6 +33,8 @@ void main() {
       ..coins = 500
       ..areaBest = 1
       ..currentArea = 1
+      ..starterShows =
+          2 // 새싹 패키지는 이미 봤다 (D-462)
       ..boostTrialOffered = true;
     g.placed = {0, 1};
     g.landmarks[0] = 1;

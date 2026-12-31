@@ -14,9 +14,13 @@ class GiftBox extends StatefulWidget {
     required this.size,
     required this.ready,
     required this.onTap,
+    this.side = false,
   });
   final double size;
   final bool ready;
+
+  /// 이름표를 상자 오른쪽에 (위에 띄우면 옆 장식의 값 표를 가리는 자리).
+  final bool side;
 
   /// 기다리는 상자는 바로, 열리는 상자는 뚜껑이 열린 뒤에 부른다.
   final VoidCallback onTap;
@@ -100,7 +104,11 @@ class _GiftBoxState extends State<GiftBox> with TickerProviderStateMixin {
                 ),
               ),
               if (!opening)
-                Positioned(bottom: s + 2 + hop, child: _tag(widget.ready)),
+                Positioned(
+                  left: widget.side ? 60 + s * 0.55 : null,
+                  bottom: widget.side ? s * 0.5 : s + 2 + hop,
+                  child: _tag(widget.ready),
+                ),
             ],
           );
         },

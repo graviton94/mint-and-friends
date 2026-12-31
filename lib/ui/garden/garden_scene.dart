@@ -1240,6 +1240,8 @@ class _GardenSceneState extends State<GardenScene>
             key: ValueKey('gift-box-${game.giftBoxMail?.id}'),
             size: sz,
             ready: ready,
+            // 연못: 통나무 의자를 놓기 전에는 다리 값을 가리지 않게
+            side: area.id == 'pond' && !game.isPlaced(widget.area, 5),
             onTap: widget.onGiftBox!,
           ),
         ),

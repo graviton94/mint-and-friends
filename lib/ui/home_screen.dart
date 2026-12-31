@@ -654,6 +654,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         } else {
           _storyNext(() => showFriendJoined(context, friendId));
         }
+        if (game.starterDue) _starterSoon();
       case ScrapFoundEvent():
         _sceneAt = DateTime.now();
         _storyNext(() async {
@@ -859,7 +860,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         // 레벨업 · 새 구역 창이 다 닫힌 뒤에 (창이 겹치지 않게)
         // 새 정원의 첫 만남 장면보다 먼저 떴다 (D-404): 한참 놀고 나서 (24시간 열려 있다)
         _ask('milestone', () async {
-          if (!game.milestoneNew) return false;
+          // 바질을 만나기 전에는 다음에 켰을 때 (D-462)
+          if (!game.milestoneNew || game.beforeBasil) return false;
           await _showMilestone();
           return true;
         }, gap: 40);
@@ -922,12 +924,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
               () => _mintSays(tr(game.atRoadEnd ? 'way.mintEnd' : 'way.mint')),
             );
           }
-          // 첫 구역은 스타터 상품 창이 뜨니 리뷰는 두 번째 구역부터 (D-221)
+          // 리뷰는 두 번째 구역부터 (D-221)
           if (area >= 1) _askReview();
-          // 상품 창은 이어지는 일기 장면이 다 끝나고 한숨 돌린 뒤 (D-323: 장면 위를 덮었다)
-          if (area == 0 && !_quiet(area)) {
-            _starterSoon();
-          }
         });
       case PathBuiltEvent(:final area, :final first):
         _areaFlow = true;
@@ -1864,9 +1862,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 새싹 정원 패키지: 첫 정원의 마무리 이야기를 보고 정원을 구경하고 난 뒤에.
+  /// 새싹 정원 패키지: 연못에서 바질을 만나고 한숨 돌린 뒤에 (D-462).
   void _starterSoon() => _ask('starter', () async {
-    if (!game.showStarterOffer()) return false;
+    if (!game.starterDue || !game.showStarterOffer()) return false;
     await showStarterOffer(context, widget.billing, game);
     return true;
   }, gap: 20);
@@ -3887,13 +3885,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (_tut != _tutDone || _beforeFirstDecor) return;
       // 부스트 맛보기 (D-246): 이미 Lv3 을 넘긴 기존 유저도 한 번. 켜자마자는 아니다 (D-404)
       if (game.boostTrialDue) _ask('boost', _boostTrialOffer, gap: 12);
-      // 첫 정원을 끝내자마자 껐으면 새싹 패키지를 아직 못 봤다 (D-404)
-      if (game.renewCount == 1 &&
-          game.areaBest == 0 &&
-          game.areaFull &&
-          game.starterShows == 0) {
-        _starterSoon();
-      }
+      // 바질을 만나자마자 껐으면 새싹 패키지를 아직 못 봤다 (D-404)
+      if (game.starterDue) _starterSoon();
     }, delay: const Duration(milliseconds: 600));
   }
 
@@ -3924,7 +3917,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final scene = _missedScene();
     if (scene != null) return scene;
     // 새로 열린 단계 묶음을 보기 전에 앱을 껐다
-    if (offer && game.milestoneNew) return _offered(_showMilestone);
+    if (offer && game.milestoneNew && !game.beforeBasil) {
+      return _offered(_showMilestone);
+    }
     // 그 밖의 큰 알림 (D-243): 하루에 하나만
     if (!_beforeFirstDecor && game.bigNoticeFree) {
       final big = _news() ?? (offer ? _sale() : null);
