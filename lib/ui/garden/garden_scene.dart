@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'gift_box.dart';
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -58,6 +60,7 @@ class GardenScene extends StatefulWidget {
     this.orderTopInset = 0,
     this.onLandmarkTap,
     this.onTripClaim,
+    this.onGiftBox,
     this.coachOrder = false,
     this.spots,
     this.party = false,
@@ -78,6 +81,9 @@ class GardenScene extends StatefulWidget {
 
   /// 다녀온 친구를 누르면 그 여행 자리 번호로 부른다 (홈 화면, D-309). null 이면 선물을 띄우지 않는다.
   final void Function(int slot)? onTripClaim;
+
+  /// 정원 선물 상자를 누르면 (열 수 있을 때는 상자가 열린 뒤). null 이면 상자를 그리지 않는다.
+  final VoidCallback? onGiftBox;
 
   /// 랜드마크를 누르면 (D-048). null 이면 보기만.
   final void Function(int area)? onLandmarkTap;
@@ -1210,6 +1216,33 @@ class _GardenSceneState extends State<GardenScene>
       layers.add((
         y: p.dy,
         child: _cache('lamp', (lamp, area.id, p, h), () => _lamp(lamp, p, h)),
+      ));
+    }
+
+    // 내일 열리는 선물 상자: 장식 자리와 겹치지 않는 앞쪽 가장자리에 작게
+    if (widget.onGiftBox != null &&
+        game.giftBoxShown &&
+        widget.area == game.currentArea &&
+        !_field) {
+      final (bx, by) = GiftBox.spotOf(area.id);
+      final p = px(bx, by);
+      final sz = unit * GardenScene.decorK * 0.72;
+      final ready = game.giftBoxMail != null;
+      layers.add((
+        y: p.dy,
+        child: Positioned(
+          key: const ValueKey('gift-box'),
+          left: p.dx - 60,
+          top: p.dy - sz - 26,
+          width: 120,
+          height: sz + 26,
+          child: GiftBox(
+            key: ValueKey('gift-box-$ready'),
+            size: sz,
+            ready: ready,
+            onTap: widget.onGiftBox!,
+          ),
+        ),
       ));
     }
 

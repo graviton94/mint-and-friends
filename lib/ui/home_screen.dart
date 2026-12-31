@@ -251,6 +251,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       'quotaTotal': _quotaTotalDialog,
       'vault': () => _vaultDialog(GameConfig.coinCells),
       'bubble': () => _bubbleFlow(itemCell),
+      'restHint': _restHint,
       'visitor': _visitorFlow,
       'order': () => _orderInfo(0),
       'newArea': () => showNewAreaDialog(context, game, game.currentArea),
@@ -2406,7 +2407,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         if (!mounted || _resting || game.energy >= GameConfig.energyPerTap) {
           return;
         }
-        if (await maybeAskNotify(context, game)) _rest();
+        if (await maybeAskNotify(context, game)) return _rest();
+        if (mounted) _restHint();
       case TapResult.boardFull:
         sfx(Sfx.error);
         final pair = _mergeCells();
@@ -2422,6 +2424,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       default:
         sfx(Sfx.spawn);
         haptic(Haptic.tick);
+        if (game.energy >= GameConfig.energyPerTap * 10) _restHinted = false;
         unawaited(Analytics.instance.funnel('first_spawn'));
     }
   }
@@ -2431,6 +2434,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final bye = await showTomorrow(context, game, from);
     if (bye) unawaited(SystemNavigator.pop());
     return bye;
+  }
+
+  /// 정원 선물 상자: 아직이면 내일 받을 것을 보여 주고, 열렸으면 바로 받는다.
+  void _onGiftBox() {
+    final m = game.giftBoxMail;
+    if (m == null) {
+      sfx(Sfx.open);
+      game.seenTomorrowMail();
+      unawaited(showTomorrow(context, game, 'mail'));
+      return;
+    }
+    final r = game.claimMail(m.id);
+    if (r == null) return;
+    RewardPopup.show(
+      context,
+      r,
+      title: tr(m.titleKey),
+      art: Art.icon('renew_gift_open'),
+    );
   }
 
   /// 첫날 에너지 선물 (D-314): 민트가 에너지를 나눠 준다. 마지막 선물이면 내일 선물 안내.
@@ -4864,6 +4886,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           coachOrder:
               _tut == 3 || (_hand?.on == _kOrders && _hand?.sig == _boardSig),
           spots: _spots,
+          onGiftBox: _onGiftBox,
           // 다녀온 친구 선물 (D-309)
           onTripClaim: (slot) {
             sfx(Sfx.tap);
@@ -5668,12 +5691,18 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   ]);
 
   /// [say] 가 있으면 민트가 옆에서 말해 주고, 만질 때까지 오래 떠 있다 (D-389).
-  void _showHand(int? from, int? to, {GlobalKey? on, String? say}) {
+  void _showHand(
+    int? from,
+    int? to, {
+    GlobalKey? on,
+    String? say,
+    int stay = 3600,
+  }) {
     final n = ++_handSeq;
     setState(
       () => _hand = (from: from, to: to, on: on, say: say, sig: _boardSig),
     );
-    Future.delayed(Duration(milliseconds: say == null ? 3600 : 10000), () {
+    Future.delayed(Duration(milliseconds: say == null ? stay : 10000), () {
       if (mounted && n == _handSeq) setState(() => _hand = null);
     });
   }
@@ -5833,6 +5862,30 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         game.basketReady(game.basket) &&
         (game.autoSpawnInterval == null || !game.autoSpawnOn)) {
       show('idle.basket');
+    }
+  }
+
+  /// 에너지를 채우지 않고 창을 닫았다: 에너지 없이 할 수 있는 일 하나를 짚는다. 창은 띄우지 않는다.
+  /// 한 번 바닥날 때마다 한 번만. 첫 정원 뒤에는 말 없이 손만 (여행만 한마디).
+  bool _restHinted = false;
+  void _restHint() {
+    if (!Tuning.restHint || _restHinted || _hand != null || _tut != _tutDone) {
+      return;
+    }
+    _restHinted = true;
+    final talk = game.inFirstYard;
+    void show(String say, {int? from, int? to, GlobalKey? on}) =>
+        _showHand(from, to, on: on, say: talk ? say : null, stay: 6000);
+    if (game.orders.any(game.canDeliverOrder)) {
+      return show('idle.deliver', on: _kOrders);
+    }
+    if (_canDecorNow) return show('idle.decor', on: _kDecor);
+    for (final o in [...game.orders, null]) {
+      final p = _mergeCells(o);
+      if (p != null) return show('idle.merge', from: p.$1, to: p.$2);
+    }
+    if (game.tripMoreSlot != null) {
+      return _showHand(null, null, on: _kMenu, say: 'idle.trip');
     }
   }
 

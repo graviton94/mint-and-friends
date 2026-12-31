@@ -8847,6 +8847,14 @@ class GameState extends ChangeNotifier {
       ? Beginner.day2
       : Beginner.day3;
 
+  /// 정원의 선물 상자: 열 수 있는 환영 선물 쪽지 (둘째 · 셋째 날). 없으면 null.
+  Mail? get giftBoxMail =>
+      mail.where((m) => m.id.startsWith('beginner-') && !m.claimed).lastOrNull;
+
+  /// 상자가 정원에 있는지: 내일 열리거나, 지금 열 수 있거나.
+  bool get giftBoxShown =>
+      Tuning.giftBox && (giftBoxMail != null || tomorrowGift != null);
+
   /// 다음에 만날 친구: 지금 정원부터 다음 정원까지, 아직 안 놓은 장식이 데려오는 친구.
   FriendDef? get nextFriendDue {
     for (final a in [currentArea, currentArea + 1]) {
