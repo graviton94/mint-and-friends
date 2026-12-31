@@ -402,7 +402,7 @@ class NotifyService extends ChangeNotifier {
     // 3-1) 친구 여행 복귀 (D-301): 90분 안에 돌아오는 여행은 한 알림으로 묶는다
     events.addAll(tripEvents(g.tripSlotsList.whereType<Trip>().toList()));
     // 4) 안 읽은 편지 (3시간 뒤): 친구 편지면 그 친구 이름으로, 여럿이면 개수로
-    final unread = g.mail.where((m) => !m.claimed).toList();
+    final unread = g.inbox.where((m) => !m.claimed).toList();
     if (unread.isNotEmpty) {
       final fromFriend = unread
           .where((m) => Friends.all.any((f) => f.id == m.from))

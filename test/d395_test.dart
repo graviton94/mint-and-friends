@@ -77,16 +77,12 @@ void main() {
     expect(g.nextFriendDue?.id, 'kwak');
   });
 
-  test('인사는 하루 한 번, 쪽지함 점은 열면 꺼진다', () {
+  test('인사는 하루 한 번', () {
     final g = newbie(1);
     expect(g.takeGoodbye(), isTrue);
     expect(g.takeGoodbye(), isFalse);
-    expect(g.tomorrowMailNew, isTrue);
-    g.seenTomorrowMail();
-    expect(g.tomorrowMailNew, isFalse);
     g.stats[Stat.daysPlayed] = 2;
     expect(g.takeGoodbye(), isTrue);
-    expect(g.tomorrowMailNew, isTrue);
   });
 
   // 줄바꿈용 숨은 글자(U+2060)를 빼고 찾는다

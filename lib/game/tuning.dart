@@ -74,10 +74,6 @@ class Tuning {
   /// 7장 사과 과수원을 여는가 (D-128, 원격 area_orchard_open 1 = 열림).
   static bool orchardOpen = false;
 
-  /// 시안 (12-31, 사용자 확인 전이라 꺼 둔다): 정원의 '내일 열리는 선물 상자' · 에너지가 없을 때 할 일 짚기.
-  static bool giftBox = false;
-  static bool restHint = false;
-
   /// 7장 초대장을 보내기 시작하는가 (원격 area_orchard_invite 1).
   static bool orchardInvite = false;
 

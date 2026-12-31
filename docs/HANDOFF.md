@@ -67,8 +67,7 @@
 9. 굴뚝 오두막 고급 디자인(`chimney_cottage_b`)은 새 그림으로 바꿨다 (12-28). 작게 뜯긴 채 남은 그림: `reeds_winter` 줄기 · `malang_autumn_idle` 김 · `icepalace_3` 왼쪽 벽 (게임 크기에서는 거의 안 보임, 다음에 그림을 발주할 때 함께).
 
 ## 코드 길잡이
-- **다음 버전에 들어갈 것 (아직 출시 전)**: 할인율이 0% 일 때 표시 빼기, 친구 칸 "..." 단추와 이름표 겹침 고침 (12-31, 사용자가 시험 생략), 비눗방울 아이템을 황금 반짝으로 (D-460, 다이아로 꺼내기 뺌). 셋 다 전체 시험과 화면 확인은 출시 전에 한다.
-- **시안, 사용자 확인 전 (꺼 둠)**: 정원의 내일 열리는 선물 상자(`Tuning.giftBox`, `lib/ui/garden/gift_box.dart`)와 에너지가 없을 때 할 일 하나 짚기(`Tuning.restHint`, `home_screen.dart` 의 `_restHint`). 허락 전에는 켜지 않는다. 켤 때 할 일: 상자 자리를 정원마다 확인, '내일 또 만나자' 창의 선물 그림을 같은 상자로, 쪽지와 겹치지 않게, 시험 추가. 미리보기는 `s=home&gb=1` · `gb=2`, `s=dbg&d=restHint&rh=order` · `merge` · `trip`.
+- **다음 버전에 들어갈 것 (아직 출시 전)**: 할인율이 0% 일 때 표시 빼기, 친구 칸 "..." 단추와 이름표 겹침 고침 (12-31, 사용자가 시험 생략), 비눗방울 아이템을 황금 반짝으로 (D-460, 다이아로 꺼내기 뺌). 정원의 내일 열리는 선물 상자(`lib/ui/garden/gift_box.dart`, `game_state.dart` 의 `giftBoxMail` · `inbox`, 시험 `test/d461_gift_box_test.dart`)와 에너지가 없을 때 할 일 하나 짚기(`home_screen.dart` 의 `_restHint`, D-461). 버전은 1.4.3, 1-15 전 목표. **전체 시험 · `wrap` · 친구 목록 화면 확인 · 패치 노트는 출시 전에 한다.** 상자 미리보기는 `s=home&gb=1` · `gb=2` (`ga=0~3` 정원), 에너지 안내는 `s=dbg&d=restHint&rh=order` · `merge` · `trip`. 효과는 기록 `gift_box_open` · `rest_hint` 로 본다.
 - **1.4.2 에 들어간 것 (12-30 출시)**: 깜짝 손님 넷과 이야기 12편 · 손님마다 다른 선물 · 손님 사진 카드 16장(D-455, 선물 창은 `lib/ui/guest_offer.dart`), 이벤트 창 배너와 이름표(D-456). 패치 노트는 `patch.1.4.2`.
   - 손님: 규칙은 `game_state.dart` 의 '깜짝 손님 넷의 이야기', 장면은 `lib/ui/guest_scenes.dart`, 흐름은 `home_screen.dart` 의 `_onVisitorTap`, 시험은 `test/d455_guests_test.dart`. 저장에 `guestStep` · `guestThanks` · `guestAt` · `taleAt` 가 늘었다. 서버 · 상품은 바뀐 것이 없다. 원격 열쇠 셋(`guest_star_share` · `guest_star_day` · `guest_card_rate`)이 늘었지만 서버에 넣지 않아도 기본값으로 돈다.
   - 1.4.1 까지 로즈힙을 만나 온 유저도 첫 편부터 듣는다 (첫 줄만 "그 덤불이 또 왔어!"로 다르다).

@@ -8570,7 +8570,12 @@ class GameState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- 쪽지
 
-  int get unreadMail => mail.where((m) => !m.claimed).length;
+  /// 쪽지함에 보이는 쪽지. 아직 안 연 환영 선물은 정원의 상자에서만 받는다 (D-461).
+  List<Mail> get inbox => [
+    for (final m in mail)
+      if (m.claimed || !m.id.startsWith('beginner-')) m,
+  ];
+  int get unreadMail => inbox.where((m) => !m.claimed).length;
 
   void addMail(Mail m, {bool notify = true}) {
     if (mail.any((x) => x.id == m.id)) return;
@@ -8679,9 +8684,12 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  Reward claimAllMail() {
+  Reward claimAllMail({bool inboxOnly = false}) {
     var c = 0, e = 0, s = 0, g = 0;
-    for (final m in mail.where((x) => !x.claimed).toList()) {
+    for (final m in [
+      for (final x in inboxOnly ? inbox : mail)
+        if (!x.claimed) x,
+    ]) {
       final r = claimMail(m.id)!;
       c += r.coins;
       e += r.energy;
@@ -8847,13 +8855,12 @@ class GameState extends ChangeNotifier {
       ? Beginner.day2
       : Beginner.day3;
 
-  /// 정원의 선물 상자: 열 수 있는 환영 선물 쪽지 (둘째 · 셋째 날). 없으면 null.
+  /// 정원의 선물 상자 (D-461): 열 수 있는 환영 선물 쪽지 (둘째 · 셋째 날). 없으면 null.
   Mail? get giftBoxMail =>
       mail.where((m) => m.id.startsWith('beginner-') && !m.claimed).lastOrNull;
 
   /// 상자가 정원에 있는지: 내일 열리거나, 지금 열 수 있거나.
-  bool get giftBoxShown =>
-      Tuning.giftBox && (giftBoxMail != null || tomorrowGift != null);
+  bool get giftBoxShown => giftBoxMail != null || tomorrowGift != null;
 
   /// 다음에 만날 친구: 지금 정원부터 다음 정원까지, 아직 안 놓은 장식이 데려오는 친구.
   FriendDef? get nextFriendDue {
@@ -8864,14 +8871,6 @@ class GameState extends ChangeNotifier {
       }
     }
     return null;
-  }
-
-  /// 쪽지함의 '내일 열리는 편지'를 아직 안 봤다 (날마다 한 번).
-  String get _tomorrowTip => 'tmr${stats[Stat.daysPlayed] ?? 0}';
-  bool get tomorrowMailNew =>
-      tomorrowGift != null && !tipsSeen.contains(_tomorrowTip);
-  void seenTomorrowMail() {
-    if (tomorrowGift != null) markTip(_tomorrowTip);
   }
 
   /// 오늘 헤어질 때 민트의 인사를 아직 안 했으면 true (하루 한 번).

@@ -20,7 +20,7 @@ String tomorrowGiftText(Reward r) => [
   if (r.gems > 0) '[[diamond]]${r.gems}',
 ].join('  ');
 
-/// [from]: 'back'(나가려 할 때) · 'energy'(첫날 에너지를 다 썼을 때) · 'mail'(쪽지함).
+/// [from]: 'back'(나가려 할 때) · 'energy'(첫날 에너지를 다 썼을 때) · 'box'(정원 선물 상자).
 /// 헤어지는 창이면 '내일 봐!'를 눌렀을 때 true.
 Future<bool> showTomorrow(
   BuildContext context,
@@ -31,7 +31,7 @@ Future<bool> showTomorrow(
   if (gift == null) return false;
   Analytics.instance.log('tomorrow_view', {'from': from});
   final friend = game.nextFriendDue;
-  final leaving = from != 'mail';
+  final leaving = from != 'box';
   final bye = await showDialog<bool>(
     context: context,
     barrierColor: const Color(0xAA1E1A14),
@@ -59,7 +59,7 @@ Future<bool> showTomorrow(
               Expanded(
                 child: PairCard(
                   label: tr('tomorrow.gift'),
-                  art: Art.icon('welcome_gift'),
+                  art: Art.icon('renew_gift_closed'),
                   text: tomorrowGiftText(gift),
                 ),
               ),

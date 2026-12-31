@@ -2424,7 +2424,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       default:
         sfx(Sfx.spawn);
         haptic(Haptic.tick);
-        if (game.energy >= GameConfig.energyPerTap * 10) _restHinted = false;
+        if (game.energy >= GameConfig.energyPerTap * 3) _restHinted = false;
         unawaited(Analytics.instance.funnel('first_spawn'));
     }
   }
@@ -2441,12 +2441,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final m = game.giftBoxMail;
     if (m == null) {
       sfx(Sfx.open);
-      game.seenTomorrowMail();
-      unawaited(showTomorrow(context, game, 'mail'));
+      unawaited(showTomorrow(context, game, 'box'));
       return;
     }
     final r = game.claimMail(m.id);
     if (r == null) return;
+    Analytics.instance.log('gift_box_open', {'id': m.id});
     RewardPopup.show(
       context,
       r,
@@ -4835,7 +4835,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
                         game.friendsOpen && widget.socialBadge())
                 ? -1
                 : 0,
-            onTap: _openMenu,
+            // 에너지가 없을 때 여행 가자고 짚었으면 메뉴를 거치지 않고 바로 (D-461)
+            onTap: () => _tripTap ? showTripSheet(context, game) : _openMenu(),
           ),
         ],
       ),
@@ -5699,6 +5700,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     int stay = 3600,
   }) {
     final n = ++_handSeq;
+    _restUp = false;
     setState(
       () => _hand = (from: from, to: to, on: on, say: say, sig: _boardSig),
     );
@@ -5865,17 +5867,28 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 에너지를 채우지 않고 창을 닫았다: 에너지 없이 할 수 있는 일 하나를 짚는다. 창은 띄우지 않는다.
+  /// 에너지를 채우지 않고 창을 닫았다 (D-461): 에너지 없이 할 수 있는 일 하나를 짚는다. 창은 띄우지 않는다.
   /// 한 번 바닥날 때마다 한 번만. 첫 정원 뒤에는 말 없이 손만 (여행만 한마디).
   bool _restHinted = false;
+
+  /// 지금 떠 있는 손이 이 안내인지 · 그 손이 여행을 짚을 때 메뉴를 눌렀는지.
+  bool _restUp = false, _tripTap = false;
   void _restHint() {
-    if (!Tuning.restHint || _restHinted || _hand != null || _tut != _tutDone) {
-      return;
-    }
+    if (_restHinted || _idleBusy) return;
     _restHinted = true;
     final talk = game.inFirstYard;
-    void show(String say, {int? from, int? to, GlobalKey? on}) =>
-        _showHand(from, to, on: on, say: talk ? say : null, stay: 6000);
+    void show(String say, {int? from, int? to, GlobalKey? on}) {
+      Analytics.instance.log('rest_hint', {'to': say.split('.').last});
+      _showHand(
+        from,
+        to,
+        on: on,
+        say: talk || say == 'idle.trip' ? say : null,
+        stay: 6000,
+      );
+      _restUp = true;
+    }
+
     if (game.orders.any(game.canDeliverOrder)) {
       return show('idle.deliver', on: _kOrders);
     }
@@ -5885,7 +5898,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
       if (p != null) return show('idle.merge', from: p.$1, to: p.$2);
     }
     if (game.tripMoreSlot != null) {
-      return _showHand(null, null, on: _kMenu, say: 'idle.trip');
+      return show('idle.trip', on: _kMenu);
     }
   }
 
@@ -5893,8 +5906,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     _touchedAt = DateTime.now();
     _touching = e is PointerDownEvent;
     if (_idleT?.isActive ?? false) _armIdle();
+    if (_touching) _tripTap = false;
     final h = _hand;
-    if (h == null || h.say == null) return;
+    if (h == null) return;
+    if (_restUp) {
+      _restUp = false;
+      _tripTap = h.on == _kMenu;
+      setState(() => _hand = null);
+      return;
+    }
+    if (h.say == null) return;
     // 짚은 곳을 눌렀는지 (합치기는 두 칸 가운데 하나)
     final cells = [?h.from, ?h.to];
     final near = cells.isEmpty
@@ -6170,7 +6191,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   int get _giftCount =>
       game.unreadMail +
-      (game.tomorrowMailNew ? 1 : 0) +
       game.claimableAchievements +
       (game.checkInReady ? 1 : 0);
 
@@ -6187,7 +6207,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           'letter',
           tr('menu.mail'),
           () => showMailSheet(context, game),
-          badge: game.unreadMail + (game.tomorrowMailNew ? 1 : 0),
+          badge: game.unreadMail,
         ),
         MenuEntry(
           'calendar',

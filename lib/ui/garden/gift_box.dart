@@ -1,4 +1,4 @@
-// 정원의 선물 상자: 첫날에는 '내일 열려요', 다음 날에는 깡충깡충 뛰며 열어 달라고 한다.
+// 정원의 선물 상자 (D-461): 첫날에는 '내일 열려요', 다음 날에는 깡충깡충 뛰며 열어 달라고 한다.
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +25,12 @@ class GiftBox extends StatefulWidget {
   static (double, double) spotOf(String area) => switch (area) {
     'yard' => (0.44, 0.98),
     'pond' => (0.41, 0.98),
+    'starry_hill' => (0.58, 0.98),
+    'mushroom_forest' => (0.64, 0.98),
+    'cloud_garden' ||
+    'bamboo_garden' ||
+    'candy_village' ||
+    'hot_spring' => (0.60, 0.98),
     _ => (0.50, 0.98),
   };
 

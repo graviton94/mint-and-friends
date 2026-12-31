@@ -1237,7 +1237,7 @@ class _GardenSceneState extends State<GardenScene>
           width: 120,
           height: sz + 26,
           child: GiftBox(
-            key: ValueKey('gift-box-$ready'),
+            key: ValueKey('gift-box-${game.giftBoxMail?.id}'),
             size: sz,
             ready: ready,
             onTap: widget.onGiftBox!,
