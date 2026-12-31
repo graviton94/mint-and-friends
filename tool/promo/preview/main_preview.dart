@@ -20,6 +20,7 @@ import 'i18n/l10n.dart';
 import 'services/save_service.dart';
 import 'services/ads_service.dart';
 import 'services/auth_service.dart';
+import 'package:in_app_purchase/in_app_purchase.dart' show ProductDetails;
 import 'services/billing_service.dart';
 import 'ui/account_ui.dart';
 import 'ui/home_screen.dart';
@@ -293,6 +294,7 @@ Future<void> main() async {
   if (scenario == 'press') pressState(game); // 기사 · 프레스킷 원본 (press_scenes.dart)
   if (scenario == 'press' && Uri.base.queryParameters['p'] == 'pano') { runApp(pressPano(game)); return; }
   final billing = BillingService();
+  _storePrices(billing, Uri.base.queryParameters['cur']);
   final ads = AdsService(isAdFree: () => true);
   billing.adFree = scenario != 'main' && Uri.base.queryParameters['af'] != '0';
   final auth = AuthService()..ready = true;
@@ -939,4 +941,20 @@ class _Wins extends NavigatorObserver {
   void didPop(Route route, Route? previousRoute) => up--;
   @override
   void didRemove(Route route, Route? previousRoute) => up--;
+}
+
+/// `cur=ID` : 그 나라의 스토어 값으로 상점 · 묶음 창을 본다 (할인율 · 값 모양 확인, D-458).
+void _storePrices(BillingService b, String? cur) {
+  const ids = ['gems_100', 'gems_430', 'gems_900', 'gems_2000', 'gems_6000', 'gems_14000', 'garden_pass_1m', 'starter_2900', 'energy_3900', 'milestone_4900', 'piggy_5900', 'event_pass_5900', 'event_pass_2900', 'garden_pass_30d_3900'];
+  const table = {
+    'ID': ('IDR', 'Rp', '.', [13000, 41000, 69000, 129000, 259000, 590000, 41000, 20000, 13000, 34000, 41000, 34000, 20000, 27000]),
+    'VN': ('VND', '₫', '.', [18000, 57000, 96000, 185000, 370000, 768000, 57000, 28000, 18000, 48000, 57000, 48000, 28000, 38000]),
+  };
+  final t = table[cur];
+  if (t == null) return;
+  for (final (i, id) in ids.indexed) {
+    final n = '${t.$4[i]}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}${t.$3}');
+    final d = ProductDetails(id: id, title: id, description: '', price: cur == 'VN' ? '$n ${t.$2}' : '${t.$2} $n', rawPrice: t.$4[i].toDouble(), currencyCode: t.$1);
+    if (id.startsWith('gems_')) { b.gemProducts[id] = d; } else if (id == 'garden_pass_1m') { b.product = d; } else if (id == 'starter_2900') { b.starter = d; } else { b.offerProducts[id] = d; }
+  }
 }

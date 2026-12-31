@@ -313,6 +313,13 @@ def regional(krw, rates, cache={}):
     for rc, pct in rates.items():
         if rc in out:
             out[rc] = conv(round(krw * pct / 100))['convertedRegionPrices'][rc]['price']
+    # Play 가 큰 단위로 반올림하는 돈: 상품끼리의 비율(할인율)이 틀어지므로 유효 숫자 두 자리로 직접 맞춘다
+    fine = json.load(open(REGION_FILE)).get('fine', []) if os.path.exists(REGION_FILE) else []
+    for rc in fine:
+        if rc in out:
+            v = amount(conv(79000)['convertedRegionPrices'][rc]['price']) / 79000 * krw * rates.get(rc, 100) / 100
+            step = 10 ** max(0, len(str(int(v))) - 2)
+            out[rc] = {'currencyCode': out[rc]['currencyCode'], 'units': str(int(v / step + 0.5) * step)}
     return out, base
 
 
