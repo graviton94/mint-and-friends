@@ -6315,9 +6315,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
   int get _giftCount =>
       game.unreadMail +
       game.claimableAchievements +
+      game.eventClaimable +
       (game.checkInReady ? 1 : 0);
 
-  /// 선물함: 매일 받는 보상 (쪽지 · 출석 · 업적).
+  /// 소식함: 매일 받는 보상 (쪽지 · 출석 · 이벤트 보상 · 업적).
   void _openGifts() {
     sfx(Sfx.open);
     showMenuSheet(
@@ -6339,6 +6340,21 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           badge: game.checkInReady ? -1 : 0,
           fallback: Icons.event_available_rounded,
         ),
+        // 이벤트 하루 한 칸 보상도 매일 받는 것이라 여기서도 연다 (D-470).
+        // 정원 왼쪽 아래 이벤트 칸은 그대로 두고, 이벤트가 없는 달에는 나오지 않는다
+        if (game.currentEvent != null)
+          MenuEntry(
+            'event_calendar',
+            tr('menu.eventGift'),
+            () => showEventSheet(
+              context,
+              widget.billing,
+              game,
+              watchAd: _rewardedCapped,
+              tab: 1,
+            ),
+            badge: game.eventClaimable,
+          ),
         MenuEntry(
           'trophy',
           tr('menu.achievements'),

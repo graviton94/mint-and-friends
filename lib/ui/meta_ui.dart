@@ -411,13 +411,20 @@ Future<void> showMenuSheet(
   final list = entries();
   // 7칸 이상이면 4칸씩 2줄 (D-201: 3칸씩이면 설정 하나만 아래 줄에 혼자 남았다)
   // 9칸은 3칸씩 3줄로 딱 맞게 (D-371)
-  final cols = list.length > 6 && list.length != 9 ? 4 : 3;
+  // 4칸은 2칸씩 2줄 (D-470: 3칸씩이면 하나만 아래 줄에 혼자 남는다)
+  final cols = list.length == 4
+      ? 2
+      : list.length > 6 && list.length != 9
+      ? 4
+      : 3;
   return SheetFrame(
     title: title ?? tr('menu.title'),
     icon: icon ?? 'menu',
     child: GridView.count(
       crossAxisCount: cols,
-      childAspectRatio: cols == 4
+      childAspectRatio: cols == 2
+          ? 1.6
+          : cols == 4
           ? 0.86
           : list.length == 9
           ? 1.2
