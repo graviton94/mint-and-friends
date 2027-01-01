@@ -738,7 +738,7 @@ Future<void> main() async {
           if (scenario == 'bookrule') showCollectionSheet(ctx, game);
           if (scenario == 'evgarden') openEventGarden(ctx, game, 'onsen');
         }
-        if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.stars = 90; game.eventStorySeen.add('${EventPass.debugEvent!.id}:0'); game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? game.eventStep; showEventSheet(ctx, billing, game, watchAd: (_) async => true, tab: int.tryParse(Uri.base.queryParameters['tab'] ?? '')); }
+        if (scenario == 'evsheet') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.stars = 90; game.eventStorySeen.add('${EventPass.debugEvent!.id}:0'); game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? game.eventStep; if (Uri.base.queryParameters['pass'] == '1') game.grantEventPass(); showEventSheet(ctx, billing, game, watchAd: (_) async => true, tab: int.tryParse(Uri.base.queryParameters['tab'] ?? '')); }
         // 패스를 산 직후 (D-465): step=지나온 칸, passgarden = 정원 패스
         if (scenario == 'passbuy') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; game.level = 12; game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 6; game.grantEventPass(); showEventPassOpened(ctx, game, EventPass.debugEvent!); }
         // 하루 한 칸 (D-465): step=오른 칸, pass=1

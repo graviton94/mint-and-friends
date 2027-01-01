@@ -1577,6 +1577,7 @@
   "settings.haptic": "Titreşim",
   "event.passOutfit": "Özel kıyafet",
   "event.passLocked": "Biletle açılır",
+  "event.freeAll": "Herkese açık",
   "event.quest.visit": "Bahçeye {n} kez uğra (2 saat arayla)",
   "event.watch": "İzle",
   "patch.1.0.23": "• Mağaza yenilendi: hızlı sekmeler, Elmas Kumbarası, Enerji Dolum Paketi ve Büyüme Paketi\n• Bir bölgenin özel tasarımlarını veya mevsim kıyafetlerini tek seferde alabileceğin setler (%25 indirim)\n• Ocaktan itibaren aylık etkinlik: günlük görevlerle basamakları çık, özel kıyafeti kazan\n• Elinle birleştirdiğinde hafif titreşim (Ayarlar’dan kapatabilirsin)\n• Düğme yazı tipleri ve küçük ekranlardaki satır düzeni iyileştirildi\n\nGüncelleme hediyesi olarak biraz enerji gönderiyoruz!",

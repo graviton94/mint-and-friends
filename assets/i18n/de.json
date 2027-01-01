@@ -1577,6 +1577,7 @@
   "settings.haptic": "Vibration",
   "event.passOutfit": "Outfit",
   "event.passLocked": "Mit Pass",
+  "event.freeAll": "Für alle",
   "event.quest.visit": "{n}-mal vorbeischauen (alle 2 Std.)",
   "event.watch": "Ansehen",
   "patch.1.0.23": "• Shop aufgeräumt: Schnellzugriff, Diamanten-Sparschwein, Energiepaket und Meilenstein-Paket\n• Sets: alle Spezialdesigns eines Gebiets oder alle Outfits einer Jahreszeit auf einmal (25% Rabatt)\n• Ab Januar gibt es das Monatsevent: Mit täglichen Aufgaben steigst du auf und holst dir ein exklusives Outfit\n• Leichte Vibration beim Zusammenfügen von Hand (in den Einstellungen abschaltbar)\n• Schrift auf Tasten und Zeilenumbrüche auf kleinen Bildschirmen korrigiert\n\nAls Update-Geschenk gibt es Energie!",

@@ -1577,6 +1577,7 @@
   "settings.haptic": "Rung",
   "event.passOutfit": "Trang phục",
   "event.passLocked": "Cần Thẻ sự kiện",
+  "event.freeAll": "Cho mọi người",
   "event.quest.visit": "Ghé vườn {n} lần (mỗi lần cách nhau 2 giờ)",
   "event.watch": "Xem",
   "patch.1.0.23": "• Làm mới cửa hàng: các thẻ truy cập nhanh, Heo Đất Kim Cương và gói Năng Lượng, Cột Mốc\n• Mua cùng lúc toàn bộ thiết kế đặc biệt của một khu hoặc trang phục của một mùa, giảm 25%\n• Sự kiện hằng tháng từ tháng 1: làm nhiệm vụ hằng ngày để leo bậc và nhận trang phục độc quyền\n• Rung nhẹ khi bạn tự ghép; có thể tắt trong Cài đặt\n• Sửa phông chữ trên nút và cách xuống dòng ở màn hình nhỏ\n\nGửi bạn chút năng lượng làm quà cập nhật nhé!",

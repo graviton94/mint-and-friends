@@ -732,69 +732,84 @@ class _LadderState extends State<_Ladder> {
           width: 1.5,
         ),
       ),
-      child: Column(
+      child: Stack(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned.fill(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _pillar(false)),
+                const SizedBox(width: 48),
+                Expanded(child: _pillar(true)),
+              ],
+            ),
+          ),
+          Column(
             children: [
-              Expanded(
-                child: _head('event_sprout', tr('event.freeTrack'), false),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _head('event_sprout', tr('event.freeTrack'), false),
+                  ),
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: _head('event_pass', tr('event.passTrack'), true),
+                  ),
+                ],
               ),
-              const SizedBox(width: 56),
-              Expanded(
-                child: _head('event_crown', tr('event.passTrack'), true),
-              ),
+              const SizedBox(height: 6),
+              if (from > 0)
+                _foldRow('[[check]] ${tr('event.past', {'n': from})}', () {
+                  _all = true;
+                }),
+              for (var i = from; i < EventPass.steps; i++)
+                if (fold && i == to)
+                  _foldRow(tr('event.ahead', {'n': last - to}), () {
+                    _ahead = true;
+                  })
+                else if (!fold || i < to || i == last)
+                  Container(
+                    height: i == last
+                        ? 116
+                        // '받기'가 있는 칸은 조금 높게
+                        : i < g.eventStep && g.eventClaimable > 0
+                        ? 76
+                        : 68,
+                    decoration: i == g.eventStep
+                        ? BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(16),
+                          )
+                        : null,
+
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _RewardCell(
+                            game: g,
+                            def: widget.def,
+                            i: i,
+                            premium: false,
+                          ),
+                        ),
+                        _TrackNode(i: i, step: g.eventStep, first: i == from),
+                        Expanded(
+                          child: _RewardCell(
+                            game: g,
+                            def: widget.def,
+                            i: i,
+                            premium: true,
+                            onLocked: widget.onLocked,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              const SizedBox(height: 5),
             ],
           ),
-          const SizedBox(height: 6),
-          if (from > 0)
-            _foldRow('[[check]] ${tr('event.past', {'n': from})}', () {
-              _all = true;
-            }),
-          for (var i = from; i < EventPass.steps; i++)
-            if (fold && i == to)
-              _foldRow(tr('event.ahead', {'n': last - to}), () {
-                _ahead = true;
-              })
-            else if (!fold || i < to || i == last)
-              Container(
-                height: i == last
-                    ? 116
-                    // '받기'가 있는 칸은 조금 높게
-                    : i < g.eventStep && g.eventClaimable > 0
-                    ? 76
-                    : 68,
-                decoration: i == g.eventStep
-                    ? BoxDecoration(
-                        color: widget.theme.accent.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(16),
-                      )
-                    : null,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _RewardCell(
-                        game: g,
-                        def: widget.def,
-                        i: i,
-                        premium: false,
-                      ),
-                    ),
-                    _TrackNode(i: i, step: g.eventStep, first: i == from),
-                    Expanded(
-                      child: _RewardCell(
-                        game: g,
-                        def: widget.def,
-                        i: i,
-                        premium: true,
-                        onLocked: widget.onLocked,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
         ],
       ),
     );
@@ -824,71 +839,71 @@ class _LadderState extends State<_Ladder> {
     ),
   );
 
-  // 머리 띠: 무료 = 이벤트 색, 패스 = 금색. 패스가 없으면 아래에 '패스로 열려요' (누르면 패스 카드로).
+  /// 두 줄기둥의 바탕: 무료 = 연두, 패스 = 금빛. 머리부터 마지막 칸까지 한 장으로 이어진다 (D-471).
+  static Widget _pillar(bool pass) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: pass ? const Color(0xFFFFF0C4) : const Color(0xFFE6F3D3),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: _edge(pass), width: 2),
+    ),
+  );
+  static Color _edge(bool pass) =>
+      pass ? const Color(0xFFD39A2C) : const Color(0xFF7FB254);
+
+  /// 기둥 머리 (D-471: 작은 리본이 칸과 따로 떠 있던 것). 패스가 없으면 누르면 패스 탭으로.
   Widget _head(String icon, String label, bool pass) {
-    final locked = pass && !widget.game.hasEventPass;
-    // 휘어진 띠 그림이라 조각으로 늘리면 이음매가 어긋난다: 그림을 통째로, 두 띠를 같은 크기로
-    const outline = Color(0xFF5A3A1E);
-    final ribbon = Container(
-      width: 124,
-      height: 124 * 96 / 350,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 3),
-      decoration: BoxDecoration(
-        image: DecorationImage(
-          image: AssetImage(Art.frame(pass ? 'tag_gold' : 'tag_green').path),
-          fit: BoxFit.fill,
-          filterQuality: FilterQuality.medium,
+    final sell = !widget.game.hasEventPass;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: pass && sell ? widget.onLocked : null,
+      child: Container(
+        height: 54,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: pass
+                ? const [Color(0xFFFFE690), Color(0xFFFFC94A)]
+                : const [Color(0xFFCDEDA6), Color(0xFF9FD86E)],
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+          border: Border.all(color: _edge(pass), width: 2),
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ArtImage(Art.icon(icon), size: 24),
-          const SizedBox(width: 3),
-          Flexible(
-            child: FitLine.oneLine(
-              label,
-              style: const TextStyle(
-                fontSize: 17,
-                color: Colors.white,
-                shadows: [
-                  Shadow(color: outline, offset: Offset(0, 1.2)),
-                  Shadow(color: outline, offset: Offset(1, 0)),
-                  Shadow(color: outline, offset: Offset(-1, 0)),
-                  Shadow(color: outline, offset: Offset(0, -1)),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ArtImage(Art.icon(icon), size: 36),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitLine.oneLine(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      height: 1.15,
+                      color: Color(0xFF4E3318),
+                    ),
+                  ),
+                  if (sell)
+                    FitLine.oneLine(
+                      tr(pass ? 'event.passOutfit' : 'event.freeAll'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.2,
+                        color: pass
+                            ? const Color(0xFF7D5208)
+                            : const Color(0xFF3F6B22),
+                      ),
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-    return GestureDetector(
-      onTap: locked ? widget.onLocked : null,
-      child: Column(
-        children: [
-          ribbon,
-          if (locked) ...[
-            const SizedBox(height: 3),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ArtImage(Art.icon('event_gold_lock'), size: 16),
-                const SizedBox(width: 3),
-                Flexible(
-                  child: FitLine.oneLine(
-                    tr('event.passLocked'),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF9A6A12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -933,7 +948,7 @@ class _TrackNode extends StatelessWidget {
         ? 'event_step_gold'
         : 'event_step';
     return SizedBox(
-      width: 56,
+      width: 48,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -1040,7 +1055,7 @@ class _RewardCell extends StatelessWidget {
             )
           : null,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         // 마지막 칸은 이름이 길어(Bata termal esponjosa) 안쪽 여백을 줄인다 (D-200)
         padding: EdgeInsets.symmetric(
           horizontal: r.kind == RewardKind.finale ? 3 : 6,
