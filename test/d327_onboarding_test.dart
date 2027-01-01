@@ -56,6 +56,7 @@ void main() {
   });
 
   Future<void> boot(WidgetTester t, GameState g) async {
+    g.markBigNotice(GameState.newYearKey); // 1월 첫 주에 돌려도 새해 창이 덮지 않게
     SharedPreferences.setMockInitialValues({'tutorial_v1': 99});
     await t.runAsync(() async {
       await L10n.instance.init();

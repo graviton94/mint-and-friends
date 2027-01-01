@@ -348,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   @override
   void dispose() {
+    _firstStars?.cancel();
     if (RewardFly.hold == _flyHold) RewardFly.target = RewardFly.hold = null;
     if (HomeScreen.ask == _ask) {
       HomeScreen.ask = null;
@@ -4181,10 +4182,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     (await SharedPreferences.getInstance()).setInt(_tutPref, step);
   }
 
+  /// 첫 부탁의 별이 날아오는 동안 (이때는 첫 장식 창을 미룬다, D-469).
+  Timer? _firstStars;
+
   void _tutorialEvent(GameEvent e) {
     if (_tut == 2 && e is MergedEvent) _setTutorial(3);
     // 첫 부탁 → (장식을 살 수 있으면) 바로 꾸미기 → 첫 장식을 놓으면 정원 안내 (D-211)
     if (_tut == 3 && e is OrderDeliveredEvent) {
+      if (_canDecorNow && game.firstDecor) {
+        // 처음 받는 별이 날아와 쌓이는 것을 다 본 뒤에 첫 장식 창을 연다 (D-469)
+        _firstStars = Timer(const Duration(milliseconds: 1700), () {
+          if (mounted) setState(() => _firstStars = null);
+        });
+      }
       _setTutorial(_canDecorNow ? 4 : 5);
     } else if (_tut == 5 && e is OrderDeliveredEvent) {
       // 부탁한 것을 건넸으면 다 배운 것 (D-404: 글이 바뀌며 계속 남아 있었다)
@@ -4460,7 +4470,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
         );
       }(),
       // 꾸미기: 살 수 있을 때만 강조하고, 강조한 버튼을 바로 누를 수 있게 (D-211)
-      4 when _placing => const AbsorbPointer(child: SizedBox.expand()),
+      4 when _placing || _firstStars != null => const AbsorbPointer(
+        child: SizedBox.expand(),
+      ),
       4 when !_canDecorNow => () {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _tut == 4 && !_canDecorNow) _setTutorial(5);

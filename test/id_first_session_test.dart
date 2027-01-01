@@ -233,6 +233,7 @@ void main() {
         expect(g.stars, 3);
         snapshot();
       }
+      await settle(45); // 첫 별이 다 날아온 뒤에 창이 뜬다 (D-469)
       // 첫 장식은 셋 중에 직접 고른다 (D-327). 무엇을 골라도 별 3
       for (var i = 0; i < 3; i++) {
         expect(g.decorCost(i), 3);

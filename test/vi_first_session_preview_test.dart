@@ -251,6 +251,7 @@ void main() {
         expect(g.stars, 3);
         snapshot();
       }
+      await settle(45); // 첫 별이 다 날아온 뒤에 창이 뜬다 (D-469)
       // 첫 장식은 셋 중에 직접 고른다 (D-327)
       await press(find.byKey(const ValueKey('pick-2')));
       expect(g.placed, {2});

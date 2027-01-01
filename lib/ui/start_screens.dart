@@ -10,6 +10,7 @@ import '../i18n/l10n.dart';
 import '../services/audio_service.dart';
 import 'theme.dart';
 import 'widgets/frame_box.dart';
+import 'widgets/prose_text.dart';
 
 /// 켜기 → ① 스플래시(실제 로딩) → ② 타이틀(눌러서 시작) → ③ 짧은 전환 → 게임.
 /// [boot] 는 무거운 준비(로그인 확인 · 저장 · 원격 설정 · 소리)를 하며 진행도를 알리고, 다 되면 게임 화면을 돌려준다.
@@ -665,30 +666,47 @@ class _EnterViewState extends State<EnterView>
                 bottom: 0,
                 child: _art('orn_bush', width: w * 0.42, flip: true),
               ),
-              AnimatedBuilder(
-                animation: _go,
-                builder: (_, child) => Positioned(
-                  right: w * 0.06,
-                  top: c.maxHeight * 0.16 + sin(_go.value * pi * 3) * 10,
-                  child: child!,
-                ),
-                child: _art('orn_butterflies', width: w * 0.22),
-              ),
               Center(
                 child: SizedBox(
                   width: w * 0.9,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        tr('start.entering'),
-                        style: const TextStyle(
-                          fontSize: 28,
-                          color: Color(0xFF5C402C),
-                          shadows: [
-                            Shadow(color: Colors.white, offset: Offset(0, 2)),
-                          ],
-                        ),
+                      // 나비는 제목 바로 위, 두 꽃 장식 사이에 (D-469: 화면 높이에 맞춰 두니
+                      // 긴 폰에서 제목을 덮었다). 자리가 없는 짧은 화면에서는 뺀다
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          Text(
+                            tr('start.entering'),
+                            style: const TextStyle(
+                              fontSize: 28,
+                              color: Color(0xFF5C402C),
+                              shadows: [
+                                Shadow(
+                                  color: Colors.white,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (c.maxHeight > w * 1.7)
+                            Positioned(
+                              bottom: 46,
+                              child: AnimatedBuilder(
+                                animation: _go,
+                                builder: (_, child) => Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    sin(_go.value * pi * 3) * 5,
+                                  ),
+                                  child: child,
+                                ),
+                                child: _art('orn_butterflies', width: w * 0.2),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 14),
                       // 친구들 행렬: 제자리에서 살짝 통통 (좌우로 미끄러지지 않게)
@@ -717,9 +735,9 @@ class _EnterViewState extends State<EnterView>
                               _art('tip_card'),
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  w * 0.10,
+                                  w * 0.115,
                                   w * 0.22,
-                                  w * 0.10,
+                                  w * 0.115,
                                   w * 0.05,
                                 ),
                                 child: LayoutBuilder(
@@ -746,14 +764,8 @@ class _EnterViewState extends State<EnterView>
                                               ),
                                             ),
                                             const SizedBox(height: 6),
-                                            Text(
+                                            _TipText(
                                               tr('start.tip.${widget.tip}'),
-                                              textAlign: TextAlign.center,
-                                              style: const TextStyle(
-                                                fontSize: 17,
-                                                height: 1.45,
-                                                color: Palette.text,
-                                              ),
                                             ),
                                           ],
                                         ),
@@ -776,6 +788,47 @@ class _EnterViewState extends State<EnterView>
       ),
     );
   }
+}
+
+/// 팻말의 팁: 적어 둔 두 줄이 폭에 들어가면 그대로, 넘치면 전체를 고르게 다시 나눈다.
+/// (긴 언어에서 낱말 하나만 다음 줄로 떨어졌다, D-469)
+class _TipText extends StatelessWidget {
+  const _TipText(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final st = appFontStyle(
+        DefaultTextStyle.of(context).style.merge(
+          const TextStyle(fontSize: 17, height: 1.45, color: Palette.text),
+        ),
+      );
+      final p = TextPainter(
+        text: TextSpan(text: text, style: st),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final fits = p.width <= c.maxWidth;
+      p.dispose();
+      Widget line(String t) => Text(t, textAlign: TextAlign.center, style: st);
+      if (fits) return line(text);
+      // 빈칸이 없는 일본어는 적어 둔 두 줄을 지키고 글자를 조금 줄인다
+      if (!text.split('\n').first.contains(' ')) {
+        return FittedBox(fit: BoxFit.scaleDown, child: line(text));
+      }
+      return line(
+        proseLayout(
+          text.replaceAll('\n', ' '),
+          st,
+          c.maxWidth,
+          scaler,
+          compact: true,
+        ),
+      );
+    },
+  );
 }
 
 /// 나무 틀 안에서 덩굴이 자라는 진행바 (덩굴 그림을 왼쪽부터 보여 준다).
