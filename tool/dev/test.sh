@@ -14,5 +14,5 @@ pids=()
 for ((i = 0; i < n; i++)); do nice flutter test --no-pub --concurrency=$c --total-shards=$n --shard-index=$i "$@" >"$L/$i.log" 2>&1 & pids+=($!); done
 bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done
 for ((i = 0; i < n; i++)); do tail -n1 "$L/$i.log"; done
-[ $bad = 0 ] && echo "통과" || { grep -ahE "\[E\]|잘림: |너무 작음|overflowed|Actual:" "$L"/[0-9].log | sort -u | head -40; echo "실패 (기록: $L)"; }
+[ $bad = 0 ] && echo "통과" || { grep -ahE "\[E\]|잘림: |너무 작음|overflowed|Actual:" $(seq -f "$L/%.0f.log" 0 $((n - 1))) | sort -u | head -40; echo "실패 (기록: $L)"; }
 exit $bad

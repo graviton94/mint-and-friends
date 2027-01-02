@@ -8,6 +8,7 @@ import 'package:mint_and_friends/game/econ.dart';
 import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/game/finale.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/tuning.dart';
 
 final _at = DateTime(2027, 1, 5, 12);
 GameState _make() => GameState(random: Random(3), clock: () => _at)
@@ -132,7 +133,7 @@ void main() {
     }
   });
 
-  test('이벤트가 붙잡는 별: 첫 회차 절반, 꽃을 다 피운 뒤 6회차부터 1.75배 (D-433)', () {
+  test('이벤트가 붙잡는 별: 첫 회차 3분의 2, 꽃을 다 피운 뒤 6회차부터 1.75배 (D-433 · D-472)', () {
     int cost(int run, {int bloom = 0}) {
       final g = _make()
         ..renewCount = run
@@ -141,8 +142,13 @@ void main() {
       return g.eventBase(EventGardens.all.first.event);
     }
 
+    // 본 정원 값에 맞춰 내리기(D-475)는 따로 본다 (d239_test)
+    Tuning.eventLow = 1;
+    addTearDown(
+      () => Tuning.eventLow = Tuning.defaults['event_low']! as double,
+    );
     expect(cost(2), 1000);
-    expect(cost(1), 500);
+    expect(cost(1), 667);
     expect(cost(5), 1000);
     expect(cost(6), 1000);
     expect(cost(6, bloom: Bloom.waters), 1750);

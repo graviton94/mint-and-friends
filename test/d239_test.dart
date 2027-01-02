@@ -12,7 +12,7 @@ import 'package:mint_and_friends/ui/story_talk.dart';
 /// 본 정원 값에 맞춰 내리기(D-475)를 끄고 제 값만 본다.
 void fullPrice() {
   Tuning.eventLow = 1;
-  addTearDown(() => Tuning.eventLow = 0.67);
+  addTearDown(() => Tuning.eventLow = Tuning.defaults['event_low']! as double);
 }
 
 /// 사진 카드 (D-239) · 이벤트 정원 (D-240).
