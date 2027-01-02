@@ -60,3 +60,4 @@ PROMO_PAR=2 node tool/promo/record.js <episode.json> en <출력 폴더>
 - 웹 앱의 `version.json` 에 출시 버전을 적는다 (안 적으면 쪽지에 1.0.0 으로 나온다).
 - `promo-capture.yml` (손으로만 시작): 다섯 장면을 GitHub 에서 동시에 찍어 초안 릴리스에 올린다. 돌리기 전에 사용자에게 묻는다.
 - 에뮬레이터 녹화는 2027-01-02 에 여섯 설정을 재 봤는데 가장 나은 것이 초당 10장이었다 (GitHub 컴퓨터에 그래픽카드가 없다). 그 도구는 지웠고 커밋 `e10929fb` 에 남아 있다.
+- 기능별 장면은 `play/feat.js` (한 편에 기능 하나, 홈 화면부터 찍는다). 유형별 다섯 편은 `scenes` 입력에 first · daily · event1 · event2 · long.

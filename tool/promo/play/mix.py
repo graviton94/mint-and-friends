@@ -31,6 +31,11 @@ for i, es in ev.items():
         if not on: continue
         s = load(on)
         if s is None: miss.add(on); on = None; continue
+        e = es[a + 1][0]
+        if t < 0:  # 찍기 전에 켜진 소리: 그동안 흐른 만큼 건너뛴다
+            pos += (min(e, 0) - t) * rate
+            if loop: pos %= len(s) / SR
+            elif pos * SR >= len(s): on, pos = None, 0.0; continue
         x0, x1 = max(0, int(t * SR)), min(N, int(es[a + 1][0] * SR)); L = x1 - x0
         if L <= 0: continue
         q = pos * SR + np.arange(L) * rate; 

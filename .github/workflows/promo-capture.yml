@@ -14,7 +14,7 @@ on:
         default: "1.4.5+1143"
       scenes:
         description: JSON list
-        default: '["first","daily","event1","event2","long"]'
+        default: '["merge", "swap", "decor", "garden2", "upgrade", "landmark", "renew", "friends", "wardrobe", "theme", "diary", "energy", "cards", "boost", "shop", "gifts", "event", "trip", "guest", "lang", "comeback", "gardens", "graduate", "event1", "event2"]'
 
 permissions:
   contents: write

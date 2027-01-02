@@ -37,7 +37,7 @@ exports.event1 = { save: 'event1', run: async (b, B, ch, T) => {
   await B.play(T(6)); await eventSheet(b, B, ch); ch('온천 정원 꾸미기'); await B.play(T(11)); await B.upgrade(4);
   ch('온천 정원 꾸미기'); await B.play(T(16)); await eventSheet(b, B, ch); await b.tap(353, B.g.gy - 3); await look(b, B, ch, '온천 정원 크게 보기'); await B.close();
 } };
-exports.event2 = { save: 'event2', run: async (b, B, ch, T) => {
+exports.event2 = { save: 'event2', time: '2027-01-04T09:30:00+09:00', run: async (b, B, ch, T) => {
   await start(b, B, ch); ch('모아 둔 코인 · 출석'); await B.settle(25); await B.inbox(/^업적/, '업적 보상'); ch('온천 정원 마무리 꾸미기');
   await B.play(T(5)); await eventSheet(b, B, ch); ch('온천 정원 마무리 꾸미기'); await B.play(T(9));
   await eventSheet(b, B, ch); await b.tap(353, B.g.gy - 3); await look(b, B, ch, '온천 정원 크게 보기'); await B.close();
@@ -56,3 +56,8 @@ exports.long = { save: 'long', run: async (b, B, ch, T) => {
   if (await B.menu(/^강화/)) { await look(b, B, ch, '강화'); if (await B.tapText(/^정원 재단장/, 3500)) await look(b, B, ch, '정원 재단장 창'); await B.close(); }
   ch('이어서 플레이'); await B.play(T(16), { decor: false }); await B.close(); await b.tap(353, B.g.gy - 3); await look(b, B, ch, '정원 크게 보기'); if (await B.tapText(/^자랑하기/, 4000)) await look(b, B, ch, '자랑하기 창'); await B.close();
 } };
+
+// 기능별(feat.js): 홈 화면까지는 찍지 않고 들어간 다음부터 찍는다
+exports.feat = name => { const F = require('./feat'), [save, run, time, self] = F.S[name]; return { save, time, wait: true, run: async (b, B, ch) => {
+  const quiet = () => { }; if (save) { await start(b, B, quiet); const c = B.ch; B.ch = quiet; await B.settle(30); await b.sleep(3500); await B.settle(20); await B.close(); B.ch = c; B.seen = new Set(['첫 합치기', '첫 장식 고르기', '졸업 정원 꾸미기']); }
+  if (!self && b.begin) await b.begin(); await run(b, B, ch, F.kit(b, B, ch)); await b.sleep(1200); } }; };

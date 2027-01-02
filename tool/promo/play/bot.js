@@ -24,7 +24,8 @@ module.exports = (b, log) => {
   // 홈이 아니면 한 걸음 나아간다. 반환: 홈이면 true
   B.step = async () => {
     const u = await B.ui(); if (!u.length) { await b.sleep(800); return false; }
-    const big = u.find(e => e.w > 380 && e.h > 560 && e.t);
+    const big = u.find(e => e.w > 380 && e.h > 560 && e.t && e.t !== '대화상자');
+    const pf = B.prefer && B.prefer(u); if (pf) { await b.sleep(2500); await B.tapOn(pf, 'prefer'); await b.sleep(2200); return false; }
     const go = B.find(u, R.ok, true).filter(e => !R.no.test(e.t) && e.h < 90).sort((a, c) => c.cy - a.cy)[0];
     if (B.find(u, R.field).length) {
       B.first('졸업 정원 꾸미기'); await b.sleep(1500);
@@ -62,7 +63,16 @@ module.exports = (b, log) => {
     for (const k of Object.keys(g).sort((a, c) => a.split(':')[1] - c.split(':')[1])) { const c = [...g[k]]; while (c.length >= (w.includes(k) ? 3 : 2)) out.push([c.pop(), c.shift()]); }
     return out;
   };
+  B.visitor = async () => (await B.ui()).filter(e => e.b && !e.t && e.w > 34 && e.w < 110 && e.cy > 140 && e.cy < 295 && Math.abs(e.h / e.w - .95) < .018); // 손님 칸만 가로 2 : 세로 1.9
   B.now = () => b.now ? b.now() : Date.now();
+  // 게임 안 다이아로 사는 확인 창만 누른다 (돈으로 사는 것은 '₩' 가 있어 걸리지 않는다)
+  B.gem = async () => { const g = B.find(await B.ui(), /^구매\s+[\d,]+$/, true)[0]; if (g) { await B.tapOn(g, 'gem'); await b.sleep(3000); } return !!g; };
+  // 에너지가 떨어지면 게임 안 다이아로 채운다 (광고 · 결제는 누르지 않는다)
+  B.refill = async s => {
+    if ((s.gems || 0) < 60) return false; await b.tap(196, B.g.by); await b.sleep(900); let u = await B.ui(); if (B.home(u)) { await b.tap(196, B.g.by); await b.sleep(2200); u = await B.ui(); }
+    if (!B.find(u, /^에너지$/).length) return false; const c = B.find(u, /^\d+$/, true).filter(e => e.cx > 196 && e.cy > 180 && e.cy < 340)[0]; if (!c || num(c.t) > s.gems) { await B.close(); return false; }
+    B.first('다이아로 에너지 채우기'); await b.sleep(2000); await B.tapOn(c, 'refill'); await b.sleep(2200); await B.gem(); await B.close(); return true;
+  };
   // 읽은 판에서 차례로 이어 합친다 (합친 것은 한 단계 위로 보고 계속)
   B.merge = async (s, max = 12) => {
     const t = { ...s, board: s.board.map(x => x && { ...x }) }; let n = 0;
@@ -73,6 +83,7 @@ module.exports = (b, log) => {
   // 부탁 줄: 전달할 수 있으면 누른다
   B.deliver = async () => { const u = await B.ui(); const f = B.find(u, R.deliver, true).filter(e => e.cy < 300)[0]; if (!f) return 0; B.first('첫 부탁 전달'); await B.tapOn(f, 'deliver'); await b.sleep(2800); B.given = (B.given || 0) + 1; return 1; };
   const num = t => { const m = t.match(/^([\d,.]+)([KMBT]?)$/); return m ? parseFloat(m[1].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[m[2]] || 1) : NaN; };
+  B.num = num;
   // 꾸미기: 살 수 있는 것을 하나 산다
   B.decorate = async () => {
     if (!await B.tapText(R.decorate, 2600)) return 0;
@@ -126,7 +137,7 @@ module.exports = (b, log) => {
       await B.basket(s);
       log(`cycle e=${s.energy} m=${m} empty=${empty} st=${s.stars}`);
       if (empty > 1 && s.energy > 0) await B.spawn(Math.min(empty - 1, 9, s.energy));
-      if (!m && (empty <= 1 || s.energy <= 0)) { if (++idle >= 3) { log('nothing to do e=' + s.energy); return n; } await b.sleep(1500); } else idle = 0;
+      if (!m && (empty <= 1 || s.energy <= 0)) { if (++idle >= 2 && s.energy <= 0 && empty > 1 && !opt.dry && await B.refill(s)) { idle = 0; continue; } if (idle >= 3) { log('nothing to do e=' + s.energy); return n; } await b.sleep(1500); } else idle = 0;
       if (opt.until && opt.until(s, n)) return n;
     }
     return n;

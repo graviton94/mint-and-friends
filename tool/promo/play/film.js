@@ -15,7 +15,7 @@ const SOUND = () => {
   const con = AudioNode.prototype.connect; AudioNode.prototype.connect = function (d, ...a) { if (this.__el && d instanceof GainNode) { d.gain.__el = this.__el; this.__el.__v = d.gain.value; put(this.__el, 'volume', d.gain.value); } return con.call(this, d, ...a); };
   const g = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value'); Object.defineProperty(AudioParam.prototype, 'value', { ...g, set(v) { if (this.__el) { this.__el.__v = v; put(this.__el, 'volume', v); } g.set.call(this, v); } });
 };
-exports.open = async (save, out, time, { lang = 'ko', url = process.env.URL || 'http://localhost:8873/', width = 1080, crf = 17 } = {}) => {
+exports.open = async (save, out, time, { lang = 'ko', url = process.env.URL || 'http://localhost:8873/', width = 1080, crf = 17, wait = false } = {}) => {
   const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] });
   const c = await br.newContext({ viewport: { width: W, height: Math.round(H) }, deviceScaleFactor: (width + 2) / W, locale: lang === 'ko' ? 'ko-KR' : lang, timezoneId: 'Asia/Seoul' });
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 300)));
@@ -28,16 +28,18 @@ exports.open = async (save, out, time, { lang = 'ko', url = process.env.URL || '
   // 앱을 내려받는 동안은 찍지 않는다 (첫 화면이 그려질 때까지)
   for (let i = 0; i < 400 && !await p.evaluate(() => !!document.querySelector('flutter-view, flt-glass-pane')); i++) { await step(20); await p.waitForTimeout(50); }
   for (let i = 0; i < 40; i++) { await step(20); await p.waitForTimeout(40); }
-  const zero = await p.evaluate(() => { window.__snd.length = 0; return performance.now(); });
+  let rec = !wait, zero = await p.evaluate(() => { window.__snd.length = 0; return performance.now(); });
   const ff = spawn('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', `crop=${width}:${width * 16 / 9}:0:0,format=yuv420p`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-g', '60', '-r', String(FPS), out + '/video.mkv'], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const end = new Promise(r => ff.on('close', r)); let frames = 0, left = 0, n = 0, last, closed = false;
+  const end = new Promise(r => ff.on('close', r)); let ticks = 0, frames = 0, left = 0, n = 0, last, closed = false;
   const frame = async () => {
-    await step(1000 / FPS); const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, optimizeForSpeed: true }); last = Buffer.from(data, 'base64');
+    await step(1000 / FPS); ticks++; if (!rec) return; const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, optimizeForSpeed: true }); last = Buffer.from(data, 'base64');
     if (closed) return; frames++; if (!ff.stdin.write(last)) await new Promise(r => ff.stdin.once('drain', r));
   };
   const sleep = async ms => { left += ms; while (left >= 1000 / FPS) { left -= 1000 / FPS; await frame(); } };
   return {
-    name: 'film', page: p, sleep, errs, sec: () => frames / FPS,
+    // wait 로 열면 begin() 부터 찍는다 (기능별 영상: 들어가는 길은 빼고 홈 화면부터)
+    begin: async () => { if (!rec) { zero = await p.evaluate(() => performance.now()); rec = true; } },
+    name: 'film', page: p, sleep, errs, sec: () => frames / FPS, clock: () => ticks / FPS,
     now: () => p.evaluate(() => Date.now()),
     tap: async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await sleep(70); await p.mouse.up(); },
     drag: async (x1, y1, x2, y2, ms = 300) => { await p.mouse.move(x1, y1); await p.mouse.down(); const k = Math.max(4, Math.round(ms * FPS / 1000)); for (let i = 1; i <= k; i++) { const q = i / k, e = q * q * (3 - 2 * q); await p.mouse.move(x1 + (x2 - x1) * e, y1 + (y2 - y1) * e); await frame(); } await p.mouse.up(); },
