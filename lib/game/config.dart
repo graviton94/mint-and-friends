@@ -205,6 +205,7 @@ class GameConfig {
     AdKind.boost: 6,
     AdKind.coinBag: 5,
     AdKind.refresh: 5,
+    AdKind.easy: 5, // 더 쉬운 부탁으로 바꾸기
     AdKind.quota: 6,
     AdKind.gems: 3,
     AdKind.market: 1,
@@ -231,7 +232,17 @@ class GameConfig {
 }
 
 /// 하루 횟수 제한이 있는 보상형 광고 종류 (오프라인 2배·손님·비눗방울은 제한 없음).
-enum AdKind { energy, boost, coinBag, refresh, quota, gems, market, event }
+enum AdKind {
+  energy,
+  boost,
+  coinBag,
+  refresh,
+  easy,
+  quota,
+  gems,
+  market,
+  event,
+}
 
 /// 시간제 부스트. coins = 코인 2배 (예전 '부스트'), energy = 바구니 에너지 무료, lucky = 행운 바구니.
 enum BoostKind { coins, energy, lucky }

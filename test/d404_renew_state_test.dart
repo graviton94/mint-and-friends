@@ -110,6 +110,7 @@ Map<String, dynamic> _rich() {
     'bTrial': true, 'bGain': {'coins': 5.0e11, 'energy': 30.0},
     'quotaDay': _today, 'quotaUsed': {Friends.all[4].id: 40},
     'quotaBonus': {'*': 2}, 'quotaRenew': '2027-1-1', 'rerolls': 2,
+    'easyRerolls': 1,
     'vault': [30, 31],
     'passDay': _today, 'passAds': 5, 'passGems': 40,
     'passUntil': _ms(const Duration(days: 9)), 'starter': true,
@@ -229,7 +230,7 @@ v born stageFx stageFxOff bloom bloomDay epoch checkIn checkInDay stamps stampSt
 bonusSp bookRows offersDay shopSeen designSeen revoked paid evPassOrd evPassDeal passMonths evPassSt
 gemRefills econ life tut fob tips ordDay ordToday stOrdToday seedV perks level xp cells store
 upg2 lv312 am2 aso abo ep adsDay ads hi areaBest areaIds bSeen bCharge
-styles beds outfits ownedOutfits ownedStyles seenGoods friends bTrial quotaDay quotaBonus rerolls vault
+styles beds outfits ownedOutfits ownedStyles seenGoods friends bTrial quotaDay quotaBonus rerolls easyRerolls vault
 passDay passAds passGems friendLv passUntil starter starterMore piggy buys piggyN eBundleDay
 msKey msUntil msSeen evId evStep evDay qDay lastVisit qCounts evFree evPrem evPass souvenirs
 field fTheme fSeen fPick badges diary storyIntro letterQ letterAt epF epS epDone epParts epParts2 epAt

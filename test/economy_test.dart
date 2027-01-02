@@ -79,7 +79,8 @@ void main() {
     var asked = false;
     for (var i = 0; i < 40 && !asked; i++) {
       now = now.add(const Duration(minutes: 11));
-      g.refreshOrder(0);
+      g.orders.clear();
+      g.tick(1);
       asked = g.orders.any((o) => o.chain == Chain.flower && o.level == 9);
     }
     expect(asked, isTrue);
@@ -825,7 +826,14 @@ void main() {
   test('부탁 바꾸기: 하루 3번 무료', () {
     final g = make();
     for (var k = 0; k < OrderQuota.freeRerolls; k++) {
-      g.refreshOrder(0);
+      g.orders[0] = Order(
+        900 + k,
+        g.orders[0].friendId,
+        Chain.flower,
+        g.spawnLevelOf(Chain.flower) + 1,
+        1,
+      );
+      expect(g.refreshOrder(0), isNotNull);
     }
     expect(g.freeRerollsLeft, 0);
     now = now.add(const Duration(days: 1));

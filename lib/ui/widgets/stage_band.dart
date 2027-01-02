@@ -16,7 +16,11 @@ class StageBand extends StatefulWidget {
     this.fill = 0.74,
     this.pop = true,
     this.still = false,
+    this.floor = true,
   });
+
+  /// 한가운데 발밑 그림자. 주인공이 한쪽에 서서 제 그림자를 그리면 끈다.
+  final bool floor;
 
   /// 목록 안에 늘 놓여 있는 무대: 햇살을 돌리지 않는다 (배터리).
   final bool still;
@@ -160,18 +164,19 @@ class _StageBandState extends State<StageBand> with TickerProviderStateMixin {
                 ),
               ),
             // 발밑 그림자
-            Positioned(
-              left: w / 2 - tall * 0.36,
-              width: tall * 0.72,
-              bottom: foot - tall * 0.03,
-              height: tall * 0.13,
-              child: const DecoratedBox(
-                decoration: ShapeDecoration(
-                  shape: OvalBorder(),
-                  color: Color(0x2E3A2A10),
+            if (widget.floor)
+              Positioned(
+                left: w / 2 - tall * 0.36,
+                width: tall * 0.72,
+                bottom: foot - tall * 0.03,
+                height: tall * 0.13,
+                child: const DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: OvalBorder(),
+                    color: Color(0x2E3A2A10),
+                  ),
                 ),
               ),
-            ),
             Positioned(
               left: 12,
               right: 12,

@@ -116,6 +116,17 @@ Future<void> main() async {
   game.friends.addAll(['dubu', 'kwak', 'nabi']);
   game.deliveries.addAll({'bori': 7, 'dubu': 4, 'kwak': 2});
   game.orders = [Order(1, 'dubu', Chain.snack, 4, 1), Order(2, 'kwak', Chain.flower, 6, 2), Order(3, 'nabi', Chain.snack, 9, 3)];
+  // od=1,5,7 : 바구니에서 몇 단계 위를 부탁하는지 셋. odn=무료를 쓴 수
+  final od = Uri.base.queryParameters['od'];
+  if (od != null) {
+    game.level = 22;
+    Order mk(int id, String f, Chain c, int up) { final l = game.spawnLevelOf(c) + up; return Order(id, f, c, l, game.orderStarsFor(c, l)); }
+    final u = od.split(',').map(int.parse).toList();
+    game.orders = [mk(1, 'dubu', Chain.snack, u[0]), mk(2, 'kwak', Chain.flower, u[1]), mk(3, 'nabi', Chain.snack, u[2])];
+    for (final o in game.orders) { game.highest[o.chain] = Uri.base.queryParameters['odl'] == '1' ? 3 : 20; }
+    final used = int.tryParse(Uri.base.queryParameters['odn'] ?? '') ?? 0;
+    game.freeEasyLeft; game.rerollsToday = used; game.easyRerollsToday = used;
+  }
   if (scenario == 'basket') { game.orders[1] = Order(2, 'kwak', Chain.tea, 3, 2); }
   game.grantBoost(); game.effects.add('seasons'); game.effectOn = 'seasons'; game.grantBoostAd(BoostKind.lucky);
   game.starOrdersUsed['kwak'] = 4; game.vaultOwned.add(32); game.board[32] = Item(321, Chain.flower, 5);

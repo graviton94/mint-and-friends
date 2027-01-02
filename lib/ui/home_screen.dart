@@ -53,6 +53,7 @@ import 'share_card.dart';
 import 'area_done_ui.dart';
 import 'area_reveal_ui.dart';
 import 'share_flow.dart';
+import 'order_ui.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'tomorrow_ui.dart';
@@ -3452,29 +3453,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     }
   }
 
-  /// 부탁 바꾸기: 하루 3번 무료, 그다음은 광고.
-  Future<void> _refreshOrder(int i) async {
-    if (game.freeRerollsLeft > 0) {
-      final o = game.refreshOrder(i);
-      sfx(Sfx.open);
-      _toast(
-        o != null && game.orderGivesStars(o)
-            ? tr('toast.rerollStar')
-            : tr('toast.rerollFree', {'n': game.freeRerollsLeft}),
-      );
-    } else if (await _rewardedCapped(AdKind.refresh)) {
-      final o = game.refreshOrder(i);
-      sfx(Sfx.open);
-      _toast(
-        tr(
-          o != null && game.orderGivesStars(o)
-              ? 'toast.rerollStar'
-              : 'toast.rerollAd',
-        ),
-      );
-    }
-  }
-
   void _onSlotTap(int slot) {
     // 졸업 정원 (D-265): 누르면 꾸미기
     if (_viewArea == FieldGarden.view) {
@@ -4971,6 +4949,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
           onVisitorTap: _onVisitorTap,
           // 부탁 · 친구는 어느 구역을 띄워도 그대로 (D-224)
           onOrderTap: _onOrderTap,
+          onOrderSwap: (i) {
+            if (i >= game.orders.length) return;
+            sfx(Sfx.tap);
+            _orderInfo(i);
+          },
           orderTopInset: 50,
           coachOrder:
               _tut == 3 || (_hand?.on == _kOrders && _hand?.sig == _boardSig),
@@ -5302,110 +5285,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
 
   /// 아직 준비 안 된 부탁: 무엇이 필요한지 + 다른 부탁으로 바꾸기 (하루 3번 무료, 그다음 광고).
   Future<void> _orderInfo(int i) async {
-    final o = game.orders[i];
-    // 아직 한 번도 못 만들어 본 것이면 만드는 순서를 보여 준다. 만들어 본 것은 지금처럼 도감 한 줄
-    final learn = o.level > (game.highest[o.chain] ?? 1);
-    final stars = game.orderGivesStars(o);
-    final change = await popDialog<bool>(
+    final to = await popDialog<(OrderDo, Order)>(
       context: context,
-      builder: (ctx) => GameDialog(
-        bg: StageBand.here,
-        title: IconText(
-          tr('order.wants', {'name': friendName(o.friendId)}),
-          textAlign: TextAlign.center,
-        ),
-        // 부탁한 친구가 무대에. 처음 만드는 것이면 만드는 순서는 아래에 (D-387)
-        stage: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            ArtImage(
-              Art.friend(
-                Friends.byId(o.friendId),
-                outfit: game.outfitOf(o.friendId),
-              ),
-              size: 100,
-            ),
-            const SizedBox(width: 8),
-            ArtImage(Art.item(o.chain, o.level), size: 76),
-          ],
-        ),
-        content: PopupHero(
-          art: const SizedBox(),
-          big: '${itemName(Chains.item(o.chain, o.level))} Lv${o.level}',
-          // 안내 문구 대신 그 아이템의 도감 한 줄 (도감 팝업과 같은 모양, 한 줄로, D-087)
-          extra: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!learn)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '“${tr('lore.${o.chain.name}.${o.level}')}”',
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontStyle: FontStyle.italic,
-                      color: Color(0xFF8A6E4E),
-                    ),
-                  ),
-                ),
-              if (learn) _recipe(o),
-              const SizedBox(height: 10),
-              IconText(
-                tr('order.reward', {
-                  'coins': fmt(game.orderCoins(o)),
-                  'stars': game.orderGivesStars(o)
-                      ? game.orderShownStars(o)
-                      : 0,
-                  'xp': Leveling.xpForOrder(game.relLevel(o.chain, o.level)),
-                }),
-                style: const TextStyle(fontSize: 16, color: Color(0xFF7A5230)),
-              ),
-            ],
-          ),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        onClose: () => Navigator.pop(ctx, false),
-        stackActions: learn,
-        actions: [
-          // 처음 만드는 것이면 만들러 가기가 먼저, 다른 부탁은 흰 버튼으로
-          if (learn)
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx, false);
-                // 합칠 짝이 있으면 그 두 칸을, 없으면 재료가 나오는 바구니를 짚는다
-                final p = _mergeCells(o);
-                if (p == null) game.selectBasket(game.basketOf(o.chain));
-                _showHand(p?.$1, p?.$2);
-              },
-              child: IconText(
-                tr('order.make'),
-                style: const TextStyle(fontSize: 19),
-              ),
-            ),
-          // 다른 부탁: 새로고침 그림 + 다른 버튼과 같은 초록 버튼 · 글자 (D-087)
-          FilledButton(
-            style: framedButton(
-              FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 56),
-                foregroundColor: learn ? const Color(0xFF5A4630) : null,
-              ),
-              learn ? 'button_white' : 'button_green',
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: FitLine.oneLine(
-              // 바꾸면 별이 더 많은 부탁이 온다 (D-409). 오늘 별을 다 받아 코인만 줄 때는 말하지 않는다
-              game.freeRerollsLeft > 0
-                  ? '[[refresh]] ${tr(stars ? 'order.changeStarFree' : 'order.changeFree', {'n': game.freeRerollsLeft})}'
-                  : '${adFree ? '' : '[[ad]] '}[[refresh]] ${tr(stars ? 'order.changeStar' : 'order.change')}',
-              style: const TextStyle(fontSize: 18),
-            ),
-          ),
-        ],
+      builder: (ctx) => OrderDialog(
+        game: game,
+        order: game.orders[i],
+        adFree: adFree,
+        recipe: _recipe,
+        watchAd: _rewardedCapped,
       ),
     );
-    if (change == true) await _refreshOrder(i);
+    if (to == null || !mounted) return;
+    final (act, o) = to;
+    final at = game.orders.indexWhere((x) => x.id == o.id);
+    if (at < 0) return;
+    if (act == OrderDo.deliver) return _onOrderTap(at);
+    // 합칠 짝이 있으면 그 두 칸을, 없으면 재료가 나오는 바구니를 짚는다
+    final p = _mergeCells(o);
+    if (p == null) game.selectBasket(game.basketOf(o.chain));
+    _showHand(p?.$1, p?.$2);
   }
 
   /// 정원의 부탁 말풍선을 눌렀을 때: 전달 · 별 부탁 더 받기 · 무엇이 필요한지 안내.

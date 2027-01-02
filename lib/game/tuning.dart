@@ -161,8 +161,8 @@ class Tuning {
   /// 이벤트 하루 퀘스트: 반짝 아이템을 몇 개 쓰나 (D-474, 원격 event_spark_quest).
   static int eventSparkQuest = 5;
 
-  /// 부탁을 바꾸면 별이 전보다 적어도 이만큼 배로 (D-409). 광고까지 보고 별 적은 부탁이 오지 않게.
-  static double rerollStars = 1.3;
+  /// '더 많이!'로 한 단계 올린 부탁의 별 = 아이템 값의 몇 배 (D-477, 원격 reroll_stars).
+  static double rerollStars = 1.1;
   static int tripPopularMask = 0;
   static int tripPopularShift = 0;
 
@@ -349,7 +349,7 @@ class Tuning {
     'trip_open': 1,
     'trip_cost_hours': 0.1,
     'trip_coin_return': 5.0,
-    'reroll_stars': 1.3,
+    'reroll_stars': 1.1,
     'trip_popular_mask': 0,
     'trip_popular_shift': 0,
     'trip_postcard_every': 2,

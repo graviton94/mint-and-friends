@@ -57,6 +57,7 @@ class GardenScene extends StatefulWidget {
     this.corners = Size.zero,
     this.showEmptySlots = true,
     this.onOrderTap,
+    this.onOrderSwap,
     this.orderTopInset = 0,
     this.onLandmarkTap,
     this.onTripClaim,
@@ -93,6 +94,9 @@ class GardenScene extends StatefulWidget {
 
   /// 부탁 말풍선을 친구 머리 위에 띄운다 (홈 화면). 누르면 그 부탁 번호로 부른다.
   final void Function(int index)? onOrderTap;
+
+  /// 줄 수 있는 부탁의 바꾸기 단추: 바로 전달하지 않고 부탁 창을 연다.
+  final void Function(int index)? onOrderSwap;
 
   /// 빈 장식 자리 표시 · 가격표 (친구 정원 구경처럼 보기 전용이면 끈다).
   final bool showEmptySlots;
@@ -1813,6 +1817,24 @@ class _GardenSceneState extends State<GardenScene>
           ),
         ),
       );
+      if (ready && widget.onOrderSwap != null && game.canRaise(i)) {
+        // 바로 전달하면 '더 많이!' 를 고를 수가 없다: 오른쪽 위 모서리에 작은 단추 (누르는 자리는 넉넉히)
+        const hit = 42.0;
+        out.add(
+          Positioned(
+            key: ValueKey('order-swap-$i'),
+            left: cx[k] + bw / 2 - 14 - hit / 2,
+            top: top[k] + (below ? bh * 0.22 : 0) - 4 - hit / 2,
+            width: hit,
+            height: hit,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => widget.onOrderSwap!(i),
+              child: Center(child: _MoreBadge(beat: (sin(_t * 3.2) + 1) / 2)),
+            ),
+          ),
+        );
+      }
     }
     out.addAll(_thanksLayer(s, visible));
     // 첫 안내: 전달할 말풍선을 손장갑이 톡톡 (D-323). 말풍선 한가운데 아래를 가리킨다
@@ -2432,6 +2454,87 @@ class _CostTag extends StatelessWidget {
             ),
     );
   }
+}
+
+/// 줄 수 있는 부탁 말풍선 모서리의 '별 더' 단추 (D-477). 말풍선과 같은 금빛에 별 하나, 살짝 숨쉰다.
+class _MoreBadge extends StatelessWidget {
+  const _MoreBadge({required this.beat});
+  final double beat;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 36,
+      height: 34,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 31,
+            height: 31,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFFDF2), Color(0xFFFFE9A6)],
+              ),
+              border: Border.all(color: const Color(0xFFE0A21B), width: 2),
+              boxShadow: const [
+                BoxShadow(color: Color(0x33000000), offset: Offset(0, 2)),
+              ],
+            ),
+          ),
+          Transform.scale(
+            scale: 0.96 + 0.1 * beat,
+            child: ArtImage(Art.icon('star'), size: 22),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 15,
+              height: 15,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFF6BAE2E),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: CustomPaint(
+                size: const Size(7, 7),
+                painter: _PlusPainter(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlusPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(size.width / 2, 0),
+      Offset(size.width / 2, size.height),
+      p,
+    );
+    canvas.drawLine(
+      Offset(0, size.height / 2),
+      Offset(size.width, size.height / 2),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PlusPainter o) => false;
 }
 
 /// 부탁 말풍선: 아이템 + 별(또는 전달!). 꼬리는 말풍선과 한 몸으로 그린다.

@@ -136,7 +136,7 @@ void main() {
     expect(g.pairOf(a[0]), isNull);
   });
 
-  testWidgets('부탁 창: 처음 만드는 것은 순서와 만들러 가기, 만들어 본 것은 예전 창', (t) async {
+  testWidgets('부탁 창: 처음 만드는 것은 순서와 만들러 가기, 만들어 본 것은 순서 없이', (t) async {
     final g = yard();
     final a = GameConfig.startCells.toList()..sort();
     put(g, a[0], Chain.snack, 1);
@@ -163,7 +163,9 @@ void main() {
     home.debugDialogs()['order']!();
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
-    expect(says('만들러 가기'), findsNothing);
+    expect(says('같은 것 둘을 합치면'), findsNothing);
+    expect(says('더 쉽게!'), findsOneWidget);
+    expect(says('더 많이!'), findsOneWidget);
     expect(t.takeException(), isNull);
     Navigator.of(t.element(find.byType(GameDialog))).pop();
     await t.pump(const Duration(seconds: 60));

@@ -88,6 +88,7 @@ class GameDialog extends StatelessWidget {
     this.onClose,
     this.stackActions = false,
     this.stage,
+    this.stageFloor = true,
     this.front,
     this.bg = 'yard',
   });
@@ -95,6 +96,9 @@ class GameDialog extends StatelessWidget {
   /// 위에 세우는 주인공 그림 (D-387). 있으면 흰 종이 대신 정원 무대가 있는 창이 된다.
   /// 내용이 [PopupHero] 면 그 그림이 저절로 무대에 오른다.
   final Widget? stage;
+
+  /// 무대 한가운데 그림자 ([StageBand.floor]).
+  final bool stageFloor;
 
   /// 띠 앞에 통째로 서는 장면 (레벨 업: 뛰는 친구들).
   final Widget? front;
@@ -145,7 +149,7 @@ class GameDialog extends StatelessWidget {
       onClose: onClose,
       bandRatio: ratio,
       fadeFrom: !full ? 0.45 : 0.8,
-      band: StageBand(bg: bg, child: art),
+      band: StageBand(bg: bg, floor: stageFloor, child: art),
       front: front,
       crest: rise == 0 ? null : _star(star!),
       crestRise: rise,
@@ -168,7 +172,12 @@ class GameDialog extends StatelessWidget {
             ...a.where((b) => b is! TextButton),
             ...a.whereType<TextButton>(),
           ])
-            b is TextButton ? Center(child: b) : SizedBox(height: 56, child: b),
+            // IntrinsicHeight = 두 줄 버튼을 나란히 둔 줄: 제 높이대로
+            b is IntrinsicHeight
+                ? b
+                : b is TextButton
+                ? Center(child: b)
+                : SizedBox(height: 56, child: b),
       ],
     );
   }

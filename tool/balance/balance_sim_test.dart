@@ -251,7 +251,17 @@ class Sim {
   static final String _reroll = Platform.environment['SIM_REROLL'] ?? '';
   static final int _rerollN =
       int.tryParse(Platform.environment['SIM_REROLL_N'] ?? '') ?? 3;
-  int rerolled = 0;
+  int rerolled = 0, eased = 0;
+  static final int _easyN = int.tryParse(Platform.environment['SIM_EASY_N'] ?? '') ?? 0;
+  // 가장 어려운 부탁부터 쉬운 것으로. 다이아 · 에너지가 모자랄 때 누르는 사람처럼 에너지가 적을 때만
+  void easeOrders() {
+    if (_easyN == 0 || g.tutorial < 99) return;
+    if (g.freeEasyLeft < 0 || g.easyRerollsToday >= _easyN) return;
+    if (Platform.environment['SIM_EASY_LOW'] == '1' && g.energy > 30) return;
+    final can = [for (var i = 0; i < g.orders.length; i++) if (!g.canDeliver(i) && g.orderGivesStars(g.orders[i]) && g.orderSteps(g.orders[i]) >= 4) i]..sort((a, b) => g.orderSteps(g.orders[b]).compareTo(g.orderSteps(g.orders[a])));
+    if (can.isEmpty) return;
+    g.refreshOrder(can.first, easy: true); eased++;
+  }
   void rerollOrders() {
     if (_reroll.isEmpty || g.tutorial < 99) return;
     // 날이 바뀌었으면 여기서 0 으로 (freeRerollsLeft 가 하루를 굴린다)
@@ -836,6 +846,7 @@ class Sim {
         buyStuff();
         if (s % 60 == 0) market();
         if (s % 60 == 30) rerollOrders();
+        if (s % 60 == 45) easeOrders();
         housekeeping();
       }
     }
@@ -1172,6 +1183,7 @@ class Sim {
       'trips: sends=$tripSends cost=${tripCostSum.toStringAsExponential(2)} coinBack=${tripCoinBack.toStringAsExponential(2)} cards(${tripCards.length})=${tripCards.join(' ')}',
       'tripRatio(coins/cost, hourly): ${[for (final e in tripRatio.entries) 'D${e.key + 1}:${e.value.toStringAsFixed(2)}/${tripHourly[e.key]!.toStringAsExponential(1)}'].join(' ')}',
       if (_reroll.isNotEmpty) 'rerolled: $rerolled',
+      if (_easyN > 0) 'eased: $eased',
       'achWeek(tiers/coinMin/energy/stars/gems): ${[for (final e in achWeek.entries) 'W${e.key + 1}:${e.value.map((v) => v.round()).join('/')}'].join(' ')}',
       for (final e in achStats.entries) 'achStats D${e.key}: ${e.value}',
       'tripCostByDay: ${[for (final e in tripCostByDay.entries) 'D${e.key + 1}:${e.value.toStringAsExponential(1)}'].join(' ')}',
