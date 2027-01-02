@@ -4786,6 +4786,7 @@
   "patch.1.4.1": "• Mới: Giao diện. Đổi nền và bàn chơi cùng lúc\n• Vừa chơi vừa nhận 8 nền, 9 khung ảnh và 8 bộ đồ cho các bạn\n• Cửa sổ sự kiện nay chia thành Hôm nay, Quà và Thẻ sự kiện\n• Tiệc trà suối nước nóng mùa tuyết mở từ 1/1. Thẻ sự kiện có 3 thẻ giới hạn\n• Sửa lỗi hình vườn bị trống trong danh sách bạn bè khi bạn mặc trang phục",
   "patch.1.4.2": "• Giờ có bốn vị khách bất ngờ! Rosehip và ba vị khách mới lần lượt kể chuyện\n• Khách ghé khoảng hai lần mỗi ngày, quà lớn gấp đôi. Mỗi vị khách có quà quảng cáo riêng, vườn càng lớn càng nhiều sao. Đôi khi họ mang theo thẻ ảnh của mình\n• Xem lại các câu chuyện đã nghe trong Nhật ký người làm vườn\n• Chỉnh lại biểu ngữ và nhãn quà trong cửa sổ sự kiện",
   "patch.1.4.3": "• Quà ngày mai giờ nằm sẵn trong vườn dưới dạng một chiếc hộp. Hôm sau hãy chạm để mở\n• Có thể trang trí Ao Lấp Lánh từ cấp 3. Hai món đầu tốn ít sao hơn, các món sau tốn thêm một chút. Tổng số sao vẫn như cũ\n• Khi hết năng lượng, chúng tôi gợi ý một việc bạn có thể làm trong lúc chờ\n• Vật phẩm trong bong bóng nay lấp lánh ánh vàng\n• Sửa lỗi nút che mất tên trong danh sách bạn bè",
+  "patch.1.4.4": "• Đồ trang trí trong vườn sự kiện (Vườn suối nóng) tốn quá nhiều sao nên chúng tôi đã giảm bớt. Giờ bạn có thể trang trí với ít sao hơn\n• Chỉnh lại một số màn hình cho đẹp mắt hơn",
   "guest.visitor.0.t": "Giao quà đây!",
   "guest.visitor.0.go": "Lần sau uống trà nhé!",
   "guest.visitor.0.0": "Cạp cạp! Nhìn kìa, Mint!\nBụi cây đang đi kìa!",

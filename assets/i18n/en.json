@@ -4786,6 +4786,7 @@
   "patch.1.4.1": "• New Screen style: change the backdrop and board as a set\n• Earn 8 backdrops, 9 icon frames and 8 friend outfits as gifts while you play\n• The event window is now split into Today, Rewards and Pass\n• The Snowy Hot Spring Tea Party opens January 1. The Event Pass has 3 limited cards\n• Fixed empty garden pictures in the friends list when a friend wore an outfit",
   "patch.1.4.2": "• Surprise guests are now four! Rosehip and three new guests tell their stories one by one\n• Guests drop by about twice a day, with gifts twice as big. Each guest's ad gift is different, and its stars grow with your garden. Sometimes they bring a photo card of themselves\n• Replay the stories you've heard in the Gardener's Diary\n• Tidied up the event banner and reward labels",
   "patch.1.4.3": "• Tomorrow's gift now waits in your garden as a box. Tap it the next day to open it\n• You can decorate Sparkle Pond from level 3. The first two decorations cost fewer stars and later ones a little more. The total stays the same\n• When you run out of energy, we point out one thing you can do meanwhile\n• Items inside bubbles now have a golden sparkle\n• Fixed a button overlapping names in the friends list",
+  "patch.1.4.4": "• Event garden (Hot spring garden) decorations cost too many stars, so we lowered them. You can now decorate with fewer stars\n• Polished parts of the screens",
   "guest.visitor.0.t": "A gift delivery!",
   "guest.visitor.0.go": "Next time, have tea with us!",
   "guest.visitor.0.0": "Quack! Look, Mint!\nThat bush is walking!",
