@@ -13,6 +13,12 @@ adb shell settings put global auto_time 0; adb shell cmd alarm set-timezone Asia
 adb shell settings put global sysui_demo_allowed 1
 D="adb shell am broadcast -a com.android.systemui.demo -e command"
 $D enter >/dev/null; $D clock -e hhmm "${WHEN:4:4}" >/dev/null; $D notifications -e visible false >/dev/null; $D battery -e level 100 -e plugged false >/dev/null; $D network -e wifi show -e level 4 -e airplane hide >/dev/null
+# 움직이는 화면에서도 글자 자리를 읽는 눈과 손
+B=$(mktemp -d); J=$(ls -d "$ANDROID_HOME"/platforms/android-3[4-9]/android.jar | tail -1); T=$(ls -d "$ANDROID_HOME"/build-tools/3[4-9]* | tail -1)
+javac -encoding UTF-8 -nowarn -source 8 -target 8 -cp "$J" -d "$B" "$(dirname "$0")/Eye.java" && "$T/d8" --release --min-api 30 --lib "$J" --output "$B/eye.jar" "$B"/Eye*.class
+adb push "$B/eye.jar" /data/local/tmp/eye.jar >/dev/null
+adb shell "CLASSPATH=/data/local/tmp/eye.jar nohup app_process / Eye > /data/local/tmp/eye.log 2>&1 &" & sleep 4
+adb shell cat /data/local/tmp/eye.log
 adb install -r -g "$APK" || exit 1
 adb shell cmd locale set-app-locales $PKG --user 0 --locales "$L" || true
 if [ "$SAVE" != "-" ]; then

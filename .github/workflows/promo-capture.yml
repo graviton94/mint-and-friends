@@ -14,8 +14,8 @@ on:
         description: "build-name+number shown in the app"
         default: "1.4.5+1143"
       runs:
-        description: 'JSON: [{"scene":"first","size":"1080x1920","dens":"440","limit":"1200","rate":"8000000","sound":"1"}]'
-        default: '[{"scene":"trial","size":"720x1280","dens":"293","limit":"240","rate":"6000000","sound":"1"}]'
+        description: 'JSON: [{"scene":"first","size":"1080x1920","dens":"440","limit":"1200","rate":"8000000","app":"skia|app","rec":"sr|sc","gpu":"…","name":"…"}]'
+        default: '[{"scene":"trial","size":"720x1280","dens":"293","limit":"240","rate":"6000000"}]'
 
 permissions:
   contents: write
@@ -26,14 +26,14 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: APK cache
         id: apk
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/apk
-          key: promo-apk-${{ inputs.ref }}-${{ inputs.build }}
+          key: promo-apk2-${{ inputs.ref }}-${{ inputs.build }}
       - uses: actions/checkout@v5
         if: steps.apk.outputs.cache-hit != 'true'
         with:
@@ -73,6 +73,11 @@ jobs:
           flutter build apk --release --target-platform android-x64 --build-name="${B%+*}" --build-number="${B#*+}" $(cat "$RUNNER_TEMP/app.defines")
           mkdir -p "$RUNNER_TEMP/apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apk/app.apk"
+          # 그래픽카드가 없는 컴퓨터용: 그리기 엔진 설정 한 줄만 다른 같은 앱 (이 작업 안에서만, 저장소 코드는 그대로)
+          sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" /></application>#' android/app/src/main/AndroidManifest.xml
+          grep -c EnableImpeller android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --target-platform android-x64 --build-name="${B%+*}" --build-number="${B#*+}" $(cat "$RUNNER_TEMP/app.defines")
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apk/skia.apk"
       - name: Draft release for the results
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,19 +93,23 @@ jobs:
         run: ${{ fromJSON(inputs.runs) }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tool/promo/play
       - uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/apk
-          key: promo-apk-${{ inputs.ref }}-${{ inputs.build }}
+          key: promo-apk2-${{ inputs.ref }}-${{ inputs.build }}
           fail-on-cache-miss: true
       - name: Enable KVM · sound
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg pulseaudio libpulse0 >/dev/null
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg pulseaudio libpulse0 xvfb libgl1-mesa-dri libegl1 libgles2 >/dev/null
           pulseaudio --start --exit-idle-time=-1 || true
           pactl load-module module-null-sink sink_name=cap && pactl set-default-sink cap || true
-          pactl info | grep -i default || true
+          Xvfb :7 -screen 0 1280x1400x24 >/dev/null 2>&1 &
+          curl -fsSL https://github.com/Genymobile/scrcpy/releases/download/v3.1/scrcpy-linux-x86_64-v3.1.tar.gz | tar xz -C "$RUNNER_TEMP"
+          ls "$RUNNER_TEMP"/scrcpy-linux-x86_64-v3.1
       - name: Play and record
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -108,7 +117,11 @@ jobs:
           DENS: ${{ matrix.run.dens }}
           LIMIT: ${{ matrix.run.limit }}
           RATE: ${{ matrix.run.rate }}
-          SOUND: ${{ matrix.run.sound }}
+          REC: ${{ matrix.run.rec || 'sr' }}
+          APP: ${{ matrix.run.app || 'skia' }}
+          DISPLAY: ":7"
+          ADB: /usr/local/lib/android/sdk/platform-tools/adb
+          SCRCPY: ${{ runner.temp }}/scrcpy-linux-x86_64-v3.1/scrcpy
           SCENE: ${{ matrix.run.scene }}
           QEMU_AUDIO_DRV: pa
         with:
@@ -120,14 +133,14 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -audio pa
-          script: bash tool/promo/play/one.sh "$RUNNER_TEMP/apk/app.apk" "$SCENE" cap-out
+          emulator-options: -no-window -gpu ${{ matrix.run.gpu || 'swiftshader_indirect' }} -no-boot-anim -no-snapshot -audio pa
+          script: bash tool/promo/play/one.sh "$RUNNER_TEMP/apk/$APP.apk" "$SCENE" cap-out
       - name: Save to draft release
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: promo-capture-${{ github.run_id }}
-          NAME: ${{ matrix.run.scene }}-${{ matrix.run.size }}
+          NAME: ${{ matrix.run.name || format('{0}-{1}', matrix.run.scene, matrix.run.size) }}
         run: |
           ls -la cap-out || exit 0
           mkdir up; (cd cap-out && zip -qr "../up/$NAME-notes.zip" . -x '*.mp4' -x '*.wav')
