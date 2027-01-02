@@ -1,6 +1,6 @@
 // 가상 시계: 시간 · 타이머 · 화면 그리기를 우리가 한 칸씩 돌린다 (끊김 없는 30fps 녹화)
 (() => {
-  let t = 0; const base = Date.now(); const RDate = Date;
+  let t = 0; const base = window.__virtBase || Date.now(); const RDate = Date;
   const raf = []; let rafId = 0; const timers = new Map(); let tid = 0;
   performance.now = () => t;
   class VDate extends RDate { constructor(...a) { if (a.length) super(...a); else super(base + t); } static now() { return base + t; } }

@@ -53,3 +53,9 @@ PROMO_PAR=2 node tool/promo/record.js <episode.json> en <출력 폴더>
 
 ## 스토어 스크린샷
 - 2~8번 스토어 스샷 도구는 `tool/promo/store/` (README 참고). 매달 8번(이달의 이벤트)만 다시 만들면 된다.
+
+## 오래 이어지는 실제 플레이 (유저 유형별) · `play/`
+- `play/film_run.js 장면 출력폴더` : 진짜 `lib/main.dart` 로 만든 웹 앱(`URL`, 기본 localhost:8873)을 가상 시계로 돌리며 자동으로 플레이하고, 기다리는 시간까지 한 칸도 빼지 않고 찍는다 (1080×1920, 30fps). `play/mix.py 폴더` 가 게임이 실제로 낸 소리를 그 시각 · 크기로 붙인다.
+- 장면(`play/scenes.js`): first · daily · event1 · event2 · long. 시험 저장(`play/saves`)은 경제 시뮬레이터가 게임 규칙대로 플레이한 결과다 (실제 유저 저장이 아니다). `prep.js` 는 이미 지난 안내를 본 것으로 표시만 한다.
+- 웹 앱의 `version.json` 에 출시 버전을 적는다 (안 적으면 쪽지에 1.0.0 으로 나온다).
+- 에뮬레이터 녹화(`promo-capture.yml` · `play/run.js`)는 2027-01-02 에 여섯 설정을 재 봤는데 가장 나은 것이 초당 10장이라 홍보에 못 쓴다 (그래픽카드가 없는 컴퓨터). 기기 확인용으로만.

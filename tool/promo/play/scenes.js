@@ -38,7 +38,7 @@ exports.event1 = { save: 'event1', run: async (b, B, ch, T) => {
   ch('온천 정원 꾸미기'); await B.play(T(16)); await eventSheet(b, B, ch); await b.tap(353, B.g.gy - 3); await look(b, B, ch, '온천 정원 크게 보기'); await B.close();
 } };
 exports.event2 = { save: 'event2', run: async (b, B, ch, T) => {
-  await start(b, B, ch); ch('모아 둔 코인 · 출석'); await B.settle(25); ch('온천 정원 마무리 꾸미기');
+  await start(b, B, ch); ch('모아 둔 코인 · 출석'); await B.settle(25); await B.inbox(/^업적/, '업적 보상'); ch('온천 정원 마무리 꾸미기');
   await B.play(T(8)); await eventSheet(b, B, ch); ch('온천 정원 마무리 꾸미기'); await B.play(T(16));
   await eventSheet(b, B, ch); await b.tap(353, B.g.gy - 3); await look(b, B, ch, '온천 정원 크게 보기'); await B.close();
 } };
