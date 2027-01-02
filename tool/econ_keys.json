@@ -45,6 +45,8 @@
   "guest_star_day": [0,0.5,0.05],
   "guest_card_rate": [0,1,0.1],
   "bed_share": [0,3,0.3],
+  "event_share": [0.2,1.5,0.6],
+  "event_spark_quest": [1,50,5],
   "trip_open": [0,1,1],
   "trip_cost_hours": [0.02,48,0.1],
   "trip_coin_return": [0,5,5.0],

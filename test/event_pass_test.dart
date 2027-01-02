@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/tuning.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 
 /// D-112: 월간 이벤트 — 하루 퀘스트 3개 = 한 칸, 하루 한 칸, 무료 · 패스 보상, 달이 바뀌면 처음부터.
@@ -23,7 +24,7 @@ void main() {
       for (var i = 0; i < EventPass.target[k]!; i++) {
         switch (k) {
           case QuestKind.ad:
-            g.recordAd(AdKind.energy);
+            g.recordAd(AdKind.event);
           default:
             g.debugQuest(k);
         }
@@ -34,7 +35,7 @@ void main() {
   test('1월엔 온천 이벤트, 3개 끝내면 한 칸, 같은 날은 더 안 오른다', () {
     final g = make();
     expect(g.currentEvent?.id, 'onsen');
-    doQuests(g, [QuestKind.basket, QuestKind.merge]);
+    doQuests(g, [QuestKind.spark, QuestKind.merge]);
     expect(g.eventStep, 0);
     doQuests(g, [QuestKind.visit]);
     expect(g.eventStep, 1);
@@ -42,8 +43,47 @@ void main() {
     expect(g.eventStep, 1, reason: '하루 한 칸');
     now = now.add(const Duration(days: 1));
     expect(g.questsDone, 0, reason: '날이 바뀌면 퀘스트 새로');
-    doQuests(g, [QuestKind.basket, QuestKind.merge, QuestKind.ad]);
+    doQuests(g, [QuestKind.spark, QuestKind.merge, QuestKind.ad]);
     expect(g.eventStep, 2);
+  });
+
+  test('광고 퀘스트는 이벤트 광고만 센다 (D-473)', () {
+    final g = make();
+    for (final k in AdKind.values) {
+      if (k != AdKind.event) g.recordAd(k);
+    }
+    expect(g.questCount(QuestKind.ad), 0);
+    g.recordAd(AdKind.event);
+    expect(g.questDone(QuestKind.ad), isTrue);
+  });
+
+  test('반짝 아이템을 쓰면 센다 (D-474)', () {
+    final g = make()
+      ..tutorial = 99
+      ..setTutorial(99);
+    expect(QuestKind.values.map((k) => k.name), [
+      'visit',
+      'merge',
+      'spark',
+      'ad',
+    ]);
+    final [a, b, ...] = [
+      for (var c = 0; c < g.board.length; c++)
+        if (g.isCellOpen(c)) c,
+    ];
+    for (var i = 1; i <= Tuning.eventSparkQuest; i++) {
+      g.board[a] = Item(9000 + i * 2, Chain.flower, 1, special: 1 + i % 2);
+      g.board[b] = Item(9001 + i * 2, Chain.flower, 1);
+      expect(g.move(a, b), isNot(MoveResult.none));
+      expect(g.questCount(QuestKind.spark), i);
+    }
+    expect(g.questDone(QuestKind.spark), isTrue);
+    expect(g.questDone(QuestKind.merge), isFalse);
+    // 이벤트 광고 하나가 나머지 하나를 대신한다
+    doQuests(g, [QuestKind.merge]);
+    expect(g.eventStep, 0);
+    doQuests(g, [QuestKind.ad]);
+    expect(g.eventStep, 1);
   });
 
   test('정원 패스는 광고 퀘스트가 저절로', () {

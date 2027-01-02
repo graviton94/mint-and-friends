@@ -633,7 +633,7 @@ class _ShowcaseCard extends StatelessWidget {
               ? tr('showcase.done')
               : tr('showcase.now', {
                   'n': game.eventPlaced(ev.event).length,
-                  'm': EventGardens.steps.length,
+                  'm': EventGardens.count,
                 }))
         : cur
         ? tr('showcase.now', {

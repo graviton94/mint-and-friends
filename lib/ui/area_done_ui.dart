@@ -489,7 +489,7 @@ class _AreaDoneStageState extends State<AreaDoneStage>
   Widget _paper(double pw, Widget scene) {
     final event = EventGardens.isView(widget.area);
     final bonus = event
-        ? EventGardens.charm * EventGardens.steps.length * 100
+        ? EventGardens.charm * EventGardens.count * 100
         : GameConfig.decorIncomeBonus * Garden.slotsPerArea * 100;
     return Container(
       width: pw,

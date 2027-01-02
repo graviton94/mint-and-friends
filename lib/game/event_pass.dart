@@ -2,6 +2,8 @@
 // 매달 컨셉 하나. 하루 퀘스트 4개 중 3개 = 사다리 1칸 (하루 한 칸), 20칸. 칸마다 무료 · 패스 보상.
 // 패스는 그달에만 (달 중간에 사도 지난 칸의 패스 보상까지 받는다).
 
+import 'tuning.dart';
+
 /// 이달의 이벤트 정의. 그림(배너)이 들어온 달만 열린다.
 class EventDef {
   final String id; // 'onsen' (그림 · 문구 키)
@@ -27,7 +29,8 @@ class EventDef {
   String get badge => 'assets/art/badges/$id.webp';
 }
 
-enum QuestKind { basket, merge, visit, ad }
+/// 오늘의 퀘스트 넷. 창에 보이는 차례 그대로 (D-474).
+enum QuestKind { visit, merge, spark, ad }
 
 enum RewardKind {
   energy,
@@ -54,9 +57,10 @@ class EventPass {
   /// 하루에 칸을 오르려면 퀘스트 몇 개.
   static const int questsNeeded = 3;
 
-  static const Map<QuestKind, int> target = {
-    QuestKind.basket: 30, // 바구니 30번
+  static Map<QuestKind, int> get target => {
     QuestKind.merge: 30, // 합치기 30번
+    // 반짝 아이템 쓰기 (D-474, 원격 event_spark_quest): 넷 중 가장 오래 걸려, 이벤트 광고로 넘기기 좋은 자리
+    QuestKind.spark: Tuning.eventSparkQuest,
     // 하루 두 번 들르기 (2시간 이상 떨어져서, D-116): 귀찮으면 광고 퀘스트로 대신 (4개 중 3개면 되므로)
     // D-352: 3 → 2. 아침저녁으로 오고 광고를 안 보는 유저는 칸을 채울 수 없었다
     QuestKind.visit: 2,

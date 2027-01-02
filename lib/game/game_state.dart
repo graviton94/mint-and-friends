@@ -3465,7 +3465,6 @@ class GameState extends ChangeNotifier {
     }
     _emptyReported = false;
     _bump(Stat.spawns);
-    _quest(QuestKind.basket);
     if (!free) {
       energy -= GameConfig.energyPerTap;
       _bump(Stat.energySpent, GameConfig.energyPerTap);
@@ -3530,7 +3529,8 @@ class GameState extends ChangeNotifier {
   bool _emptyReported = false;
 
   void recordAd(AdKind kind) {
-    _quest(QuestKind.ad);
+    // 이벤트 창의 '보기' 로 본 광고만 이벤트 퀘스트로 센다 (D-473). 코인 · 에너지 광고는 세지 않는다
+    if (kind == AdKind.event) _quest(QuestKind.ad);
     _events.add(AdRewardEvent(kind.name));
     _rollAdDay();
     adsToday[kind] = (adsToday[kind] ?? 0) + 1;
@@ -3628,7 +3628,8 @@ class GameState extends ChangeNotifier {
       _specialDay = today;
       specialsToday = 0;
     }
-    if (level < GameConfig.specialMinLevel) return 0;
+    // 이벤트가 열린 사람에게는 늘 나온다 (D-474: 오늘의 퀘스트가 반짝 아이템을 쓴다)
+    if (level < GameConfig.specialMinLevel && !seasonOpen) return 0;
     final r = _rng.nextDouble();
     var special = 0;
     if (r < giftChance(chain) * scale) {
@@ -3776,6 +3777,12 @@ class GameState extends ChangeNotifier {
     return r;
   }
 
+  /// 반짝 아이템을 하나 썼다 (합치기 · 전달).
+  void _usedSpecial() {
+    _bump(Stat.specials);
+    _quest(QuestKind.spark);
+  }
+
   MoveResult _merge(int from, int to, {bool manual = true}) {
     final a = board[from]!;
     final b = board[to]!;
@@ -3789,7 +3796,7 @@ class GameState extends ChangeNotifier {
         min(b.level + 1, Chains.maxLevel(b.chain)),
       );
       _applyReward(r);
-      _bump(Stat.specials);
+      _usedSpecial();
       _events.add(SpecialMergeEvent(to, reward: r));
     }
     totalMerges++;
@@ -3811,7 +3818,7 @@ class GameState extends ChangeNotifier {
     // 무지개: 2단계 위로 (최고 단계를 넘지 않게)
     final up = rainbow ? min(2, Chains.maxLevel(b.chain) - b.level) : 1;
     if (rainbow) {
-      _bump(Stat.specials);
+      _usedSpecial();
       _events.add(SpecialMergeEvent(to, rainbow: true));
     }
     b.level += up;
@@ -4596,11 +4603,11 @@ class GameState extends ChangeNotifier {
     if (special == 1) {
       final r = _specialGift(o.chain, o.level);
       _applyReward(r);
-      _bump(Stat.specials);
+      _usedSpecial();
       _events.add(SpecialMergeEvent(cell, reward: r));
     } else if (special == 2) {
       gained *= 2;
-      _bump(Stat.specials);
+      _usedSpecial();
       _events.add(SpecialMergeEvent(cell, rainbow: true));
     }
     // 단풍(별 보너스): 가끔 별을 반만큼 더
@@ -5130,6 +5137,9 @@ class GameState extends ChangeNotifier {
           ? (kind: GoalKind.landmark, key: '$renewCount:$currentArea:l')
           : null;
     }
+    // 이벤트 정원을 꾸미는 동안은 본 정원 장식을 창으로 권하지 않는다 (D-472): 더 싼 본 정원 장식에 별을 다 써
+    // 이벤트 장식 값이 안 모이던 것
+    if (eventGardenActive != null) return null;
     final d = decorReady;
     return d != null && d.area == currentArea
         ? (
@@ -8088,12 +8098,10 @@ class GameState extends ChangeNotifier {
     return eventCostBase[event] = min(base, _eventBaseNow);
   }
 
-  /// 이벤트 정원 장식 값: 놓은 수 순서대로 (어느 자리든 n번째 장식 = 기준 × steps[n]).
+  /// 이벤트 정원 장식 값 (어느 자리든 같다).
   int eventDecorCost(String event) {
     final n = eventPlaced(event).length;
-    return n < EventGardens.steps.length
-        ? EventGardens.costAt(eventBase(event), n)
-        : 0;
+    return n < EventGardens.count ? EventGardens.costAt(eventBase(event)) : 0;
   }
 
   bool canPlaceEvent(String event, int slot) {
@@ -8106,7 +8114,7 @@ class GameState extends ChangeNotifier {
 
   /// 이벤트 정원을 다 꾸몄는지.
   bool eventDone(String event) =>
-      eventPlaced(event).length >= EventGardens.steps.length;
+      eventPlaced(event).length >= EventGardens.count;
 
   /// 이달 이벤트 정원이 아직 덜 꾸며졌으면 그 정원 (메인 화면 기본 정원이 이것으로 바뀐다).
   /// 그달 큰 알림을 본 뒤부터 (튜토리얼 · 첫 장식 중인 새 유저의 정원이 갑자기 바뀌지 않게).
@@ -8150,9 +8158,13 @@ class GameState extends ChangeNotifier {
 
   bool lockedAt(int area) => !EventGardens.isView(area) && areaLocked;
 
-  /// 지금 바로 살 수 있는 새 장식 (D-386): 지금 구역이 먼저, 없으면 이벤트 정원. 가장 싼 것.
+  /// 지금 바로 살 수 있는 새 장식 (D-386): 꾸미는 중인 이벤트 정원이 먼저 (D-472), 다음이 지금 구역. 가장 싼 것.
   ({int area, int slot})? get decorReady {
-    for (final area in [currentArea, ?eventGardenOpen?.view]) {
+    for (final area in [
+      ?eventGardenActive?.view,
+      currentArea,
+      ?eventGardenOpen?.view,
+    ]) {
       if (!editable(area)) continue;
       int? best;
       for (var i = 0; i < Garden.areaAt(area).decor.length; i++) {
@@ -8194,7 +8206,7 @@ class GameState extends ChangeNotifier {
     // 다음 장식 값은 지금 별 수입으로 다시 (D-355). 두 정원 어디든 꾸몄으면 '이틀째 못 놓음' 이 아니다
     eventCostBase[event] = _eventBaseNow;
     _lastDecorAt = now;
-    final done = set.length == EventGardens.steps.length;
+    final done = set.length == EventGardens.count;
     _events.add(EventDecorEvent(g, slot, done: done));
     if (done) {
       final def = EventPass.byId(event);

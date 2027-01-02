@@ -6471,11 +6471,12 @@ class _HomeScreenState extends State<HomeScreen> implements HomeDebug {
     final canDecorate =
         List.generate(Garden.slotsPerArea, game.canPlace).any((x) => x) ||
         game.landmarkDue && game.canBuildLandmark(game.currentArea);
-    // 이벤트 정원을 보고 있으면 버튼도 그 정원 것. 이벤트 장식은 아직인데 지금 구역에서 할 수 있는 것이 있으면 그쪽
+    // 이벤트 정원을 보고 있으면 버튼도 그 정원 것. 별이 모자라도 본 정원 장식으로 바꾸지 않는다 (D-472: 더 싼 본 정원 장식에
+    // 별을 다 쓰게 되던 것). 길 놓기 · 재단장을 할 수 있을 때만 그쪽
     final ev = game.editable(_viewArea) ? EventGardens.byView(_viewArea) : null;
     final pathReady = game.areaFull && (game.canBuildPath || game.canRenew);
     final evReady = ev != null && game.stars >= game.eventDecorCost(ev.event);
-    final evTile = ev != null && (evReady || !canDecorate && !pathReady);
+    final evTile = ev != null && (evReady || !pathReady);
     final nextCost = evTile
         ? game.eventDecorCost(ev.event)
         : game.nextDecorCost;

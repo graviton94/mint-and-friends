@@ -200,7 +200,11 @@ void main() {
 
   testWidgets('별이 모였어요: 여는 창을 본 뒤에는 정원을 먼저 보고', (t) async {
     await init(t);
-    final g = player()..stars = 900;
+    // 이벤트 정원을 꾸미는 동안은 본 정원 장식을 권하지 않으니 (D-472) 다 꾸민 사람으로
+    final g = player()
+      ..eventGardens['onsen'] = {for (var i = 0; i < 8; i++) i}
+      ..eventStorySeen.addAll(['onsen:1a', 'onsen:1', 'onsen:2'])
+      ..stars = 900;
     await home(t, g);
     await pumps(t, 2);
     expect(kind('_CheckInWindow'), findsOneWidget);

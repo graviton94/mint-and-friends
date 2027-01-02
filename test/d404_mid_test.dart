@@ -403,7 +403,7 @@ void main() {
       expect(watch, findsOneWidget);
       await end(t);
       final up = eventPlayer(2);
-      for (final k in [QuestKind.basket, QuestKind.merge, QuestKind.visit]) {
+      for (final k in [QuestKind.spark, QuestKind.merge, QuestKind.visit]) {
         for (var i = 0; i < EventPass.target[k]!; i++) {
           up.debugQuest(k);
         }

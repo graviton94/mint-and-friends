@@ -445,9 +445,9 @@ class _Quests extends StatelessWidget {
   final Future<bool> Function(AdKind kind)? watchAd;
 
   static const icons = {
-    QuestKind.basket: 'basket',
-    QuestKind.merge: 'sparkle',
     QuestKind.visit: 'alarm',
+    QuestKind.merge: 'event_sprout',
+    QuestKind.spark: 'sparkle',
     QuestKind.ad: 'ad',
   };
 

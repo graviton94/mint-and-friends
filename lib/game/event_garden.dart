@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'config.dart';
 import 'event_pass.dart';
+import 'tuning.dart';
 
 class EventGardenDef {
   final String event; // EventDef.id
@@ -38,20 +39,23 @@ class EventGardenDef {
 }
 
 class EventGardens {
-  /// 장식 값 = 기준(유저의 하루 별 수입) × 0.8 → 누구나 하루 하나쯤, 일주일이면 완성 (D-355, 사용자 결정).
+  /// 장식 값 = 기준(유저의 하루 별 수입) × [step] → 누구나 하루 하나 넘게, 일주일 안에 완성 (D-355 → D-472, 사용자 결정).
   /// 그만큼 본 구역 진도가 조용히 늦춰진다. 다음 장식 값은 앞 장식을 놓을 때의 별 수입으로 정하고, 그 뒤로는 내려가기만 한다.
-  static const List<double> steps = [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8];
+  static const int count = 8;
+
+  /// 장식 하나가 하루 별 수입의 몇 배인가 (D-472: 0.8 → 0.6, 원격 `event_share`).
+  static double get step => Tuning.eventShare;
 
   /// 이벤트 정원이 하루 별 수입을 붙잡는 몫 (D-432). 처음 온 사람은 엿새 동안 본 정원이 멈춰 있어 절반,
   /// 6회차부터는 본 정원이 새로 열리기를 기다리며 별이 쌓이기만 해서 1.75배 (열흘 남짓 꾸민다).
   static double shareOf(int run) => run <= 1
-      ? 0.5
+      ? 2 / 3
       : run < Renewal.fadeRun
       ? 1
       : 1.75;
 
   /// 기준 하한 · 상한 (막 시작한 유저 · 튀는 날 대비).
-  static const int baseMin = 60, baseMax = 200000;
+  static const int baseMin = 80, baseMax = 200000;
 
   /// 본 정원에 쓰려고 모아 둔 별이 많으면 그 절반을 다음 장식 값에 얹는다 (D-355): 하루 수입의 몇 배를
   /// 들고 시작한 유저도 하루 이틀 만에 끝나지 않게. 두세 개 놓으면 모아 둔 별이 줄어 보통 값이 된다.
@@ -59,13 +63,12 @@ class EventGardens {
 
   /// 하루 수입만큼은 누구나 들고 있으니 얹지 않는다 (D-464): 첫 장식만 유난히 비싸 보이던 것.
   static int baseOf(int dailyStars, {int saved = 0}) =>
-      (dailyStars + max(0, saved - dailyStars) * savedShare / steps.first)
+      (dailyStars + max(0, saved - dailyStars) * savedShare / step)
           .round()
           .clamp(baseMin, baseMax);
 
-  /// n번째 장식 값 (5 단위).
-  static int costAt(int base, int n) =>
-      max(5, (base * steps[n] / 5).round() * 5);
+  /// 장식 값 (5 단위). 몇 번째든 같다.
+  static int costAt(int base) => max(5, (base * step / 5).round() * 5);
 
   /// 정원 창 구역 번호의 시작 (E-01 = 1001).
   static const int viewBase = 1000;

@@ -152,7 +152,7 @@ void main() {
     g.stars = 20000;
     final s0 = g.stars;
     var paid = 0;
-    for (var i = 0; i < EventGardens.steps.length; i++) {
+    for (var i = 0; i < EventGardens.count; i++) {
       paid += g.eventDecorCost('onsen');
       expect(g.placeEventDecor('onsen', i), isTrue);
     }
@@ -204,12 +204,12 @@ void main() {
     expect(g.eventGardensVisible, [ev]);
     g.stars = 5000;
     final base = g.eventBase('onsen');
-    expect(g.slotCost(ev.view, 3), EventGardens.costAt(base, 0));
+    expect(g.slotCost(ev.view, 3), EventGardens.costAt(base));
     expect(g.placeAt(ev.view, 3), isTrue);
     expect(g.isPlaced(ev.view, 3), isTrue);
     expect(g.isPlaced(ev.view, 0), isFalse);
     // 다음 장식 값: 별이 줄었으니 얹힌 몫도 준다 (D-355)
-    expect(g.slotCost(ev.view, 0), lessThan(EventGardens.costAt(base, 0)));
+    expect(g.slotCost(ev.view, 0), lessThan(EventGardens.costAt(base)));
     for (var i = 0; i < 8; i++) {
       g.stars = 5000;
       if (i != 3) g.placeAt(ev.view, i);
@@ -270,24 +270,24 @@ void main() {
   test('다음 이벤트 장식 값: 앞 장식을 놓을 때의 별 수입, 그 뒤로는 내려가기만 (D-355)', () {
     final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
     now = DateTime(2027, 1, 7);
-    expect(g.eventDecorCost('onsen'), 320);
+    expect(g.eventDecorCost('onsen'), 240);
     // 적게 버는 날이 이어지면 내려간다
     for (var d = 7; d <= 13; d++) {
       g.starDays['2027-1-$d'] = 100;
     }
     g.starDays.removeWhere((k, _) => int.parse(k.split('-').last) < 7);
     now = DateTime(2027, 1, 14);
-    expect(g.eventDecorCost('onsen'), 80);
+    expect(g.eventDecorCost('onsen'), 60);
     // 많이 벌어도 지금 모으던 장식 값은 그대로, 다음 장식부터 오른다
     for (var d = 14; d <= 20; d++) {
       g.starDays['2027-1-$d'] = 900;
     }
     g.starDays.removeWhere((k, _) => int.parse(k.split('-').last) < 14);
     now = DateTime(2027, 1, 21);
-    expect(g.eventDecorCost('onsen'), 80);
-    g.stars = 80;
+    expect(g.eventDecorCost('onsen'), 60);
+    g.stars = 60;
     expect(g.placeEventDecor('onsen', 0), isTrue);
-    expect(g.eventDecorCost('onsen'), 720);
+    expect(g.eventDecorCost('onsen'), 540);
   });
 
   test('이벤트 정원을 꾸미는 날은 도장 별이 나오지 않는다 (D-355)', () {
@@ -296,8 +296,8 @@ void main() {
     now = DateTime(2027, 1, 7);
     g.debugDryDays(5);
     // 며칠 못 놓았으면: 본 정원이 아니라 이벤트 장식 값의 0.8
-    expect(g.stampStarsDue, (320 * CheckIn.stampStarShare).round());
-    g.stars = 320;
+    expect(g.stampStarsDue, (240 * CheckIn.stampStarShare).round());
+    g.stars = 240;
     expect(g.placeEventDecor('onsen', 0), isTrue);
     expect(g.stampStarsDue, 0);
     now = DateTime(2027, 1, 8);
@@ -310,8 +310,32 @@ void main() {
     expect(g.starDays['2027-1-8'] ?? 0, 0);
   });
 
-  test('장식 값 = 유저마다의 하루 별 수입 × 0.8 + 모아 둔 별의 절반 (D-355)', () {
-    expect(EventGardens.steps, everyElement(0.8));
+  test('이벤트 정원을 꾸미는 동안은 더 싼 본 정원 장식을 먼저 권하지 않는다 (D-472)', () {
+    final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
+    now = DateTime(2027, 1, 7);
+    final ev = g.eventGardenOpen!;
+    final home = g.nextDecorCost!, cost = g.eventDecorCost('onsen');
+    expect(home, lessThan(cost));
+    // 알림을 보기 전에는 예전처럼 본 정원
+    g.stars = home;
+    expect(g.decorReady?.area, g.currentArea);
+    expect(g.starGoal?.kind, GoalKind.decor);
+    g.markEventNotice('onsen');
+    expect(g.starGoal, isNull);
+    // 둘 다 살 수 있으면 이벤트 장식
+    g.stars = cost;
+    expect(g.decorReady?.area, ev.view);
+    for (var i = 0; i < EventGardens.count; i++) {
+      g.stars = 99999;
+      expect(g.placeEventDecor('onsen', i), isTrue);
+    }
+    // 다 꾸미면 다시 본 정원
+    expect(g.decorReady?.area, g.currentArea);
+    expect(g.starGoal?.kind, GoalKind.decor);
+  });
+
+  test('장식 값 = 유저마다의 하루 별 수입 × 0.6 + 모아 둔 별의 절반 (D-355)', () {
+    expect(EventGardens.step, 0.6);
     final g = make()..renewCount = 2; // 첫 회차는 반값 (D-432)
     g.level = 10;
     g.stars = 0;
@@ -323,24 +347,24 @@ void main() {
     expect(g.dailyStarIncome, 300);
     EventPass.debugEvent = EventPass.byId('onsen');
     expect(g.eventBase('onsen'), 300);
-    expect(g.eventDecorCost('onsen'), 240);
+    expect(g.eventDecorCost('onsen'), 180);
     // 수입이 늘어도 지금 장식 값은 그대로, 저장 · 불러오기에도
     g.starDays['2027-1-5'] = 9000;
     expect(g.eventBase('onsen'), 300);
     final g2 = make()..loadJson(g.toJson());
     expect(g2.eventBase('onsen'), 300);
     // 하루치까지는 얹지 않고(D-464), 하루 수입의 다섯 배면 넘는 만큼의 절반이 얹힌다. 별을 쓰면 다시 보통 값
-    expect(EventGardens.costAt(EventGardens.baseOf(300, saved: 300), 0), 240);
+    expect(EventGardens.costAt(EventGardens.baseOf(300, saved: 300)), 180);
     expect(
-      EventGardens.costAt(EventGardens.baseOf(300, saved: 1500), 0),
-      240 + 600,
+      EventGardens.costAt(EventGardens.baseOf(300, saved: 1500)),
+      180 + 600,
     );
     // 이야기만 본 사람은 이벤트 창을 아직 모른다 (D-464). 저장에도 남는다
     g.markEventStorySeen('onsen:0');
     expect(g.eventSheetSeen('onsen'), isFalse);
     g.markEventSheet('onsen');
     expect((make()..loadJson(g.toJson())).eventSheetSeen('onsen'), isTrue);
-    // 기록이 없는 새 유저는 지금 구역 장식 평균, 하한 60
+    // 기록이 없는 새 유저는 지금 구역 장식 평균, 하한 80
     final g3 = make();
     expect(g3.dailyStarIncome, greaterThan(0));
     expect(EventGardens.baseOf(10), EventGardens.baseMin);

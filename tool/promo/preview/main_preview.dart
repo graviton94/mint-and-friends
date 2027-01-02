@@ -185,7 +185,7 @@ Future<void> main() async {
   if (starsQ != null) game.stars = starsQ;
   if (scenario != 'intro') game.storyIntroSeen = true;
   for (final e in EventPass.events) { for (final a in ['0', '1a', '1', '2']) { game.eventStorySeen.add('${e.id}:$a'); } }
-  if (Uri.base.queryParameters['ev'] == 'seen') { final d = game.now;  game.questDay = '${d.year}-${d.month}-${d.day}'; game.questCounts[QuestKind.merge] = 30; game.questCounts[QuestKind.basket] = 30; }
+  if (Uri.base.queryParameters['ev'] == 'seen') { final d = game.now;  game.questDay = '${d.year}-${d.month}-${d.day}'; game.questCounts[QuestKind.merge] = 30; game.questCounts[QuestKind.spark] = 30; }
   if (Uri.base.queryParameters['ev'] == '1') game.eventStorySeen.remove('onsen:0');
   // 스토어 · 사이트 캡처 장면 (tool/promo/store)
   if (scenario != 'talk' && scenario != 'fresh') game.eventStorySeen.addAll(['meet:0','meet:1','meet:2','meet:3','meet:4','meet:5','meet:6','reunion:7','meet:8','meet:9']);
@@ -528,7 +528,7 @@ Future<void> main() async {
         if (scenario == 'confirm') { confirmPurchase(ctx, art: Art.icon('sparkle'), title: tr('boost.lucky'), price: '[[diamond]] 20', detail: tr('boost.lucky.note')); }
         if (scenario == 'notifask') { showNotifyAsk(ctx, reward: true); }
         if (scenario == 'offers') { game.currentArea = 2; game.piggyGems = 612; game.milestoneKey = 'lv:20'; game.milestoneUntil = game.now.add(const Duration(hours: 17, minutes: 42)); game.energy = 3; game.gems = 4321; showShopSheet(ctx, billing, game, watchAd: (_) async => true); }
-        if (scenario == 'event') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == (Uri.base.queryParameters['ev'] ?? 'onsen')); game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 6; if (Uri.base.queryParameters['got'] == '1') { for (var i = 0; i < game.eventStep; i++) { game.claimEventStep(i, premium: false); } } game.claimEventStep(0, premium: false); game.claimEventStep(1, premium: false); game.debugQuest(QuestKind.basket); game.debugQuest(QuestKind.visit); for (var i = 0; i < 30; i++) { game.debugQuest(QuestKind.merge); } showEventSheet(ctx, billing, game, watchAd: (_) async => true, tab: int.tryParse(Uri.base.queryParameters['tab'] ?? '')); }
+        if (scenario == 'event') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == (Uri.base.queryParameters['ev'] ?? 'onsen')); game.currentEvent; game.eventStep = int.tryParse(Uri.base.queryParameters['step'] ?? '') ?? 6; if (Uri.base.queryParameters['got'] == '1') { for (var i = 0; i < game.eventStep; i++) { game.claimEventStep(i, premium: false); } } game.claimEventStep(0, premium: false); game.claimEventStep(1, premium: false); game.debugQuest(QuestKind.spark); game.debugQuest(QuestKind.visit); for (var i = 0; i < 30; i++) { game.debugQuest(QuestKind.merge); } showEventSheet(ctx, billing, game, watchAd: (_) async => true, tab: int.tryParse(Uri.base.queryParameters['tab'] ?? '')); }
         if (scenario == 'dress') { showDressSheet(ctx, game, rings: Uri.base.queryParameters['tab'] == '1'); }
         if (scenario == 'dressgift') { showDressGift(ctx, game, Dress.byKey(Uri.base.queryParameters['k'] ?? 'set:flower')!); }
         if (dq['dressev'] != null) { Future.delayed(const Duration(seconds: 16), () => game.debugEmit(DressEvent([for (final k in dq['dressev']!.split(',')) Dress.byKey(k)!]))); }
@@ -746,7 +746,7 @@ Future<void> main() async {
         if (scenario == 'newyear') showNewYear(ctx, game);
         if (scenario == 'passgarden') showGardenPassOpened(ctx);
         if (scenario == 'starter') showStarterOffer(ctx, billing, game);
-        if (scenario == 'evhome') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 2, 5}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
+        if (scenario == 'evhome') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = int.tryParse(Uri.base.queryParameters['stars'] ?? '') ?? 140; if (Uri.base.queryParameters['stars'] != null) game.markEventNotice(EventPass.debugEvent!.id); game.eventGardens[EventPass.debugEvent!.id] = {0, 2, 5}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'ccfull') { EventPass.debugEvent = EventPass.events.firstWhere((e) => e.id == 'cocoa'); if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens['cocoa'] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, 'cocoa'); }
         if (scenario == 'evfull') { EventPass.debugEvent = EventPass.byId(Uri.base.queryParameters['ev'] ?? 'onsen')!; if (game.level < 5) game.level = 12; game.stars = 140; game.eventGardens[EventPass.debugEvent!.id] = {0, 1, 2, 3, 4, 5, 6, 7}; openEventGarden(ctx, game, EventPass.debugEvent!.id); }
         if (scenario == 'nlast') { EventPass.debugEvent = EventPass.events.first; showEventLastDay(ctx, game, EventPass.events.first, onGo: () {}); }

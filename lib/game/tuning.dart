@@ -152,6 +152,12 @@ class Tuning {
   /// 화단 (D-414): 정원 하나를 모두 금빛으로 만드는 별 = 그 정원을 꾸민 별 × 이 값. 0 이면 닫힌다.
   static double bedShare = 0.3;
 
+  /// 이벤트 정원 장식 하나 = 하루 별 수입의 몇 배 (D-472, 원격 event_share).
+  static double eventShare = 0.6;
+
+  /// 이벤트 하루 퀘스트: 반짝 아이템을 몇 개 쓰나 (D-474, 원격 event_spark_quest).
+  static int eventSparkQuest = 5;
+
   /// 부탁을 바꾸면 별이 전보다 적어도 이만큼 배로 (D-409). 광고까지 보고 별 적은 부탁이 오지 않게.
   static double rerollStars = 1.3;
   static int tripPopularMask = 0;
@@ -264,6 +270,8 @@ class Tuning {
     'guest_star_day': (0, 0.5, (v) => guestStarDay = v.toDouble()),
     'guest_card_rate': (0, 1, (v) => guestCardRate = v.toDouble()),
     'bed_share': (0, 3, (v) => bedShare = v.toDouble()),
+    'event_share': (0.2, 1.5, (v) => eventShare = v.toDouble()),
+    'event_spark_quest': (1, 50, (v) => eventSparkQuest = v.toInt()),
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
     'trip_coin_return': (0, 5, (v) => tripCoinReturn = v.toDouble()),
@@ -331,6 +339,8 @@ class Tuning {
     'guest_star_day': 0.05,
     'guest_card_rate': 0.1,
     'bed_share': 0.3,
+    'event_share': 0.6,
+    'event_spark_quest': 5,
     'trip_open': 1,
     'trip_cost_hours': 0.1,
     'trip_coin_return': 5.0,
