@@ -41,4 +41,4 @@ for i, es in ev.items():
         elif pos * SR >= len(s): on, pos = None, 0.0
 if miss: print('못 찾은 소리', miss)
 pk = float(np.abs(mix).max() or 1); print('소리', dict(sorted(count.items(), key=lambda x: -x[1])[:12]), f'최대 {pk:.2f}')
-subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', D + '/video.mp4', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'alimiter=limit=0.95:level=false', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', OUT], input=mix.tobytes(), check=True)
+subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', D + '/video.mkv', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'alimiter=limit=0.95:level=false', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', OUT], input=mix.tobytes(), check=True)

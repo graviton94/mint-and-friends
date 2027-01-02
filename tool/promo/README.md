@@ -58,4 +58,5 @@ PROMO_PAR=2 node tool/promo/record.js <episode.json> en <출력 폴더>
 - `play/film_run.js 장면 출력폴더` : 진짜 `lib/main.dart` 로 만든 웹 앱(`URL`, 기본 localhost:8873)을 가상 시계로 돌리며 자동으로 플레이하고, 기다리는 시간까지 한 칸도 빼지 않고 찍는다 (1080×1920, 30fps). `play/mix.py 폴더` 가 게임이 실제로 낸 소리를 그 시각 · 크기로 붙인다.
 - 장면(`play/scenes.js`): first · daily · event1 · event2 · long. 시험 저장(`play/saves`)은 경제 시뮬레이터가 게임 규칙대로 플레이한 결과다 (실제 유저 저장이 아니다). `prep.js` 는 이미 지난 안내를 본 것으로 표시만 한다.
 - 웹 앱의 `version.json` 에 출시 버전을 적는다 (안 적으면 쪽지에 1.0.0 으로 나온다).
-- 에뮬레이터 녹화(`promo-capture.yml` · `play/run.js`)는 2027-01-02 에 여섯 설정을 재 봤는데 가장 나은 것이 초당 10장이라 홍보에 못 쓴다 (그래픽카드가 없는 컴퓨터). 기기 확인용으로만.
+- `promo-capture.yml` (손으로만 시작): 다섯 장면을 GitHub 에서 동시에 찍어 초안 릴리스에 올린다. 돌리기 전에 사용자에게 묻는다.
+- 에뮬레이터 녹화는 2027-01-02 에 여섯 설정을 재 봤는데 가장 나은 것이 초당 10장이었다 (GitHub 컴퓨터에 그래픽카드가 없다). 그 도구는 지웠고 커밋 `e10929fb` 에 남아 있다.

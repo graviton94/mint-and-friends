@@ -20,7 +20,7 @@ exports.daily = { save: 'daily', run: async (b, B, ch, T) => {
   await B.own(); ch('합치기와 부탁'); await B.play(T(5), { decor: false });
   ch('부탁 바꾸기: 더 쉽게!'); await B.swap(/^더 쉽게!/, 'max'); ch('바뀐 부탁 들어주기'); await B.play(T(8));
   ch('부탁 바꾸기: 더 많이!'); await B.swap(/^더 많이!/, 'max'); ch('더 많은 별 받기'); await B.play(T(12));
-  await B.upgrade(4); ch('이어서 플레이'); await B.play(T(16)); await B.close();
+  await B.upgrade(4); ch('이어서 플레이'); await B.play(T(14)); await B.close();
   await b.tap(353, B.g.gy - 3); await look(b, B, ch, '정원 크게 보기'); if (await B.tapText(/^자랑하기/, 4000)) await look(b, B, ch, '자랑하기 창'); await B.close();
 } };
 
@@ -39,7 +39,7 @@ exports.event1 = { save: 'event1', run: async (b, B, ch, T) => {
 } };
 exports.event2 = { save: 'event2', run: async (b, B, ch, T) => {
   await start(b, B, ch); ch('모아 둔 코인 · 출석'); await B.settle(25); await B.inbox(/^업적/, '업적 보상'); ch('온천 정원 마무리 꾸미기');
-  await B.play(T(8)); await eventSheet(b, B, ch); ch('온천 정원 마무리 꾸미기'); await B.play(T(16));
+  await B.play(T(5)); await eventSheet(b, B, ch); ch('온천 정원 마무리 꾸미기'); await B.play(T(9));
   await eventSheet(b, B, ch); await b.tap(353, B.g.gy - 3); await look(b, B, ch, '온천 정원 크게 보기'); await B.close();
 } };
 

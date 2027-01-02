@@ -1,150 +1,79 @@
 name: Promo capture
 
-# 홍보용 실제 플레이 녹화 (M-0102-CC-MINT145-EMU-CAPTURE): 정해진 출시 커밋의 릴리스 APK(x86_64)를 안드로이드
-# 에뮬레이터에 깔고, 유저 유형마다 시험 저장으로 시작해 끊지 않고 녹화한다. 앱 코드는 바꾸지 않는다.
-# 에뮬레이터는 인터넷을 끈 채 돌아 운영 서버 · 분석 · 광고에 아무것도 보내지 않는다.
-# 결과는 초안 릴리스(주인만 봄)에 올린다. 공개 저장소의 아티팩트는 누구나 받을 수 있어서 쓰지 않는다.
+# 유저 유형별 실제 플레이를 끊김 없는 30fps 로 찍는다 (tool/promo/README.md "오래 이어지는 실제 플레이").
+# 정해진 출시 커밋의 진짜 lib/main.dart 를 웹으로 만들어 가상 시계로 돌린다. 비밀 값을 쓰지 않고, 브라우저의 인터넷도 막는다.
+# 결과는 초안 릴리스(주인만 봄)에 올린다.
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: build commit
+        description: app code commit
         default: de624902
       build:
-        description: "build-name+number shown in the app"
+        description: version+number shown in the app
         default: "1.4.5+1143"
-      runs:
-        description: 'JSON: [{"scene":"first","size":"1080x1920","dens":"440","limit":"1200","rate":"8000000","app":"skia|app","rec":"sr|sc","gpu":"…","name":"…"}]'
-        default: '[{"scene":"trial","size":"720x1280","dens":"293","limit":"240","rate":"6000000"}]'
+      scenes:
+        description: JSON list
+        default: '["first","daily","event1","event2","long"]'
 
 permissions:
   contents: write
 
-env:
-  FLUTTER_VERSION: "3.50.0"
-
 jobs:
-  apk:
+  release:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
-      - name: APK cache
-        id: apk
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/apk
-          key: promo-apk2-${{ inputs.ref }}-${{ inputs.build }}
-      - uses: actions/checkout@v5
-        if: steps.apk.outputs.cache-hit != 'true'
-        with:
-          fetch-depth: 0
-      - if: steps.apk.outputs.cache-hit != 'true'
-        env:
-          REF: ${{ inputs.ref }}
-        run: git checkout "$REF"
-      - uses: actions/setup-java@v5
-        if: steps.apk.outputs.cache-hit != 'true'
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: subosito/flutter-action@v2
-        if: steps.apk.outputs.cache-hit != 'true'
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Build release APK (x86_64)
-        if: steps.apk.outputs.cache-hit != 'true'
-        env:
-          P: ${{ secrets.SIDELOAD_PASSPHRASE }}
-          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          WEB: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-          KAKAO: ${{ secrets.KAKAO_NATIVE_APP_KEY }}
-          HF_SIDELOAD_PASSWORD: ${{ secrets.SIDELOAD_PASSPHRASE }}
-          B: ${{ inputs.build }}
-        run: |
-          flutter pub get
-          if [ -n "$P" ] && [ -f android/keystore/sideload.jks.gpg ]; then
-            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 -d -o "$RUNNER_TEMP/sideload.jks" android/keystore/sideload.jks.gpg 3<<<"$P"
-            export HF_SIDELOAD_STORE="$RUNNER_TEMP/sideload.jks"
-          fi
-          python3 tool/ci_defines.py > "$RUNNER_TEMP/app.defines"
-          K=$(printf %s "$KAKAO" | tr -d '[:space:]'); if [ -n "$K" ]; then export HF_KAKAO_NATIVE_APP_KEY="$K"; fi
-          flutter build apk --release --target-platform android-x64 --build-name="${B%+*}" --build-number="${B#*+}" $(cat "$RUNNER_TEMP/app.defines")
-          mkdir -p "$RUNNER_TEMP/apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apk/app.apk"
-          # 그래픽카드가 없는 컴퓨터용: 그리기 엔진 설정 한 줄만 다른 같은 앱 (이 작업 안에서만, 저장소 코드는 그대로)
-          sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" /></application>#' android/app/src/main/AndroidManifest.xml
-          grep -c EnableImpeller android/app/src/main/AndroidManifest.xml
-          flutter build apk --release --target-platform android-x64 --build-name="${B%+*}" --build-number="${B#*+}" $(cat "$RUNNER_TEMP/app.defines")
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apk/skia.apk"
-      - name: Draft release for the results
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "promo-capture-${{ github.run_id }}" --draft --title "Promo capture ${{ github.run_id }}" --notes "홍보용 실제 플레이 녹화" -R "$GITHUB_REPOSITORY"
+          TAG: promo-capture-${{ github.run_id }}
+        run: gh release create "$TAG" --draft --title "$TAG" --notes "홍보용 실제 플레이 녹화" -R "$GITHUB_REPOSITORY"
 
-  play:
-    needs: apk
+  film:
+    needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        run: ${{ fromJSON(inputs.runs) }}
+        scene: ${{ fromJSON(inputs.scenes) }}
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: tool/promo/play
-      - uses: actions/cache/restore@v4
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
         with:
-          path: ${{ runner.temp }}/apk
-          key: promo-apk2-${{ inputs.ref }}-${{ inputs.build }}
-          fail-on-cache-miss: true
-      - name: Enable KVM · sound
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg pulseaudio libpulse0 xvfb libgl1-mesa-dri libegl1 libgles2 >/dev/null
-          pulseaudio --start --exit-idle-time=-1 || true
-          pactl load-module module-null-sink sink_name=cap && pactl set-default-sink cap || true
-          Xvfb :7 -screen 0 1280x1400x24 >/dev/null 2>&1 &
-          curl -fsSL https://github.com/Genymobile/scrcpy/releases/download/v3.1/scrcpy-linux-x86_64-v3.1.tar.gz | tar xz -C "$RUNNER_TEMP"
-          ls "$RUNNER_TEMP"/scrcpy-linux-x86_64-v3.1
-      - name: Play and record
-        uses: reactivecircus/android-emulator-runner@v2
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+      - name: Web build of the real app
         env:
-          SIZE: ${{ matrix.run.size }}
-          DENS: ${{ matrix.run.dens }}
-          LIMIT: ${{ matrix.run.limit }}
-          RATE: ${{ matrix.run.rate }}
-          REC: ${{ matrix.run.rec || 'sr' }}
-          APP: ${{ matrix.run.app || 'skia' }}
-          DISPLAY: ":7"
-          ADB: /usr/local/lib/android/sdk/platform-tools/adb
-          SCRCPY: ${{ runner.temp }}/scrcpy-linux-x86_64-v3.1/scrcpy
-          SCENE: ${{ matrix.run.scene }}
-          QEMU_AUDIO_DRV: pa
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          ram-size: 4096M
-          disk-size: 8G
-          disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.run.gpu || 'swiftshader_indirect' }} -no-boot-anim -no-snapshot -audio pa
-          script: bash tool/promo/play/one.sh "$RUNNER_TEMP/apk/$APP.apk" "$SCENE" cap-out
+          REF: ${{ inputs.ref }}
+          B: ${{ inputs.build }}
+        run: |
+          cp -r tool/promo "$RUNNER_TEMP/promo"
+          git checkout -q "$REF"; rm -rf tool/promo; cp -r "$RUNNER_TEMP/promo" tool/promo
+          bash tool/promo/play/web.sh "$RUNNER_TEMP/app" "${B%+*}" "${B#*+}"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg python3-numpy >/dev/null
+          cd "$RUNNER_TEMP"; npm init -y >/dev/null; npm i playwright >/dev/null; npx playwright install --with-deps chromium >/dev/null
+      - name: Film
+        env:
+          SCENE: ${{ matrix.scene }}
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: |
+          (cd "$RUNNER_TEMP/app/build/web" && python3 -m http.server 8873 >/dev/null 2>&1 &) ; sleep 2
+          mkdir -p out; node tool/promo/play/film_run.js "$SCENE" out 1080 18 & P=$!
+          while kill -0 $P 2>/dev/null; do sleep 60; tail -n 1 out/log.txt || true; done
+          python3 tool/promo/play/mix.py out out/play.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,avg_frame_rate,duration -of default=nw=1 out/play.mp4 | tee out/info.txt
       - name: Save to draft release
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: promo-capture-${{ github.run_id }}
-          NAME: ${{ matrix.run.name || format('{0}-{1}', matrix.run.scene, matrix.run.size) }}
+          SCENE: ${{ matrix.scene }}
         run: |
-          ls -la cap-out || exit 0
-          mkdir up; (cd cap-out && zip -qr "../up/$NAME-notes.zip" . -x '*.mp4' -x '*.wav')
-          for f in raw play; do [ -s cap-out/$f.mp4 ] && cp "cap-out/$f.mp4" "up/$NAME-$f.mp4"; done
-          for i in 1 2 3 4 5 6; do
-            gh release upload "$TAG" up/* --clobber -R "$GITHUB_REPOSITORY" && break; sleep 10
-          done
+          mkdir -p up; [ -s out/play.mp4 ] && cp out/play.mp4 "up/$SCENE.mp4"
+          (cd out && zip -qr "../up/$SCENE-notes.zip" . -x '*.mp4' -x '*.mkv')
+          for i in 1 2 3 4 5; do gh release upload "$TAG" up/* --clobber -R "$GITHUB_REPOSITORY" && break; sleep 15; done
