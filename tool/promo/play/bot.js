@@ -44,7 +44,8 @@ module.exports = (b, log) => {
     if (go) { await b.sleep(read(u.filter(e => !e.b).map(e => e.t).join('').slice(0, 60))); await B.tapOn(go, 'go'); await b.sleep(1600); return false; }
     // 이야기에서 대답 고르기: 아래쪽 단추 둘
     const many = u.filter(e => e.b && e.t).length > 7;
-    const ch = many ? [] : u.filter(e => e.b && e.t && e.cy > 420 && e.h < 90 && !R.no.test(e.t) && !R.skip.test(e.t));
+    const ch = many ? [] : u.filter(e => e.b && e.t && e.cy > 420 && e.h < 90 && !R.no.test(e.t) && !R.skip.test(e.t) && !/\?$/.test(e.t));
+    B._rep = ch[0] && ch[0].t === B._lastCh ? (B._rep || 0) + 1 : 0; B._lastCh = ch[0] && ch[0].t; if (B._rep > 2) { B._rep = 0; await B.back(); await b.sleep(1500); return false; }
     if (big || ch.length) { await b.sleep(1800); if (ch.length) { await B.tapOn(ch[0], 'choice'); await b.sleep(1800); return false; } }
     const x = B.find(u, R.close, true)[0];
     if (x) { await b.sleep(1800); await B.tapOn(x, 'close'); await b.sleep(1400); return false; }
@@ -88,7 +89,7 @@ module.exports = (b, log) => {
   B.swap = async (re, which = 0) => {
     for (let i = 0; i < 4; i++) {
       const bb = (await B.bubbles()).sort((x, y) => num(x.t) - num(y.t)); if (!bb.length) { await b.sleep(2500); continue; }
-      const t = bb[which === 'max' ? bb.length - 1 : 0]; await B.tapOn(t, 'order'); await b.sleep(3200);
+      const t = bb[which === 'max' ? (bb.length * 9 - 1 - i) % bb.length : i % bb.length]; await B.tapOn(t, 'order'); await b.sleep(3200);
       const u = await B.ui(); const c = B.find(u, re, true)[0]; if (!c) { log('order window? ' + u.filter(e => e.b).map(e => e.t).join('|').slice(0, 160)); await B.close(); continue; }
       await b.sleep(1200); await B.tapOn(c, 'swap'); await b.sleep(4200); await B.close(); return true;
     } return false;
