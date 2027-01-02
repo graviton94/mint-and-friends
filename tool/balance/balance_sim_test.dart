@@ -523,10 +523,13 @@ class Sim {
     first('고급디자인 96', g.ownedStyles.length >= 96);
   }
 
+  // 이벤트 장식과 본 정원 장식 중 무엇을 먼저 사나: SIM_EVMODE=event(기본) | home (D-472)
+  static final String _evm = Platform.environment['SIM_EVMODE'] ?? 'event';
+  final List<String> evLog = []; int _evD = -1;
   final Set<String> _nd = {}; bool _nw = false;
   void placeDecor() {
     final open = _ev && g.currentEvent != null && !g.eventDone(g.currentEvent!.id);
-    if (open && g.areaTop >= 1 && g.stars < (g.nextDecorCost ?? 0) + g.eventDecorCost(g.currentEvent!.id)) return;
+    if (_evm == 'event' && open && g.areaTop >= 1 && g.stars < (g.nextDecorCost ?? 0) + g.eventDecorCost(g.currentEvent!.id)) return;
     for (var s = 0; s < Garden.slotsPerArea; s++) {
       if (g.canPlace(s)) {
         { final k = '${Garden.areaAt(g.currentArea).id}:$s'; final nw = _nd.add(k); _nw = nw; cnt(nw ? 'decNew' : 'decRep'); if (nw && firstNewDecor == null) { firstNewDecor = dayF; playAtNew = runPlay ~/ 60; } }
@@ -826,8 +829,8 @@ class Sim {
         deliverAll();
         handleMax();
         bloom();
-        eventDecor();
-        placeDecor();
+        if (_ev && g.currentEvent != null && !g.eventDone(g.currentEvent!.id) && g.level >= 3 && dayF.floor() != _evD) { _evD = dayF.floor(); final h = [for (var i = 0; i < 8; i++) if (!g.placed.contains(i) && !g.areaLocked) g.decorCost(i)]..sort(); evLog.add('${_evD + 1}:${g.currentEvent!.id}:R${g.renewCount}a${g.currentArea + 1}:${g.eventPlaced(g.currentEvent!.id).length}:ev${g.eventDecorCost(g.currentEvent!.id)}:home${h.isEmpty ? 0 : h.first}:inc${g.dailyStarIncome}:st${g.stars}'); }
+        if (_evm == 'home') { placeDecor(); eventDecor(); } else { eventDecor(); placeDecor(); }
         stageFx();
         maybeRenew(day);
         buyStuff();
@@ -1125,6 +1128,7 @@ class Sim {
     })}');
     b.writeln('TRIPS $tripSends cards ${tripCards.length}');
     b.writeln('EVSTARS ${evStars.round()}');
+    b.writeln('EVLOG ${evLog.join(' ')}');
     ledClose(); ledRows.forEach(b.writeln);
     runClose(); for (final x in [...nv, ...runRows, ...dayRows2]) { b.writeln(x); }
     for (final e in mon.entries) { b.writeln('MON ${e.key + 1} ${e.value.entries.map((x) => '${x.key}=${x.value.round()}').join(' ')}'); }

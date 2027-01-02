@@ -5,8 +5,15 @@ import 'package:mint_and_friends/game/config.dart';
 import 'package:mint_and_friends/game/event_garden.dart';
 import 'package:mint_and_friends/game/event_pass.dart';
 import 'package:mint_and_friends/game/game_state.dart';
+import 'package:mint_and_friends/game/tuning.dart';
 import 'package:mint_and_friends/game/photo_cards.dart';
 import 'package:mint_and_friends/ui/story_talk.dart';
+
+/// 본 정원 값에 맞춰 내리기(D-475)를 끄고 제 값만 본다.
+void fullPrice() {
+  Tuning.eventLow = 1;
+  addTearDown(() => Tuning.eventLow = 0.67);
+}
 
 /// 사진 카드 (D-239) · 이벤트 정원 (D-240).
 void main() {
@@ -268,6 +275,7 @@ void main() {
   }
 
   test('다음 이벤트 장식 값: 앞 장식을 놓을 때의 별 수입, 그 뒤로는 내려가기만 (D-355)', () {
+    fullPrice();
     final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
     now = DateTime(2027, 1, 7);
     expect(g.eventDecorCost('onsen'), 240);
@@ -290,7 +298,38 @@ void main() {
     expect(g.eventDecorCost('onsen'), 540);
   });
 
+  test('본 정원 다음 장식보다 조금 싸게, 제 값의 3분의 2 밑으로는 아니다 (D-475)', () {
+    now = DateTime(2027, 1, 7);
+    for (final day in [30, 120, 400, 1500]) {
+      final g = earning({for (var d = 1; d <= 6; d++) d: day})..renewCount = 2;
+      final full = EventGardens.costAt(EventGardens.baseOf(day));
+      final home = g.nextDecorCost!, cost = g.eventDecorCost('onsen');
+      expect(cost, lessThanOrEqualTo(full));
+      expect(cost, greaterThanOrEqualTo((full * Tuning.eventLow).floor() - 5));
+      if (home * 0.9 < full * Tuning.eventLow) continue;
+      expect(cost, lessThan(home), reason: '$day');
+    }
+    // 첫 회차는 제 값 그대로
+    final g = earning({for (var d = 1; d <= 6; d++) d: 400});
+    expect(g.renewCount, 1);
+    expect(g.eventDecorCost('onsen'), 160);
+  });
+
+  test('칸 보상 별은 이벤트 장식 값을 따른다 (D-475)', () {
+    now = DateTime(2027, 1, 7);
+    final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
+    expect(g.currentEvent?.id, 'onsen');
+    const r = StepReward(RewardKind.stars, 25);
+    // 본 정원 장식(몇 별)이 아니라 이벤트 장식 제 값 240 의 25%
+    expect(g.nextDecorCost, lessThan(100));
+    expect(g.rewardAmount(r), 60);
+    // 별을 모아 두어도 늘지 않는다
+    g.stars = 9999;
+    expect(g.rewardAmount(r), 60);
+  });
+
   test('이벤트 정원을 꾸미는 날은 도장 별이 나오지 않는다 (D-355)', () {
+    fullPrice();
     final g = earning({for (var d = 1; d <= 6; d++) d: 400})..renewCount = 2;
     g.markEventNotice('onsen');
     now = DateTime(2027, 1, 7);
@@ -335,6 +374,7 @@ void main() {
   });
 
   test('장식 값 = 유저마다의 하루 별 수입 × 0.6 + 모아 둔 별의 절반 (D-355)', () {
+    fullPrice();
     expect(EventGardens.step, 0.6);
     final g = make()..renewCount = 2; // 첫 회차는 반값 (D-432)
     g.level = 10;

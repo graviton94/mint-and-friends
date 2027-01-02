@@ -5856,9 +5856,21 @@ class GameState extends ChangeNotifier {
       500 * inflation * Tuning.coinScale,
       rewardIncomePerSec * 3600 * r.amount,
     ).round(),
-    RewardKind.stars => max(5, (_nextDecorStars * r.amount / 100).round()),
+    RewardKind.stars => max(5, (_eventStarUnit * r.amount / 100).round()),
     _ => r.amount,
   };
+
+  /// 칸 보상 별의 기준 (D-475): 본 정원 다음 장식 값과 이벤트 장식 값 중 큰 쪽. 재단장 직후에는 본 정원 장식이 싸서
+  /// 별이 몇 개뿐이었다.
+  int get _eventStarUnit {
+    final id = eventId;
+    return id == null
+        ? _nextDecorStars
+        : max(
+            _nextDecorStars,
+            EventGardens.costAt(EventGardens.baseOf(_eventDayStars)),
+          );
+  }
 
   int get _nextDecorStars {
     final area = min(currentArea, DecorSets.areas - 1);
@@ -8088,10 +8100,17 @@ class GameState extends ChangeNotifier {
     return bloom >= Bloom.waters ? s : min(s, 1);
   }
 
-  int get _eventBaseNow => EventGardens.baseOf(
-    (dailyStarIncome / _playSpan * _eventShare).round(),
-    saved: stars,
-  );
+  int get _eventDayStars => (dailyStarIncome / _playSpan * _eventShare).round();
+
+  int get _eventBaseNow {
+    final base = EventGardens.baseOf(_eventDayStars, saved: stars);
+    // 본 정원의 다음 장식보다 조금 싸게 (D-475, 사용자 제안). 그래도 제 값의 [Tuning.eventLow] 밑으로는 내리지 않는다:
+    // 재단장 직후에는 본 정원 장식이 아주 싸서 하루 만에 다 꾸미게 된다. 첫 회차는 이미 싼 값 그대로
+    final home = nextDecorCost;
+    if (home == null || renewCount <= 1) return base;
+    final under = (home * EventGardens.underHome / EventGardens.step).floor();
+    return min(base, max((base * Tuning.eventLow).round(), under));
+  }
 
   int eventBase(String event) {
     final base = eventCostBase.putIfAbsent(event, () => _eventBaseNow);

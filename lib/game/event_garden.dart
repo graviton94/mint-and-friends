@@ -67,6 +67,9 @@ class EventGardens {
           .round()
           .clamp(baseMin, baseMax);
 
+  /// 본 정원 다음 장식의 몇 배로 맞추나 (D-475): 조금 싸 보이게.
+  static const double underHome = 0.9;
+
   /// 장식 값 (5 단위). 몇 번째든 같다.
   static int costAt(int base) => max(5, (base * step / 5).round() * 5);
 

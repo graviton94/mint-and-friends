@@ -155,6 +155,9 @@ class Tuning {
   /// 이벤트 정원 장식 하나 = 하루 별 수입의 몇 배 (D-472, 원격 event_share).
   static double eventShare = 0.6;
 
+  /// 본 정원 장식보다 싸게 맞출 때 제 값의 몇 배까지 내리나 (D-475, 원격 event_low, 1 = 맞추지 않음).
+  static double eventLow = 0.67;
+
   /// 이벤트 하루 퀘스트: 반짝 아이템을 몇 개 쓰나 (D-474, 원격 event_spark_quest).
   static int eventSparkQuest = 5;
 
@@ -271,6 +274,7 @@ class Tuning {
     'guest_card_rate': (0, 1, (v) => guestCardRate = v.toDouble()),
     'bed_share': (0, 3, (v) => bedShare = v.toDouble()),
     'event_share': (0.2, 1.5, (v) => eventShare = v.toDouble()),
+    'event_low': (0.2, 1, (v) => eventLow = v.toDouble()),
     'event_spark_quest': (1, 50, (v) => eventSparkQuest = v.toInt()),
     'trip_open': (0, 1, (v) => tripOpen = v >= 1),
     'trip_cost_hours': (0.02, 48, (v) => tripCostHours = v.toDouble()),
@@ -340,6 +344,7 @@ class Tuning {
     'guest_card_rate': 0.1,
     'bed_share': 0.3,
     'event_share': 0.6,
+    'event_low': 0.67,
     'event_spark_quest': 5,
     'trip_open': 1,
     'trip_cost_hours': 0.1,
