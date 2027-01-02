@@ -411,7 +411,21 @@ void main() {
       expect(up.eventSteppedToday, isTrue);
       await sheet(t, up);
       expect(watch, findsNothing);
-      expect(says('0 / 1'), findsWidgets);
+      // 할 수 없는 퀘스트 줄도 남기지 않는다 (D-476)
+      expect(says('이벤트 광고'), findsNothing);
+      expect(says('0 / 1'), findsNothing);
+      expect(says('30번 합치기'), findsWidgets);
+      await end(t);
+      // 퀘스트가 바뀌기 전에 오늘 칸을 올린 사람: 체크가 둘뿐이어도 못 하는 줄이 없다
+      final old = eventPlayer(2);
+      for (var i = 0; i < EventPass.target[QuestKind.merge]!; i++) {
+        old.debugQuest(QuestKind.merge);
+      }
+      old.eventDay = old.questDay;
+      expect(old.eventSteppedToday, isTrue);
+      await sheet(t, old);
+      expect(says('0 / 5'), findsNothing);
+      expect(says('이벤트 광고'), findsNothing);
       await end(t);
     });
 

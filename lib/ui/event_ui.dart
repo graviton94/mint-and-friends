@@ -451,8 +451,7 @@ class _Quests extends StatelessWidget {
     QuestKind.ad: 'ad',
   };
 
-  /// [up]: 오늘 칸을 이미 올렸으면 광고를 더 봐도 얻는 것이 없어 '보기' 를 두지 않는다.
-  Widget _row(QuestKind k, bool up) {
+  Widget _row(QuestKind k) {
     final max = EventPass.target[k]!;
     final done = game.questDone(k);
     final n = min(game.questCount(k), max);
@@ -490,7 +489,7 @@ class _Quests extends StatelessWidget {
                     alignment: AlignmentDirectional.centerEnd,
                     child: ArtImage(Art.icon('check'), size: 26),
                   )
-                : k == QuestKind.ad && watchAd != null && !up
+                : k == QuestKind.ad && watchAd != null
                 ? FilledButton(
                     style: framedButton(
                       FilledButton.styleFrom(
@@ -632,7 +631,7 @@ class _Quests extends StatelessWidget {
                       color: const Color(0xFFFFF6E2),
                       border: Border.all(color: const Color(0xFFE6BD62)),
                     ),
-                    child: i < game.questsDone
+                    child: up || i < game.questsDone
                         ? ArtImage(Art.icon('check'), size: 22)
                         : Text(
                             '${i + 1}',
@@ -648,7 +647,9 @@ class _Quests extends StatelessWidget {
           // 20칸을 다 채우면 할 일이 없으니 퀘스트 줄도 두지 않는다
           if (!full) ...[
             const SizedBox(height: 6),
-            for (final k in QuestKind.values) _row(k, up),
+            // 한 칸을 올린 뒤에는 남은 퀘스트를 해도 얻는 것이 없다. '0 / 1' 만 남아 버튼이 사라진 것처럼 보이던 것 (D-476)
+            for (final k in QuestKind.values)
+              if (!up || game.questDone(k)) _row(k),
             _next(),
           ],
         ],
