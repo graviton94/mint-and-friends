@@ -70,6 +70,9 @@ report('[봇 제외] 부스트 (D-246)', ['eventName', 'customEvent:kind'], ['ev
 report('날짜별 사용자', ['date'], ['activeUsers', 'newUsers', 'sessions', 'averageSessionDuration'],
        order={'dimension': {'dimensionName': 'date'}})
 report('앱 버전별 사용자', ['appVersion'], ['activeUsers'])
+# Play 의 오류 기록은 이틀쯤 늦다. 강제 종료는 여기서 먼저 보인다 (날짜 · 버전별, 없으면 줄이 없다)
+report('강제 종료 (app_exception)', ['date', 'appVersion'], ['eventCount', 'totalUsers'],
+       filt={'filter': {'fieldName': 'eventName', 'stringFilter': {'value': 'app_exception'}}})
 report('이벤트 (많은 순)', ['eventName'], ['eventCount', 'totalUsers'], limit=60,
        order={'metric': {'metricName': 'eventCount'}, 'desc': True})
 report('튜토리얼 · 첫 진행 깔때기', ['eventName'], ['totalUsers'],
