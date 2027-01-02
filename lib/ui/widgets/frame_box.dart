@@ -172,12 +172,7 @@ class GameDialog extends StatelessWidget {
             ...a.where((b) => b is! TextButton),
             ...a.whereType<TextButton>(),
           ])
-            // IntrinsicHeight = 두 줄 버튼을 나란히 둔 줄: 제 높이대로
-            b is IntrinsicHeight
-                ? b
-                : b is TextButton
-                ? Center(child: b)
-                : SizedBox(height: 56, child: b),
+            b is TextButton ? Center(child: b) : SizedBox(height: 56, child: b),
       ],
     );
   }

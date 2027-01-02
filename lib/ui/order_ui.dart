@@ -369,30 +369,18 @@ class _SwapCardState extends State<_SwapCard> {
 
   @override
   Widget build(BuildContext context) {
-    const edge = Color(0xFF5A3A1E);
     final on = widget.onTap != null;
-    Widget card = Container(
-      padding: const EdgeInsets.only(bottom: 5),
-      decoration: BoxDecoration(
-        color: widget.lip,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: edge, width: 2.5),
+    Widget card = TweenAnimationBuilder<double>(
+      tween: Tween(end: down ? 1 : 0),
+      duration: const Duration(milliseconds: 70),
+      builder: (_, k, child) => CustomPaint(
+        painter: _KeyPainter(widget.colors, widget.lip, k * 4),
+        child: Transform.translate(offset: Offset(0, k * 4), child: child),
       ),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 70),
-        transform: Matrix4.translationValues(0, down ? 4 : 0, 0),
-        height: 92,
-        padding: const EdgeInsets.fromLTRB(8, 9, 8, 7),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: widget.colors,
-          ),
-          borderRadius: BorderRadius.circular(17.5),
-        ),
+      child: Container(
+        height: 102,
+        padding: const EdgeInsets.fromLTRB(10.5, 11.5, 10.5, 14.5),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Expanded(
               child: Center(
@@ -467,6 +455,52 @@ class _SwapCardState extends State<_SwapCard> {
       ),
     );
   }
+}
+
+/// 도톰한 단추: 아래 턱 위에 얹힌 면이 누른 만큼([press]) 내려간다.
+class _KeyPainter extends CustomPainter {
+  const _KeyPainter(this.colors, this.lip, this.press);
+  final List<Color> colors;
+  final Color lip;
+  final double press;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final box = RRect.fromRectAndRadius(
+      (Offset.zero & s).deflate(1.25),
+      const Radius.circular(18.75),
+    );
+    canvas.drawRRect(box, Paint()..color = lip);
+    final face = Rect.fromLTRB(
+      1.25,
+      1.25 + press,
+      s.width - 1.25,
+      s.height - 6.5 + press,
+    );
+    canvas
+      ..save()
+      ..clipRRect(box)
+      ..drawRRect(
+        RRect.fromRectAndRadius(face, const Radius.circular(18)),
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: colors,
+          ).createShader(face),
+      )
+      ..restore()
+      ..drawRRect(
+        box,
+        Paint()
+          ..color = const Color(0xFF5A3A1E)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_KeyPainter o) => o.press != press || o.lip != lip;
 }
 
 /// 말풍선: 꼬리는 왼쪽 친구에게.
